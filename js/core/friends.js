@@ -1,12 +1,12 @@
 /* Picnic Pals — food FRIENDS (was Blob Arcade blob friends): little bios and friendship levels (Blob Room).
-   Friendship grows when a kid visits the room (each other friend living there: +1 once a day) and taps a friend
-   in the room (+1, up to 3 a day each). The kid's own chosen player friend is never a friendship target.
-   Playing games still earns stars, but those stars do not grow friendship with the friend in play. Levels unlock small things:
+   Friendship grows from real play: +1 once a play day (a day the kid earns stars) for each other friend living here.
+   Visiting the Picnic Spot or tapping a friend does not award points or prizes (taps can still make a little heart).
+   The kid's own chosen player friend is never a friendship target. Levels unlock small things:
      2 Pal          → "likes" (read aloud in the bio)
      3 Good friend  → a new face (expression) the blob shows in the room
      4 Best friend  → dislikes + favorite food
      5 Forever      → a present: the blob's favorite room item (free), and a golden frame
-   State per profile: p.friends[blobId] = { pts, lvl, day, taps, visit, news: [levels not yet celebrated] }. */
+   State per profile: p.friends[blobId] = { pts, lvl, day, taps, visit, play, news: [levels not yet celebrated] }. */
 (function (A) {
   'use strict';
   var LEVELS = [0, 8, 20, 40, 70];               // points needed for levels 1..5
@@ -39,7 +39,7 @@
       taps: [cp.replace(/^["“]|["”]$/g, ''), 'Hi, friend!', "It's picnic time!"], napLine: 'Zzz... picnic dreams...' };
   });
   function today() { return A.today ? A.today() : new Date().toISOString().slice(0, 10); }
-  function st(p, b) { var f = p.friends || (p.friends = {}); return f[b] || (f[b] = { pts: 0, lvl: 1, day: '', taps: 0, visit: '', news: [] }); }
+  function st(p, b) { var f = p.friends || (p.friends = {}); return f[b] || (f[b] = { pts: 0, lvl: 1, day: '', taps: 0, visit: '', play: '', news: [] }); }
   function lvlFor(pts) { var l = 1; for (var i = 0; i < LEVELS.length; i++) if (pts >= LEVELS[i]) l = i + 1; return l; }
   function has(p, b) { return p.blob === b || !!(p.unlocks && p.unlocks.blobs && p.unlocks.blobs[b]); }
   /* the kid's chosen player friend is the one in play, never a friendship-hearts target */
@@ -60,9 +60,22 @@
   }
   function tap(p, b) {
     if (isSelf(p, b)) return { pts: 0, lvl: 0 };
-    var s = st(p, b), d = today(); if (s.day !== d) { s.day = d; s.taps = 0; } if (s.taps >= TAPS_PER_DAY) return { pts: 0, lvl: 0 }; s.taps++; return { pts: 1, lvl: add(p, b, 1, 'tap') };
+    var s = st(p, b), d = today(); if (s.day !== d) { s.day = d; s.taps = 0; } if (s.taps < TAPS_PER_DAY) s.taps++;
+    return { pts: 0, lvl: 0 };
   }
-  function visit(p) { var d = today(), ups = []; friendsOf(p).forEach(function (b) { if (isSelf(p, b)) return; var s = st(p, b); if (s.visit !== d) { s.visit = d; var l = add(p, b, 1, 'visit'); if (l) ups.push(b); } }); return ups; }
+  // Opening the Picnic Spot is not a prize: record the visit, but do not add friendship points.
+  function visit(p) { var d = today(); friendsOf(p).forEach(function (b) { if (isSelf(p, b)) return; st(p, b).visit = d; }); return []; }
+  // +1 to each other friend, once on a day the kid earned stars (called from Store.earnStars).
+  function playDay(p) {
+    if (!p || p.guest) return [];
+    var d = today(), ups = [];
+    friendsOf(p).forEach(function (b) {
+      if (isSelf(p, b)) return;
+      var s = st(p, b);
+      if (s.play !== d) { s.play = d; var l = add(p, b, 1, 'play'); if (l) ups.push(b); }
+    });
+    return ups;
+  }
   function friendsOf(p) { return A.Blobs.CAST.map(function (c) { return c.id; }).filter(function (b) { return has(p, b); }); }
   /* what a friend has unlocked so far */
   function info(p, b) {
@@ -82,5 +95,5 @@
     });
     return out;
   }
-  A.Friends = { BIO: BIO, LEVELS: LEVELS, NAMES: NAMES, TAPS_PER_DAY: TAPS_PER_DAY, state: st, add: add, tap: tap, visit: visit, info: info, of: friendsOf, bioParts: bioParts, takeNews: takeNews, levelFor: lvlFor, isSelf: isSelf, dropSelfNews: dropSelfNews };
+  A.Friends = { BIO: BIO, LEVELS: LEVELS, NAMES: NAMES, TAPS_PER_DAY: TAPS_PER_DAY, state: st, add: add, tap: tap, visit: visit, playDay: playDay, info: info, of: friendsOf, bioParts: bioParts, takeNews: takeNews, levelFor: lvlFor, isSelf: isSelf, dropSelfNews: dropSelfNews };
 })(window.Arcade);

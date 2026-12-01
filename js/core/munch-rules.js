@@ -264,8 +264,10 @@
   function ruleFor(pl, opt) {
     opt = opt || {};
     if (!pl || !pl.round || !pl.round.skill || !pl.round.skill.gen) return null;
-    if (opt.hard || opt.tier) return null;
     var r = pl.round, used = r.deckUsed || (r.deckUsed = []);
+    // library-1129: question-library boards (games/munch/munch-library.js) take every other Free Play board
+    if (A.MunchLibrary && A.MunchLibrary.ruleFor) { var lib = A.MunchLibrary.ruleFor(pl, opt); if (lib) { used.push(keyOf(lib)); return lib; } }
+    if (opt.hard || opt.tier) return null;
     var rule = null;
     if (applies(pl) && (r.board || 1) > 1) rule = pickRule(pl, used);
     if (!rule) {

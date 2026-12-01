@@ -198,9 +198,10 @@
       d.profiles[i] = p; save(); return p;
     },
     resetAll: function () { try { localStorage.removeItem(KEY); } catch (e) {} D = null; load(); },
-    markPlayed: function (p) { p.lastPlayed = Date.now(); p.days[A.today()] = true; },
+    // lastPlayed only. Prize play-days (weekly goal, friendship) are set in earnStars, so opening, visiting, or coloring does not count as a prize day.
+    markPlayed: function (p) { p.lastPlayed = Date.now(); },
     /* stars: always go through here, so the never-spent total and the spendable star-bit wallet stay in step */
-    earnStars: function (p, n, src) { n = Math.max(0, Math.round(n || 0)); if (!p || p.guest || !n) return 0; p.stars += n; var w = p.wallet || (p.wallet = { bits: 0, earned: 0, spent: 0 }); w.bits += n; w.earned += n; if (A.Friends) A.Friends.add(p, p.blob, n, src || 'play'); A.emit && A.emit('stars:earned', { p: p, n: n, src: src || '' }); return n; },
+    earnStars: function (p, n, src) { n = Math.max(0, Math.round(n || 0)); if (!p || p.guest || !n) return 0; p.stars += n; var w = p.wallet || (p.wallet = { bits: 0, earned: 0, spent: 0 }); w.bits += n; w.earned += n; p.days[A.today()] = true; if (A.Friends) { A.Friends.add(p, p.blob, n, src || 'play'); if (A.Friends.playDay) A.Friends.playDay(p); } A.emit && A.emit('stars:earned', { p: p, n: n, src: src || '' }); return n; },
     /* spend star bits (Blob Room shop, later). Returns false if there aren't enough. */
     spendBits: function (p, n, itemId) { var w = p && p.wallet; if (!w || !(n >= 0) || w.bits < n) return false; w.bits -= n; w.spent += n; if (itemId) { var it = p.inventory[itemId] || (p.inventory[itemId] = { n: 0, at: Date.now() }); it.n++; } save(); return true; },
     addTime: function (p, game, ms) {

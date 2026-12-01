@@ -166,9 +166,10 @@
       var hard = !!(pl.round.hard || (SR && SR.cfg && SR.cfg.bossHarder)), R, mine = TWO ? N / 2 : N, cpb = A.Age.cellsPerBoard(pl.P), nOk = TWO ? A.rnd(5, 6) : pl.round.nOk || A.rnd(cpb[0], cpb[1]), i;
       if (littleGrid()) nOk = Math.max(3, Math.min(nOk, 4));
       if (nOk > mine) nOk = mine;
-      if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier });
+      if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier, two: TWO, mine: mine, little: littleGrid() });
       if (!R) R = hard ? harderRule(pl.round.skill, pl.round.level) : (pl.round.tier && easierRule(pl.round.skill, pl.round.level, pl.round.tier)) || pl.round.skill.gen(pl.round.level);
       if (R && R.maxOk != null && nOk > R.maxOk) nOk = Math.max(1, R.maxOk);
+      if (R && R.lib && R.libCount) nOk = R.libCount(mine, littleGrid(), TWO, cpb);   // library-1129 caps (single 1-3; multi <=8 / 3-4 / 2P share)
       if (nOk > mine) nOk = mine;
       var pickable = A.Coach && A.Coach.pickItem && !R.rc && R.hom == null && typeof R.target !== 'string' && !pl.P.guest;
       var seen = {}, ck = function (c) { return String((c.k || c.label || '') + (R && R.rhymes ? '' : '|' + (c.html || ''))); };
@@ -202,7 +203,7 @@
     board.innerHTML = ''; cellEls = [];
     G.cells.forEach(function (c, i) {
       var eq = eqLabelOf(c);
-      var d = document.createElement('div'); d.className = 'cell in c' + ((i * 3 + Math.floor(i / COLS)) % 5) + (!eq && c.long ? ' long' : '') + (eq ? ' eq' : '') + (TWO ? ' own p' + (c.owner + 1) : '');
+      var d = document.createElement('div'); d.className = 'cell in c' + ((i * 3 + Math.floor(i / COLS)) % 5) + (c.lib ? ' lib' : '') + (c.neutral ? ' neutral' : '') + (!eq && c.long ? ' long' : '') + (eq ? ' eq' : '') + (TWO ? ' own p' + (c.owner + 1) : '');
       d.style.animationDelay = (Math.floor(i / COLS) * 70 + (i % COLS) * 45) + 'ms';
       d.setAttribute('role', 'button'); d.setAttribute('aria-label', (TWO ? PL[c.owner].name + ': ' : '') + c.label);
       d.innerHTML = '<span class="lbl">' + (eq ? '<span class="st-eq">' + A.esc(eq) + '</span>' : (c.html || A.esc(c.label))) + '</span><span class="crumb">' + (A.Icons ? A.Icons.html('🌼', { size: 32, decorative: true, cls: 'pp-pic', slot: 'munch:crumb' }) : '') + '</span>' + (TWO ? '<span class="tagdot">' + A.esc(PL[c.owner].name.charAt(0).toUpperCase()) + '</span>' : '');
@@ -231,8 +232,10 @@
       layoutRuleAsk($('#ruleTxt'));
       if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit($('#ruleTxt'));
       fitRulePic();
+      reserveRuleCard(pl, parts, hintHtml);
       var chip = $('#levelChip'), s = pl.round.skill;
       chip.textContent = pl.round.story ? ((ST.placeName && ST.placeName(pl.round.stop)) || pl.round.stop.area.name) + ' · Stop ' + pl.round.stop.n : pl.round.review ? 'Review: ' + s.name : pl.round.testOut ? 'Test-out: ' + s.name + ' · 5 to skip ahead' : s.name + (s.isStep ? '' : ' · Level ' + (pl.round.level + 1)) + (pl.round.boards > 1 ? ' · Board ' + pl.round.board + ' of ' + pl.round.boards : '');
+      if (pl.rule && pl.rule.lib && pl.rule.libBoard && pl.rule.libBoard.label) chip.textContent = pl.rule.libBoard.label;   // library-1129: the board's own short label
       if (pl.round.story && SR && SR.cfg && SR.cfg.boss && A.Story2.PLACES[A.Story2.placeOfStop(SR.i)].art) chip.textContent = 'Mini boss: ' + SR.cfg.bossName;
       chip.classList.toggle('review', !!pl.round.review);
       return;
@@ -244,6 +247,34 @@
     $('#levelChip').textContent = MODE === 'team' ? 'Team munch' : 'Munch race'; $('#levelChip').classList.remove('review');
     if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit($('#ruleTxt'));
     fitRulePic();
+  }
+  // ipadfix-1127: the question card keeps the height it will need for its hint (shown only after an oops), so the hint never
+  // pushes the grid down or shrinks it. Measured once per board; the card is never shorter than that for the rest of the board.
+  function reserveRuleCard(pl, parts, hintHtml) {
+    var top = document.querySelector('#game .top'), txt = $('#ruleTxt');
+    if (!top || !txt || TWO) return;
+    if (G.topFor !== G.cells) {
+      G.topFor = G.cells; G.topH = 0; top.style.minHeight = ''; top.style.height = '';
+      var hasHint = !!(pl.rule && (pl.rule.stepHint || pl.rule.hint));
+      var h = top.offsetHeight;
+      if (hasHint && !hintHtml) {
+        var saved = txt.innerHTML, savedFs = txt.style.fontSize, hadCv = top.classList.contains('has-cv');
+        try {
+          var probeCell = pl.lastMiss || (G.cells || []).filter(function (c) { return !c.ok; })[0] || null;
+          var hh = pl.rule.stepHint ? '<span class="hint st">' + pl.rule.stepHint(probeCell, 2) + '</span>' : '<span class="hint">' + pl.rule.hint + '</span>';
+          txt.innerHTML = parts.text + (parts.pic ? '<span class="st-pic">' + parts.pic + '</span>' : '') + hh;
+          layoutRuleAsk(txt);
+          if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(txt);
+          fitRulePic();
+          h = Math.max(h, top.offsetHeight);
+        } catch (e) {}
+        txt.innerHTML = saved; txt.style.fontSize = savedFs; top.classList.toggle('has-cv', hadCv);
+        if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(txt);
+        fitRulePic();
+      }
+      G.topH = Math.ceil(h) + 6;
+    }
+    if (G.topH) { top.style.boxSizing = 'border-box'; top.style.minHeight = G.topH + 'px'; top.style.height = G.topH + 'px'; }
   }
   function layoutRuleAsk(el) {
     if (!el) return;
@@ -297,12 +328,34 @@
     if (MODE === 'team') { var c = PL[0].correct + PL[1].correct, n = PL[0].nOk + PL[1].nOk; h.innerHTML = '<span class="tm">Team</span><b>' + c + '</b><span class="of">/ ' + n + '</span>'; }
     else h.innerHTML = PL.map(function (pl) { return '<span class="sc p' + (pl.i + 1) + '">' + A.esc(pl.name) + ' <b>' + pl.correct + '</b></span>'; }).join('');
   }
+  // ipadfix-1127: the grid keeps ONE size and position. The first settled layout of a screen size is locked (G.geom) and reused by
+  // every later layout() call (hint, label, bottom-bar or rule-card changes). It is only recomputed when the screen shape changes
+  // (stage orientation, 3x3 vs 5x4, 2 players, wide story tiles) or when the locked grid no longer fits its box.
+  function geomSig() {
+    var wide = PL.some(function (pl) { return pl.round && pl.round.skill && pl.round.skill.wideCells; });
+    var de = document.documentElement, staged = de.classList.contains('stage-on');
+    return (staged ? de.dataset.stage : 'free:' + wrap.clientWidth + 'x' + wrap.clientHeight) + '|' + (TWO ? 2 : 1) + '|' + (littleGrid() ? 'L' : 'N') + '|' + (wide ? 'w' : 'n');
+  }
   function layout() {
     var W = wrap.clientWidth - 8, H = wrap.clientHeight - 8; if (!W || !H) return;
     GAP = Math.max(6, Math.round(Math.min(W, H) * .016));
+    var lock = G.geom && G.geom.sig === geomSig() ? G.geom : null;
+    if (lock) {
+      var lbw = lock.cols * lock.cw + lock.gap * (lock.cols - 1), lbh = lock.rows * lock.cs + lock.gap * (lock.rows - 1);
+      if (lbw > W + 1 || lbh > H + 1) lock = null;   // the box got smaller than the locked grid: fall back to a fresh fit
+    }
+    if (!lock) G.geom = null;
     // Solo 20-cell boards: pick 5×4 or 4×5, whichever yields larger square tiles that still fit with no scroll.
     // PreK/K stay on a 3×3 in the same wrap (centered, bigger tiles).
-    if (!TWO && littleGrid()) {
+    if (lock) {
+      if (lock.cols !== COLS && !TWO && !littleGrid()) {
+        var oldCols0 = COLS; COLS = lock.cols; ROWS = lock.rows; N = COLS * ROWS;
+        if (window.__munch) window.__munch.COLS = COLS;
+        PL.forEach(function (pl) { if (!pl.pos) return; var ix = pl.pos.r * oldCols0 + pl.pos.c; pl.pos = { r: Math.floor(ix / COLS), c: ix % COLS }; });
+        if (G.grum) { var gi0 = G.grum.r * oldCols0 + G.grum.c; G.grum = { r: Math.floor(gi0 / COLS), c: gi0 % COLS }; }
+      }
+      GAP = lock.gap; CS = lock.cs;
+    } else if (!TWO && littleGrid()) {
       COLS = 3; ROWS = 3; N = 9;
       if (window.__munch) window.__munch.COLS = COLS;
       CS = Math.floor(Math.min((W - GAP * (COLS - 1)) / COLS, (H - GAP * (ROWS - 1)) / ROWS, 260));
@@ -330,13 +383,15 @@
       CS = Math.floor(Math.min((W - GAP * (COLS - 1)) / COLS, (H - GAP * (ROWS - 1)) / ROWS, 260));
     }
     // Never grow past the wrap (the old 44px floor overflowed short landscape screens and covered the question card).
-    var fitCS = Math.floor(Math.min((W - GAP * (COLS - 1)) / COLS, (H - GAP * (ROWS - 1)) / ROWS));
-    // Official stages have room for 60px tiles; never go below that unless the wrap is smaller.
-    CS = Math.max(Math.min(60, fitCS), Math.min(CS, fitCS));
-    CS = Math.max(20, CS);
+    if (!lock) {
+      var fitCS = Math.floor(Math.min((W - GAP * (COLS - 1)) / COLS, (H - GAP * (ROWS - 1)) / ROWS));
+      // Official stages have room for 60px tiles; never go below that unless the wrap is smaller.
+      CS = Math.max(Math.min(60, fitCS), Math.min(CS, fitCS));
+      CS = Math.max(20, CS);
+    }
     // skills with phrase answers (stories) get wider tiles when there is room (same rows, so the walk/munch grid is unchanged)
     var wide = PL.some(function (pl) { return pl.round && pl.round.skill && pl.round.skill.wideCells; });
-    CW = wide ? Math.max(CS, Math.min(Math.floor((W - GAP * (COLS - 1)) / COLS), Math.round(CS * 1.7))) : CS;
+    CW = lock ? lock.cw : (wide ? Math.max(CS, Math.min(Math.floor((W - GAP * (COLS - 1)) / COLS), Math.round(CS * 1.7))) : CS);
     board.style.gridTemplateColumns = 'repeat(' + COLS + ', ' + CW + 'px)';
     board.style.gridTemplateRows = 'repeat(' + ROWS + ', ' + CS + 'px)';
     board.style.gridAutoRows = CS + 'px';
@@ -370,6 +425,7 @@
         layout();
       } else {
         layout._didRelayout = false;
+        if (!G.geom) G.geom = { sig: geomSig(), cols: COLS, rows: ROWS, cs: CS, cw: CW, gap: GAP };
       }
     });
   }
@@ -381,8 +437,15 @@
   }
   // Make every tile label fit inside its tile: first shrink on one line (a little), then wrap at spaces and shrink again,
   // never below MIN_FONT px for the label's text. Shrinking sets the label's own --cs, so pictures/frames scale with the text.
-  var MIN_FONT = 13, MIN_WORD = 20;
-  function over(l) { return l.scrollWidth > l.clientWidth || l.scrollHeight > l.clientHeight; }
+  var MIN_FONT = 13, MIN_WORD = 20, LIB_MIN = 11;
+  // a word wider than its line would overflow (scrollWidth) — or, once wrapping is allowed anywhere, split across lines
+  // (a centered flex child that overflows on both sides does not show in scrollWidth, so measure the word spans themselves)
+  function wordBroken(l) {
+    var w = l.querySelectorAll('.ea-word, .picw'), i;
+    for (i = 0; i < w.length; i++) if (w[i].scrollWidth > l.clientWidth + 1 || w[i].offsetWidth > l.clientWidth + 1) return true;
+    return false;
+  }
+  function over(l) { return l.scrollWidth > l.clientWidth || l.scrollHeight > l.clientHeight || (l.parentNode && l.parentNode.classList.contains('lib') && wordBroken(l)); }
   function textPx(l) { var t = l.querySelector('.ea-word,.ea-cap,.tp-w') || l; return parseFloat(getComputedStyle(t).fontSize) || 16; }
   function minFontFor(l) {
     var el = l.querySelector('.tp-w, .ea-word, .ea-cap') || l;
@@ -392,7 +455,7 @@
   function fitCell(d) {
     var l = d.querySelector('.lbl'); if (!l) return;
     l.style.removeProperty('--cs'); d.classList.remove('wrap', 'tight');
-    l.style.maxWidth = Math.floor(d.clientWidth * .92) + 'px';
+    l.style.maxWidth = Math.floor(d.clientWidth * (d.classList.contains('lib') ? .97 : .92)) + 'px'; l.style.letterSpacing = '';
     l.style.setProperty('max-height', d.clientHeight + 'px', 'important');   // full tile height (css max-height:100% can undershoot by a few px)
     if (l.querySelector('.st-ansnum')) {
       l.style.maxWidth = Math.floor(d.clientWidth * .88) + 'px';
@@ -436,6 +499,15 @@
     if (!over(l)) return;
     d.classList.add('wrap'); k = 1; l.style.removeProperty('--cs');
     while (over(l) && f0 * k * .94 >= minF) { k *= .94; l.style.setProperty('--cs', (CS * k) + 'px'); }
+    if (d.classList.contains('lib') && minF > LIB_MIN) {   // library-1129: shrink whole words (to 11px) before ever breaking one
+      minF = LIB_MIN;
+      while (over(l) && f0 * k * .94 >= minF) { k *= .94; l.style.setProperty('--cs', (CS * k) + 'px'); }
+      if (over(l)) l.style.letterSpacing = '-0.04em';   // a long word at the floor: tighten the letters a little
+      if (over(l)) l.style.letterSpacing = '-0.07em';
+      if (over(l) && f0 * k > LIB_MIN) { k = LIB_MIN / f0; l.style.setProperty('--cs', (CS * k) + 'px'); }   // library-1130: land exactly on the 11px floor
+      if (over(l)) l.style.letterSpacing = '-0.09em';
+      if (over(l)) l.style.maxWidth = Math.max(0, d.clientWidth - 2) + 'px';   // last step: use the full tile width
+    }
     if (over(l)) {
       d.classList.add('wrap');
       l.style.overflowWrap = 'anywhere';
@@ -512,7 +584,7 @@
   function blocked() {
     // Stage may move/remove a body-appended overlay without going through close(); don't let a stale flag eat movement keys.
     if (UI.cardOpen && !document.querySelector('.overlay.on, .cutscene')) UI.cardOpen = false;
-    return UI.cardOpen || B.open || A.Parent.isOpen() || !!A.$('#gate') || !!A.$('.cutscene') || !!(DEMO && DEMO.on);
+    return UI.cardOpen || B.open || A.Parent.isOpen() || !!A.$('#gate') || !!A.$('.cutscene') || !!(DEMO && DEMO.on) || Date.now() < (G.tapGuard || 0);
   }
 
   /* ---------- movement & munching ---------- */
@@ -613,7 +685,7 @@
     pl.el.classList.remove('happy', 'wobble');
     anim(pl, 'chomp', 460); SFX.chomp();
     if (cell.ok) {
-      cell.eaten = true; pl.correct++; pl.remaining--; var sig = C.recordAnswer(P, sid, true, ansOpt(pl, cell)); A.Pad.rumble(pl.i, 'light');
+      cell.eaten = true; pl.correct++; pl.remaining--; var sig = C.recordAnswer(P, sid, true, ansOpt(pl, cell)); if (pl.rule.lib) sig = null; A.Pad.rumble(pl.i, 'light');   // library boards count as practice (key lib:<board>) but trigger no coach pop-ups
       // batch1: 3 right munches in a row give a lost heart back (max 3)
       if (!TWO && !GENTLE && !G.noRegen) { G.run = (G.run || 0) + 1; if (G.run >= (A.MUNCH_REGEN || 3)) { G.run = 0; if (G.hearts < 3) { G.hearts++; renderHearts(false, true); } } }
       setTimeout(function () { el.classList.add('eaten'); }, 160);
@@ -642,7 +714,7 @@
     } else {
       var wsig = null;
       G.run = 0;
-      if (!cell.tried) { cell.tried = true; pl.wrong++; wsig = C.recordAnswer(P, sid, false, ansOpt(pl, cell)); if (!TWO) { if (!GENTLE) { if (G.free > 0) { G.free--; renderHearts(); freeHint(pl); } else { G.hearts--; renderHearts(true); } } pl.lastMiss = cell; if (pl.wrong === 1 || pl.rule.stepHint) renderRule(); } diagnoseMiss(pl, cell); }
+      if (!cell.tried) { cell.tried = true; pl.wrong++; wsig = C.recordAnswer(P, sid, false, ansOpt(pl, cell)); if (pl.rule.lib) wsig = null; if (!TWO) { if (!GENTLE) { if (G.free > 0) { G.free--; renderHearts(); freeHint(pl); } else { G.hearts--; renderHearts(true); } } pl.lastMiss = cell; if (pl.wrong === 1 || pl.rule.stepHint) renderRule(); } if (!pl.rule.lib) diagnoseMiss(pl, cell); }
       el.classList.add('tried'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
       markWhy(el, pl, cell); setHost(pl.wrong >= 2 ? 'think' : 'oops');
       setTimeout(function () { pl.el.classList.remove('chomp'); anim(pl, 'wobble', 800); }, 140); SFX.oops();
@@ -719,7 +791,7 @@
       // the bubble still says "All done!" from the board that just ended: reset it for the new board, and say its new rule
       bubble('Board ' + r.board + ' of ' + r.boards + '!');
       var rule = $('#rule'); rule.classList.remove('pop'); void rule.offsetWidth; rule.classList.add('pop');
-      Promise.resolve(doneSaid).then(function () {
+      Promise.race([Promise.resolve(doneSaid), new Promise(function (r0) { setTimeout(r0, 3500); })]).then(function () {
         if (!(G.active && r.board === bn && PL[0].round === r)) return;
         speakBoardRule(true);
         if (shouldDemo(PL[0])) return runDemo(PL[0]);
@@ -1078,7 +1150,8 @@
   function markWhy(el, pl, cell) {
     if (!el || el.querySelector('.why')) return;
     var why = 'Not this one.';
-    if (cell && cell.fact && cell.fact.length && V.text) {
+    if (pl && pl.rule && pl.rule.lib) { /* library boards: the miss hint shows in the question card */ }
+    else if (cell && cell.fact && cell.fact.length && V.text) {
       var t = V.text(cell.fact);
       if (t && !/undefined/i.test(t)) why = t;
     } else if (pl && pl.rule && pl.rule.hint) why = String(pl.rule.hint).replace(/<[^>]+>/g, '');
@@ -1087,31 +1160,87 @@
   }
   function hideBoardHint() {
     var el = $('#boardHint'); if (!el) return;
-    el.hidden = true; el.innerHTML = ''; el.classList.remove('on', 'work', 'demo');
+    el.hidden = true; el.innerHTML = ''; el.removeAttribute('style'); el.classList.remove('on', 'work', 'demo', 'side', 'dock');
+  }
+  // ipadfix-1127: the on-board card (the friend's "Watch me" demo and the "Let's do one together" example) never covers the tiles.
+  // It sits in the empty side margin when the board leaves one (iPad landscape), otherwise on the bottom bar (Hearts, hint, Munch),
+  // which is not needed while the card is up. The card has a fixed box; its picture is scaled to fit it and the button is always in
+  // the header row, so it can never be pushed out of view.
+  function placeBoardHint(el) {
+    var game = $('#game'), bottom = document.querySelector('#game .bottom');
+    if (!el || el.hidden || !game || !board) return;
+    var gr = game.getBoundingClientRect(), sc = game.offsetWidth ? gr.width / game.offsetWidth : 1;
+    function rel(e) { var r = e.getBoundingClientRect(); return { l: (r.left - gr.left) / sc, t: (r.top - gr.top) / sc, w: r.width / sc, h: r.height / sc }; }
+    var bd = rel(board), gw = game.offsetWidth, gh = game.offsetHeight, box;
+    var leftG = bd.l - 10, rightG = gw - (bd.l + bd.w) - 10 - 70;   // 70px on the right keeps the settings gear clear
+    var useRight = rightG >= leftG, gut = Math.max(leftG, rightG);
+    if (gut >= 170) {
+      var w = Math.min(gut - 8, 320), hh = Math.min(Math.max(bd.h, 200), gh - 24);
+      box = { l: useRight ? bd.l + bd.w + 10 + (rightG - w) / 2 : 10 + (leftG - w) / 2, t: bd.t + (bd.h - hh) / 2, w: w, h: hh, mode: 'side' };
+    } else if (bottom) {
+      var bt = rel(bottom);
+      box = { l: bt.l, t: bt.t, w: bt.w, h: Math.max(bt.h, 96), mode: 'dock' };
+    } else box = { l: 10, t: gh - 160, w: gw - 20, h: 150, mode: 'dock' };
+    el.classList.toggle('side', box.mode === 'side'); el.classList.toggle('dock', box.mode === 'dock');
+    el.style.left = Math.round(box.l) + 'px'; el.style.top = Math.round(box.t) + 'px';
+    el.style.width = Math.round(box.w) + 'px'; el.style.height = Math.round(box.h) + 'px';
+    var body = el.querySelector('.bh-body'), fit = el.querySelector('.bh-fit');
+    if (!body || !fit) return;
+    fit.style.transform = ''; fit.style.width = ''; fit.style.marginLeft = '';
+    var aw = Math.floor(body.clientWidth - 2), ah = Math.floor(body.clientHeight - 2);
+    // Lay the picture out at a roomy design width (so ten-frames sit side by side), then shrink it to fit the card.
+    var dw = box.mode === 'dock' ? 520 : Math.max(200, Math.min(300, aw));
+    fit.style.width = dw + 'px';
+    var cw = Math.max(fit.scrollWidth, dw), ch = Math.max(fit.scrollHeight, 1);
+    var k = Math.min(1, aw / cw, ah / ch);
+    if (k < 1) { k = Math.max(.4, k); fit.style.transform = 'scale(' + k.toFixed(3) + ')'; }
+    fit.style.marginLeft = Math.max(0, Math.round((aw - cw * k) / 2)) + 'px';
   }
   function showBoardHint(o) {
     o = o || {};
     return new Promise(function (resolve) {
       var el = $('#boardHint'); if (!el) { resolve(); return; }
+      if (el._hintClose) { try { el._hintClose(); } catch (e0) {} }
       el.hidden = false; el.className = 'board-hint on' + (o.cls ? ' ' + o.cls : '');
-      el.innerHTML = '<p class="bh-tag">' + A.esc(o.tag || '') + '</p><div class="bh-body">' + (o.html || '') + '</div>' +
-        (o.btn !== false ? '<button type="button" class="bh-go">' + A.esc(o.btn || 'Your turn') + '</button>' : '');
-      var done = false;
+      el.innerHTML = '<div class="bh-head"><p class="bh-tag">' + A.esc(o.tag || '') + '</p>' +
+        (o.btn !== false ? '<button type="button" class="bh-go">' + A.esc(o.btn || 'Your turn') + '</button>' : '') + '</div>' +
+        '<div class="bh-body"><div class="bh-fit">' + (o.html || '') + '</div></div>';
+      var done = false, shownAt = Date.now(), timer = null;
+      function onResize() { placeBoardHint(el); }
+      function onTap(e) {
+        if (Date.now() - shownAt < 300) return;   // not the tap that started this board
+        var t = e.target;
+        if (t && t.closest && t.closest('#homeBtn, .more-wrap, .gear, .overlay, #gate')) return;
+        // The tap only dismisses the card: it must not also walk or munch (that could cost a heart).
+        if (o.swallow) { e.preventDefault(); e.stopPropagation(); G.tapGuard = Date.now() + 450; }
+        close();
+      }
       function close() {
         if (done) return; done = true;
+        clearTimeout(timer);
+        document.removeEventListener('pointerdown', onTap, true);
+        window.removeEventListener('resize', onResize);
         if (el._hintClose === close) el._hintClose = null;
         hideBoardHint(); resolve();
       }
       el._hintClose = close;
       var go = el.querySelector('.bh-go');
       if (go) go.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); close(); });
-      if (o.voice && o.voice.length && voiceOn()) {
-        V.say(o.voice, { kind: o.kind || 'chatter' });
-      }
-      if (o.cell && cellEls && G.cells) {
-        var idx = G.cells.indexOf(o.cell);
-        if (idx >= 0 && cellEls[idx]) cellEls[idx].classList.add('nudge');
-      }
+      // Guaranteed ways out that do not depend on speech: any tap anywhere, and a timer.
+      document.addEventListener('pointerdown', onTap, true);
+      window.addEventListener('resize', onResize);
+      timer = setTimeout(close, o.autoMs || 9000);
+      placeBoardHint(el);
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { if (!done) placeBoardHint(el); });
+      try {
+        if (o.voice && o.voice.length && voiceOn()) V.say(o.voice, { kind: o.kind || 'chatter' });
+      } catch (e1) {}
+      try {
+        if (o.cell && cellEls && G.cells) {
+          var idx = G.cells.indexOf(o.cell);
+          if (idx >= 0 && cellEls[idx]) cellEls[idx].classList.add('nudge');
+        }
+      } catch (e2) {}
     });
   }
   function nointroOn() {
@@ -1147,6 +1276,9 @@
     if (little) return '<div class="worked demo-lit"><div class="wbig">' + pic + '</div><p class="wa">This one fits' + (lab ? ': <b>' + A.esc(lab) + '</b>' : '') + '.</p></div>';
     return workedHtml0(pl);
   }
+  // The demo can never hold the board: it ends on a tap, on its own timer (not speech), or on a hard cap, and always leaves
+  // the board playable (even if speech never reports it has finished).
+  var DEMO_CARD_MS = 7000, DEMO_HARD_MS = 11000;
   function runDemo(pl) {
     if (!pl || DEMO.on) return Promise.resolve();
     var good = exampleCell();
@@ -1160,49 +1292,58 @@
     setHost('think');
     bubble(DEMO.skipOk ? 'Watch one, or skip.' : 'Watch this one.');
     return new Promise(function (resolve) {
-      var finished = false;
+      var finished = false, hardT = null;
       function finish(txt) {
         if (finished) return; finished = true;
-        clearTimeout(DEMO.walkT); DEMO.walkT = null;
+        clearTimeout(hardT); clearTimeout(DEMO.walkT); DEMO.walkT = null;
+        try { var he = $('#boardHint'); if (he && typeof he._hintClose === 'function') he._hintClose(); } catch (e0) {}
         hideBoardHint();
-        cellEls.forEach(function (e) { e.classList.remove('nudge'); });
+        try { cellEls.forEach(function (e) { e.classList.remove('nudge'); }); } catch (e1) {}
         // Step off the demo snack so the child can try it.
-        if (pl.pos && (pl.pos.r * COLS + pl.pos.c) === idx) {
-          var back = { r: 0, c: 0 };
-          if (idx === 0 && COLS > 1) back.c = 1;
-          pl.pos = back; place(true);
-        }
+        try {
+          if (pl.pos && (pl.pos.r * COLS + pl.pos.c) === idx) {
+            var back = { r: 0, c: 0 };
+            if (idx === 0 && COLS > 1) back.c = 1;
+            pl.pos = back; place(true);
+          }
+        } catch (e2) {}
         DEMO.on = false; DEMO.close = null; DEMO.skipOk = false;
         document.body.classList.remove('demo-on');
-        if (st) { st.demoSeen = true; try { A.Store.save(); } catch (e2) {} }
-        setHost('happy');
-        bubble(txt || 'Your turn.');
+        if (st) { st.demoSeen = true; try { A.Store.save(); } catch (e3) {} }
+        try { setHost('happy'); bubble(txt || 'Your turn.'); } catch (e4) {}
         resolve();
       }
       DEMO.close = function () { finish('Your turn.'); };
+      hardT = setTimeout(function () { finish('Your turn.'); }, DEMO_HARD_MS);
       if (DEMO.skipOk) {
         // Already seen this skill: skip is available right away.
       } else {
         setTimeout(function () { if (DEMO.on) DEMO.skipOk = true; }, 1200);
       }
-      demoWalk(pl, idx, function () {
-        if (finished) return;
-        if (cellEls[idx]) cellEls[idx].classList.add('nudge');
-        setHost('happy');
-        // Same auto-speak as speakBoardRule(true). Story cells store the passage id in fact, so do not use fact
-        // for story demos — that would read the passage even when Read stories aloud is off.
-        var voice = (pl.rule && pl.rule.story) ? ruleSay(pl, true)
-          : ((good && good.fact && good.fact.length) ? good.fact : (pl.rule ? ruleSay(pl, true) : []) || []);
-        showBoardHint({
-          tag: 'Watch me',
-          html: demoHtml(pl, good),
-          btn: 'Your turn',
-          cls: 'demo',
-          voice: voice,
-          kind: pl.rule && pl.rule.listen ? 'listen' : 'prompt',
-          cell: good
-        }).then(function () { finish('Your turn.'); });
-      });
+      try {
+        demoWalk(pl, idx, function () {
+          if (finished) return;
+          try {
+            if (cellEls[idx]) cellEls[idx].classList.add('nudge');
+            setHost('happy');
+            // Same auto-speak as speakBoardRule(true). Story cells store the passage id in fact, so do not use fact
+            // for story demos — that would read the passage even when Read stories aloud is off.
+            var voice = (pl.rule && pl.rule.story) ? ruleSay(pl, true)
+              : ((good && good.fact && good.fact.length) ? good.fact : (pl.rule ? ruleSay(pl, true) : []) || []);
+            showBoardHint({
+              tag: 'Watch me',
+              html: demoHtml(pl, good),
+              btn: 'Your turn',
+              cls: 'demo',
+              voice: voice,
+              kind: pl.rule && pl.rule.listen ? 'listen' : 'prompt',
+              cell: good,
+              swallow: true,
+              autoMs: DEMO_CARD_MS
+            }).then(function () { finish('Your turn.'); });
+          } catch (e5) { finish('Your turn.'); }
+        });
+      } catch (e6) { finish('Your turn.'); }
     });
   }
   function hostTip() {
@@ -1254,7 +1395,7 @@
     G.first = false;
     speakBoardRule(true);
     function goPlay() { if (!G.active) return; startTimer(); startGrumbly(); poke(); }
-    if (!TWO && shouldDemo(PL[0])) runDemo(PL[0]).then(goPlay);
+    if (!TWO && shouldDemo(PL[0])) { var dp; try { dp = runDemo(PL[0]); } catch (eD) { dp = null; } if (dp && dp.then) dp.then(goPlay, goPlay); else goPlay(); }
     else goPlay();
     M.play('game');
   }

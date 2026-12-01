@@ -57,7 +57,8 @@
        friends  — characters, earned only by MASTERING skills (coach.js mastery spans separate days; placed/skipped skills don't
                   count, so every kid's milestones sit on their own ladder)
        hats     — Pop Quiz themes (Pop Quiz isn't built yet: data hook only, see hats + Rewards.popQuizTheme)
-       weekly   — furniture + stickers for the forgiving weekly goal (play N of 7 days; never resets), reviews, bosses, effort
+       weekly   — furniture for the forgiving weekly goal (play N of 7 days; never resets), reviews, bosses, effort.
+                   Stickers and unlocks are not awarded for logging on, visiting, or attendance alone.
      No random draws, no expiring offers, no streak loss, no sibling leaderboards. Stars are never lost. */
   var FRIEND_GAP = 4;            // play days per friend after the first (see characters below)
   var CONFIG = {
@@ -97,7 +98,7 @@
     // chPerfect · days (play days) · island (finish the whole Picnic Island story) · badge. Area numbers are Story.AREAS order.
     // Spread out on purpose: 2 in week 1, a few in month 1, the rest multi-week (weeks/mastery/hard 3-star challenges).
     outfitEarn: {
-      kite: { need: { weeks: 1 } },                 // first weekly goal
+      kite: { need: { weeks: 1, stars: 80 } },       // weekly habit plus real play (not just logging on 3 days)
       lollipop: { need: { area: 1 } },              // Compare Berry Beach
       explorer: { need: { area: 2 } },              // Add-Up Broccoli Woods (Pop Quiz: World, later)
       book: { need: { mastered: 2 } },              // pairs with the bookworm glasses
@@ -268,22 +269,17 @@
     { id: 'perfect_1', name: 'Perfect!', hint: 'A round with no oopsies', art: 'sun', test: function (p) { return p.games.munch.perfect >= 1; } },
     { id: 'stars_25', name: '25 Stars', hint: 'Earn 25 stars', art: 'rainbow', test: function (p) { return p.stars >= 25; } },
     { id: 'rounds_10', name: '10 Rounds', hint: 'Play 10 rounds', art: 'cupcake', test: function (p) { return p.games.munch.rounds >= 10; } },
-    { id: 'dress_up', name: 'Dress Up', hint: 'Change your friend in Dress Up', art: 'strawberry', test: function (p) { return !!p.flags.dressed; } },
     { id: 'master_1', name: 'Skill Master', hint: 'Master a new math skill', art: 'medal', test: function (p) { return mc().masteredCount(p) >= 1; } },
     { id: 'perfect_3', name: 'Triple Perfect', hint: '3 perfect rounds', art: 'icecream', test: function (p) { return (p.games.munch.perfect || 0) >= 3; } },   // design2: any 3 perfect rounds (not in a row: no streak pressure)
-    { id: 'days_3', name: '3 Play Days', hint: 'Play on 3 different days', art: 'ladybug', test: function (p) { return Object.keys(p.days).length >= 3; } },
     { id: 'stars_50', name: '50 Stars', hint: 'Earn 50 stars', art: 'rocket', test: function (p) { return p.stars >= 50; } },
     { id: 'grumbly', name: 'Cloud Dodger', hint: 'Finish a round with Grumbly on', art: 'cloud', test: function (p) { return (p.games.munch.grumblyWins || 0) >= 1; } },
     { id: 'rounds_25', name: '25 Rounds', hint: 'Play 25 rounds', art: 'balloon', test: function (p) { return p.games.munch.rounds >= 25; } },
     { id: 'master_3', name: 'Super Learner', hint: 'Master 3 math skills', art: 'flower', test: function (p) { return mc().masteredCount(p) >= 3; } },
-    { id: 'days_7', name: '7 Play Days', hint: 'Play on 7 different days', art: 'moon', test: function (p) { return Object.keys(p.days).length >= 7; } },
     { id: 'stars_100', name: '100 Stars', hint: 'Earn 100 stars', art: 'trophy', test: function (p) { return p.stars >= 100; } },
     { id: 'rounds_50', name: '50 Rounds', hint: 'Play 50 rounds', art: 'watermelon', test: function (p) { return p.games.munch.rounds >= 50; } },
     { id: 'stars_200', name: '200 Stars', hint: 'Earn 200 stars', art: 'planet', test: function (p) { return p.stars >= 200; } },
     { id: 'bb_first', name: 'Play Ball!', hint: 'Finish a game of ' + TT.baseball, art: 'baseball', test: function (p) { return ((p.games.baseball || {}).games || 0) >= 1; } },
     { id: 'bb_homer', name: 'Home Run Hero', hint: 'Hit a home run in ' + TT.baseball, art: 'homer', test: function (p) { return ((p.games.baseball || {}).homers || 0) >= 1; } },
-    { id: 'week_1', tier: 'rare', name: 'Great Week', hint: 'Play on 3 days in one week', art: 'sun', test: function (p) { return weeksMet(p) >= 1; } },
-    { id: 'week_4', tier: 'rare', name: 'Four Great Weeks', hint: 'Meet your weekly goal in 4 weeks', art: 'moon', test: function (p) { return weeksMet(p) >= 4; } },
     { id: 'area_1', tier: 'rare', name: 'Area Hero', hint: 'Beat a whole Story area', art: 'trophy', test: function (p) { return areasN(p, function (r) { return r.passed; }) >= 1; } },
     { id: 'ch_perfect', tier: 'rare', name: 'Flawless!', hint: 'Win 2 friend challenges with no oopsies', art: 'medal', test: function (p) { return chPerfect(p) >= 2; } },   // 2, so one lucky round isn't enough
     { id: 'area_3star', tier: 'epic', name: 'Three-Star Area', hint: 'Get 3 stars on both stops of 2 Story areas', art: 'crown', test: function (p) { return areasN(p, function (r) { return r.stars >= 3; }) >= 2; } },
@@ -296,8 +292,8 @@
     { id: 'master_all', name: 'Math Champ', hint: 'Master every skill to 20', art: 'crown', test: function (p) { return mc().masteredAll(p) && mc().masteredCount(p) > 0; } }
   ];
   // tiers of the original stickers (new ones carry their own) and harder thresholds (ids kept, so old saves keep what they earned)
-  var STK_TIER = { master_1: 'rare', perfect_3: 'rare', days_7: 'rare', master_3: 'epic', stars_100: 'rare', stars_200: 'rare', rounds_50: 'rare', master_all: 'epic', grumbly: 'rare', bb_homer: 'rare' };
-  // design2: stars_25 40 -> 60 stars, so the easier (not-in-a-row) Triple Perfect keeps week-1 pacing at 17 (reward-sim)
+  var STK_TIER = { master_1: 'rare', perfect_3: 'rare', master_3: 'epic', stars_100: 'rare', stars_200: 'rare', rounds_50: 'rare', master_all: 'epic', grumbly: 'rare', bb_homer: 'rare' };
+  // design2: stars_25 40 -> 60 stars (harder early star stickers). Attendance stickers (days/week) were removed in prizes-1127.
   var STK_FIX = { stars_25: 60, stars_50: 90, stars_100: 160, stars_200: 320, rounds_10: 15, rounds_25: 40, rounds_50: 90 };
   STICKERS.forEach(function (s) {
     s.tier = s.tier || STK_TIER[s.id] || 'uncommon';

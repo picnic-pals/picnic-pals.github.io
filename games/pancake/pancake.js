@@ -295,7 +295,8 @@
     var o = G.order;
     var host = $('#pcCardHost');
     if (!o) { host.innerHTML = ''; return; }
-    var ask = nudge || o.text || (o.kind === 'picture' ? 'Make a stack like the picture.' : 'Make the number.');
+    // ipadfix-1127: the question stays the question. "Not yet, try again" lives in ONE place only: the #pcNudge line below it.
+    var ask = o.text || (o.kind === 'picture' ? 'Make a stack like the picture.' : 'Make the number.');
     var bins = binsFor(o);
     function binAria(b) {
       if (b.kind === 'hundred') return 'Add a hundred waffle';
@@ -609,7 +610,7 @@
       fb.className = 'pc-pour-fb on ' + (ok ? 'ok' : 'miss');
       fb.innerHTML = ok
         ? '<span class="pc-pour-check" role="img" aria-label="Right">' + syrupCheckSvg('pc-pour-check-mark', 120) + '</span>'
-        : '<span class="pc-pour-miss">Not yet, try again</span>';
+        : '<span class="pc-pour-miss" role="status">Not yet, try again</span>';   // read aloud by screen readers; drawn only in #pcNudge
     }
     var ms = resultMs();
     if (ms <= 0) { if (then) then(); return; }

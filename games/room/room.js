@@ -65,6 +65,7 @@
   }
   function own(id, n) { var it = P.inventory[id] || (P.inventory[id] = { n: 0, at: Date.now() }); it.n += n || 1; return it; }
   var firstVisit = !P.room;
+  // Welcome room for a brand-new player (quiet setup, not celebrated as earned prizes). These ids are starter items in the catalog.
   if (!P.room) { P.room = starter(); ['bed_simple', 'rug_round', 'plant_flower', 'frame_sun', 'wp_cream', 'fl_wood'].forEach(function (id) { if (!P.inventory[id]) own(id); }); }
   var RM = P.room; RM.gifts = RM.gifts || {}; RM.prizes = RM.prizes || {}; RM.items = RM.items || [];
   ['wp_cream', 'fl_wood'].forEach(function (id) { if (!P.inventory[id]) own(id); });
@@ -793,7 +794,7 @@
 
   $('#rAv').innerHTML = B.forProfile(P, { expr: 'happy' }); $('#rAv').setAttribute('style', B.backdrop(P.color)); $('#rName').textContent = P.name + "'s " + A.TITLES.room; $('#bitCount').textContent = P.wallet.bits; musicBtn();
   drawRoom(); renderThings(); renderFriendCount(); padKeys();
-  // a daily visit: each friend living here gets a friendship point
+  // a daily visit is recorded, but friendship points now come from play days, not from opening the Picnic Spot
   var ups = F.visit(P); RM.visits = (RM.visits || 0) + 1; var prizes = checkPrizes(), fresh = newInShop(); save(); shopBadge();
   makeFriends(); requestAnimationFrame(step);
   M.play('cozy');
@@ -808,5 +809,5 @@
 
   window.__room = { P: P, RM: RM, D: D, FR: FR, friends: function () { return FR; }, set speed(v) { SPEED = v; }, get speed() { return SPEED; },
     cellXY: cellXY, slotXY: slotXY, hit: hit, avail: avail, at: at, atSlot: atSlot, act: act, flip: flip, putAway: putAway, undo: undo, moveCur: moveCur, buy: function (id) { return buy(CAT.byId[id]); },
-    tap: function (i) { return tapFriend(FR[i], null); }, newInShop: newInShop, shown: shown, popIn: popIn, select: select, friendOk: friendOk, placeFriend: function (f) { placeFriend(f); }, sel: function () { return SEL; }, demo: demo, setGoal: setGoal, snapFor: snapFor, jar: renderJar, pickTarget: pickTarget, tod: TOD, season: SEASON, openBio: openBio, openShop: openShop, openShelf: openShelf, startDecor: startDecor, endDecor: endDecor, panel: function () { return panel && panel.id; } };
+    tap: function (i) { return tapFriend(FR[i], null); }, showNews: showNews, newInShop: newInShop, shown: shown, popIn: popIn, select: select, friendOk: friendOk, placeFriend: function (f) { placeFriend(f); }, sel: function () { return SEL; }, demo: demo, setGoal: setGoal, snapFor: snapFor, jar: renderJar, pickTarget: pickTarget, tod: TOD, season: SEASON, openBio: openBio, openShop: openShop, openShelf: openShelf, startDecor: startDecor, endDecor: endDecor, panel: function () { return panel && panel.id; } };
 })(window.Arcade);

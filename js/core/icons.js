@@ -73,6 +73,9 @@
     if (!id && (opt.context === 'rhymes' || opt.context === 'rhyme')) {
       id = rhymeId(word) || rhymeId(key) || wordId(word) || wordId(key);
     }
+    // Locked phase-3 words (2026-11-30): only when asked for (context 'words2'), by exact word or words2.* id; never the old generic icon.
+    if (!id && opt.context === 'words2') id = word2Id(word) || (key && /^words2\./.test(key) && BY_ID[key] ? key : null);
+    if (!id && opt.context === 'colors') id = (key && /^colors\./.test(key) && BY_ID[key] ? key : null) || colorArtId(word);
     if (!id) id = wordId(word) || wordId(key);
     if (!id && word && BY_WORD[word]) id = BY_WORD[word];
     if (!id && key && BY_ID[key]) id = key;
@@ -264,6 +267,39 @@
   }
   function hasWordArt(w) { return !!wordId(w); }
 
+  /* Locked Picnic Munch color-board picture words (2026-12-01, 30 words, batches 1-3). 256px, one color each, no text.
+     Same pattern as words2: underscores for spaces, exact-word lookup, Munch question library only (colorArtId). */
+  var COLOR_FILES = ["black_cat", "black_crayon", "blue_balloon", "blue_bucket", "blue_crayon", "blue_jay", "blue_whale", "blueberries", "bowling_ball", "cherry", "cotton_candy", "crow", "eggplant", "fire_hydrant", "fire_truck", "flamingo", "grapes", "ketchup", "pig", "pink_balloon", "pink_crayon", "plum", "purple_balloon", "purple_crayon", "red_barn", "red_crayon", "red_wagon", "stop_sign", "strawberry", "tire"];
+  var COLOR_DIR = 'picture_words/colors/';
+  var COLOR_ART = {};
+  COLOR_FILES.forEach(function (f) {
+    var w = f.replace(/_/g, ' '), id = 'colors.' + f, file = COLOR_DIR + f + '.png';
+    if (!BY_ID[id]) BY_ID[id] = { id: id, label: w, file: file, sizes: { '256': file }, set: 'colors' };
+    COLOR_ART[w] = id;
+  });
+  function colorArtId(word) {
+    if (!word) return null;
+    var w = String(word).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    return COLOR_ART[w] || null;
+  }
+
+  /* Locked Picnic Munch picture words, phase 3 (2026-11-30, 57 words, batches 1-6). 256px, no text: the game adds the word.
+     Files use underscores for spaces (teddy_bear.png = "teddy bear"). Alphabet block: the red A version.
+     Used by the Munch question library (word2Id); not auto-picked by wordId, so other games are unchanged. */
+  var WORD2_FILES = ["alphabet_block", "ant", "apple", "bag", "ball", "bird", "bunk_bed", "butter", "cactus", "cap", "carrot", "coin", "corn", "cow", "cup", "drum", "egg", "elephant", "fan", "feather", "flower", "football", "fork", "frog", "goose", "grass", "hen", "horse", "ice_cream", "ice_cube", "jam", "jellyfish", "lamp", "lime", "log", "marble", "mittens", "moose", "net", "octopus", "oven", "pan", "pillow", "pot", "pretzel", "pumpkin", "rabbit", "refrigerator", "rubber_duck", "sugar_cube", "table", "teddy_bear", "toothbrush", "traffic_cone", "van", "web", "zebra"];
+  var WORD2_DIR = 'picture_words/words2/';
+  var WORD2_ART = {};
+  WORD2_FILES.forEach(function (f) {
+    var w = f.replace(/_/g, ' '), id = 'words2.' + f, file = WORD2_DIR + f + '.png';
+    if (!BY_ID[id]) BY_ID[id] = { id: id, label: w, file: file, sizes: { '256': file }, set: 'words2' };
+    WORD2_ART[w] = id;
+  });
+  function word2Id(word) {
+    if (!word) return null;
+    var w = String(word).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    return WORD2_ART[w] || null;
+  }
+
   A.Icons = {
     BY_ID: BY_ID,
     BY_EMOJI: BY_EMOJI,
@@ -281,6 +317,10 @@
     RHYME_WORDS: RHYME_WORDS,
     wordId: wordId,
     hasWordArt: hasWordArt,
+    word2Id: word2Id,
+    colorArtId: colorArtId,
+    COLOR_ART: COLOR_ART,
+    WORD2_ART: WORD2_ART,
     WORD_WORDS: WORD_WORDS
   };
 })(window.Arcade = window.Arcade || {});

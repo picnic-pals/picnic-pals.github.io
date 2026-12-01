@@ -322,7 +322,7 @@
   }
   function genFacts(s) {
     return function (L) {
-      var p = ctx.p, fam = s.facts(), due = s.id === 's_think' ? [] : dueFacts(p, s.ladder), T;
+      var p = ctx.p, fam = s.facts(), due = s.id === 's_think' ? [] : dueFacts(p, s.ladder, fam), T;
       var f0 = due.length && Math.random() < .7 ? due[0] : (/mix$/.test(s.id) ? weighted(p, fam) : pick(fam)); T = f0.v;
       var goods = fam.filter(function (f) { return f.v === T; }), rv = due.filter(function (f) { return f.v === T && !goods.some(function (g) { return g.label === f.label; }); }).slice(0, 2);
       var bads = fam.filter(function (f) { return f.v !== T && Math.abs(f.v - T) <= 3; });
@@ -343,7 +343,7 @@
   }
   function askFacts(s) {
     return function (L, n) {
-      var p = ctx.p, due = s.id === 's_think' ? [] : dueFacts(p, s.ladder), f = due.length && Math.random() < .3 ? due[0] : (/mix$/.test(s.id) ? weighted(p, s.facts()) : pick(s.facts())), T = f.v;
+      var p = ctx.p, due = s.id === 's_think' ? [] : dueFacts(p, s.ladder, s.facts()), f = due.length && Math.random() < .3 ? due[0] : (/mix$/.test(s.id) ? weighted(p, s.facts()) : pick(s.facts())), T = f.v;
       var w = within([T - 1, T + 1, T - 2, T + 2, T + 10, T - 10], 0, 20, T), vals = choices(T, w.slice(0, 4), n);
       var think = s.id === 's_think';
       // qbatch-1107: same fact, another look (true equation, hidden part, number line, make-10 strategy); exactly one right choice
@@ -1094,7 +1094,7 @@
     if (m.days.length >= 3) { m.grad = true; m.gradAt = now(); return; }
     m.box = Math.min(MBOX.length - 1, m.box + 1); m.due = now() + MBOX[m.box] * DAY;
   }
-  function dueFacts(p, lad) { if (!p) return []; var t = now(); return missedList(p).filter(function (m) { return m.due <= t && (!lad || m.lad === lad); }).sort(function (a, b) { return a.due - b.due; }).map(function (m) { return parseFact(m.k); }).filter(Boolean); }
+  function dueFacts(p, lad, fam) { if (!p) return []; var t = now(); return missedList(p).filter(function (m) { return m.due <= t && (!lad || m.lad === lad); }).sort(function (a, b) { return a.due - b.due; }).map(function (m) { return parseFact(m.k); }).filter(Boolean).filter(function (f) { return !fam || fam.some(function (g) { return g.v === f.v; }); }); }
   function topMissed(p, n) { return missedList(p).sort(function (a, b) { return b.n - a.n || b.at - a.at; }).slice(0, n || 5); }
 
   /* ---------- answers: fast-skip run, frustration guard, missed facts ---------- */

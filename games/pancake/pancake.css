@@ -919,3 +919,73 @@ html.stage-on[data-stage="landscape"] #pcCardHost {
   max-height: 250px;
 }
 html.stage-on #pcCardHost .pc-card { overflow: auto; max-height: 100%; }
+
+/* ===== ipadfix-1127: Pancake play layout inside the fixed stage =====
+   Before: the order card was a 200px box that clipped the plate and the Check button (they only showed after scrolling the card),
+   cut the choice cards in half at its bottom edge, and "Not yet, try again" was drawn three times (card title, over the choice
+   labels, and the nudge line). Now: the card holds only the question and one feedback line; the choices, the plate and the Check
+   button sit together in a tray below the table (portrait) or beside the question (landscape). Feedback shows in #pcNudge only. */
+.pc-pour-fb .pc-pour-miss {   /* not drawn: the visible copy is #pcNudge (kept for screen readers) */
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; background: none; box-shadow: none;
+}
+.pc-pour-fb.miss { background: none; }
+html.stage-on .pc-nudge { min-height: 22px; line-height: 22px; font-size: 18px; font-weight: 800; color: #8a2d12; margin: 0; flex: 0 0 auto; }
+
+html.stage-on[data-stage="portrait"] #pcCardHost { top: 148px; max-height: none; overflow: visible; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card { overflow: visible; max-height: none; gap: 4px; padding: 8px 10px 8px; flex: 0 0 auto; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card .pc-ask { font-size: 22px; line-height: 1.15; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card .pc-num { font-size: 40px; padding: 2px 12px; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card .pc-shift .pc-op { font-size: 26px; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card .cv-set { transform: none; zoom: .6; margin: 0 auto; }
+/* the tray on the wooden counter front (below the plates, clear of the question card) */
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-work {
+  position: absolute; left: 0; right: 0; top: 296px; height: 272px; box-sizing: border-box;
+  display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "bins plate" "ready ready"; gap: 6px 8px; align-items: stretch;
+  flex: none; min-height: 0; width: auto; max-width: none; overflow: visible;
+}
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-bins { grid-area: bins; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; width: auto; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-plate-col { grid-area: plate; min-width: 0; min-height: 0; width: 100%; height: 100%; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-plate-wrap { width: 100%; height: 100%; min-height: 0; max-width: none; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-syrup,
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-ready { grid-area: ready; justify-self: center; min-height: 60px; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card.is-tenframe-wide .pc-ask { position: static; width: auto; height: auto; clip: auto; overflow: visible; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card.is-tenframe-wide .pc-nudge:empty { display: block; }
+
+/* landscape stage: question on the left of the card, the choices in the middle, plate + Check on the right; nothing scrolls */
+html.stage-on[data-stage="landscape"] #pcCardHost { top: 80px; left: 60px; right: 60px; max-height: none; overflow: visible; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card {
+  overflow: visible; max-height: none; height: 250px; flex: 0 0 auto; padding: 8px 16px; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1fr) 118px 210px; grid-template-rows: auto minmax(0, 1fr) 60px;
+  grid-template-areas: "ask bins plate" "vis bins plate" "nudge bins ready"; gap: 4px 14px; align-items: center; justify-items: center;
+}
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-work { display: contents; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card > .pc-ask { grid-area: ask; font-size: 24px; position: static; width: auto; height: auto; clip: auto; overflow: visible; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card > :not(.pc-ask):not(.pc-work):not(.pc-nudge) { grid-area: vis; min-height: 0; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card .pc-num { font-size: 44px; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-bins { grid-area: bins; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; width: auto; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-plate-col { grid-area: plate; min-width: 0; min-height: 0; width: 100%; height: 100%; max-width: none; flex: none; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-plate-wrap { width: 100%; height: 100%; min-height: 0; max-width: none; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-syrup,
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-ready { grid-area: ready; min-width: 0; width: 100%; min-height: 56px; padding: 4px 8px; font-size: 15px; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-nudge { grid-area: nudge; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card .cv-set { transform: scale(.6); margin: -20px 0; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card.is-tenframe-wide .pc-nudge:empty { display: block; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card.is-tenframe-wide .cv-set { display: block; }
+
+/* three or more choices (hundreds, colour pictures): lay them out in a row/wrap so nothing is cut off */
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-work:has(.pc-bin:nth-child(3)) {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bins" "plate" "ready";
+}
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-work:has(.pc-bin:nth-child(3)) .pc-bins { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; gap: 6px; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-work:has(.pc-bin:nth-child(3)) .pc-bin { min-width: 60px; min-height: 60px; padding: 2px 4px; }
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-work:has(.pc-bin:nth-child(3)) .pc-bin svg,
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-work:has(.pc-bin:nth-child(3)) .pc-bin img { width: 46px; height: auto; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) { grid-template-columns: minmax(0, 1fr) 236px 200px; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) .pc-bins { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) .pc-bin { min-width: 60px; min-height: 60px; padding: 2px 4px; }
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) .pc-bin svg,
+html.stage-on[data-stage="landscape"] #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) .pc-bin img { width: 40px; height: auto; }
+/* single (<=10) ten-frame is a tall box: shrink it more so the card stays above the table */
+html.stage-on[data-stage="portrait"] #pcCardHost .pc-card.is-tenframe:not(.is-tenframe-wide) .cv-set { zoom: .45; }

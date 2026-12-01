@@ -90,6 +90,8 @@
 .cell.here { box-shadow: 0 0 0 calc(var(--cs) * .05) #fff, 0 0 0 calc(var(--cs) * .1) #ff9fc070, 0 calc(var(--cs) * .06) 0 #0000001a; z-index: 2; }
 .cell.here .lbl { transform: translateY(calc(var(--cs) * -.36)) scale(.55); }
 .cell.c0 { background: var(--lemon2); } .cell.c1 { background: var(--mint2); } .cell.c2 { background: var(--pink2); } .cell.c3 { background: var(--sky2); } .cell.c4 { background: var(--lilac2); }
+/* library-1129: color boards ("tap the green things") use plain cream tiles so the tile color never hints or confuses. */
+.cell.neutral { background: #fffaf0; box-shadow: inset 0 0 0 2px #efe6d6; }
 .cell.eaten { background: #ffffff60 !important; box-shadow: inset 0 0 0 3px #ffffffa0; }
 .cell.eaten .lbl { opacity: 0; }
 .cell .crumb { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cs) * .3); opacity: 0; transition: opacity .4s; pointer-events: none; color: #ffb3cb; }
@@ -801,20 +803,24 @@ body.munch-more #game #howtoBtn { display: none; }
 .cell.yum { animation: yumspark .6s ease; }
 @keyframes yumspark { 40% { transform: scale(1.06); } }
 .board-hint {
-  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
-  z-index: 12; width: min(92%, 420px); max-height: 46%; overflow: auto;
-  background: #fff; border-radius: 18px; padding: 10px 12px;
+  position: absolute; left: 0; top: 0; width: 0; height: 0;
+  z-index: 12; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-direction: column; gap: 4px;
+  background: #fff; border-radius: 18px; padding: 8px 12px 10px;
   box-shadow: 0 6px 0 var(--line), 0 12px 20px #8a6fc030;
 }
 .board-hint[hidden] { display: none !important; }
-.board-hint .bh-tag { font-size: 13px; font-weight: 700; color: var(--ink2); margin: 0 0 4px; }
+.board-hint .bh-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.board-hint .bh-tag { font-size: 14px; font-weight: 700; color: var(--ink2); margin: 0; }
 .board-hint .bh-go {
-  display: block; margin: 8px auto 0; border: 0; border-radius: 999px;
+  flex: 0 0 auto; display: block; margin: 0; border: 0; border-radius: 999px;
   background: linear-gradient(#ffb36b, #ff8a3d); color: #fff; font-weight: 700;
-  font-size: 16px; padding: 8px 18px; cursor: pointer;
+  font-size: 16px; padding: 8px 18px; min-height: 44px; cursor: pointer;
 }
+.board-hint .bh-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: block; }
+.board-hint .bh-fit { box-sizing: border-box; transform-origin: top left; margin: 0; }
 .board-hint .worked { font-size: 15px; }
-.board-hint .worked .nline { font-size: 13px; overflow-x: auto; }
+.board-hint .worked .nline { font-size: 13px; overflow-x: visible; }
 .board-hint .worked .nline span { display: inline-block; min-width: 1.4em; text-align: center; }
 body.demo-on #munchBtn { opacity: .45; pointer-events: none; }
 body.little-grid #board { margin: auto; }
@@ -855,3 +861,67 @@ html.stage-on[data-stage="landscape"] #menu .mtile .ma { max-height: 120px; aspe
 html.stage-on[data-stage="landscape"] #menu .mtile.lets .mt { font-size: 28px; }
 html.stage-on[data-stage="landscape"] #menu .keys,
 html.stage-on[data-stage="landscape"] #menu .mk { flex-shrink: 0; }
+
+/* ===== ipadfix-1127: the play screen never reflows while a board is being played =====
+   The bottom bar keeps one height whatever the bubble says (it used to grow to 22% or 28% and push the grid
+   from 5x4 to 4x5). The grid itself is locked in munch.js (G.geom); munched cells keep their footprint. */
+html.stage-on[data-stage="portrait"] #game .bottom,
+html.stage-on[data-stage="portrait"] #game .bottom.has-longmsg {
+  height: 150px; min-height: 150px; max-height: 150px; flex: 0 0 150px; box-sizing: border-box; overflow: hidden;
+}
+html.stage-on[data-stage="portrait"] #game:has(.bottom.has-longmsg) #boardWrap { min-height: 0; }
+html.stage-on[data-stage="landscape"] body:not(.two) #game .bottom { height: 80px; min-height: 80px; max-height: 80px; flex: 0 0 80px; box-sizing: border-box; }
+#board .cell.eaten { width: 100%; height: 100%; }
+
+/* Docked on the bottom bar: the title and button stack on the left so the picture gets the full height. */
+.board-hint.dock { flex-direction: row; align-items: stretch; gap: 10px; padding: 8px 12px; }
+.board-hint.dock .bh-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; flex: 0 0 auto; }
+.board-hint.dock .bh-body { flex: 1 1 auto; min-width: 0; }
+/* the wrap keeps the SAME minimum share whatever the bubble or hint says (it used to be 42%, 30% or 0 depending on state), and the
+   rule card is the one that yields when space is short (it always has, it clips its own overflow) */
+html.stage-on[data-stage="portrait"] #game #boardWrap { min-height: 42% !important; }
+html.stage-on[data-stage="portrait"] #game .top, html.stage-on[data-stage="portrait"] #game .top.has-cv { flex-shrink: 1 !important; }
+
+/* ipadfix-1127 polish: the demo picture is drawn small and tight so it fits the fixed card whole (labels and "Look for 30!" included) */
+.board-hint .bh-fit .worked { margin: 0; font-size: 18px; }
+.board-hint .bh-fit .worked .wbig { font-size: 1.6em; line-height: 1.1; }
+.board-hint .bh-fit .worked .wa { margin: 4px 0 0; font-size: 17px; line-height: 1.2; }
+.board-hint .bh-fit .cv-set { --cv-d: 15px; margin: 3px auto; justify-content: center; flex-wrap: wrap; }
+.board-hint.dock .bh-fit .cv-set { --cv-d: 20px; }
+.board-hint .bh-fit .cv-flab { font-size: 12px; line-height: 1.1; }
+
+/* ipadfix-1127 polish: the "why not" note is a small banner along the bottom edge of the tile, inside the fixed cell,
+   on a solid background (the tile's picture and the rest of the tile stay visible above it) */
+.cell .why {
+  left: 0; right: 0; bottom: 0; z-index: 3;
+  font-size: calc(var(--cs) * .118); line-height: 1.1; font-weight: 800;
+  color: #5a3a70; background: #fffffff2; border-radius: 0 0 22% 22% / 0 0 14% 14%; padding: 3px 5px 4px;
+  box-shadow: 0 -1px 0 #d8cce8; max-height: 50%; overflow: hidden; box-sizing: border-box;
+}
+/* while the note is up, the picture lifts clear of it (a transform: the tile keeps its footprint) */
+.cell:has(.why) .lbl { transform: translateY(-24%) scale(.74); transform-origin: 50% 50%; }
+/* the friend standing on a tile that shows its note fades back so the note stays readable */
+#game:has(#board .cell.here .why) .actor.p1, #game:has(#board .cell.here .why) .actor.p2 { opacity: .22; transition: opacity .2s; }
+
+/* library-1129: drawn tiles for question-library boards (ten-frames, two-color make-5/10, equal-halves shapes) */
+.cell .bl-tf { --d: calc(var(--cs) * .14); display: inline-flex; flex-direction: column; align-items: center; gap: calc(var(--cs) * .035); line-height: 0; }
+.cell .bl-tf.two { --d: calc(var(--cs) * .1); }
+.cell .bl-fr { display: grid; grid-template-columns: repeat(5, var(--d)); grid-auto-rows: var(--d); gap: calc(var(--d) * .2); padding: calc(var(--d) * .2);
+  background: #fffaf3; border: max(1.5px, calc(var(--cs) * .014)) solid #6b4f9a; border-radius: calc(var(--d) * .45); box-shadow: 0 calc(var(--d) * .12) 0 #6b4f9a22; }
+.cell .bl-d { display: block; width: var(--d); height: var(--d); border-radius: 50%; box-sizing: border-box; background: #fff; box-shadow: inset 0 0 0 max(1px, calc(var(--d) * .07)) #dcd0ef; }
+.cell .bl-d.on { background:
+    radial-gradient(circle at 35% 50%, #4a3a5e 0 9%, transparent 10%),
+    radial-gradient(circle at 65% 50%, #4a3a5e 0 9%, transparent 10%),
+    radial-gradient(ellipse at 24% 66%, #ff8fae88 0 9%, transparent 11%),
+    radial-gradient(ellipse at 76% 66%, #ff8fae88 0 9%, transparent 11%),
+    radial-gradient(circle at 32% 26%, #ffffffcc 0 11%, transparent 13%),
+    var(--c, #ff6b7a);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--d) * .07)) #00000033; }
+.cell .bl-d.on.pic { background: transparent; box-shadow: none; border-radius: 4px; }
+.cell .bl-d.on.pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cell .bl-half { width: calc(var(--cs) * .66); height: calc(var(--cs) * .66); overflow: visible; }
+.cell .bl-half .bl-sh > * { fill: #ffe3b8; }
+.cell .bl-half .bl-cut line { stroke: #6b4f9a; stroke-width: 4.5; stroke-dasharray: 7 4; stroke-linecap: round; }
+.cell .bl-half .bl-ol > * { fill: none; stroke: #6b4f9a; stroke-width: 3.5; stroke-linejoin: round; }
+/* library-1129: never split a word inside a library tile; fitCells() shrinks whole words instead (11px floor) */
+.cell.lib.wrap .lbl, .cell.lib.long.wrap .lbl, .cell.lib .lbl .ea-word, .cell.lib .lbl .picw { overflow-wrap: normal; word-break: normal; }

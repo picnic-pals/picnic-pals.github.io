@@ -83,8 +83,9 @@
     }
   }
   function finish() {
-    g.rounds = (g.rounds || 0) + 1; P.stars += 1;   // modest: one star a round; a sticker every few rounds (rewards.js tiny_*)
+    g.rounds = (g.rounds || 0) + 1;   // modest: one star a round (and a star bit) via earnStars; a sticker every few rounds (rewards.js tiny_*)
     var ms = Math.min(Date.now() - st.t0, 15 * 60000); try { A.Store.addTime(P, 'tiny', ms); } catch (e) {}
+    try { A.Store.earnStars(P, 1, 'tiny'); } catch (e) { P.stars += 1; }
     A.Store.markPlayed(P); A.Rewards.check(P); A.Store.save();
     $('#grid').innerHTML = ''; $('#cue').innerHTML = ''; $('#askTxt').textContent = '';
     UI.card({ title: 'Hooray!', cls: 'celebrate tinydone', art: '<div class="tinyhero"><img src="' + img(P.blob, 'cheering') + '" alt="" draggable="false"></div>',

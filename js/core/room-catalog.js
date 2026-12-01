@@ -13,7 +13,7 @@
   ];
   function I(id, name, cat, kind, price, w, x) { var o = { id: id, name: name, cat: cat, kind: kind, price: price, w: w }; for (var k in x || {}) o[k] = x[k]; return o; }
   var ITEMS = [
-    I('bed_simple', 'Cozy bed', 'cozy', 'floor', 18, 200, { seat: 46 }), I('bed_cloud', 'Cloud bed', 'cozy', 'floor', 34, 210, { seat: 50 }),
+    I('bed_simple', 'Cozy bed', 'cozy', 'floor', 18, 200, { seat: 46, starter: true }), I('bed_cloud', 'Cloud bed', 'cozy', 'floor', 34, 210, { seat: 50 }),
     I('sofa', 'Comfy sofa', 'cozy', 'floor', 22, 200, { seat: 44 }), I('beanbag_pink', 'Pink cushion', 'cozy', 'floor', 8, 110, { seat: 34 }),
     I('beanbag_blue', 'Mint cushion', 'cozy', 'floor', 8, 110, { seat: 34 }), I('chair', 'Stump stool', 'cozy', 'floor', 6, 80, { seat: 40 }),
     I('tent', 'Parasol', 'cozy', 'floor', 26, 180),
@@ -26,7 +26,7 @@
     I('plates', 'Picnic plates', 'furniture', 'floor', 5, 90), I('fruit_bowl', 'Fruit bowl', 'furniture', 'floor', 9, 90),
     I('lemonade_jug', 'Lemonade jug', 'furniture', 'floor', 14, 66), I('thermos', 'Cocoa thermos', 'furniture', 'floor', 18, 50),
     I('plant_tall', 'Leafy plant', 'plants', 'floor', 6, 90), I('plant_cactus', 'Cactus', 'plants', 'floor', 4, 60),
-    I('plant_flower', 'Flower pot', 'plants', 'floor', 4, 60), I('plant_tree', 'Little tree', 'plants', 'floor', 12, 120),
+    I('plant_flower', 'Flower pot', 'plants', 'floor', 4, 60, { starter: true }), I('plant_tree', 'Little tree', 'plants', 'floor', 12, 120),
     I('lamp_floor', 'Lantern', 'plants', 'floor', 9, 70, { light: '#ffd98a' }), I('lamp_star', 'Star lamp', 'plants', 'floor', 12, 70, { light: '#fff0a0' }),
     I('lamp_mushroom', 'Mushroom lamp', 'plants', 'floor', 10, 80, { light: '#ffb3cf' }),
     I('toybox', 'Picnic basket', 'toys', 'floor', 10, 120), I('blocks', 'Block tower', 'toys', 'floor', 5, 70), I('train', 'Toy train', 'toys', 'floor', 9, 130),
@@ -34,10 +34,10 @@
     I('easel', 'Paint easel', 'toys', 'floor', 11, 100), I('telescope', 'Telescope', 'toys', 'floor', 20, 100),
     I('soccergoal', 'Mini goal', 'toys', 'floor', 16, 170), I('soccerball', 'Soccer ball', 'toys', 'floor', 3, 46),
     I('batrack', 'Bat and glove rack', 'toys', 'floor', 12, 100), I('hoop', 'Mini hoop', 'toys', 'floor', 14, 100),
-    I('rug_round', 'Picnic blanket', 'rugs', 'rug', 6, 230), I('rug_rainbow', 'Rainbow rug', 'rugs', 'rug', 12, 250),
+    I('rug_round', 'Picnic blanket', 'rugs', 'rug', 6, 230, { starter: true }), I('rug_rainbow', 'Rainbow rug', 'rugs', 'rug', 12, 250),
     I('rug_star', 'Star rug', 'rugs', 'rug', 10, 230), I('rug_diamond', 'Ballpark rug', 'rugs', 'rug', 9, 230),
     I('poster_space', 'Space poster', 'wall', 'wall', 5, 100), I('poster_mochi', 'Dora Dumpling poster', 'wall', 'wall', 5, 100),
-    I('poster_baseball', 'Baseball poster', 'wall', 'wall', 5, 100), I('frame_sun', 'Strawberry picture', 'wall', 'wall', 7, 110),
+    I('poster_baseball', 'Baseball poster', 'wall', 'wall', 5, 100), I('frame_sun', 'Strawberry picture', 'wall', 'wall', 7, 110, { starter: true }),
     I('clock', 'Clock', 'wall', 'wall', 8, 80), I('shelf_wall', 'Wall shelf', 'wall', 'wall', 9, 120),
     I('fairylights', 'Fairy lights', 'wall', 'wall', 10, 130, { light: '#fff3b0' }), I('pennant', 'Bunting', 'wall', 'wall', 4, 220),
     I('mirror', 'Mirror', 'wall', 'wall', 8, 80),
