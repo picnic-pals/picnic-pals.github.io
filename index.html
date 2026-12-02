@@ -76,13 +76,13 @@
 <section class="screen hub" id="mode">
   <div class="topbar modetop">
     <button class="backbtn" data-nav id="modeBack" aria-label="Back to who's playing">◀ Back</button>
-    <button class="me" id="modeMe" data-nav aria-label="Switch player"><span class="av" id="modeAv"></span><span><span class="hi" id="modeHi"><span class="hi-pre">Hi, </span><span class="hi-name"></span></span><small>Tap to switch player</small></span></button>
+    <button class="me" id="modeMe" data-nav aria-label="Switch player"><span class="av" id="modeAv"></span><span><span class="hi" id="modeHi"><span class="hi-pre">Hi, </span><span class="hi-name"></span></span><small>Tap to switch player</small></span><span class="swcue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4"/><path d="M20 16H6M10 12l-4 4 4 4"/></svg><b>Switch</b></span></button>
     <div class="starchip" aria-label="Stars"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg><span id="modeStars">0</span></div>
   </div>
   <h2 class="modeq">What do you want to play?</h2>
   <div class="modes">
-    <button class="modebtn story" id="modeStory" data-nav><span class="mic" aria-hidden="true">🗺️</span><span class="ml">Story</span><span class="ms" id="modeStorySub">Picnic Island adventure</span><span class="spk" aria-hidden="true">🔊</span></button>
-    <button class="modebtn free" id="modeFree" data-nav><span class="mic" aria-hidden="true">🎈</span><span class="ml">Free Play</span><span class="ms">Pick any game</span><span class="spk" aria-hidden="true">🔊</span></button>
+    <button class="modebtn story" id="modeStory" data-nav><span class="mic" aria-hidden="true"><img class="mimg" src="art/modeselect/story-art.png" width="600" height="400" alt="" draggable="false"></span><span class="ml">Story</span><span class="ms" id="modeStorySub">Picnic Island adventure</span><span class="spk" aria-hidden="true">🔊</span></button>
+    <button class="modebtn free" id="modeFree" data-nav><span class="mic" aria-hidden="true"><img class="mimg" src="art/modeselect/freeplay-art.png" width="600" height="400" alt="" draggable="false"></span><span class="ml">Free Play</span><span class="ms">Pick any game</span><span class="spk" aria-hidden="true">🔊</span></button>
   </div>
 </section>
 
@@ -178,6 +178,10 @@
 <script src="js/core/playtime.js"></script>
 <script src="js/core/gamepad.js"></script>
 <script src="js/core/parent.js"></script>
+<script src="js/core/orient.js"></script>
+<script src="games/flashcards/flashcards-art.js"></script>
+<script src="games/flashcards/flashcards-core.js"></script>
+<script src="games/flashcards/flashcards-parent.js"></script>
 <script src="js/core/coloring.js"></script>
 <script src="js/core/breaks.js"></script>
 <script src="js/hub.js"></script>

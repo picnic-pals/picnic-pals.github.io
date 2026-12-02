@@ -21,6 +21,7 @@
     function tick() {
       advanceT = null;
       if (gen !== advanceGen) return;
+      if (A.Orient && A.Orient.blocked()) { advanceT = setTimeout(tick, VOICE_POLL); return; }   // orient1202: wait while the turn-me screen shows
       if (!voiceQuiet() && waited < VOICE_CAP) {
         waited += VOICE_POLL;
         advanceT = setTimeout(tick, VOICE_POLL);

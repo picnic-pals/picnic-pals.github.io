@@ -11,7 +11,7 @@ body { background: linear-gradient(#fff8ef, #ffeaf3); margin: 0; overflow: hidde
 .homebtn.hint .holdtip { opacity: 1; }
 .ctitle { font-size: clamp(20px, 3.6vmin, 34px); font-weight: 800; color: #3b2d55; }
 .cbtn { min-height: max(60px, var(--tap, 60px)); min-width: max(60px, var(--tap, 60px)); padding: 0 16px; border: 0; border-radius: 28px; background: #fff; color: #3b2d55; font: inherit; font-size: 18px; font-weight: 800; box-shadow: 0 4px 0 #f0d9e4; cursor: pointer; box-sizing: border-box; }
-.cbtn.big { min-height: 56px; font-size: 22px; background: linear-gradient(#7be38f, #3ec46a); color: #fff; box-shadow: 0 5px 0 #2a9a4f; }
+.cbtn.big { min-height: 60px; min-width: 60px; font-size: 22px; background: linear-gradient(#7be38f, #3ec46a); color: #fff; box-shadow: 0 5px 0 #2a9a4f; }
 .cbtn.done { animation: cSaved .9s ease; } @keyframes cSaved { 30% { transform: scale(1.12) rotate(-4deg); } 60% { transform: scale(.96); } }
 .cview { display: none; flex: 1; min-height: 0; min-width: 0; } .cview.on { display: flex; }
 #vPick { overflow-y: auto; align-items: flex-start; }
@@ -51,7 +51,7 @@ body { background: linear-gradient(#fff8ef, #ffeaf3); margin: 0; overflow: hidde
 @media (max-width: 760px), (max-height: 500px) {
   .cbtn span { display: none; }
   .cbtn { min-height: max(60px, var(--tap, 60px)); min-width: max(60px, var(--tap, 60px)); padding: 0 12px; }
-  .cbtn.big { min-height: 52px; min-width: 56px; }
+  .cbtn.big { min-height: 60px; min-width: 60px; }
   .garr { width: 64px; height: 64px; }
   .tbar { min-height: 44px; }
   #color { padding: 4px 6px max(8px, env(safe-area-inset-bottom, 0px)); gap: 3px; }
@@ -60,3 +60,13 @@ body { background: linear-gradient(#fff8ef, #ffeaf3); margin: 0; overflow: hidde
 
 /* Draw view: hide the friend speech bubble so it never covers the palette */
 body[data-view="vDraw"] .friend-bubble { display: none !important; }
+
+/* coloring-1202: page chrome uses drawn icons, not emoji. Keep them square and inside the >=44px button. */
+.homebtn img, .cbtn img, .garr img, .gempty img {
+  display: inline-block; width: 1.15em; height: 1.15em; object-fit: contain; vertical-align: -0.2em;
+  pointer-events: none; -webkit-user-drag: none;
+}
+.homebtn img { width: 32px; height: 32px; vertical-align: middle; }
+.garr img { width: 40px; height: 40px; vertical-align: middle; }
+.gempty img { width: 64px; height: 64px; display: block; margin: 0 auto 8px; }
+.cnew img { width: 28px; height: 28px; object-fit: contain; }

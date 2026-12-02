@@ -114,7 +114,7 @@
     var b = data(c.p), m = c.friends, ok = D.JOKES.filter(function (j) { return m.indexOf(j.a) >= 0 && m.indexOf(j.b) >= 0; });
     var left = ok.filter(function (j) { return b.jokes.indexOf(j.id) < 0; }); if (!left.length) { b.jokes = b.jokes.filter(function (id) { return !ok.some(function (j) { return j.id === id; }); }); left = ok; }
     var list = shuffle(left).slice(0, 2), k = 0, A1, B1, bub, wait = false;
-    c.stage.insertAdjacentHTML('beforeend', '<div class="jk-bub" aria-live="polite"></div><button class="jk-tap">Tap for the silly part! 👆</button>');
+    c.stage.insertAdjacentHTML('beforeend', '<div class="jk-bub" aria-live="polite"></div><button class="jk-tap">Tap for the silly part!</button>');
     bub = c.stage.querySelector('.jk-bub'); var tapBtn = c.stage.querySelector('.jk-tap');
     function one() {
       var j = list[k]; if (!j) { c.say('br_done'); c.ready(); return; } if (A1) { A1.remove(); B1.remove(); }
@@ -136,7 +136,7 @@
     var b = data(c.p), m = c.friends, ok = D.SKITS.filter(function (k) { return k.cast.every(function (id) { return m.indexOf(id) >= 0; }); });
     var left = ok.filter(function (k) { return b.skits.indexOf(k.id) < 0; }); if (!left.length) { b.skits = []; left = ok; }
     var sk = shuffle(left)[0], i = 0, busy = false; b.skits.push(sk.id); c.skit = sk;
-    c.stage.insertAdjacentHTML('beforeend', '<div class="sk-title">' + sk.title + '</div><div class="sk-prop"></div><div class="sk-hint">👆 Tap!</div>');
+    c.stage.insertAdjacentHTML('beforeend', '<div class="sk-title">' + sk.title + '</div><div class="sk-prop"></div><div class="sk-hint" aria-hidden="true"></div>');
     var fs = sk.cast.map(function (id, j) { return c.friend(id, 'sk-f sk-f' + j); }), prop = c.stage.querySelector('.sk-prop'), hint = c.stage.querySelector('.sk-hint');
     function beat() {
       var bt = sk.beats[i]; if (!bt) return; busy = true; hint.classList.remove('on'); if (A.Icons && A.Icons.has(bt[2], { context: 'breaks' })) { prop.innerHTML = A.Icons.html(bt[2], { size: 64, decorative: true, cls: 'pp-pic', context: 'breaks' }); } else { prop.textContent = bt[2]; }

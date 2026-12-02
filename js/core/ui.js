@@ -101,7 +101,7 @@
         (o.art ? '<div class="art' + (o.glow ? ' glow' : '') + '">' + (o.glow ? '<div class="rays"></div>' : '') + o.art + '</div>' : '') +
         (o.html || '') + (o.sub ? '<p>' + A.esc(o.sub) + '</p>' : '') +
         '<button class="bigbtn ' + (o.btnCls || 'mint') + '">' + A.esc(o.btn || 'OK') + '</button>' +
-        '<span class="kh">' + (A.isTouchOnly() ? '<svg class="pp-tap-hand" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" focusable="false"><path fill="#ffe0b0" stroke="#5a3d1c" stroke-width="2.4" stroke-linejoin="round" d="M28 8c2.4-1 5.4.4 6.2 3.2l3.2 12.2 1.2-6.2c.7-3 4-4.2 6.4-2.6 2 1.3 2.6 4 1.6 6.3l-3.4 8.2 6.4-3c2.6-1.2 5.8.2 6.6 3 .8 2.8-.8 5.6-3.6 6.5L38 40.2l1.2 14.4c.2 2.6-1.8 4.8-4.4 4.8h-8.2c-2.2 0-4-1.6-4.4-3.8L19.6 40.6c-3.6-2.2-5.8-6.2-5.8-10.5V22c0-2.8 2.4-5 5.2-4.8 2.2.2 4 2 4.4 4.2l1.2 6.2V12.4C24.6 10 26.2 8.4 28 8z"/></svg>' : 'Press <kbd class="wide">Space</kbd> or <kbd class="wide">Enter</kbd>') + '</span>' + (A.Pad ? '<span class="ph">Press ' + A.Pad.g('a') + '</span>' : '') + '</div></div>');
+        '<span class="kh">' + (A.isTouchOnly() ? '' : 'Press <kbd class="wide">Space</kbd> or <kbd class="wide">Enter</kbd>') + '</span>' + (A.Pad ? '<span class="ph">Press ' + A.Pad.g('a') + '</span>' : '') + '</div></div>');
       document.body.appendChild(ov); UI.cardOpen = true;
       var btn = ov.querySelector('.bigbtn'), done = false, lastTap = 0;
       // the beat (js/core/pace.js): celebrations / results hold a moment; presses in the lock are dropped, never queued
@@ -185,12 +185,12 @@
     if (!ov.getAttribute('data-backdrop')) ov.setAttribute('data-backdrop', '1');
     return ov;
   };
-  // batch-1107c: tap outside a question card to skip it; a small note says so, plus a Skip button
+  // batch-1107c: tapping outside a question card skips it, and a Skip button does too (munchfix-1201 r18: no hint text next to the button; both ways still work)
   function skipOutside(ov, fn) {
     var card = ov.querySelector('.card'), going = false;
     function go() { if (going) return; going = true; fn(); }
     if (card && !card.querySelector('.pc-skiprow')) {
-      card.appendChild(A.el('<div class="pc-skiprow"><button type="button" class="pc-skipbtn">Skip</button><span class="pc-skipnote">Tap outside to skip</span></div>'));
+      card.appendChild(A.el('<div class="pc-skiprow"><button type="button" class="pc-skipbtn">Skip</button></div>'));
     }
     var btn = ov.querySelector('.pc-skipbtn');
     if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); go(); });
@@ -610,10 +610,7 @@
      Shown once on a player's first play of that game (P.howto[game]) and any time behind the "?" button. Automated browsers
      skip the first-play card (like breaks.js) unless localStorage blobArcade.howto = '1'. */
   var HOWTO = {
-    munch: { e: '😋', title: 'Picnic Munch', art: 'munch',
-      caps: ['Look at the picture or words at the top.', 'Walk your friend to a matching square.', 'Munch it!'],
-      steps: [{ e: '👀', t: 'Look at the top' }, { e: '🚶', t: 'Walk to a match' }, { e: '😋', t: 'Munch it!' }],
-      lines: ['Look at the picture or words at the top.', 'Walk your friend to a right answer and munch it!'] },
+    /* munchfix-1201: Munch has NO how-to card (the question is the instruction); entry removed on purpose */
     bubble: { e: '🫧', title: 'Bubble Pop', art: 'bubble',
       caps: ['Listen, or look at the card.', 'Pop the matching bubble.', 'Get stars!'],
       steps: [{ e: '👂', t: 'Listen' }, { e: '👆', t: 'Pop match' }, { e: '⭐', t: 'Stars!' }],
@@ -635,7 +632,8 @@
     fixit: { title: 'Fix-It Shop', art: 'fixit',
       caps: ['Find the part that is broken.', 'Tap the right tool. The word says its name.', 'Fixed! Fix more to build a birdhouse.'] },
     tiny: { e: '🧺', title: 'Tiny Picnic', lines: ['Listen for what to find.', 'Tap the picture. Every tap is OK!'] },
-    story: { e: '🗺️', title: 'Story', lines: ['Walk the path with your friends.', 'Play each stop to find the missing star-snacks!'] }
+    /* munchfix-1201 r18: warmer copy in the Picnic Island story; art = the four Picnic Pals (Jammy, Crisp, Niblet, Bloop) around a star-snack, no map emoji, no hand */
+    story: { e: '🗺️', title: 'Story', cast: ['strawberry', 'carrot', 'corn', 'blueberry'], lines: ['The wind scattered the star-snacks all over Picnic Island!', 'Help your Picnic Pals find them: follow the path and play each stop.'] }
   };
   // Style A composites are 400×720 / 1024×640. Caption + Go boxes are in those pixels.
   var HOWTO_BOX = {
@@ -740,7 +738,8 @@
       var h = HOWTO[g]; if (!h || document.querySelector('.overlay.howto')) return Promise.resolve();
       if (h.art) return showArt(g, h);
       var P = A.Store && A.Store.active && A.Store.active(), friend = P && A.Blobs && A.Blobs.forProfile ? A.Blobs.forProfile(P, { expr: 'happy' }) : '';
-      var pic = h.steps ? '' : '<div class="howto-art"><span class="he" aria-hidden="true">' + (A.Icons ? A.Icons.html(h.e, { size: 64, decorative: true, cls: 'pp-pic' }) : h.e) + '</span>' + (friend ? '<span class="hf">' + friend + '</span>' : '') + '</div>';
+      var castHtml = h.cast && A.Blobs && A.Blobs.svg ? '<div class="howto-art howto-cast">' + h.cast.slice(0, 2).map(function (b) { return '<span class="hc">' + A.Blobs.svg({ blob: b, expr: 'happy' }) + '</span>'; }).join('') + '<span class="hc-star" aria-hidden="true">' + UI.STAR + '</span>' + h.cast.slice(2).map(function (b) { return '<span class="hc">' + A.Blobs.svg({ blob: b, expr: 'happy' }) + '</span>'; }).join('') + '</div>' : '';
+      var pic = castHtml || (h.steps ? '' : '<div class="howto-art"><span class="he" aria-hidden="true">' + (A.Icons ? A.Icons.html(h.e, { size: 64, decorative: true, cls: 'pp-pic' }) : h.e) + '</span>' + (friend ? '<span class="hf">' + friend + '</span>' : '') + '</div>');
       return UI.card({ cls: 'howto' + (h.steps ? ' howto-pic' : ''), tag: 'How to play', title: h.title, art: pic,
         html: howtoBody(h), btn: "Let's go!", voice: ['q1_howto_' + g], minMs: 500 });
     },

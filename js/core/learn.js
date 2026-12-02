@@ -578,7 +578,7 @@
     ['q1_howto_bubble', 'Listen, or look at the card. Pop the matching bubble. Get stars!', 'How-to card: Bubble Pop'],
     ['q1_howto_stand', 'Read the recipe. Tap ingredients into the pitcher. Serve!', 'How-to card: Lemonade Stand'],
     ['q1_howto_tiny', 'Listen for what to find. Tap the picture. Every tap is OK!', 'How-to card: Tiny Picnic'],
-    ['q1_howto_story', 'Walk the path with your friends. Play each stop to find the missing star-snacks!', 'How-to card: Story'],
+    ['q1_howto_story', 'The wind scattered the star-snacks all over Picnic Island! Help your Picnic Pals find them: follow the path and play each stop.', 'How-to card: Story'],
     ['q1_pv_count', 'How many in all? Count the tens, then the ones.'], ['q1_pv_tensones1', 'What number has', '+ number + "tens and"'], ['q1_pv_tensones2', 'tens and', '+ number + "ones?"'], ['q1_pv_tensones3', 'ones?'],
     ['q1_pv_greater', 'Which number is greater?'], ['q1_pv_sign', 'Which sign goes between', '+ number + "and" + number'], ['q1_pv_and', 'and'],
     ['q1_pv_gt', 'is greater than', 'between two numbers'], ['q1_pv_lt', 'is less than', 'between two numbers'], ['q1_pv_eq', 'is equal to', 'between two numbers'],

@@ -35,6 +35,7 @@
     { id: 'pancake', name: A.TITLES.pancake, sub: 'Stack and race a friend', cls: 'pancake', href: 'games/pancake/index.html', ready: true, all: true, voice: [{ text: 'Pancake Stack Race' }], say: [{ text: 'Pancake Stack Race' }], tip: 'Race a friend to finish breakfast orders. Stack pancakes to make the number, then serve!' },
     { id: 'fixit', name: A.TITLES.fixit, sub: 'Fix things with tools', cls: 'fixit', href: 'games/fixit/index.html', ready: true, all: true, voice: [{ text: 'Fix-It Shop' }], say: [{ text: 'Fix-It Shop' }], tip: 'Friends bring broken things. Pick the right tool to fix them, and build a birdhouse!' },
     { id: 'garden', name: A.TITLES.garden, sub: 'Grow a new friend', cls: 'garden', href: 'games/garden/index.html', ready: true, all: true, voice: [{ text: 'Garden' }], say: [{ text: 'Garden' }], tip: 'Each right answer does a garden job. Watch a plant grow, then a new friend pops out and joins you!' },
+    { id: 'flash', name: A.TITLES.flash, sub: 'Learn your math facts', cls: 'flash', href: 'games/flashcards/index.html', ready: true, voice: [{ text: 'Flash Cards' }], say: [{ text: 'Flash Cards' }], tip: 'Practice math facts like 8 + 5. Right answers fill your picnic basket, and your friends come to the picnic!' },
     { id: 'bubble', name: A.TITLES.bubble, sub: 'Pop the right bubbles', cls: 'bubble', href: 'games/bubble/index.html', ready: true, all: true, voice: ['bp_title'], say: ['bp_title'], tip: 'Pop the bubbles your friend asks for: colors, animals, letters, numbers, words.' },
     // p4: Coloring (all ages; toddlers get Fill + Stickers). No stars, no right or wrong; pictures go to the kid's Gallery.
     { id: 'color', name: A.TITLES.color, sub: 'Color, stickers & gallery', cls: 'color', href: 'games/color/index.html', ready: true, all: true, voice: ['cl_title'], say: ['cl_title'], tip: 'Color pictures of your friends and places. Tap to fill, draw with a brush, add stickers, and save to your gallery.' },
@@ -85,6 +86,9 @@
       return '<div class="fixsc" aria-hidden="true"><img class="fxt-b" src="' + FX + 'birdhouse/stage4_paint_sm.webp" alt="" draggable="false">' +
         '<img class="fxt-h" src="' + FX + 'toolbox/hammer.webp" alt="" draggable="false"><img class="fxt-s" src="' + FX + 'toolbox/screwdriver.webp" alt="" draggable="false"></div>' +
         '<div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
+    }
+    if (g.id === 'flash') {   // flash1202: a stack of cards with a fact, and a little basket
+      return '<div class="flashsc" aria-hidden="true"><i class="fc3"></i><i class="fc2"></i><i class="fc1"><b>8+5</b></i></div><div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
     }
     if (g.id === 'garden') {
       return '<div class="gardsc" aria-hidden="true"><svg viewBox="0 0 80 80"><rect x="0" y="0" width="80" height="46" fill="#9fe4ff"/><circle cx="62" cy="16" r="9" fill="#ffd23c"/><rect x="0" y="46" width="80" height="10" fill="#7ec86a"/><rect x="0" y="56" width="80" height="24" fill="#c4a06a"/><ellipse cx="40" cy="68" rx="22" ry="8" fill="#8a5a2a"/><path d="M40 68 C39 52 43 44 40 32" stroke="#2d7a32" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="38" rx="8" ry="4" fill="#7cbc3a" transform="rotate(-28 32 38)"/><ellipse cx="48" cy="40" rx="8" ry="4" fill="#8fd45a" transform="rotate(26 48 40)"/></svg></div>' +

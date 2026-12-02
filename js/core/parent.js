@@ -27,6 +27,7 @@
       '<button class="close">Done</button></header><div class="body"></div></div></div>');
     document.body.appendChild(ov);
     ov.querySelector('.close').addEventListener('click', P.close);
+    if (A.FlashParent) { var fb = document.createElement('button'); fb.dataset.t = 'flash'; fb.textContent = 'Flash Cards'; ov.querySelector('.tabs').appendChild(fb); }
     A.$$('.tabs button', ov).forEach(function (b) { b.addEventListener('click', function () { st.tab = b.dataset.t; stopMic(); render(); }); });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); P.close(); } e.stopPropagation(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && P.isOpen() && !A.$('#gate') && !ov.contains(e.target)) { e.preventDefault(); e.stopPropagation(); P.close(); } }, true);
@@ -36,7 +37,7 @@
   function render() {
     A.$$('.tabs button', ov).forEach(function (b) { b.classList.toggle('on', b.dataset.t === st.tab); });
     var b = body(); b.scrollTop = 0;
-    ({ progress: renderProgress, voice: renderVoice, settings: renderSettings, players: renderPlayers })[st.tab](b);
+    ({ progress: renderProgress, voice: renderVoice, settings: renderSettings, players: renderPlayers, flash: function (bb) { A.FlashParent.render(bb, A.Store.get(st.kid)); } })[st.tab](b);
   }
 
   /* ================= PROGRESS ================= */
@@ -330,6 +331,7 @@
           '<select data-ptlimit="' + k.id + '" aria-label="Daily play-time limit for ' + A.esc(k.name) + '">' + (PT ? PT.LIMITS : [0]).map(function (m) { return '<option value="' + m + '"' + (m === L ? ' selected' : '') + '>' + (m ? m + ' minutes a day' : 'No limit') + '</option>'; }).join('') + '</select>' +
           '<button class="sbtn" data-ptadd="' + k.id + '" title="Add 15 minutes for today only">+15 min today</button></label>'; }).join('') : '<p class="muted">Add a player first.</p>') +
       tog('breakReminder', 'Stretch-break reminder', 'Every 20 minutes of play, at the end of a round, a friend says “Time for a stretch!” Your child taps OK to keep playing.', !!s.breakReminder) +
+      tog('orientFree', 'Let screens turn freely', 'Some games ask for the device to be held a certain way (Food Fight and Picnic Packer upright, Snack Racers and Snack Slugger sideways). Turn this on to let every game show in whichever way the device is held.', !!s.orientFree) +
       '</div><h3 id="talkHead">How much talking</h3><p class="muted">How much the game talks out loud, for each child. Words always show on screen in a speech bubble. ' +
       '<b>Auto</b> picks by age: children who read (age 6 and up, or Reading level 1st grade and up) get <b>Tap to hear</b>; age 5 and under get <b>Prompts only</b>; toddlers (age 2) hear short questions and the names of things. ' +
       '<b>Full</b>: talks a lot, like before. <b>Prompts only</b>: reads each question once, and the word or number a non-reader needs. ' +
@@ -381,7 +383,7 @@
     b.querySelector('[data-rate]').addEventListener('change', function (e) { s.rate = +e.target.value; save(); });
     A.$$('.tog[data-k]', b).forEach(function (t) { t.addEventListener('click', function () {
       var k = t.dataset.k; if (k === 'muteAll' || k === 'breakReminder') { s[k] = !s[k]; save(); t.classList.toggle('on'); if (A.Music) { A.Music.apply(); A.emit('music:changed'); } if (k === 'muteAll') A.Voice.stop(); return; }
-      s[k] = (k === 'recorded' || k === 'ttsClips' || k === 'music' || k === 'timer' || k === 'padRumble' || k === 'placement' || k === 'breaks') ? s[k] === false : !s[k]; save(); t.classList.toggle('on'); if (k === 'sound' && s.sound) A.Audio.sfx('tap');
+      s[k] = (k === 'recorded' || k === 'ttsClips' || k === 'music' || k === 'timer' || k === 'padRumble' || k === 'placement' || k === 'breaks') ? s[k] === false : !s[k]; save(); t.classList.toggle('on'); if (k === 'sound' && s.sound) A.Audio.sfx('tap'); if (k === 'orientFree' && A.Orient) A.Orient.refresh();
       if (k === 'music' && A.Music) { A.Music.apply(); A.emit('music:changed'); }
     }); });
     b.querySelector('[data-test]').addEventListener('click', function () { A.Voice.say(['hub_im', 'blob_strawberry'], { force: true }); });

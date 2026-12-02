@@ -35,7 +35,9 @@
   var SIDE_ICON = { colors: '🎨', shapes: '🔺', letters: '🔤', begsound: '🐝', rhymes: '🎵', sight: '👀', cvc: '🐱', digraph: '🚢', sight2: '📖', opposites: '🔥', nounverb: '🏃', longvowel: '🎂', sight3: '📚', homophones: '👂', affixes: '🧩', comprehension: '📜' };
   // which game a stop plays (story.js gameOf: seeded per player, never picked by the kid)
   function gameName(id) { return id === 'slugger' ? A.TITLES.baseball : id === 'stand' ? A.TITLES.stand : id === 'bubble' ? A.TITLES.bubble : A.TITLES.munch; }
-  function stopFace(st) { return st.side ? (SIDE_ICON[st.skill] || st.n) : st.n; }
+  // locked art for the red triangle (shapes stop) and the baseball (Slugger stop): drawn images, not system emoji
+  function artIc(e) { return (A.Icons && (e === '🔺' || e === '⚾')) ? A.Icons.html(e, { size: 32, decorative: true, cls: 'pp-pic' }) : e; }
+  function stopFace(st) { return st.side ? artIc(SIDE_ICON[st.skill] || st.n) : st.n; }
   var FEST = { x: 80.6, y: 49.2 }; // the big basket on the blanket
   // put each area's emoji + name beside the trail (the side farthest from every stop)
   // hand-placed area labels (emoji + name), beside the trail rather than on it
@@ -143,7 +145,7 @@
       if (EXTRA(s)) return;   // story2's trail/boss levels live on the new place maps only
       if (s.side && !sideShown()) return;   // design1: side trips collapsed behind the signpost
       var b = A.el('<button class="stop' + (s.side ? ' side' : '') + ' g-' + gm.id + (locked ? ' locked' : '') + (info.passed ? ' passed' : '') + (cur ? ' cur' : '') + (ITEMS[sel].t === 's' && i === ITEMS[sel].i ? ' sel' : '') + '" style="' + pct(POS[i]) + '" data-i="' + i + '" data-game="' + gm.id + '" aria-label="' + (s.side ? A.esc(A.Curriculum.byId[s.skill].name) : 'Stop ' + s.n) + ', ' + A.esc(s.area.name) + ', ' + A.esc(gameName(gm.id)) + (locked ? ', locked' : '') + '">' +
-        '<span class="n">' + (locked ? (s.side ? '' : s.n) : stopFace(s)) + '</span>' + (locked ? '' : '<span class="gm g-' + gm.id + '" title="' + A.esc(gameName(gm.id)) + '">' + gm.icon + '</span>') + (info.stars ? '<span class="ss">' + '★★★'.slice(0, info.stars) + '</span>' : '') + '</button>');
+        '<span class="n">' + (locked ? (s.side ? '' : s.n) : stopFace(s)) + '</span>' + (locked ? '' : '<span class="gm g-' + gm.id + '" title="' + A.esc(gameName(gm.id)) + '">' + artIc(gm.icon) + '</span>') + (info.stars ? '<span class="ss">' + '★★★'.slice(0, info.stars) + '</span>' : '') + '</button>');
       b.addEventListener('click', function () { if (busy) return; if (locked) { lockedNudge(b); return; } var j = itemOf(i); if (sel === j) play(j); else { sel = j; if (!s.side) sideOpen = false; render(); SFX.step(); } });
       box.appendChild(b);
     });

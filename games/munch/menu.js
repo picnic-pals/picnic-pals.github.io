@@ -12,6 +12,13 @@
     '<path d="M22 50 Q40 30 52 42 T80 26" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="1 4" stroke-linecap="round"/><text x="22" y="52" font-size="10">🌼</text><text x="48" y="44" font-size="10">🏖️</text><text x="74" y="28" font-size="10">🗼</text><text x="82" y="16" font-size="9">⭐</text></svg>';
   var GRID = '<svg viewBox="0 0 100 70"><rect width="100" height="70" rx="10" fill="#fff6e6"/>' + [0, 1, 2].map(function (r) { return [0, 1, 2, 3].map(function (c) { var cols = ['#fff6cf', '#d4f7e8', '#ffd6e3', '#dcefff', '#e9e0ff']; return '<rect x="' + (10 + c * 21) + '" y="' + (6 + r * 20) + '" width="18" height="17" rx="4" fill="' + cols[(r * 4 + c) % 5] + '"/><text x="' + (19 + c * 21) + '" y="' + (18 + r * 20) + '" font-size="9" text-anchor="middle" font-weight="700" fill="#4a3b6b" font-family="sans-serif">' + ((r * 4 + c) * 3 % 10) + '</text>'; }).join(''); }).join('') + '</svg>';
 
+  // munchfix-1201: topic cards carry a round letter/number badge (hand-drawn rounded type, no emoji) instead of the same avatar on every card.
+  var BADGE = { count10: ['123', 'm'], compare: ['&gt;', 'm'], evenodd: ['2 4', 'm'], add10: ['+', 'm'], add20: ['+', 'm'], sub10: ['&minus;', 'm'], make10: ['10', 'm'],
+    letters: ['Aa', 'r'], begsound: ['B', 'r'], rhymes: ['-at', 'r'], sight: ['the', 'r'] };
+  function skillTile(sk) {
+    var b = BADGE[sk.id] || ['?', 'm'];
+    return '<button class="mtile skillt" data-nav data-id="s:' + sk.id + '"><span class="sbadge ' + b[1] + ' l' + b[0].replace(/&[a-z]+;/g, 'x').length + '"><b>' + b[0] + '</b></span><span class="mt">' + A.esc(sk.name) + '</span>' + (sk.sub ? '<span class="ms">' + A.esc(sk.sub) + '</span>' : '') + '</button>';
+  }
   function build() {
     sec = A.el('<section class="screen" id="menu"><div class="mhead"><button class="iconbtn" id="menuHome" aria-label="Back to the arcade" data-nav>' + (A.Icons ? A.Icons.html('ui.home', { size: 32, decorative: true, cls: 'pp-pic', slot: 'munch:menuhome' }) : '') + '</button>' +
       '<div class="mlogo"><span><b>' + A.TITLES.munch + '</b><small id="menuHi"></small></span></div>' +
@@ -35,6 +42,7 @@
   function go(q) { SFX.pop(); V.say(['hub_lets_go'], { bubble: false }); setTimeout(function () { location.href = 'index.html?' + q; }, 380); }
   function render(s) {
     step = s; var box = $('#menuTiles'), q = $('#menuQ'), R = A.Story.run(P), st = A.Story.data(P);
+    box.className = 'mtiles'; box.style.removeProperty('--cols'); sec.classList.toggle('skillstep', s === 'skills');
     if (s === 'main') {
       q.textContent = 'Ready to munch?';
       box.innerHTML = tile('lets', "Let's munch", 'A board at your level', '<span class="one">' + B.forProfile(P, { expr: 'happy' }) + '</span>', 'lets') +
@@ -45,17 +53,21 @@
       wire({ lets: function () { go('mode=free'); }, story: function () { go('mode=story'); }, free: function () { V.say(['menu_free']); render('skills'); }, two: function () { V.say(['hub_pick_friend']); render('partner'); } });
     } else if (s === 'skills') {
       q.textContent = 'What do you want to practice?';
-      var picks = skillChoices(P), h = '', fns = { back: back };
+      var picks = skillChoices(P), h = '', fns = { back: back }, nPick = 0;
       picks.forEach(function (sk) {
         if (!C.byId || !C.byId[sk.id]) return;
-        h += tile('s:' + sk.id, sk.name, sk.sub || '', '<span class="one">' + B.forProfile(P, { expr: 'happy' }) + '</span>', 'kidt');
+        nPick++;
+        h += skillTile(sk);
         fns['s:' + sk.id] = function () {
           try { if (C.setCurrent) C.setCurrent(P, sk.id); A.Store.save(); } catch (e) {}
           go('mode=free');
         };
       });
+      // munchfix-1201: one clean, centered grid of same-size topic cards (no clipping, captions inside the card)
+      var total = nPick + 1, cols = total <= 3 ? total : total <= 6 ? 3 : total <= 8 ? 4 : 5;
+      box.className = 'mtiles skills' + (total > 8 ? ' dense' : ''); box.style.setProperty('--cols', cols);
       box.innerHTML = (h || tile('lets', "Let's munch", 'A board at your level', '<span class="one">' + B.forProfile(P, { expr: 'happy' }) + '</span>', 'lets')) +
-        '<button class="mtile backt" data-nav data-id="back"><span class="mt">Back</span></button>';
+        '<button class="mtile skillt backt2" data-nav data-id="back"><span class="sbadge back"><b>&lsaquo;</b></span><span class="mt">Back</span></button>';
       if (!h) fns.lets = function () { go('mode=free'); };
       wire(fns);
     } else if (s === 'partner') {
@@ -73,7 +85,8 @@
       wire({ team: function () { go('mode=team&p2=' + encodeURIComponent(partner.id)); }, versus: function () { go('mode=versus&p2=' + encodeURIComponent(partner.id)); }, back: back });
     }
     // 2-player setup: who plays with a controller? ("Press A to join", X swaps); X = high scores elsewhere
-    var two = s !== 'main'; A.Pad.context({ setup: two });
+    var two = s === 'partner' || s === 'mode';   // munchfix-1201: the 2-player controller seats only belong on the 2-player steps
+    A.Pad.context({ setup: two });
     $('#menuPadKeys').innerHTML = A.Pad.keys([['dpad', 'choose'], ['a', 'pick'], ['b', 'back'], ['x', two ? 'swap controllers' : 'high scores']], 'mk');
     if (two) A.Pad.mountSeats($('#menuSeats'), function () { return [P.name, partner && s === 'mode' ? partner.p.name : 'friend']; }); else $('#menuSeats').innerHTML = '';
     var first = box.querySelector('[data-nav]'); setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) {} }, 30);

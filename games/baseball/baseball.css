@@ -114,7 +114,7 @@ body:not(.two) .turn { display: none; }
 .bcard { position: relative; flex: 0 1 230px; min-width: 0; background: #fff; border-radius: 22px; padding: 18px 10px 10px; box-shadow: 0 7px 0 #0000002a, 0 12px 22px #0000001f; display: grid; place-items: center;
   font-size: clamp(42px, 10vh, 86px); font-weight: 700; line-height: 1; border: 4px solid #fff; transition: transform .12s; overflow: hidden; }
 .bcard::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: var(--cc); }
-.bcard::after { content: "⚾"; position: absolute; right: 8px; bottom: 6px; font-size: 18px; opacity: .35; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.bcard::after { content: ""; position: absolute; right: 8px; bottom: 6px; width: 22px; height: 22px; opacity: .45; background: url("../../art/icons/chrome/baseball.png") center / contain no-repeat; }
 .bcard.c0 { --cc: #ff8fb1; } .bcard.c1 { --cc: #5aa9f0; } .bcard.c2 { --cc: #4fc47e; } .bcard.c3 { --cc: #ffc93c; }
 .bcard .kk { position: absolute; left: 8px; top: 20px; font-size: 16px; width: 26px; height: 26px; border-radius: 8px; background: var(--lilac2); color: var(--ink2); display: grid; place-items: center; }
 .bcard .cv { display: block; }

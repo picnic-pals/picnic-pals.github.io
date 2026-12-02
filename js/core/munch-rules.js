@@ -261,15 +261,23 @@
     return isFamily(r.skill.id);
   }
 
+  // steady band (1202): munch-steady.js serves boards 2+ of a Free Play round by difficulty; this wrapper tells it what was served
   function ruleFor(pl, opt) {
+    var R = ruleFor0(pl, opt);
+    if (R && A.MunchSteady && A.MunchSteady.note) { try { A.MunchSteady.note(pl, R); } catch (e) { if (A.debug) console.warn(e); } }
+    return R;
+  }
+  function ruleFor0(pl, opt) {
     opt = opt || {};
     if (!pl || !pl.round || !pl.round.skill || !pl.round.skill.gen) return null;
     var r = pl.round, used = r.deckUsed || (r.deckUsed = []);
-    // library-1129: question-library boards (games/munch/munch-library.js) take every other Free Play board
-    if (A.MunchLibrary && A.MunchLibrary.ruleFor) { var lib = A.MunchLibrary.ruleFor(pl, opt); if (lib) { used.push(keyOf(lib)); return lib; } }
+    var steady = !!(A.MunchSteady && A.MunchSteady.eligible && A.MunchSteady.eligible(pl, opt));
+    if (steady) { var sr = A.MunchSteady.ruleFor(pl, opt); if (sr) { used.push(keyOf(sr)); return sr; } }
+    // library-1129: question-library boards (games/munch/munch-library.js) take every other Free Play board (the old way, when steady band is off)
+    if (!steady && A.MunchLibrary && A.MunchLibrary.ruleFor) { var lib = A.MunchLibrary.ruleFor(pl, opt); if (lib) { used.push(keyOf(lib)); return lib; } }
     if (opt.hard || opt.tier) return null;
     var rule = null;
-    if (applies(pl) && (r.board || 1) > 1) rule = pickRule(pl, used);
+    if (!steady && applies(pl) && (r.board || 1) > 1) rule = pickRule(pl, used);
     if (!rule) {
       var t = 0, k;
       do { rule = r.skill.gen(r.level); k = keyOf(Object.assign({ deckKind: r.skill.id }, rule || {})); } while (used.indexOf(k) >= 0 && t++ < 8);

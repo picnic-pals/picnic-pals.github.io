@@ -25,7 +25,7 @@
   'use strict';
   var C = A.Curriculum, Ln = A.Learn, Q = A.Questions, K = A.Coach;
   if (!C || !Ln || !Q) return;
-  var CFG = { target: .78, story0: .90, story: .85, boss: .85, slope: 1.8, off: .3, K0: .6, Kn: 10, Kmin: .08, warm: 15, gap: .15, subStep: .12,
+  var CFG = { target: .78, story0: .90, story: .85, boss: .72, bossUp: 2, roundUp: 2, stretch: .35, slope: 1.8, off: .3, K0: .6, Kn: 10, Kmin: .08, warm: 15, gap: .15, subStep: .12,
     upBand: .02, downBand: .10, maxDown: 2, set: 5, reviewEvery: 8, reviewRoundEvery: 5, mastPlus: .3, mastMin: 8, stretchGap: 5, littleCeil: 2.5 };
   var SUBJ = { math: 1, reading: 1 };
   // look-alike skills: never reviewed right next to each other (associative interference; Math Academy, ADAPTIVE_PLAN 9.2)
@@ -120,7 +120,7 @@
   // how many rungs up this decision may take: warm-up (first 15 answers) up to 4 a question; after that at most 1 rung per 2
   // answers since the last move up (per 3 after 40 answers). A per-question game (Slugger) decides once per set of 5 -> at most 1
   // rung a set; a round game (Munch: 8-20 answers a round) at most 3 rungs between rounds.
-  function upCap(s, round) { if (s.n < CFG.warm) return 4 * Math.max(1, s.n - Math.max(0, s.decN)); var k = Math.floor((s.n - Math.max(s.lastUpN, 0)) / (s.n < 40 ? 2 : 3)); return Math.min(k, round ? 3 : 1); }
+  function upCap(s, round) { if (s.n < CFG.warm) return 4 * Math.max(1, s.n - Math.max(0, s.decN)); var k = Math.floor((s.n - Math.max(s.lastUpN, 0)) / (s.n < 40 ? 2 : 3)); return Math.min(k, round ? CFG.roundUp : 1); }
   // boredom matters more than frustration (Baker et al. 2010): a run of 8 right in a row (no hints) moves the rating a bit faster
   function hot(s) { return s.log.length >= 8 && s.log.slice(-8) === '11111111'; }
   // re-decide the rung (once per set of 5 answers, during the warm-up every time, or when the target changes)
@@ -145,7 +145,7 @@
       var m = s.mast[sid], t = topRung(subj, sid); if (!t || !C.byId[sid]) return false;
       if (m.due > today || lookalike(sid, cur.skill) || (cur.sub && lookalike(sid, cur.prev.skill)) || (strict && lookalike(sid, s.lastRev))) return false;
       if (!m.done && m.since != null && m.since >= today) return false;   // pending: only on a LATER day
-      return t.d <= s.th + .3 && t.d >= s.th - 1.2;   // not above her, and not so far below that it is pointless
+      return t.d <= s.th + .3 && t.d >= s.th - 1.0;   // not above her, and not so far below that it is pointless (steady band 1202: at most 1 grade under)
     }; };
     var cands = Object.keys(s.mast).filter(ok1(true)); if (!cands.length) cands = Object.keys(s.mast).filter(ok1(false)).filter(function (sid) { return sid === s.lastRev; });
     if (!cands.length) return null;
@@ -170,9 +170,9 @@
   }
   // a story stop: no state change. Stop 1 aims 90%, stops 2-5 85%, the boss 80%; never more than one rung over her free-play rung
   // and never more than 2 under it. Only skills she has been taught (or her current skill).
-  function peek(p, subj, P) {
+  function peek(p, subj, P, up) {
     var s = st(p, subj), R = rungs(subj), b = bounds(p, subj), want = idxFor(p, subj, s, s.th, P);
-    want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + 1)));
+    want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + (up || 1))));
     var curSkill = C.track(p, subj).current;
     // a story stop only uses a skill she has been taught, her current skill, or an easier rung whose skill is at most one
     // catalog step past her current skill (the ladder sorts by grade, which can differ from the catalog order)
@@ -288,10 +288,18 @@
     if (pk.review) round.nOk = 5;
     return round;
   };
+  // steady band (1202): a Munch board that is not the round's own skill (a library board, a rule-deck board, another skill's board) carries
+  // its own difficulty (opt.bd). It nudges the rating of its subject at half weight (as rateSide does) and never counts toward sets,
+  // guards or mastery, so it can no longer be scored as an answer on the round's skill.
+  function rateBoard(p, subj, d, ok, hint) {
+    var s = p && p.learn && p.learn.rate && p.learn.rate[subj]; if (!s || s.v !== 1 || d == null) return;
+    var P = pHat(s.th, d, gOf(p)), delta = .5 * K_(s) * ((ok ? 1 : 0) - P); if (hint && delta < 0) delta = 0;
+    s.th = +(s.th + delta).toFixed(4); s.side = (s.side || 0) + 1;
+  }
   var baseRec = C.recordAnswer;
   C.recordAnswer = function (p, id, ok, opt) {
     var out = baseRec.apply(this, arguments);
-    try { if (on(p) && C.byId[id] && SUBJ[C.subjectOf(C.byId[id])]) answer(p, C.subjectOf(C.byId[id]), id, ok, opt); } catch (e) { if (A.debug) console.warn(e); }
+    try { if (on(p) && C.byId[id] && SUBJ[C.subjectOf(C.byId[id])]) { var sj = C.subjectOf(C.byId[id]); if (opt && opt.bd != null) rateBoard(p, SUBJ[opt.bsubj] ? opt.bsubj : sj, opt.bd, ok, !!opt.hint); else answer(p, sj, id, ok, opt); } } catch (e) { if (A.debug) console.warn(e); }
     return out;
   };
   var baseFinish = C.finishRound;
@@ -330,9 +338,10 @@
   // story: stops and bosses ask the ladder (never bump to a new skill); the little path's boss stays as it is
   function stopTarget(i) {
     var S2 = A.Story2; if (!S2 || !S2.LEVELS) return CFG.story;
-    if (S2.isBoss && S2.isBoss(i)) return CFG.boss;   // .85 rung + the harder tier (see wireStory)
+    if (S2.isBoss && S2.isBoss(i)) return CFG.boss;   // the boss target + the harder tier (see wireStory)
     var k = S2.placeOfStop ? S2.placeOfStop(i) : -1; if (k < 0) return CFG.story;
-    return S2.LEVELS[k].indexOf(i) === 0 ? CFG.story0 : CFG.story;
+    // steady band (1202): a place ramps a little at a time, 90% on its first stop down to 82% on its fifth, then the boss (about 70%)
+    var ix = S2.LEVELS[k].indexOf(i); return Math.max(CFG.story - .03, CFG.story0 - .02 * Math.max(0, ix));
   }
   function wireStory() {
     var ST = A.Story; if (!ST || !ST.config || ST.config._ladder) return;
@@ -342,7 +351,7 @@
       var boss = A.Story2 && A.Story2.isBoss ? A.Story2.isBoss(i) : !!c.boss, little = ST.path && ST.path(p) === 'little';
       if (boss && little) return c;
       var subj = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]); if (!SUBJ[subj]) return c;
-      var P = stopTarget(i), r = peek(p, subj, P);
+      var P = stopTarget(i), r = peek(p, subj, P, boss ? CFG.bossUp : 1);
       c.skill = r.skill; c.level = r.level; c.hard = false; c.tier = r.tier || 0; c.ladder = { subj: subj, i: r.i, d: r.d, target: P };
       if (boss) {   // boss rules stay (free miss, no regen, the snack ramp). The small step = the harder tier of her ladder skill
         c.hard = true; c.tier = 0; c.bossHarder = true; c.ladderBoss = true; c.ladder.d = r.d + CFG.gap;
@@ -399,6 +408,6 @@
   wireSide();
 
   var L = A.Ladder = { CFG: CFG, DEFAULT: DEFAULT, LOOKALIKE: LOOKALIKE, on: on, setOn: setOn, eligible: eligible, rungs: rungs, fineD: fineD, rungOf: rungOf, topRung: topRung,
-    state: st, seed: seed, pick: pick, peek: peek, stretch: stretch, easier: easier, answer: answer, quit: quit, reseedAt: reseedAt, reset: reset, meter: meter,
+    state: st, rateBoard: rateBoard, seed: seed, pick: pick, peek: peek, stretch: stretch, easier: easier, answer: answer, quit: quit, reseedAt: reseedAt, reset: reset, meter: meter,
     line: line, info: info, pHat: pHat, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, lookalike: lookalike, _clear: function () { cache = {}; } };
 })(window.Arcade);

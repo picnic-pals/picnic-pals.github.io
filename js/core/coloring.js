@@ -14,6 +14,37 @@
   var COLORS = SOLIDS.concat(SPECIAL);
   var PATTERNS = ['polka', 'stripes', 'hearts', 'stars'];
   var STICKERS = ['⭐', '❤️', '🌸', '🌈', '🦋', '🎈', '🍓', '🍎', '🌽', '🫐', '🍰', '☀️', '🌙', '☁️', '🍀', '🎀', '🎵', '⚽', '🐶', '🐱', '🐸', '🐝', '🍦', '🍪', '🚀', '🎁'];
+  /* Locked Coloring art (2026-12-02): toolbar + sticker PNGs under art/coloring/. Saved pictures still store the emoji in s.e; stickerSrc maps it (and FE0F variants / a file id) to the drawing. */
+  var STICKER_FILE = {
+    '⭐': 'star', '❤️': 'heart', '❤': 'heart', '🌸': 'flower', '🌈': 'rainbow', '🦋': 'butterfly', '🎈': 'balloon',
+    '🍓': 'strawberry', '🍎': 'apple', '🌽': 'corn', '🫐': 'blueberries', '🍰': 'cake_slice', '☀️': 'sun', '☀': 'sun',
+    '🌙': 'moon', '☁️': 'cloud', '☁': 'cloud', '🍀': 'clover', '🎀': 'ribbon_bow', '🎵': 'music_note',
+    '⚽': 'soccer_ball', '⚽️': 'soccer_ball', '🐶': 'dog', '🐱': 'cat', '🐸': 'frog', '🐝': 'bee',
+    '🍦': 'ice_cream', '🍪': 'cookie', '🚀': 'rocket', '🎁': 'gift_box'
+  };
+  var STICKER_LABEL = {
+    star: 'Star', heart: 'Heart', flower: 'Flower', rainbow: 'Rainbow', butterfly: 'Butterfly', balloon: 'Balloon',
+    strawberry: 'Strawberry', apple: 'Apple', corn: 'Corn', blueberries: 'Blueberries', cake_slice: 'Cake', sun: 'Sun',
+    moon: 'Moon', cloud: 'Cloud', clover: 'Clover', ribbon_bow: 'Bow', music_note: 'Music note', soccer_ball: 'Ball',
+    dog: 'Dog', cat: 'Cat', frog: 'Frog', bee: 'Bee', ice_cream: 'Ice cream', cookie: 'Cookie', rocket: 'Rocket', gift_box: 'Gift'
+  };
+  function stickerFile(e) {
+    if (!e) return '';
+    var k = String(e);
+    if (STICKER_FILE[k]) return STICKER_FILE[k];
+    k = k.replace(/\uFE0F/g, '');
+    if (STICKER_FILE[k]) return STICKER_FILE[k];
+    if (/^[a-z0-9_]+$/.test(e) && STICKER_LABEL[e]) return e;
+    return '';
+  }
+  function stickerSrc(e) {
+    var name = stickerFile(e);
+    return name ? ((A.ROOT || '') + 'art/coloring/stickers/' + name + '_256.png') : '';
+  }
+  function toolSrc(name) { return (A.ROOT || '') + 'art/coloring/toolbar/' + name + '_256.png'; }
+  function toolImg(name) {
+    return '<img class="cl-ico" src="' + toolSrc(name) + '" alt="" width="48" height="48" draggable="false" aria-hidden="true">';
+  }
   /* Dress-up stickers (sample set wired 2026-11-22). Ids are paths under art/color/stickers/. */
   var DRESS = {
     faces: [
@@ -125,7 +156,7 @@
     if (s.f) inner = '<image href="' + friendImg(s.f) + '" x="' + (-w / 2) + '" y="' + (-w / 2) + '" width="' + w + '" height="' + w + '"/>';
     else if (s.a) inner = '<image href="' + dressSrc(s.a) + '" x="' + (-w / 2) + '" y="' + (-w / 2) + '" width="' + w + '" height="' + w + '"/>';
     else {
-      src = A.Icons && A.Icons.src(s.e, { size: 64 });
+      src = stickerSrc(s.e) || (A.Icons && A.Icons.src(s.e, { size: 64 }));
       inner = src
         ? '<image href="' + src + '" x="' + (-w / 2) + '" y="' + (-w / 2) + '" width="' + w + '" height="' + w + '"/>'
         : '<text x="0" y="0" font-size="' + (w * .8) + '" text-anchor="middle" dominant-baseline="central">' + s.e + '</text>';
@@ -195,7 +226,7 @@
     var mixMode = false, mixFirst = null, extraSw = [];
     var zoom = 1, panX = 0, panY = 0, pinch = null;
     var met = A.Story2 && A.Story2.met && P ? A.Story2.met(P) : ((A.Blobs && A.Blobs.STARTERS) || []);
-    var tools = simple ? [['fill', '🪣', 'Fill'], ['stk', '⭐', 'Stickers']] : [['fill', '🪣', 'Fill'], ['brush', '🖌️', 'Brush'], ['stk', '⭐', 'Stickers']];
+    var tools = simple ? [['fill', 'paint_bucket', 'Fill'], ['stk', 'star', 'Stickers']] : [['fill', 'paint_bucket', 'Fill'], ['brush', 'paintbrush', 'Brush'], ['stk', 'star', 'Stickers']];
     function swHTML(c) {
       var v = c[1], lab = c[0], cls = 'cl-sw cl-sw-' + lab, style = hexOk(v) ? ' style="background:' + v + '"' : '';
       if (lab === 'polka') style = ' style="background:radial-gradient(circle at 30% 30%,' + solid + ' 28%,#fff 29%)"';
@@ -205,7 +236,7 @@
       if (lab === 'glitter') style = ' style="background:radial-gradient(circle at 30% 30%,#fff 10%,transparent 11%),linear-gradient(135deg,#ffe9a8,#ffd0ff)"';
       return '<button class="' + cls + '" data-c="' + v + '" data-lab="' + lab + '" aria-label="' + lab + '"' + style + '></button>';
     }
-    function foodBtn(e) { return '<button class="cl-ts" type="button" data-e="' + e + '" aria-label="Sticker">' + (A.Icons ? A.Icons.html(e, { size: 48, decorative: true, cls: 'pp-pic' }) : e) + '</button>'; }
+    function foodBtn(e) { var src = stickerSrc(e), lab = (STICKER_LABEL[stickerFile(e)] || 'Sticker'); return '<button class="cl-ts" type="button" data-e="' + e + '" aria-label="' + lab + '">' + (src ? '<img class="cl-ico" src="' + src + '" alt="" width="48" height="48" draggable="false" aria-hidden="true">' : '') + '</button>'; }
     function friendBtn(id) { return '<button class="cl-ts cl-tsf" type="button" data-f="' + id + '" aria-label="Friend"><img src="' + friendImg(id) + '" alt="" draggable="false"></button>'; }
     function dressBtn(it) { return '<button class="cl-ts cl-tsa" type="button" data-a="' + it[0] + '" aria-label="' + it[1] + '"><img src="' + dressSrc(it[0]) + '" alt="" draggable="false"></button>'; }
     function trayPanel(id, buttons) {
@@ -223,12 +254,12 @@
       + trayPanel('wear', DRESS.wear.map(dressBtn).join(''));
     var trayBlock = '<div class="cl-traywrap"><div class="cl-tabs" role="tablist">' + tabBtns + '</div><div class="cl-traybox">' + trayPanels + '<div class="cl-trayfade cl-trayfade-l" aria-hidden="true"></div><div class="cl-trayfade cl-trayfade-r" aria-hidden="true"></div></div></div></div>';
 
-    host.innerHTML = '<div class="cl' + (simple ? ' cl-simple' : '') + '"><div class="cl-tools">' + tools.map(function (t) { return '<button class="cl-tool" data-tool="' + t[0] + '" aria-label="' + t[2] + '"><span>' + t[1] + '</span><small>' + t[2] + '</small></button>'; }).join('') +
+    host.innerHTML = '<div class="cl' + (simple ? ' cl-simple' : '') + '"><div class="cl-tools">' + tools.map(function (t) { return '<button class="cl-tool" data-tool="' + t[0] + '" aria-label="' + t[2] + '"><span>' + toolImg(t[1]) + '</span><small>' + t[2] + '</small></button>'; }).join('') +
       (simple ? '' : '<div class="cl-sizes">' + BRUSH.map(function (w, i) { return '<button class="cl-size" data-size="' + i + '" aria-label="Brush size ' + (i + 1) + '"><i style="width:' + (8 + w * .7) + 'px;height:' + (8 + w * .7) + 'px"></i></button>'; }).join('') + '</div>') +
-      '<button class="cl-tool cl-undo" data-act="undo" aria-label="Undo"><span>↩️</span><small>Undo</small></button><button class="cl-tool cl-clear" data-act="clear" aria-label="Start over"><span>🔄</span><small>Start over</small></button></div>' +
+      '<button class="cl-tool cl-undo" data-act="undo" aria-label="Undo"><span>' + toolImg('undo_arrow') + '</span><small>Undo</small></button><button class="cl-tool cl-clear" data-act="clear" aria-label="Start over"><span>' + toolImg('start_over') + '</span><small>Start over</small></button></div>' +
       '<div class="cl-stage"><div class="cl-stage-inner"><svg class="cl-svg" viewBox="0 0 800 600" xmlns="' + NS + '">' + defs(k, []) + '<g class="cl-fills"></g><g class="cl-brush" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>' +
       '<g class="cl-lines" fill="none" stroke="#3b2d55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"></g><g class="cl-stks"></g></svg></div>' +
-      '<button class="cl-zoomout" data-act="zoomout" aria-label="Zoom out" title="Zoom out">🔎</button></div>' +
+      '<button class="cl-zoomout" data-act="zoomout" aria-label="Zoom out" title="Zoom out">' + toolImg('magnifier') + '</button></div>' +
       '<div class="cl-swatches"></div>' +
       trayBlock;
     var root = host.querySelector('.cl'), svg = root.querySelector('svg'), stage = root.querySelector('.cl-stage'), inner = root.querySelector('.cl-stage-inner');
@@ -246,7 +277,7 @@
     function renderSwatches() {
       var html = SOLIDS.map(swHTML).join('') + SPECIAL.map(swHTML).join('') +
         extraSw.map(function (hx, i) { return '<button class="cl-sw cl-sw-mix" data-c="' + hx + '" data-lab="mix' + i + '" aria-label="mixed color" style="background:' + hx + '"></button>'; }).join('');
-      if (!simple) html += '<button class="cl-sw cl-sw-mixer" data-act="mix" aria-label="Mix colors" title="Mix two colors">🎨</button>';
+      if (!simple) html += '<button class="cl-sw cl-sw-mixer" data-act="mix" aria-label="Mix colors" title="Mix two colors">' + toolImg('paint_palette') + '</button>';
       swHost.innerHTML = html; setColor(color);
     }
     function regionById(id) {
@@ -287,7 +318,7 @@
         if (s.f) g.appendChild(el('image', { href: friendImg(s.f), x: -w / 2, y: -w / 2, width: w, height: w }));
         else if (s.a) g.appendChild(el('image', { href: dressSrc(s.a), x: -w / 2, y: -w / 2, width: w, height: w }));
         else {
-          var src = A.Icons && A.Icons.src(s.e, { size: 64 }), t;
+          var src = stickerSrc(s.e) || (A.Icons && A.Icons.src(s.e, { size: 64 })), t;
           if (src) g.appendChild(el('image', { href: src, x: -w / 2, y: -w / 2, width: w, height: w }));
           else { t = el('text', { x: 0, y: 0, 'font-size': w * .8, 'text-anchor': 'middle', 'dominant-baseline': 'central' }); t.textContent = s.e; g.appendChild(t); }
         }
@@ -579,6 +610,6 @@
     }
     return api;
   }
-  A.Coloring = { mount: mount, COLORS: COLORS, SOLIDS: SOLIDS, PATTERNS: PATTERNS, STICKERS: STICKERS, DRESS: DRESS, TABS: TABS, dressSrc: dressSrc, BRUSH: BRUSH, css: css, paint: paint, defs: defs, mixHex: mixHex };
+  A.Coloring = { mount: mount, COLORS: COLORS, SOLIDS: SOLIDS, PATTERNS: PATTERNS, STICKERS: STICKERS, stickerSrc: stickerSrc, stickerFile: stickerFile, DRESS: DRESS, TABS: TABS, dressSrc: dressSrc, BRUSH: BRUSH, css: css, paint: paint, defs: defs, mixHex: mixHex };
   A.Gallery = Gallery;
 })(window.Arcade);

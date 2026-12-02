@@ -296,7 +296,7 @@ body.touchui #room .keys { display: none !important; }
 .sitem.isnew { box-shadow: 0 0 0 4px #ffd23c, 0 6px 18px rgba(255, 190, 40, .45); }
 .sitem .newtag { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); background: #ffd23c; color: #7a4a00; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 2px 10px; white-space: nowrap; animation: newpulse 1.4s ease-in-out infinite; }
 #shopBtn.hasnew { position: relative; }
-#shopBtn.hasnew::after { content: '✨'; position: absolute; right: -6px; top: -10px; font-size: 26px; animation: newpulse 1.4s ease-in-out infinite; }
+#shopBtn.hasnew::after { content: ''; position: absolute; right: -8px; top: -12px; width: 30px; height: 30px; background: url("../../art/icons/chrome/sparkle.png") center / contain no-repeat; animation: newpulse 1.4s ease-in-out infinite; }
 @keyframes newpulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.12); } }
 #shopBtn.hasnew::after { animation-name: newpulse2; } @keyframes newpulse2 { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.2) rotate(12deg); } }
 

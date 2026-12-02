@@ -331,6 +331,7 @@
     return { x: (clientX - r.left) / scale, y: (clientY - r.top) / scale };
   }
   function placeHand(target) {
+    return;   // munchfix-1201: no pointing hand. The bin glow (.hint) and the spoken/written nudge still point the way.
     if (!target) return;
     var host = document.getElementById('packer') || document.body;
     hideHand();
@@ -459,7 +460,7 @@
     if (!G.timerOn || G.band.toddler || G.phase !== 'order') return;
     timerLimit = timerLeft = timerSecs();
     timerIv = setInterval(function () {
-      if (G.phase !== 'order' || busy || document.hidden) return;
+      if (G.phase !== 'order' || busy || document.hidden || (A.Orient && A.Orient.blocked())) return;
       timerLeft = Math.max(0, timerLeft - 1);
       var bar = A.$('#pkTimerBar > i');
       if (bar) bar.style.transform = 'scaleX(' + (timerLimit ? timerLeft / timerLimit : 0) + ')';

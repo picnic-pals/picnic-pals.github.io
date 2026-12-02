@@ -72,7 +72,8 @@
     if (G.phase !== 'pick') return;
     var p = G.job.part, html = Art.sparkle(p.x, p.y, G.job.r);
     /* the hand comes from the outside edge; near the top of the scene it points up from below so it stays in view */
-    if (points()) { var right = p.x >= 200, up = p.y < 125; if (right && p.x + 84 > 396) right = false; else if (!right && p.x - 84 < 4) right = true; html += Art.pointer(p.x + (right ? 12 : -12), p.y + (up ? 16 : -16), up ? !right : right, up); }
+    /* munchfix-1201: no pointing hand any more; the sparkle on the broken part is the cue */
+    if (false && points()) { var right = p.x >= 200, up = p.y < 125; if (right && p.x + 84 > 396) right = false; else if (!right && p.x - 84 < 4) right = true; html += Art.pointer(p.x + (right ? 12 : -12), p.y + (up ? 16 : -16), up ? !right : right, up); }
     L.insertAdjacentHTML('afterbegin', html);
   }
   function tip(text, cls) {
@@ -100,8 +101,9 @@
   function renderMeter(pop) {
     var m = $('#fxMeter'), dots = '';
     for (var i = 0; i < K.JOBS_PER_STAGE; i++) dots += '<i class="' + (i < st.inStage ? 'on' : '') + '"></i>';
-    m.innerHTML = Art.birdhouse(st.stage, { small: true }) + '<span class="fx-mt"><span>' + st.stage + ' of 5</span><span class="fx-dots">' + dots + '</span></span>';
-    m.setAttribute('aria-label', 'Birdhouse: ' + st.stage + ' of 5 parts built. Tap to see it.');
+    m.innerHTML = Art.birdhouse(st.stage, { small: true }) + '<span class="fx-mt"><span class="fx-mtn">' + st.inStage + ' of ' + K.JOBS_PER_STAGE + '</span><span class="fx-dots">' + dots + '</span></span>';
+    /* round 19: the number is real progress (jobs fixed toward the next birdhouse part), so it moves after every fix; the birdhouse picture shows the parts already built */
+    m.setAttribute('aria-label', 'Birdhouse: ' + st.stage + ' of 5 parts built. ' + st.inStage + ' of ' + K.JOBS_PER_STAGE + ' jobs fixed toward the next part. Tap to see it.');
     if (pop) { m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
   }
 

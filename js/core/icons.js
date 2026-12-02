@@ -300,6 +300,25 @@
     return WORD2_ART[w] || null;
   }
 
+  /* Locked leftover-emoji replacements (2026-12-02, 13 icons, 256px, no text) + reuse of already-locked picture words.
+     Files: art/icons/chrome/<name>.png. tap_cue is NOT a hand (sparkle + ripples). Every spelling of the emoji (with or without
+     the FE0F selector) is mapped, so Icons.html / embed / quiz tiles / how-to steps all pick the art up. */
+  var CHROME_ICONS = {
+    tap_cue: ['\u{1F446}', 'Tap here'], race_car: ['\u{1F3CE}', 'Race car'], target: ['\u{1F3AF}', 'Target'], us_flag: ['\u{1F1FA}\u{1F1F8}', 'United States flag'],
+    blue_circle: ['\u{1F535}', 'Blue circle'], red_triangle: ['\u{1F53A}', 'Red triangle'], boot: ['\u{1F462}', 'Boot'], square: ['\u{1F7E6}', 'Square'],
+    paper: ['\u{1F4C4}', 'Page'], picture_frame: ['\u{1F5BC}', 'Picture frame'], trash: ['\u{1F5D1}', 'Trash'], sparkle: ['\u2728', 'Sparkle'], baseball: ['\u26BE', 'Baseball']
+  };
+  Object.keys(CHROME_ICONS).forEach(function (n) {
+    var id = 'chrome.' + n, file = 'chrome/' + n + '.png', em = CHROME_ICONS[n][0];
+    BY_ID[id] = { id: id, label: CHROME_ICONS[n][1], file: file, sizes: { '256': file, '64': file, '48': file, '32': file }, set: 'chrome', emoji: em };
+    BY_EMOJI[em] = id; BY_EMOJI[em + '\uFE0F'] = id;
+  });
+  BY_EMOJI['\u{1F7E9}'] = 'chrome.square';          // green square: the same locked square drawing
+  BY_EMOJI['\u{1F535}\uFE0F'] = 'chrome.blue_circle'; // was object.thread (a spool): a blue circle is not a spool
+  // already-locked picture words that had no emoji mapping
+  BY_EMOJI['\u{1F47B}'] = 'words.ghost'; BY_EMOJI['\u{1F441}'] = 'rhymes.eye'; BY_EMOJI['\u{1F441}\uFE0F'] = 'rhymes.eye';
+  BY_EMOJI['\u{1F6CD}'] = 'words2.bag'; BY_EMOJI['\u{1F6CD}\uFE0F'] = 'words2.bag'; BY_EMOJI['\u{1F58D}'] = 'colors.red_crayon'; BY_EMOJI['\u{1F58D}\uFE0F'] = 'colors.red_crayon';
+
   A.Icons = {
     BY_ID: BY_ID,
     BY_EMOJI: BY_EMOJI,

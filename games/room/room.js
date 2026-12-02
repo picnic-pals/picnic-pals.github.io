@@ -355,7 +355,7 @@
       return '<button class="sitem' + (!(it.need && !it.badge) && afford ? ' can' : '') + (it.tier ? ' t-' + it.tier : '') + (n ? ' owned' : '') + (isNew ? ' isnew' : '') + '" data-nav data-id="' + it.id + '" aria-label="' + (isNew ? 'New! ' : '') + A.esc(it.name) + (it.need && !it.badge ? ', won' : ', ' + it.price + ' star bits') + (n ? ', you have ' + n : '') + '">' +
         '<span class="sa">' + ART.svg(it.id, 'thumb') + '</span><span class="sn">' + A.esc(it.name) + '</span>' + tag + (n ? '<span class="have">×' + n + '</span>' : '') + (RM.goal === it.id ? '<span class="goalb">🫙</span>' : '') + (isNew ? '<span class="newtag">✨ New</span>' : '') + '</button>';
     }).join('');
-    var pn = openPanel('shop', '<div class="phead"><h2>🛍️ Shop</h2><div class="bits small"><span class="bi">✦</span><b>' + P.wallet.bits + '</b><small>star bits</small></div><button class="iconbtn px" data-x aria-label="Close shop (Esc)">✕</button></div>' +
+    var pn = openPanel('shop', '<div class="phead"><h2>' + (A.Icons ? A.Icons.html('🛍️', { size: 48, decorative: true, cls: 'pp-pic' }) : '🛍️') + ' Shop</h2><div class="bits small"><span class="bi">✦</span><b>' + P.wallet.bits + '</b><small>star bits</small></div><button class="iconbtn px" data-x aria-label="Close shop (Esc)">✕</button></div>' +
       '<div class="ptabs">' + tabs + '</div><div class="sgrid scroll">' + grid + '</div><p class="phint">Tap a thing to buy it · Play games to earn more ✦ (1 for every star!)</p>');
     A.$$('.ptab', pn).forEach(function (b) { b.addEventListener('click', function () { A.Audio.sfx('tap'); openShop(b.dataset.cat); focusFirst('.ptab.on'); }); });
     A.$$('.sitem', pn).forEach(function (b) { b.addEventListener('click', function () { shopItem(CAT.byId[b.dataset.id]); }); });
@@ -803,7 +803,7 @@
   intro.then(function () {
     var chain = Promise.resolve();
     prizes.forEach(function (it) { chain = chain.then(function () { return UI.card({ tag: 'Special prize!', title: it.name, art: '<div class="bigthumb dance">' + ART.svg(it.id, 'thumb') + '</div>', glow: true, sub: 'For: ' + it.hint + '. It\'s in your things!', voice: ['rm_prize_won', 'it_' + it.id], sfx: 'unlock', confetti: true, btn: 'Yay!', cls: 'reward' }); }); });
-    fresh.forEach(function (it) { chain = chain.then(function () { return UI.card({ tag: '✨ New in the shop!', title: it.name, art: '<div class="bigthumb dance">' + ART.svg(it.id, 'thumb') + '</div>', glow: true, sub: 'Come and see it in the shop!', voice: ['rm_new_shop'], sfx: 'unlock', confetti: true, btn: 'Yay!', cls: 'reward newshop' }); }); });
+    fresh.forEach(function (it) { chain = chain.then(function () { return UI.card({ tag: 'New in the shop!', title: it.name, art: '<div class="bigthumb dance">' + ART.svg(it.id, 'thumb') + '</div>', glow: true, sub: 'Come and see it in the shop!', voice: ['rm_new_shop'], sfx: 'unlock', confetti: true, btn: 'Yay!', cls: 'reward newshop' }); }); });
     return chain.then(showNews);
   }).then(function () { var f = $('#shopBtn'); if (f && !panel && !D.on) f.focus({ preventScroll: true }); });
 

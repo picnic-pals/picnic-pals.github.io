@@ -30,6 +30,7 @@
   var TWO = !!(MODE && P2); if (!TWO) MODE = null;
   // game controllers: every button acts like its key (see js/core/gamepad.js); in 2P seat 2 is W A S D + F
   A.Pad.context({ game: true, two: TWO, names: [P1.name, P2 ? P2.name : ''] });
+  if (TWO && A.Orient) A.Orient.want('sideways');   // orient1202: two players side by side need the wide stage
   var ST = A.Story, SR = null;  // SR: the story stop being played {i, cfg, practice}
   var LEVELN = 0;               // rounds played this visit ("Round N!" intro; not the skill level, which the chip shows)
 
@@ -584,7 +585,7 @@
   function blocked() {
     // Stage may move/remove a body-appended overlay without going through close(); don't let a stale flag eat movement keys.
     if (UI.cardOpen && !document.querySelector('.overlay.on, .cutscene')) UI.cardOpen = false;
-    return UI.cardOpen || B.open || A.Parent.isOpen() || !!A.$('#gate') || !!A.$('.cutscene') || !!(DEMO && DEMO.on) || Date.now() < (G.tapGuard || 0);
+    return UI.cardOpen || B.open || (A.Orient && A.Orient.blocked()) || A.Parent.isOpen() || !!A.$('#gate') || !!A.$('.cutscene') || !!(DEMO && DEMO.on) || Date.now() < (G.tapGuard || 0);
   }
 
   /* ---------- movement & munching ---------- */
@@ -647,30 +648,31 @@
     pl.pos.r = r; pl.pos.c = c; moved(pl);
   }
   function moved(pl) { place(true); anim(pl, 'hop', 230); SFX.step(); checkBump(); checkStar(pl); poke(); }
-  // Idle pointing hand (same art as Packer) after a few quiet seconds, aimed at a matching tile.
+  // munchfix-1201: no idle pointing hand. The board never points a cartoon hand at a tile; kids learn to tap by tapping.
   var IDLE_MS = 6000;
-  var HAND_SVG = '<svg class="mm-hand-svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false"><path fill="#ffe0b0" stroke="#5a3d1c" stroke-width="2.4" stroke-linejoin="round" d="M28 8c2.4-1 5.4.4 6.2 3.2l3.2 12.2 1.2-6.2c.7-3 4-4.2 6.4-2.6 2 1.3 2.6 4 1.6 6.3l-3.4 8.2 6.4-3c2.6-1.2 5.8.2 6.6 3 .8 2.8-.8 5.6-3.6 6.5L38 40.2l1.2 14.4c.2 2.6-1.8 4.8-4.4 4.8h-8.2c-2.2 0-4-1.6-4.4-3.8L19.6 40.6c-3.6-2.2-5.8-6.2-5.8-10.5V22c0-2.8 2.4-5 5.2-4.8 2.2.2 4 2 4.4 4.2l1.2 6.2V12.4C24.6 10 26.2 8.4 28 8z"/><circle cx="24.5" cy="18.5" r="1.6" fill="#5a3d1c"/><circle cx="31.5" cy="17.5" r="1.6" fill="#5a3d1c"/><path d="M24 23.5c2 2 6.6 2 8.4 0" fill="none" stroke="#5a3d1c" stroke-width="1.8" stroke-linecap="round"/></svg>';
   function hideHand() { var h = document.getElementById('mmHand'); if (h && h.parentNode) h.parentNode.removeChild(h); }
   function nearestGood(pl) {
     var best = -1, bd = 1e9;
     G.cells.forEach(function (c, i) { if (!c.ok || c.eaten || (TWO && c.owner !== pl.i)) return; var d = Math.abs(Math.floor(i / COLS) - pl.pos.r) + Math.abs(i % COLS - pl.pos.c); if (d < bd) { bd = d; best = i; } });
     return best;
   }
-  function showIdleHand() {
-    if (!G.active || blocked()) return null;
-    hideHand();
-    var pl = PL[0], best = nearestGood(pl);
-    if (best < 0 || !cellEls[best]) return null;
-    var host = wrap || board;
-    var hand = A.el('<div class="mm-hand" id="mmHand" aria-hidden="true">' + HAND_SVG + '</div>');
-    host.appendChild(hand);
-    var t = cellEls[best].getBoundingClientRect(), hr = host.getBoundingClientRect();
-    var scale = host.offsetWidth ? (hr.width / host.offsetWidth) : 1; if (!scale) scale = 1;
-    hand.style.left = ((t.left + t.width * 0.65) - hr.left) / scale + 'px';
-    hand.style.top = ((t.top + t.height * 0.15) - hr.top) / scale + 'px';
-    return cellEls[best];
+  function showIdleHand() { hideHand(); return null; }   // kept so callers/tests still resolve; it draws nothing
+  /* munchfix-1201: a quiet idle nudge, no hand and no text: after IDLE_MS with no input the question is read aloud again and the speaker button pulses;
+     at most NUDGE_MAX times per board (G.nudges is reset when a board starts, not by input) */
+  var IDLE_MS = 12000, NUDGE_MAX = 2;
+  function idleNudge() {
+    G.idleT = null;
+    if (!G.active) return;
+    if (UI.cardOpen || document.querySelector('.overlay.on, .cutscene, #boardHint:not([hidden])') || (B && B.open) || document.hidden) { G.idleT = setTimeout(idleNudge, Math.min(2000, window.__munchIdleMs || 2000)); return; }
+    if ((G.nudges || 0) >= NUDGE_MAX) return;
+    G.nudges = (G.nudges || 0) + 1;
+    var sb = $('#speakBtn');
+    if (sb) { sb.classList.remove('nudge'); void sb.offsetWidth; sb.classList.add('nudge'); setTimeout(function () { sb.classList.remove('nudge'); }, 2600); }
+    if (S.voice && A.Talk.mode() !== 'off' && PL[0] && PL[0].rule) { try { V.say(ruleParts() || [], { kind: 'tap' }); } catch (e) {} }
+    window.__munch && (window.__munch.nudgeCount = G.nudges);
+    if (G.nudges < NUDGE_MAX) G.idleT = setTimeout(idleNudge, window.__munchIdleMs || IDLE_MS);
   }
-  function poke() { clearTimeout(G.idleT); G.idleT = null; hideHand(); if (!G.active) return; G.idleT = setTimeout(function () { if (G.active && !blocked()) showIdleHand(); }, IDLE_MS); }
+  function poke() { clearTimeout(G.idleT); G.idleT = null; hideHand(); if (G.active && (G.nudges || 0) < NUDGE_MAX) G.idleT = setTimeout(idleNudge, window.__munchIdleMs || IDLE_MS); }
 
   function munch(i) {
     var pl = PL[i || 0];
@@ -753,6 +755,7 @@
     var t = Date.now(), ms = t - (pl.lastAns || G.t0); pl.lastAns = t;
     var timed = !A.Age.little(pl.P);   // no fluency timing at 4 and under (A.Age)
     var o = { key: itemKey(pl, cell), hint: pl.wrong > 0 || !!pl.workedShown, ms: ms, fast: timed && ms < FAST_MS };
+    if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
     var f = pl.round && pl.round.first; if (f && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: !!pl.workedShown || !!pl.easedOff, timed: timed });   // fast-track evidence
     return o;
   }
@@ -848,7 +851,26 @@
     var eq = goods.filter(function (c) { return /^\d+\s*[+−]\s*\d+$/.test(String(c.label || '')); });
     return eq[0] || goods[0] || {};
   }
+  /* ---------- munchfix-1201: Even & odd explanation = one fixed card (never a random board number, never a highlighted tile) ---------- */
+  /* munchfix-1201: every board that asks even or odd: the generators (evenodd / even100), the curriculum skill, and library boards ("Tap every odd number"), whatever deckKind they carry */
+  function isEvenOdd(pl) {
+    var r = pl && pl.rule; if (!r) return false;
+    if (/^(evenodd|even100)$/.test(r.deckKind || '') || /^(even|odd)$/.test(String(r.target || ''))) return true;
+    if (r.lib && /-math-(even|odd)(-|$)/.test(String(r.lib))) return true;
+    if ((r.say || []).some(function (x) { return /^munch_rule_(even|odd)$/.test(typeof x === 'string' ? x : (x && x.id) || ''); })) return true;
+    return /\b(even|odd)\s+numbers?\b/i.test(String(r.plain || r.text || '').replace(/<[^>]+>/g, ' '));
+  }
+  /* munchfix-1201 r18: the Even & odd help card = a clean side-by-side: Even (2) as one pair, Odd (3) as one pair plus a separate highlighted leftover.
+     No heading label, no example text. It is a real card (UI.card) so type stays large on a phone; recorded line skill_evenodd fits it. */
+  function eoPair(n) { var d = ''; for (var k = 0; k < n; k++) d += '<i class="eo-berry"></i>'; return '<span class="eo-pair">' + d + '</span>'; }
+  function evenOddHtml() {
+    return '<div class="eo2" data-eo2="1">' +
+      '<div class="eo2-col even"><b class="eo2-h">Even: 2</b><div class="eo2-art">' + eoPair(2) + '</div><p class="eo2-l">No one left over</p></div>' +
+      '<div class="eo2-col odd"><b class="eo2-h">Odd: 3</b><div class="eo2-art">' + eoPair(2) + '<span class="eo-left"><i class="eo-berry"></i></span></div><p class="eo2-l">One left over</p></div>' +
+      '</div>';
+  }
   function workedHtml0(pl) {
+    if (isEvenOdd(pl)) return evenOddHtml();
     var r = pl.rule, good = exampleCell(), lab = String(good.label || ''), m;
     if (r.rc) {
       var pass = (r.text.match(/<span class="ea-story">([\s\S]*?)<\/span>/) || [])[1] || '', sents = pass.match(/[^.!?]+[.!?]+/g) || [pass];
@@ -872,6 +894,7 @@
   function workedExample(pl) {
     if (pl.workedOpen) return Promise.resolve(); pl.workedOpen = true; pl.workedShown = true;
     var good = exampleCell(), voice = ['coach_watch_me'].concat(pl.rule.rc ? pl.rule.say : (good.fact || []));
+    if (isEvenOdd(pl)) return UI.card({ cls: 'eocard', html: evenOddHtml(), btn: 'Got it!', voice: ['skill_evenodd'], voiceKind: 'prompt', minMs: 500 }).then(function () { pl.workedOpen = false; });   // munchfix-1201 r18: one clear side-by-side card, recorded line skill_evenodd
     return showBoardHint({
       tag: "Let's do one together",
       html: workedHtml(pl),
@@ -899,17 +922,35 @@
     if (!V.isSpeaking()) fbSay(talk(['munch_bonus_star'])); else bubble('Ooh, a bonus star! Walk onto it!');
   }
   function checkStar(pl) { if (B.cell >= 0 && !B.open && pl.pos.r * COLS + pl.pos.c === B.cell) { B.cell = -1; B.used = true; place(true); openBonus(pl); } }
+  // munchfix-1201: a short "Bonus question!" cue (star burst + the recorded line), then ONLY the question and its answers.
+  var BONUS_CUE_MIN = 900, BONUS_CUE_MAX = 2200;
   function openBonus(pl) {
     var q = A.BonusQ.pick(pl.P), order = A.shuffle(q.choices.map(function (c, i) { return i; }));
-    B.open = true; B.q = q; B.order = order; B.sel = -1; B.pl = pl; B.answered = false; B.t0 = Date.now();
+    B.open = true; B.q = q; B.order = order; B.sel = -1; B.pl = pl; B.answered = false; B.t0 = Date.now(); B.cueOn = true;
     V.stop(); SFX.bonus(); A.Store.save();
-    var keys = TWO ? (pl.i ? '<kbd>A</kbd><kbd>D</kbd> choose · <kbd>F</kbd> pick' : '<kbd>←</kbd><kbd>→</kbd> choose · <kbd class="wide">Space</kbd> pick') : '<kbd>←</kbd><kbd>→</kbd> choose · <kbd class="wide">Space</kbd> pick · <kbd>R</kbd> hear again';
-    var ov = A.el('<div class="overlay on bonusq" role="dialog" aria-modal="true"><div class="card">' +
-      '<span class="tag">✨ Bonus question' + (TWO ? ' for ' + A.esc(pl.name) : '') + '</span>' +
+    var cue = A.el('<div class="overlay on bonuscue" role="status" aria-live="polite"><div class="bc-burst"><span class="bc-star">' + UI.STAR + '</span><b>Bonus question!</b></div></div>');
+    document.body.appendChild(cue); UI.cardOpen = true; B.cueEl = cue;
+    var minMs = (window.__munch && window.__munch.noBonusCue) ? 0 : BONUS_CUE_MIN, done = false;
+    function go() {
+      if (done) return; done = true; B.cueOn = false;
+      if (cue.parentNode) cue.remove(); B.cueEl = null;
+      if (!B.open) return;
+      showBonusCard(pl, q, order);
+    }
+    var spoken = (minMs && voiceOn()) ? V.say(['bonus_title'], { bubble: false, kind: 'chatter' }) : Promise.resolve();
+    var minT = new Promise(function (r) { setTimeout(r, minMs); });
+    Promise.all([spoken, minT]).then(go, go);
+    setTimeout(go, minMs ? BONUS_CUE_MAX : 0);   // never waits on speech finishing
+    if (!minMs) go();
+  }
+  function showBonusCard(pl, q, order) {
+    var keys = '';
+    var ov = A.el('<div class="overlay on bonusq" role="dialog" aria-modal="true" aria-label="Bonus question"><div class="card">' +
       (TWO ? '<span class="mini who p' + (pl.i + 1) + '">' + A.Blobs.forProfile(pl.P) + '</span>' : '') +
-      '<h2 class="qq">' + A.esc(q.q) + ' <button class="speak sm" data-again aria-label="Hear it again">🔊</button></h2>' +
+      '<h2 class="qq">' + A.esc(q.q) + ' <button class="speak sm" data-again aria-label="Hear it again">' + (A.Icons ? A.Icons.html('ui.speaker', { size: 32, decorative: true, cls: 'pp-pic', slot: 'munch:bonusspeak' }) : '') + '</button></h2>' +
       '<div class="choices n' + order.length + '">' + order.map(function (ci, k) { var c = q.choices[ci]; var em = A.Icons ? A.Icons.html(c.emoji, { size: 64, decorative: true, cls: 'pp-pic', context: 'quiz', word: c.text }) : c.emoji; return '<button class="choice" data-k="' + k + '"><span class="em"' + (c.size ? ' style="font-size:' + c.size + 'em"' : '') + '>' + em + '</span><span class="lb">' + A.esc(c.hideText ? '' : c.text) + '</span></button>'; }).join('') + '</div>' +
-      '<div class="res" aria-live="polite"></div><span class="kh">' + (A.isTouchOnly() ? 'Tap your answer' : keys) + '</span><span class="ph">' + A.Pad.g('dpad') + ' choose · ' + A.Pad.g('a') + ' answer</span></div></div>');
+      '<div class="res" aria-live="polite"></div></div></div>');
+    B.t0 = Date.now();
     document.body.appendChild(ov); B.el = ov; UI.cardOpen = true;
     A.$$('.choice', ov).forEach(function (b) { b.addEventListener('click', function () { answer(+b.dataset.k); }); b.addEventListener('pointerenter', function () { if (!B.answered) select(+b.dataset.k); }); });
     ov.querySelector('[data-again]').addEventListener('click', function (e) { e.stopPropagation(); readQuestion(true); });
@@ -920,7 +961,7 @@
   function readQuestion(all) {
     var q = B.q, tok = (B.readTok = (B.readTok || 0) + 1);
     var qk = all ? 'tap' : q.listen ? 'listen' : 'prompt';
-    V.sayMix([[['bonus_title'], 'chatter'], [(all && q.partsAll) || q.parts || [q.line], qk]]).then(function () {
+    V.sayMix([[(all && q.partsAll) || q.parts || [q.line], qk]]).then(function () {
       var chain = Promise.resolve();
       B.order.forEach(function (ci, k) {
         chain = chain.then(function () { if (tok !== B.readTok || B.answered || !B.open) return; B.el.querySelectorAll('.choice')[k].classList.add('reading'); return V.say(q.choices[ci].parts || [q.choices[ci].line], { kind: all ? 'tap' : 'target', bubble: false }).then(function () { var b = B.el && B.el.querySelectorAll('.choice')[k]; if (b) b.classList.remove('reading'); }); });
@@ -963,6 +1004,7 @@
   }
   function bonusKey(e) {
     if (!B.open || B.answered) return false;
+    if (B.cueOn || !B.el) { e.preventDefault(); return true; }   // munchfix-1201: keys wait for the card
     var k = e.key, who = TWO ? B.pl.i : -1;
     var p1 = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }, p2 = { a: -1, A: -1, w: -1, W: -1, d: 1, D: 1, s: 1, S: 1 };
     var mv = (who !== 1 ? p1[k] : undefined) || (who !== 0 ? p2[k] : undefined);
@@ -1189,7 +1231,7 @@
     fit.style.transform = ''; fit.style.width = ''; fit.style.marginLeft = '';
     var aw = Math.floor(body.clientWidth - 2), ah = Math.floor(body.clientHeight - 2);
     // Lay the picture out at a roomy design width (so ten-frames sit side by side), then shrink it to fit the card.
-    var dw = box.mode === 'dock' ? 520 : Math.max(200, Math.min(300, aw));
+    var dwA = fit.querySelector('[data-dw]'), dw = box.mode === 'dock' ? (dwA ? +dwA.getAttribute('data-dw') || 520 : 520) : Math.max(200, Math.min(300, aw));   // munchfix-1201: the Even & odd card asks for a narrower design width so its type stays readable when docked
     fit.style.width = dw + 'px';
     var cw = Math.max(fit.scrollWidth, dw), ch = Math.max(fit.scrollHeight, 1);
     var k = Math.min(1, aw / cw, ah / ch);
@@ -1248,6 +1290,8 @@
   }
   function shouldDemo(pl) {
     if (TWO || !pl || !pl.rule) return false;
+    if (!((window.__munch && window.__munch.forceDemo) || window.__forceDemo)) return false;   // munchfix-1201: no "Watch me" walk-through or instruction panel; just the question (forceDemo is for tests only)
+    if (isEvenOdd(pl)) return false;   // munchfix-1201: no "Watch me" walk-through (random example) on Even & odd; one fixed card instead
     if (window.__munch && window.__munch.forceDemo) return true;
     if (window.__munch && window.__munch.noDemo) return false;
     if (nointroOn()) return false;
@@ -1359,6 +1403,7 @@
   }
   function wireMore() {
     var more = $('#moreBtn'), howto = $('#moreHowto'), gear = $('#moreGear'), scores = $('#moreScores');
+    if (howto && !STORY) howto.style.display = 'none';   // munchfix-1201: Munch free play has no how-to card
     if (more) more.addEventListener('click', function (e) { e.stopPropagation(); toggleMore(); });
     if (scores) scores.addEventListener('click', function (e) {
       e.stopPropagation(); toggleMore(false);
@@ -1389,10 +1434,9 @@
     renderBoard(); setHost('happy'); G.active = true; G.winner = null;
     var rule = $('#rule'); rule.classList.remove('pop'); void rule.offsetWidth; rule.classList.add('pop');
     if (TWO) bubble(MODE === 'team' ? 'Munch your own color — together!' : 'Munch your own color — go!');
-    else if (G.first) bubble(A.isTouchOnly() ? 'Tap a square to walk. Tap your friend to munch!' : 'Arrow keys to move · Space to munch!');
-    else bubble('Your turn.');
+    else bubble('Your turn.');   // munchfix-1201: no how-to line; the question is the instruction
     // How-to lives in the bubble only on the first demo/turn, not every board.
-    G.first = false;
+    G.first = false; G.nudges = 0; if (window.__munch) window.__munch.nudgeCount = 0;
     speakBoardRule(true);
     function goPlay() { if (!G.active) return; startTimer(); startGrumbly(); poke(); }
     if (!TWO && shouldDemo(PL[0])) { var dp; try { dp = runDemo(PL[0]); } catch (eD) { dp = null; } if (dp && dp.then) dp.then(goPlay, goPlay); else goPlay(); }
@@ -1625,7 +1669,7 @@
       });
     }
     var R = ST.run(P), pts = out.pts, stop = ST.STOPS[SR.i];
-    var rows = [['🍪 Snacks', pts.snacks], ['🎯 Accuracy', pts.accuracy], [(A.Icons ? A.Icons.html('⏱', { size: 24, decorative: true, cls: 'pp-pic', slot: 'munch:timebonus' }) + ' Time bonus' : '⏱ Time bonus'), pts.time], ['✨ Perfect', pts.perfect]].filter(function (r) { return r[1] > 0 || r[0].indexOf('Snacks') >= 0; });
+    var rows = [['🍪 Snacks', pts.snacks], [(A.Icons ? A.Icons.html('🎯', { size: 24, decorative: true, cls: 'pp-pic' }) + ' Accuracy' : '🎯 Accuracy'), pts.accuracy], [(A.Icons ? A.Icons.html('⏱', { size: 24, decorative: true, cls: 'pp-pic', slot: 'munch:timebonus' }) + ' Time bonus' : '⏱ Time bonus'), pts.time], [(A.Icons ? A.Icons.html('✨', { size: 24, decorative: true, cls: 'pp-pic' }) + ' Perfect' : '✨ Perfect'), pts.perfect]].filter(function (r) { return r[1] > 0 || r[0].indexOf('Snacks') >= 0; });
     var html = (gaveUp ? '' : '<div class="stars">' + [0, 1, 2].map(function (i) { return '<span>' + UI.STAR.replace('<svg', '<svg class="' + (i < stars ? 'got' : '') + '" style="animation-delay:' + (.3 + i * .3).toFixed(2) + 's"') + '</span>'; }).join('') + '</div>') +
       '<div class="score"><table>' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="v" data-v="' + r[1] + '">0</td></tr>'; }).join('') +
       '<tr class="tot"><td>Stop score</td><td class="v" data-v="' + pts.total + '">0</td></tr></table>' +
@@ -1708,6 +1752,7 @@
   function onMunchBtn(e) { if (e && e.type === 'click' && e.detail === 0) return; munch(0); }
   function hearAgain(e) {
     if (e && e.stopPropagation) e.stopPropagation();
+    poke();
     if (!S.voice) { bubble('Voice is off (grown-up settings).'); return; }
     speakRule();
   }
@@ -1778,7 +1823,7 @@
   } });
 
   /* ---------- start ---------- */
-  A.HowTo.button(function () { return STORY && !G.active ? 'story' : 'munch'; }, '#homeBtn');   // quality1 (C3): the "?" how-to card
+  // munchfix-1201: no "?" how-to button in Munch (the question is the instruction)
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (cellEls.length) fitCells(); });
   if (STORY) { document.body.classList.add('story');   // back from a Snack Slugger stop: ?from=i&to=j hops the friend along
     var qf = qs.from != null && qs.from !== '' && ST.STOPS[+qs.from] ? +qs.from : null, qt = qs.to != null && qs.to !== '' && ST.STOPS[+qs.to] ? +qs.to : qf;
@@ -1806,7 +1851,7 @@
     wrap._munchRO.observe(wrap);
   }
   var clockEl = document.querySelector('#timer .clock'); if (clockEl && A.Icons && !clockEl.querySelector('svg')) clockEl.innerHTML = A.Icons.html('ui.clock', { size: 28, decorative: true, cls: 'pp-pic', slot: 'munch:timer', fallback: '' });
-  window.__munch = { showIdleHand: showIdleHand, shortFact: shortFact, fbOn: function () { return FB.on; }, cellTap: function (i) { onCellTap(i); }, hideHand: hideHand, poke: poke, IDLE_MS: IDLE_MS, nearestGood: nearestGood, renderRule: renderRule, fitRulePic: fitRulePic, fitBubble: fitBubble, layout: layout, cutscene: cutscene, gentleStars: gentleStars, withBonus: withBonus, timerFor: timerFor, G: G, PL: PL, T: T, B: B, openBonus: openBonus, gentle: GENTLE, retryRound: retryRound, P: function () { return P1; }, two: TWO, mode: MODE, munch: munch, moveBy: function (a, b, c) { if (c === undefined) return moveBy(0, a, b); return moveBy(a, b, c); },
+  window.__munch = { poke: poke, bonusCueMs: function () { return [BONUS_CUE_MIN, BONUS_CUE_MAX]; }, isEvenOdd: isEvenOdd, evenOddHtml: evenOddHtml, showIdleHand: showIdleHand, shortFact: shortFact, fbOn: function () { return FB.on; }, cellTap: function (i) { onCellTap(i); }, hideHand: hideHand, poke: poke, IDLE_MS: IDLE_MS, nearestGood: nearestGood, renderRule: renderRule, fitRulePic: fitRulePic, fitBubble: fitBubble, layout: layout, cutscene: cutscene, gentleStars: gentleStars, withBonus: withBonus, timerFor: timerFor, G: G, PL: PL, T: T, B: B, openBonus: openBonus, gentle: GENTLE, retryRound: retryRound, P: function () { return P1; }, two: TWO, mode: MODE, munch: munch, moveBy: function (a, b, c) { if (c === undefined) return moveBy(0, a, b); return moveBy(a, b, c); },
     onCellTap: onCellTap, pickCellAt: pickCellAt, onBoardPointer: onBoardPointer, speakRule: speakRule, speakBoardRule: speakBoardRule, ruleParts: ruleParts, TAP_MIN: TAP_MIN,
     nextRound: nextRound, unlockScene: unlockScene, story: STORY, SR: function () { return SR; }, cutscene: cutscene, endRound: endRound, showStar: showStar, fitCells: fitCells, workedExample: workedExample, coachAfter: coachAfter, celebrateStreak: celebrateStreak, renderBoard: renderBoard, setTimeLeft: function (s) { T.left = s; renderTimer(); }, COLS: COLS,
     goTo: function (i, cell) { if (cell === undefined) { cell = i; i = 0; } var pl = PL[i]; pl.target = null; clearTimeout(pl.walkT); pl.walkT = null; pl.pos = { r: Math.floor(cell / COLS), c: cell % COLS }; place(true); checkStar(pl); }, playStop: playStop,

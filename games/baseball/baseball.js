@@ -22,6 +22,9 @@
    M music. 2 players (same device): alternating half-innings, each kid with their own questions. */
 (function (A) {
   'use strict';
+  // locked emoji-replacement art (art/icons/chrome): baseball, target, sparkle go through the icon registry
+  function IC(e) { return (window.Arcade && Arcade.Icons) ? Arcade.Icons.html(e, { size: 32, decorative: true, cls: 'pp-pic' }) : e; }
+  function ICs(t) { return (window.Arcade && Arcade.Icons && Arcade.Icons.embed) ? Arcade.Icons.embed(t, { size: 32, cls: 'pp-pic' }) : t; }
   var R = A.SluggerRules, $ = A.$, C = A.Curriculum, Q = A.Questions, V = A.Voice, SFX = A.Audio.SFX, UI = A.UI, M = A.Music, B = A.Blobs;
   UI.boot();
   if (A.HowTo) A.HowTo.button('baseball', '#homeBtn');
@@ -182,7 +185,7 @@
     return '<div class="lboard">' + rows.map(function (p, i) {
       var x = bb(p);
       return '<div class="lrow' + (hiIds && hiIds.indexOf(p.id) >= 0 ? ' me' : '') + '"><span class="lr">' + (x.games ? ['🥇', '🥈', '🥉'][i] || (i + 1) : '·') + '</span><span class="la">' + B.forProfile(p, { expr: 'happy' }) + '</span>' +
-        '<span class="ln">' + A.esc(p.name) + '</span><span class="lb"><b>' + (x.best || 0) + '</b> runs</span><span class="lh">⚾ ' + (x.homers || 0) + ' HR · ' + (x.games ? x.games + (x.games === 1 ? ' game' : ' games') : 'no games yet') + '</span></div>';
+        '<span class="ln">' + A.esc(p.name) + '</span><span class="lb"><b>' + (x.best || 0) + '</b> runs</span><span class="lh">' + IC('⚾') + ' ' + (x.homers || 0) + ' HR · ' + (x.games ? x.games + (x.games === 1 ? ' game' : ' games') : 'no games yet') + '</span></div>';
     }).join('') + '</div>';
   }
   function scores() { V.say(['bb_high_scores']); return UI.card({ tag: 'Family', title: 'High scores', html: boardHTML([P1.id]) + '<p class="small">Most runs in one game. Fast, tricky answers hit the most home runs!</p>', btn: 'OK', cls: 'scores', minMs: 300 }); }
@@ -383,7 +386,7 @@
       h += '<td class="tot">' + tot + '</td><td>' + pl.hits + '</td></tr>';
     });
     var mo = maxOuts(), mc = mercy();
-    h += '</table>' + (STORYB ? '<div class="sgoal">🎯 ' + A.esc(SC.goalText) + ': <b>' + Math.min(totalRuns(PL[0]), SC.goal) + '</b>/' + SC.goal + '</div>' : '') + '<div class="sbf"><span class="lt">OUT ' + Array.apply(null, Array(mo)).map(function (_, i) { return '<i class="' + (i < G.outs ? 'on o' : '') + '"></i>'; }).join('') + '</span>' +
+    h += '</table>' + (STORYB ? '<div class="sgoal">' + IC('🎯') + ' ' + A.esc(SC.goalText) + ': <b>' + Math.min(totalRuns(PL[0]), SC.goal) + '</b>/' + SC.goal + '</div>' : '') + '<div class="sbf"><span class="lt">OUT ' + Array.apply(null, Array(mo)).map(function (_, i) { return '<i class="' + (i < G.outs ? 'on o' : '') + '"></i>'; }).join('') + '</span>' +
       (mc < 99 ? '<span class="mercy" title="An inning ends at ' + mc + ' runs">max ' + mc + ' runs</span>' : '') + '</div>';
     $('#sboard').innerHTML = h;
   }
@@ -638,7 +641,7 @@
   function elapsed() { return G.voiceDone ? (Date.now() - G.qT0) / 1000 : 0; }
   function tick() {
     if (!G.q || !G.accept) return;
-    if (UI.cardOpen) { var nowP = Date.now(); G.qT0 += nowP - (G.lastTick || nowP); G.lastTick = nowP; return; }  // paused (e.g. a controller came unplugged): the clock waits
+    if (UI.cardOpen || (A.Orient && A.Orient.blocked())) { var nowP = Date.now(); G.qT0 += nowP - (G.lastTick || nowP); G.lastTick = nowP; return; }  // paused (e.g. a controller came unplugged): the clock waits
     G.lastTick = Date.now();
     var e = elapsed();
     if (S.bbClock > 0 && G.voiceDone) {
@@ -731,7 +734,7 @@
       // otherwise the friend's bubble shows these words (A.Voice.say), replacing the last pitch's words
       var spoken = String(bq.spoken || bq.text).replace(/<[^>]*>/g, ' ').replace(/ = /g, ' is ').replace(/\s+/g, ' ').trim();
       var q = G.q = { bonus: true, kind: bq.kind, text: bq.text, pic: bq.pic || '', answer: bq.answer, explain: bq.explain, choices: bq.choices.map(function (l) { return { label: String(l) }; }), say: [{ id: 'bbq_' + bq.kind, text: spoken }] };
-      $('#swingTag').innerHTML = '<small>' + (bq.tag || '⚾ Baseball question!') + '</small>'; $('#swingTag').className = 'swingtag on bonusq';
+      $('#swingTag').innerHTML = '<small>' + (bq.tag || (IC('⚾') + ' Baseball question!')) + '</small>'; $('#swingTag').className = 'swingtag on bonusq';
       renderQuestion(q); document.body.classList.add('bonusing'); if (bq.kind === 'onbase') document.body.classList.add('count-runners'); $('#sign').classList.remove('done');
       G._bonusRes = res; G.accept = true; G.busy = false; G.voiceDone = false; G.qT0 = G.qShown = Date.now();
       var fb = A.$('#friendBubble'); if (fb) fb.classList.remove('on');   // never leave the last pitch's words up
@@ -797,7 +800,7 @@
     return '<span class="sbpic">' + rows.map(function (r) {
       var who = r[0], k = r[1], extra = r[3] || 0, h = '', i;
       for (i = 0; i < k + extra; i++) h += (i && i % 5 === 0 ? '<i class="gap"></i>' : '') + '<i class="rdot ' + (who === 'riv' ? 'riv' : 'me') + (i >= k ? ' new' : '') + '"></i>';
-      return '<span class="sbrow ' + who + '"><span class="sbn">' + (who === 'riv' ? '🌱 Sprouts' : '⚾ You') + '</span><span class="sbd">' + (k + extra > 24 ? '' : h) + '</span>' + (r[2] ? '' : '<b class="sbv">' + k + (extra ? ' <span class="plus">+ ' + extra + '</span>' : '') + '</b>') + '</span>';
+      return '<span class="sbrow ' + who + '"><span class="sbn">' + (who === 'riv' ? '🌱 Sprouts' : IC('⚾') + ' You') + '</span><span class="sbd">' + (k + extra > 24 ? '' : h) + '</span>' + (r[2] ? '' : '<b class="sbv">' + k + (extra ? ' <span class="plus">+ ' + extra + '</span>' : '') + '</b>') + '</span>';
     }).join('') + '</span>';
   }
 
@@ -808,7 +811,7 @@
   function doHit(z, q, o) {
     var pl = bat(); pl.hits++; if (z.k === 'hr') pl.homers++; G.hitN++;
     var why = o ? [speedOf(o.sec, o.quick) >= 1 ? (A.Icons ? A.Icons.html('⚡', { size: 28, decorative: true, cls: 'pp-pic', slot: 'bb:fast' }) + ' Fast!' : '⚡ Fast!') : '', o.diff >= .7 ? '🔥 Tricky!' : ''].filter(Boolean).join(' ') : '';
-    $('#swingTag').innerHTML = z.icon + ' ' + z.name + ' = ' + z.bases + (z.bases === 1 ? ' base' : ' bases') + '!' + (why ? ' <small>' + why + '</small>' : ''); $('#swingTag').className = 'swingtag on ' + z.k;
+    $('#swingTag').innerHTML = ICs(z.icon) + ' ' + z.name + ' = ' + z.bases + (z.bases === 1 ? ' base' : ' bases') + '!' + (why ? ' <small>' + why + '</small>' : ''); $('#swingTag').className = 'swingtag on ' + z.k;
     var loaded = G.bases.every(Boolean), anyOn = G.bases.some(Boolean);
     // about 1 in 4 hits gets a base-running question ("where" needs a runner on base and no home run)
     var pre = A.Age.preReader(pl.P);   // design2: 5 and under: no "where does the runner end up?", only count-the-dots questions
@@ -1031,7 +1034,7 @@
     if (out.passed) { M.jingle(); crowd(true, true); }
     var R = ST.run(P), pts = out.pts, next = out.runAdded ? Math.min(SI + 1, ST.mainCount() - 1) : out.sideNext != null ? out.sideNext : SI;
     G.result = { story: true, stop: SI, passed: out.passed, hits: pl.hits, runs: totalRuns(pl), goal: SC.goal, stars: stars, pts: pts.total, next: next, out: out };
-    var rows = [['⚾ Runs', pts.snacks], ['🎯 Accuracy', pts.accuracy], ['🏟️ Game bonus', pts.time], ['✨ Perfect', pts.perfect]].filter(function (r) { return r[1] > 0 || r[0].indexOf('Runs') >= 0; });
+    var rows = [[IC('⚾') + ' Runs', pts.snacks], [IC('🎯') + ' Accuracy', pts.accuracy], ['🏟️ Game bonus', pts.time], [IC('✨') + ' Perfect', pts.perfect]].filter(function (r) { return r[1] > 0 || r[0].indexOf('Runs') >= 0; });
     var html = '<p class="chgoal">' + A.esc(SC.goalText) + ': <b>' + Math.min(totalRuns(pl), SC.goal) + '</b> of ' + SC.goal + ' · ' + pl.hits + (pl.hits === 1 ? ' hit' : ' hits') + '</p>' +
       '<div class="stars">' + [0, 1, 2].map(function (i) { return '<span>' + UI.STAR.replace('<svg', '<svg class="' + (i < stars ? 'got' : '') + '" style="animation-delay:' + (.3 + i * .3).toFixed(2) + 's"') + '</span>'; }).join('') + '</div>' +
       '<div class="score"><table>' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="v">' + r[1] + '</td></tr>'; }).join('') + '<tr class="tot"><td>Stop score</td><td class="v" data-v="' + pts.total + '">' + pts.total + '</td></tr></table>' +
@@ -1104,11 +1107,11 @@
     document.body.classList.add('story');
     var sst = ST.STOPS[SI], ssk = C.byId[SC.skill];
     wait(400).then(function () { return A.HowTo && A.HowTo.first ? A.HowTo.first('baseball') : Promise.resolve(); }).then(function () { return UI.card({ tag: sst.area.emoji + (sst.side ? ' ' + ssk.name : ' Stop ' + sst.n) + ' · ' + sst.area.name, title: A.TITLES.baseball, art: '<div class="dance">' + blobOf(PL[0]) + '</div>',
-      html: '<p class="howto"><b class="sgoalbig">🎯 ' + A.esc(SC.goalText) + '!</b><br>Answer the pitch to swing. Right answers are hits, misses are outs. ' + (SC.outs || R.outsFor(LITTLE)) + ' outs and the inning is over.</p><p class="small">' + A.esc(ssk.name) + ' · ' + A.esc(ssk.levels[SC.level]) + (SC.helper ? ' · a little easier' : '') + '</p>',
+      html: '<p class="howto"><b class="sgoalbig">' + IC('🎯') + ' ' + A.esc(SC.goalText) + '!</b><br>Answer the pitch to swing. Right answers are hits, misses are outs. ' + (SC.outs || R.outsFor(LITTLE)) + ' outs and the inning is over.</p><p class="small">' + A.esc(ssk.name) + ' · ' + A.esc(ssk.levels[SC.level]) + (SC.helper ? ' · a little easier' : '') + '</p>',
       sub: SC.innings === 1 ? 'One big inning' : SC.innings + ' short innings', btn: 'Play ball! ▶', voice: ['bb_title'], cls: 'bbintro bbstory', minMs: 500 }); }).then(startHalf);
   } else
   wait(400).then(function () { return A.HowTo && A.HowTo.first ? A.HowTo.first('baseball') : Promise.resolve(); }).then(function () { return UI.card({ tag: TWO ? PL[0].name + ' vs ' + PL[1].name : 'Batter up!', title: A.TITLES.baseball, art: '<div class="dance">' + blobOf(PL[0]) + '</div>',
-    html: '<p class="howto">' + (RIVALON ? 'Beat the ' + RIV.icon + ' <b>' + A.esc(RIV.name) + '</b>! They bat first, then you.<br>' : '') + 'Answer the pitch to swing! Get it right and you hit it:<br><span class="zchip sg">⚾ single</span> <span class="zchip db">⚾⚾ double</span> <span class="zchip tr">🔥 triple</span> <span class="zchip hr">💥 home run</span><br>Fast, tricky answers hit farther! A miss is an out.</p>' + (TWO && (A.Pad.seats()[0] || A.Pad.seats()[1]) ? '<p class="small">' + A.esc(PL[0].name) + ': ' + A.Pad.label(0, '⌨ keyboard') + ' · ' + A.esc(PL[1].name) + ': ' + A.Pad.label(1, '⌨ keyboard') + '</p>' : ''),
+    html: '<p class="howto">' + (RIVALON ? 'Beat the ' + RIV.icon + ' <b>' + A.esc(RIV.name) + '</b>! They bat first, then you.<br>' : '') + 'Answer the pitch to swing! Get it right and you hit it:<br><span class="zchip sg">' + IC('⚾') + ' single</span> <span class="zchip db">' + IC('⚾') + IC('⚾') + ' double</span> <span class="zchip tr">🔥 triple</span> <span class="zchip hr">💥 home run</span><br>Fast, tricky answers hit farther! A miss is an out.</p>' + (TWO && (A.Pad.seats()[0] || A.Pad.seats()[1]) ? '<p class="small">' + A.esc(PL[0].name) + ': ' + A.Pad.label(0, '⌨ keyboard') + ' · ' + A.esc(PL[1].name) + ': ' + A.Pad.label(1, '⌨ keyboard') + '</p>' : ''),
     sub: INNINGS + ' innings · ' + R.outsFor(LITTLE) + ' outs (or ' + R.mercyFor(LITTLE) + ' runs) each inning', btn: 'Play ball! ▶', voice: ['bb_title'], cls: 'bbintro', minMs: 500 }); }).then(startHalf);
   // design1: keep the friend's speech bubble above the answer cards in landscape (baseball.css uses --bbCardsTop)
   (function () { var cs = document.getElementById('cards'); if (!cs) return;

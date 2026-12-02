@@ -12,6 +12,7 @@
   var G = null, screen = 'menu', busy = false, askedAt = 0;
   var P2 = null, twoBusy = [false, false], askedAtTwo = [0, 0];
   var garageTab = 'body';
+  A.on('orient:unblock', function (d) { var ms = d && d.ms || 0; if (!ms) return; if (askedAt) askedAt += ms; askedAtTwo = askedAtTwo.map(function (t) { return t ? t + ms : t; }); });   // orient1202: time on the turn-me screen is not answer time
   var params = new URLSearchParams(location.search || '');
 
   function icon(key, size, cls) {

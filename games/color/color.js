@@ -19,7 +19,7 @@
     var host = $('#pages'); host.innerHTML = ''; var fresh = false;
     av.forEach(function (pg) {
       var isNew = !seen[pg.id]; fresh = fresh || isNew;
-      var b = A.el('<button class="cpage' + (isNew ? ' new' : '') + '" data-pg="' + pg.id + '" aria-label="' + A.esc(pg.name) + '">' + G.render({ pg: pg.id, f: {} }, 'cthumb') + '<span class="cpn">' + A.esc(pg.name) + '</span>' + (isNew ? '<span class="cnew" aria-hidden="true">✨</span>' : '') + '</button>');
+      var b = A.el('<button class="cpage' + (isNew ? ' new' : '') + '" data-pg="' + pg.id + '" aria-label="' + A.esc(pg.name) + '">' + G.render({ pg: pg.id, f: {} }, 'cthumb') + '<span class="cpn">' + A.esc(pg.name) + '</span>' + (isNew ? '<span class="cnew" aria-hidden="true"><img class="pp-icon pp-pic" src="' + (A.ROOT || '') + 'art/icons/chrome/sparkle.png" alt="" width="32" height="32" draggable="false"></span>' : '') + '</button>');
       b.addEventListener('click', function () { A.Audio.sfx('pop'); open(pg.id); });
       host.appendChild(b);
     });
@@ -52,7 +52,7 @@
   function gallery(focusId) {
     if (cl) { keep(true); cl = null; }
     var g = G.list(P); $('#cTitle').textContent = 'My gallery'; view('vGal');
-    if (!g.length) { $('#gFrame').innerHTML = '<div class="gempty">🖍️<br>Color a page and save it here!</div>'; $('#gNum').textContent = ''; $('#gEdit').style.display = 'none'; say('cl_gallery'); return; }
+    if (!g.length) { $('#gFrame').innerHTML = '<div class="gempty"><img class="pp-icon pp-pic" src="' + (A.ROOT || '') + 'art/icons/picture_words/colors/red_crayon.png" alt="" width="64" height="64" draggable="false" aria-hidden="true"><br>Color a page and save it here!</div>'; $('#gNum').textContent = ''; $('#gEdit').style.display = 'none'; say('cl_gallery'); return; }
     gi = focusId ? Math.max(0, g.map(function (e) { return e.id; }).indexOf(focusId)) : g.length - 1; $('#gEdit').style.display = ''; showG(); say('cl_gallery');
   }
   function showG(dir) {

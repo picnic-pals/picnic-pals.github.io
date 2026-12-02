@@ -171,12 +171,13 @@
     });
     if (!hits.length) return null;
     if (hits.length === 1) return hits[0].hand;
-    /* Both pads overlap (hands on the same number): pick by which end was grabbed.
-       Inner / closer to the hub is the short hour hand; the outer tip is the long minute hand.
-       Right at the midpoint, keep the hand the kid already has selected. */
-    var r = Math.hypot(u.x - 100, u.y - 100), mid = (Art.KNOB.hourR + Art.KNOB.minR) / 2;
-    if (Math.abs(r - mid) < 3 && G.active && hands().indexOf(G.active) >= 0) return G.active;
-    return r < mid ? 'hour' : 'minute';
+    /* Both pads reach this spot (hands close together, or on the same number at :00).
+       Round 19: split the overlap down the middle; the nearer knob wins, so each knob always keeps its
+       own half of the shared area. When both are the same distance (a dead tie), keep the hand the kid
+       already has selected. */
+    hits.sort(function (a, b) { return a.d - b.d; });
+    if (Math.abs(hits[0].d - hits[1].d) < 0.5 && G.active && hands().indexOf(G.active) >= 0) return G.active;
+    return hits[0].hand;
   }
   function angleAt(u) { var a = Math.atan2(u.x - 100, -(u.y - 100)) * 180 / Math.PI; return a < 0 ? a + 360 : a; }
   function nearerHand(u) {

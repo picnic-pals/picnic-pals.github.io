@@ -108,3 +108,7 @@ html.stage-on[data-stage="landscape"] .sayagain {
   min-height: var(--tap, 60px) !important;
   box-sizing: border-box;
 }
+
+/* munchfix-1201 r18: while a card is open the dim covers the whole screen, not just the scaled stage, so no pale, undimmed band is left
+   above/below it on phones and tall tablets (the stage is letterboxed there). Same tint as .overlay. */
+html.stage-on:has(.stage-scale .overlay.on) .stage-scale { box-shadow: 0 0 0 400vmax #4a3b6b59; }

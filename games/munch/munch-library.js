@@ -291,9 +291,28 @@
     me.last = b ? 'lib' : 'skill'; save(m);
     return b ? ruleOf(b) : null;
   }
+  /* ---------- steady band (1202): boards of ANY band, served by their difficulty d (games/munch/board-difficulty.js) ---------- */
+  function dOf(b) { var D = A.MUNCH_DIFF && A.MUNCH_DIFF.d; return D && D[b.id] != null ? D[b.id] : ({ PreK: 1.1, K: 2.1, '1': 3.0, '2': 4.0 })[b.band]; }
+  // every board that can play for this player on this grid (art gate, sound, enough wrong tiles), whatever its band
+  function candidatesAll(p, opt) {
+    var snd = soundOk(p), mine = (opt && opt.mine) || 20, out = [];
+    ['PreK', 'K', '1', '2'].forEach(function (band) { boardsFor(band, mine).forEach(function (b) { if ((!b.sound || snd) && fits(b, mine)) out.push(b); }); });
+    return out;
+  }
+  // pick one of `list` (never twice in a session, a different subject / family from the last when possible) and remember it
+  function pickFrom(p, list) {
+    var m = mem(p), me = m.me, fresh = list.filter(function (b) { return me.used.indexOf(b.id) < 0; });
+    if (!fresh.length) { me.used = me.used.slice(-1); fresh = list.filter(function (b) { return me.used.indexOf(b.id) < 0; }); if (!fresh.length) fresh = list; }
+    var best = fresh.filter(function (b) { return b.subj !== me.subj && famOf(b.id) !== me.fam; });
+    if (!best.length) best = fresh.filter(function (b) { return famOf(b.id) !== me.fam; });
+    if (!best.length) best = fresh;
+    var b = best[Math.floor(Math.random() * best.length)];
+    me.used.push(b.id); me.subj = b.subj; me.fam = famOf(b.id); me.last = 'lib'; save(m);
+    return b;
+  }
   function reset() { MEM = {}; PAGE = {}; try { sessionStorage.removeItem(KEY); } catch (e) {} }
 
-  A.MunchLibrary = { boards: LIB, byId: BY_ID, bandFor: bandFor, boardsFor: boardsFor, soundOk: soundOk, candidates: candidates,
+  A.MunchLibrary = { dOf: dOf, candidatesAll: candidatesAll, pickFrom: pickFrom, forced: forcedId, boards: LIB, byId: BY_ID, bandFor: bandFor, boardsFor: boardsFor, soundOk: soundOk, candidates: candidates,
     pickBoard: pickBoard, ruleFor: ruleFor, ruleOf: ruleOf, count: count, fits: fits, tile: tile, hasPic: hasPic, labelOf: labelOf, reset: reset, eligible: eligible,
     allFor: allFor, gated: gated, base: base, CLOSE: CLOSE, CLOSE_NONCOLOR: CLOSE_NONCOLOR, ALIAS: ALIAS, ALIAS_ART: ALIAS_ART, closeOf: closeOf, canon: canon, artId: artId, colorsOf: colorsOf, boardColor: boardColor, gateInfo: gateInfo, isOn: isOn, view: view, refresh: refresh };
 })(window.Arcade);

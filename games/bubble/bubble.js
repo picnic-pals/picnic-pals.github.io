@@ -65,7 +65,7 @@
     for (var k = 0; k < 10; k++) {   // spread out: pick the spot farthest from bubbles still near the bottom (no stacked bubbles)
       var cx = lo + Math.random() * (hi - lo), near = G.bubbles.filter(function (q) { return !q.gone && q.y > fh() - 2.2 * Math.max(d, q.d); }), m = 1e9;
       near.forEach(function (q) { m = Math.min(m, Math.abs(q.x - cx)); }); if (m > best) { best = m; x0 = cx; } }
-    var el = A.el('<button class="bub' + (c.cls ? ' ' + c.cls.split(' ').map(function (x) { return 'k-' + x; }).join(' ') : '') + (o.golden ? ' golden' : '') + '" style="width:' + d + 'px;height:' + d + 'px" aria-label="' + A.esc(o.golden ? 'golden bubble' : V.text(c.say || [])) + '">' + (o.golden ? '<span class="emo">✨</span>' : inner(c)) + '<i class="shine"></i></button>');
+    var el = A.el('<button class="bub' + (c.cls ? ' ' + c.cls.split(' ').map(function (x) { return 'k-' + x; }).join(' ') : '') + (o.golden ? ' golden' : '') + '" style="width:' + d + 'px;height:' + d + 'px" aria-label="' + A.esc(o.golden ? 'golden bubble' : V.text(c.say || [])) + '">' + (o.golden ? '<span class="emo">' + (A.Icons ? A.Icons.html('✨', { size: 48, decorative: true, cls: 'pp-pic' }) : '✨') + '</span>' : inner(c)) + '<i class="shine"></i></button>');
     var tc = tint(c) || ['#ed5d91', '#ffad32', '#38b998', '#9462e8', '#e8bb25', '#4397eb'][G.uid % 6]; if (tc && !o.golden) el.style.setProperty('--tint', tc);
     var b = { id: ++G.uid, c: c, el: el, d: d, x: x0, y: fh() + 10, vy: (TOD ? 40 : 50) * (G.storm.on ? 1.7 : 1) * (.7 + Math.random() * .65), ph: Math.random() * 6, amp: 6 + Math.random() * 18, fr: .7 + Math.random() * 1.1, ph2: Math.random() * 6, fr2: .25 + Math.random() * .5, vx: (Math.random() - .5) * 16, golden: !!o.golden, gone: false };
     el.addEventListener('pointerdown', function (e) { e.preventDefault(); pop(b); });
@@ -179,7 +179,7 @@
     if (STORY) out = ST.record(P, SI, { correct: G.res.first, wrong: G.res.pops - G.res.first, finished: true, frac: 1, gaveUp: false, secsLeft: 0, timerOn: false, stars: stars });
     var rewards = A.Rewards.check(P); A.Store.save();
     var html = '<div class="stars">' + [0, 1, 2].map(function (i) { return '<span>' + UI.STAR.replace('<svg', '<svg class="' + (i < stars ? 'got' : '') + '" style="animation-delay:' + (.3 + i * .3).toFixed(2) + 's"') + '</span>'; }).join('') + '</div>' +
-      '<p class="daysum">🫧 ' + G.res.pops + ' bubbles popped' + (G.res.golden ? ' · ✨ golden bubble' : '') + (G.res.stormWon ? ' · 🌪️ storm bonus' : '') + '</p>';
+      '<p class="daysum">🫧 ' + G.res.pops + ' bubbles popped' + (G.res.golden ? ' · ' + (A.Icons ? A.Icons.html('✨', { size: 24, decorative: true, cls: 'pp-pic' }) : '✨') + ' golden bubble' : '') + (G.res.stormWon ? ' · 🌪️ storm bonus' : '') + '</p>';
     for (var s1 = 0; s1 < stars; s1++) setTimeout(function () { A.Audio.sfx('star'); }, 400 + s1 * 300);
     G.result = { stars: stars, res: G.res, out: out };
     return wait(400).then(function () {

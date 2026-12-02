@@ -124,10 +124,6 @@ body.bs-toddler .bs-clockwrap { top: 20px; left: 0; right: auto; margin: 0; widt
 
 /* ---------- overlays ---------- */
 .bs-overlay { position: absolute; left: 0; right: 0; bottom: 0; top: calc(8px + var(--tap, 60px)); z-index: 18; display: flex; align-items: center; justify-content: center; }
-html[data-stage="portrait"] .bs-overlay,
-.bs-header.pp-kit-stack ~ .bs-overlay {
-  top: calc(8px + var(--tap, 60px) + 106px);
-}
 .bs-ov-back { position: absolute; inset: 0; background: rgba(58, 39, 20, .45); }
 .bs-card {
   position: relative; width: 372px; max-height: 704px; box-sizing: border-box; overflow: hidden;
@@ -202,9 +198,9 @@ html[data-stage="landscape"] .bs-board-main { flex: none; width: 100%; }
 html[data-stage="landscape"] .bs-board h2 { font-size: 20px; margin-bottom: 10px; }
 html[data-stage="landscape"] .bs-plates { gap: 8px; }
 html[data-stage="landscape"] .bs-plate { width: 72px; height: 72px; }
-html[data-stage="landscape"] .bs-cakebtn { width: 180px; height: 170px; margin-top: 6px; }
+html[data-stage="landscape"] .bs-cakebtn { width: 180px; height: 140px; margin-top: 0; }   /* round 19b: was 170px tall and spilled out of the orders board */
 html[data-stage="landscape"] .bs-cakecap { display: block; font-size: 18px; font-weight: 700; }
-html[data-stage="landscape"] .bs-cakebtn svg { width: 132px; height: 132px; }
+html[data-stage="landscape"] .bs-cakebtn svg { width: 100px; height: 100px; }
 html[data-stage="landscape"] .bs-card { width: 640px; max-height: 624px; padding: 14px 18px 12px; }
 html[data-stage="landscape"] .bs-lesson .bs-ls-one { width: 250px; height: 250px; }
 html[data-stage="landscape"] .bs-ls-two svg { width: 200px; height: 200px; }
@@ -312,3 +308,23 @@ html[data-stage="landscape"] .bs-panel {
   background-color: transparent;
   border: 0;
 }
+
+/* ---------- portrait: one header row (round 19b) ----------
+   The shared kit stacks the wood-sign title on its own row under Home / Hear and pushes the ticket and panel down 106px,
+   but the panel kept its height, so the clock panel ran into It's ready! and the orders board, and the - / + step row was
+   hidden. This game's stage has no spare height for that row, so the sign sits between Home and Hear (as it already does in
+   landscape) and the ticket / panel go back to the tops they were designed for. Buttons stay at var(--tap) (60+ screen px). */
+html[data-stage="portrait"] #bakeshop .bs-header,
+html[data-stage="portrait"] #bakeshop .bs-header.pp-kit-stack {
+  flex-wrap: nowrap !important; height: var(--tap, 60px) !important; min-height: var(--tap, 60px) !important; overflow: visible !important; gap: 6px;
+}
+html[data-stage="portrait"] #bakeshop .bs-header::before,
+html[data-stage="portrait"] #bakeshop .bs-header.pp-kit-stack::before { display: none !important; content: none !important; }
+html[data-stage="portrait"] #bakeshop .bs-header button { width: var(--tap, 60px); }
+html[data-stage="portrait"] #bakeshop .bs-header .pp-kit-title {
+  order: 0 !important; flex: 0 1 auto !important; min-width: 0; max-width: none !important; margin: 0 auto !important;
+  height: 56px !important; min-height: 56px !important; padding: 18px 8px 0 !important;
+  font-size: 21px !important; -webkit-text-stroke-width: 5px;
+}
+html[data-stage="portrait"] #bakeshop .bs-ticket { top: calc(10px + var(--tap, 60px)) !important; }
+html[data-stage="portrait"] #bakeshop .bs-panel { top: calc(84px + var(--tap, 60px)) !important; }

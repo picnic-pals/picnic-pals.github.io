@@ -289,6 +289,10 @@
     { id: 'tiny_8', name: 'Picnic Helper', hint: 'Play 8 Tiny Picnic rounds', art: 'cupcake', test: function (p) { return tinyN(p) >= 8; } },
     { id: 'tiny_15', name: 'Picnic Pal', hint: 'Play 15 Tiny Picnic rounds', art: 'balloon', test: function (p) { return tinyN(p) >= 15; } },
     { id: 'tiny_25', name: 'Picnic Star', hint: 'Play 25 Tiny Picnic rounds', art: 'rainbow', test: function (p) { return tinyN(p) >= 25; } },
+    // Flash Cards (flash1202): earned by filling a picnic basket, and by really knowing facts (box 4), never by logging in
+    { id: 'picnic_1', name: 'First Picnic', hint: 'Fill a picnic basket in Flash Cards', art: 'strawberry', test: function (p) { return ((p.games.flash || {}).picnics || 0) >= 1; } },
+    { id: 'picnic_3', tier: 'rare', name: 'Picnic Party', hint: 'Fill 3 picnic baskets in Flash Cards', art: 'balloon', test: function (p) { return ((p.games.flash || {}).picnics || 0) >= 3; } },
+    { id: 'facts_20', tier: 'rare', name: 'Fact Whiz', hint: 'Know 20 math facts really well in Flash Cards', art: 'medal', test: function (p) { var f = (p.games.flash || {}).facts || {}; return Object.keys(f).filter(function (k) { return f[k].b >= 4; }).length >= 20; } },
     { id: 'master_all', name: 'Math Champ', hint: 'Master every skill to 20', art: 'crown', test: function (p) { return mc().masteredAll(p) && mc().masteredCount(p) > 0; } }
   ];
   // tiers of the original stickers (new ones carry their own) and harder thresholds (ids kept, so old saves keep what they earned)
