@@ -10,14 +10,11 @@
     "landscape": [
       1024,
       640
-    ],
-    "portrait": [
-      400,
-      720
     ]
   },
-  "play_band": "scene art keeps the bed and friend in the upper 2/3; the bottom 1/3 is calm lawn for the seed tray/card. With UI kit set B: landscape keep y<180 (title+card) and y>500 (shelf tray) free of key art; portrait keep y<160 and y>472 free (card at y=482 for Garden)",
-  "friend_note": "Draw the player's friend sprite with its feet (body bottom, not any baked shadow) at foot, and props/contact_shadow.png centred on foot under it (width ~1.05x the sprite width).",
+  "status": "locked",
+  "option": "A-1205",
+  "note": "Garden is sideways only (js/core/orient.js + stage lock). 8 slots, 4x2, from locked slots_A.json. Soil bounds from bg_A_landscape_soil_and_bed.json.",
   "seed_types": [
     "peapod",
     "potato",
@@ -25,200 +22,122 @@
     "cherries",
     "pumpkin"
   ],
-  "status": "locked",
-  "option": "A",
   "landscape": {
-    "file": "bg/garden_A_landscape.png",
-    "file_2x": "bg/garden_A_landscape-2x.png",
+    "file": "bg_A_landscape.webp",
+    "file_2x": "bg_A_landscape-2x.webp",
+    "bed_bbox": [
+      16,
+      276,
+      628,
+      519.5
+    ],
+    "soil_top": 301.0,
+    "soil_bottom": 468.5,
     "dirt_patch": {
       "bbox_xywh": [
-        123,
-        307,
-        372,
-        75
+        42.6,
+        305.0,
+        558.8,
+        159.5
       ],
       "safe_drop_bbox_xyxy": [
-        133,
-        312,
-        487,
-        377
+        42.6,
+        305.0,
+        601.4,
+        464.5
       ],
       "polygon": [
         [
-          123,
-          381
+          100.5,
+          305.0
         ],
         [
-          493,
-          381
+          543.5,
+          305.0
         ],
         [
-          494,
-          377
+          601.4,
+          464.5
         ],
         [
-          453,
-          311
-        ],
-        [
-          422,
-          307
-        ],
-        [
-          179,
-          309
-        ],
-        [
-          172,
-          313
+          42.6,
+          464.5
         ]
       ]
     },
+    "col_spacing": 114.0,
+    "row_spacing": 89,
     "drop_spots": [
       {
         "id": 1,
         "row": 0,
         "col": 0,
-        "x": 196,
-        "y": 331
+        "x": 150.8,
+        "y": 355
       },
       {
         "id": 2,
         "row": 0,
         "col": 1,
-        "x": 310,
-        "y": 331
+        "x": 264.8,
+        "y": 355
       },
       {
         "id": 3,
         "row": 0,
         "col": 2,
-        "x": 423,
-        "y": 331
+        "x": 378.9,
+        "y": 355
       },
       {
         "id": 4,
-        "row": 1,
-        "col": 0,
-        "x": 196,
-        "y": 360
+        "row": 0,
+        "col": 3,
+        "x": 493.0,
+        "y": 355
       },
       {
         "id": 5,
         "row": 1,
-        "col": 1,
-        "x": 310,
-        "y": 360
+        "col": 0,
+        "x": 150.8,
+        "y": 444
       },
       {
         "id": 6,
         "row": 1,
+        "col": 1,
+        "x": 264.8,
+        "y": 444
+      },
+      {
+        "id": 7,
+        "row": 1,
         "col": 2,
-        "x": 423,
-        "y": 360
+        "x": 378.9,
+        "y": 444
+      },
+      {
+        "id": 8,
+        "row": 1,
+        "col": 3,
+        "x": 493.0,
+        "y": 444
       }
     ],
     "friend": {
       "foot": [
-        675,
-        415
+        70,
+        632
       ],
-      "height": 150
-    }
-  },
-  "portrait": {
-    "file": "bg/garden_A_portrait.png",
-    "file_2x": "bg/garden_A_portrait-2x.png",
-    "dirt_patch": {
-      "bbox_xywh": [
-        49,
-        348,
-        254,
-        65
-      ],
-      "safe_drop_bbox_xyxy": [
-        56,
-        351,
-        298,
-        409
-      ],
-      "polygon": [
-        [
-          49,
-          412
-        ],
-        [
-          302,
-          409
-        ],
-        [
-          273,
-          351
-        ],
-        [
-          147,
-          348
-        ],
-        [
-          85,
-          350
-        ],
-        [
-          78,
-          356
-        ]
-      ]
+      "height": 108
     },
-    "drop_spots": [
-      {
-        "id": 1,
-        "row": 0,
-        "col": 0,
-        "x": 99,
-        "y": 368
-      },
-      {
-        "id": 2,
-        "row": 0,
-        "col": 1,
-        "x": 177,
-        "y": 368
-      },
-      {
-        "id": 3,
-        "row": 0,
-        "col": 2,
-        "x": 254,
-        "y": 368
-      },
-      {
-        "id": 4,
-        "row": 1,
-        "col": 0,
-        "x": 99,
-        "y": 394
-      },
-      {
-        "id": 5,
-        "row": 1,
-        "col": 1,
-        "x": 177,
-        "y": 394
-      },
-      {
-        "id": 6,
-        "row": 1,
-        "col": 2,
-        "x": 254,
-        "y": 394
-      }
-    ],
-    "friend": {
+    "can": {
       "foot": [
-        50,
-        456
+        956,
+        632
       ],
-      "height": 78
+      "w": 86
     }
   }
 };
@@ -265,10 +184,10 @@
     var file = STAGE_FILE[stage] || stage;
     return src('stage_' + id + '_' + file);
   }
-  function bgSrc(land) { return SCENE + (land ? 'bg_landscape.webp' : 'bg_portrait.webp'); }
-  function bgSrc2x(land) { return SCENE + (land ? 'bg_landscape-2x.webp' : 'bg_portrait-2x.webp'); }
+  function bgSrc() { return SCENE + 'bg_A_landscape.webp'; }
+  function bgSrc2x() { return SCENE + 'bg_A_landscape-2x.webp'; }
   function shadowSrc() { return SCENE + 'contact_shadow.webp'; }
-  function pack(land) { return ANCHORS[land ? 'landscape' : 'portrait']; }
+  function pack() { return ANCHORS.landscape; }
   function stageSpots(land) { return pack(land).drop_spots; }
   function friendAnchor(land) { return pack(land).friend; }
   function dirtPatch(land) { return pack(land).dirt_patch; }
@@ -294,11 +213,15 @@
     SCENE: SCENE,
     ANCHORS: ANCHORS,
     PACKET_SCALE: 0.36,
-    CARD_Y_PORTRAIT: 482,
-    TRAY_Y_PORTRAIT: 676,
-    CARD_LANDSCAPE: { x: 232, y: 108, w: 560, h: 108 },
-    TRAY_Y_LANDSCAPE: 568,
-    CANVAS: { sprite: 512, bed: 1024, shelf: 1024, portrait: [1080, 1920], landscape: [1920, 1080] },
+    /* Garden layout A (locked 12/5, card raised 12/5 evening): docks right of the bed, top just under the header row (y 90, was 262) so ask text stays readable on short phones; bottom stays at 566, clear of the can. Bags sit on the shelf bottom-left. Stage px, 1024x640. */
+    CARD_LANDSCAPE: { x: 644, y: 90, w: 364, h: 476 },
+    TRAY_LANDSCAPE: { left: 136, top: 527, w: 495, h: 113 },
+    PLANT_SIZE: 76,
+    SEED_ART: 72,
+    SEED_TAP: 95,
+    RING: { w: 80, h: 54, lift: 15 },
+    CAN: ANCHORS.landscape.can,
+    CANVAS: { sprite: 512, bed: 1024, shelf: 1024, landscape: [2048, 1280] },
     BED_SPOTS: BED_SPOTS,
     SHELF_SLOTS: SHELF_SLOTS,
     BBOX: BBOX,

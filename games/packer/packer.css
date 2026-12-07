@@ -329,14 +329,10 @@ body::before, body::after { display: none !important; content: none !important; 
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
-/* Slots: bunting along the top of the sky, lanterns at the edges, flowers in the grass. */
+/* Slots: bunting along the top of the sky, flowers in the grass. Balloons and lanterns are no longer used. */
 .pk-festoon .slot-bunting-top { left: 42%; top: 25%; }
 .pk-festoon .slot-bunting-top-2 { left: 64%; top: 29%; }
 .pk-festoon .slot-rainbow-top { left: 50%; top: 20%; }
-.pk-festoon .slot-lantern-left { left: 5%; top: 38%; }
-.pk-festoon .slot-lantern-right { left: 95%; top: 42%; }
-.pk-festoon .slot-balloon-left { left: 7%; top: 24%; }
-.pk-festoon .slot-balloon-right { left: 93%; top: 24%; }
 .pk-festoon .slot-kite-right { left: 91%; top: 36%; }
 .pk-festoon .slot-flower-left { left: 10%; top: 91%; }
 .pk-festoon .slot-flower-right { left: 88%; top: 91%; }
@@ -498,10 +494,6 @@ body::before, body::after { display: none !important; content: none !important; 
 @media (max-width: 400px) {
   .pk-festoon .slot-bunting-top { top: 28%; left: 40%; }
   .pk-festoon .slot-bunting-top-2 { top: 32%; left: 66%; }
-  .pk-festoon .slot-balloon-left { left: 9%; top: 34%; }
-  .pk-festoon .slot-balloon-right { left: 91%; top: 22%; }
-  .pk-festoon .slot-lantern-left { left: 6%; top: 36%; }
-  .pk-festoon .slot-lantern-right { left: 94%; top: 40%; }
   .pk-festoon .pk-deco { width: 64px; height: 64px; }
   .pk-festoon .pk-deco[data-id="bunting"] { width: min(86vw, 340px); }
 }
@@ -995,4 +987,502 @@ html.stage-on .pk-item::after {
   .pk-shelf { overflow: visible; height: auto; }
   .pk-bin { width: 72px; height: 72px; min-width: 72px; min-height: 72px; }
   .pk-basket.has-art { max-height: 100%; }
+}
+
+/* ---- Layout B (12/5, locked): ten-frame tray, chips in the card, 3+2 shelves ---- */
+#packer.pk-b #pkContent { gap: 4px; }
+#packer.pk-b .pk-card {
+  background: #fff8ec;
+  color: #3b2d55;
+  border: 3px solid #6b4423;
+  border-radius: 20px;
+  box-shadow: 0 3px 0 #3b2d55, 0 8px 16px #0002;
+  padding: 9px 10px 10px;
+  margin-top: 4px;
+  display: grid;
+  grid-template-columns: 54px 1fr 52px;
+  grid-template-rows: auto auto;
+  gap: 4px 10px;
+  align-items: center;
+}
+#packer.pk-b .pk-card.boss { border-color: #8a5a12; background: #fff4c8; }
+#packer.pk-b .pk-avatar {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #ffeede;
+  border: 3px solid #6b4423;
+  box-shadow: 0 2px 0 #3b2d55;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+}
+#packer.pk-b .pk-avatar img {
+  width: 120%;
+  height: 120%;
+  object-fit: contain;
+  margin-bottom: -6px;
+  pointer-events: none;
+}
+#packer.pk-b .pk-avatar .pk-crown {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  z-index: 1;
+}
+#packer.pk-b .pk-avatar .pk-crown .pp-icon { width: 22px; height: 22px; }
+#packer.pk-b .pk-say { grid-column: 2; grid-row: 1; min-width: 0; }
+#packer.pk-b .pk-who {
+  grid-column: auto;
+  grid-row: auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: #6b4423;
+  line-height: 1.05;
+}
+#packer.pk-b .pk-ask {
+  grid-column: auto;
+  grid-row: auto;
+  margin: 1px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #3b2d55;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+#packer.pk-b .pk-card #pkCardSpeak,
+#packer.pk-b .pk-cardspeak {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  border-radius: 15px;
+  background: #ffe9a8;
+  border: 3px solid #6b4423;
+  box-shadow: 0 3px 0 #3b2d55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
+}
+#packer.pk-b .pk-cardspeak .pp-icon,
+#packer.pk-b .pk-cardspeak .pp-emoji { width: 30px; height: 30px; }
+
+#packer.pk-b .pk-pics,
+#packer.pk-b .pk-chips {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  padding-top: 2px;
+  margin-top: 0;
+}
+#packer.pk-b .pk-chip,
+#packer.pk-b .pk-group {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 3px solid #6b4423;
+  border-radius: 16px;
+  padding: 2px 14px 2px 8px;
+  box-shadow: 0 3px 0 rgba(107, 68, 35, 0.3);
+  max-width: 100%;
+}
+#packer.pk-b .pk-chip .pp-icon,
+#packer.pk-b .pk-chip .pp-emoji,
+#packer.pk-b .pk-chips .pp-icon,
+#packer.pk-b .pk-chips .pp-emoji {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  display: block;
+  flex: 0 0 auto;
+}
+#packer.pk-b .pk-num {
+  font-size: 30px;
+  font-weight: 800;
+  color: #3b2d55;
+  line-height: 1.1;
+  min-width: 0;
+}
+#packer.pk-b .pk-needn {
+  font-style: normal;
+  font-size: 19px;
+  color: #6b4423;
+  font-weight: 700;
+}
+#packer.pk-b .pk-chip.pk-done,
+#packer.pk-b .pk-chip.done,
+#packer.pk-b .pk-group.pk-done {
+  background: #e4f6dc;
+  border-color: #4f9a4a;
+  box-shadow: 0 3px 0 rgba(79, 154, 74, 0.35);
+}
+#packer.pk-b .pk-chip.pk-done .pk-num,
+#packer.pk-b .pk-chip.done .pk-num { color: #2d7a2f; }
+#packer.pk-b .pk-chip.pk-done .pk-needn,
+#packer.pk-b .pk-chip.done .pk-needn { color: #4f9a4a; }
+#packer.pk-b .pk-chip.pk-over,
+#packer.pk-b .pk-chip.over,
+#packer.pk-b .pk-group.pk-over {
+  background: #ffe6e0;
+  border-color: #c94f45;
+  box-shadow: 0 3px 0 rgba(201, 79, 69, 0.35);
+}
+#packer.pk-b .pk-chip-ok {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #4fb04b;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 0 #2d7a2f;
+  position: relative;
+  flex: 0 0 auto;
+}
+#packer.pk-b .pk-chip-ok::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 3px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+/* Play area: tray then two shelf rows. No big friend panel. */
+#packer.pk-b .pk-play {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  grid-template-rows: none;
+  grid-template-columns: none;
+}
+#packer.pk-b .pk-basket,
+#packer.pk-b .pk-basket.has-art {
+  --pk-art-w: 919;
+  --pk-art-h: 490;
+  --pk-crop-x: 0;
+  --pk-crop-y: 0;
+  --pk-crop-w: 919;
+  --pk-crop-h: 490;
+  position: relative;
+  width: 372px;
+  max-width: 96%;
+  height: auto;
+  aspect-ratio: 919 / 490;
+  overflow: visible;
+  background: none;
+  border: 0;
+  padding: 0;
+  justify-self: center;
+  align-self: center;
+  flex: 0 1 auto;
+  filter: drop-shadow(0 6px 5px rgba(60, 35, 10, 0.22));
+}
+#packer.pk-b .pk-basket.has-art[data-rows="3"] {
+  --pk-art-h: 613;
+  --pk-crop-h: 613;
+  width: 318px;
+  aspect-ratio: 919 / 613;
+}
+#packer.pk-b .pk-basket.has-art .pk-basket-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  background-image: url("../../art/packer/basket_2row.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+#packer.pk-b .pk-basket.has-art[data-rows="3"] .pk-basket-art {
+  background-image: url("../../art/packer/basket_3row.png");
+}
+#packer.pk-b .pk-basket-handle,
+#packer.pk-b .pk-basket-back,
+#packer.pk-b .pk-basket-front,
+#packer.pk-b .pk-count { display: none !important; }
+#packer.pk-b .pk-basket.has-art .pk-items {
+  inset: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  overflow: visible;
+  padding: 0;
+  gap: 0;
+}
+#packer.pk-b .pk-basket.has-art .pk-item {
+  position: absolute;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+}
+#packer.pk-b .pk-basket.has-art .pk-item.pre {
+  background: transparent;
+  box-shadow: none;
+}
+#packer.pk-b .pk-basket.has-art .pk-item .pp-icon,
+#packer.pk-b .pk-basket.has-art .pk-item .pp-emoji {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px rgba(60, 35, 10, 0.3));
+}
+#packer.pk-b .pk-basket.has-art.drop .pk-basket-art {
+  filter: brightness(1.06) drop-shadow(0 0 8px #6dae58);
+}
+#packer.pk-b .pk-item.pk-flyin { animation: pkFlyInB .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes pkFlyInB {
+  0% { transform: translate(-50%, -50%) translateY(-42px) scale(.4); opacity: 0; }
+  70% { transform: translate(-50%, -50%) translateY(4px) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* 3+2 choice tiles on Set B shelf strips */
+#packer.pk-b .pk-shelf,
+#packer.pk-b .pk-choices {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 8px;
+  overflow: visible;
+  box-sizing: border-box;
+}
+#packer.pk-b .pk-shelfrow {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 14px;
+  width: 100%;
+  padding: 0 0 12px;
+  background: url("../../art/packer/tray_B_shelf_portrait.png") center bottom / 376px 22px no-repeat;
+}
+#packer.pk-b .pk-bin {
+  flex: 0 0 auto;
+  width: 80px;
+  height: 80px;
+  min-width: 80px;
+  min-height: 80px;
+  border-radius: 18px;
+  background: #fff8ec;
+  border: 3px solid #6b4423;
+  box-shadow: 0 3px 0 rgba(107, 68, 35, 0.35), inset 0 -4px 0 #f4e3c0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+#packer.pk-b .pk-bin .pp-icon,
+#packer.pk-b .pk-bin .pp-emoji {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#packer.pk-b .pk-bin.hint { box-shadow: 0 0 0 3px #ffe144, 0 0 14px 4px #ffe85f, 0 3px 0 rgba(107, 68, 35, 0.35); }
+
+/* Stage typography stays on the locked B sizes */
+html.stage-on #packer.pk-b .pk-ask,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-card .pk-ask,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-card.boss .pk-ask { font-size: 20px; font-weight: 800; }
+html.stage-on #packer.pk-b .pk-who { font-size: 14px; }
+html.stage-on #packer.pk-b .pk-num,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-num { font-size: 30px; }
+html.stage-on #packer.pk-b .pk-cardspeak,
+html.stage-on #packer.pk-b #pkCardSpeak,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-cardspeak {
+  width: 52px; height: 52px; min-width: 52px; min-height: 52px;
+}
+
+/* Kill old portrait packing overrides that sized the 4:3 basket and friend panel */
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-play {
+  display: flex;
+  flex-direction: column;
+  grid-template-rows: none;
+  grid-template-columns: none;
+}
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-basket.has-art,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-basket {
+  width: 372px;
+  max-width: 96%;
+  height: auto;
+  max-height: none;
+  aspect-ratio: 919 / 490;
+}
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-basket.has-art[data-rows="3"] {
+  width: 318px;
+  aspect-ratio: 919 / 613;
+}
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-bin {
+  width: 80px; height: 80px; min-width: 80px; min-height: 80px; border-radius: 18px;
+}
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-shelf { padding: 0 0 8px; }
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-pics,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-chips { gap: 8px; margin-top: 0; }
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-group,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-chip { padding: 2px 14px 2px 8px; gap: 6px; }
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-pics .pp-icon,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-pics .pp-emoji,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-chips .pp-icon,
+html.stage-on[data-stage="portrait"] #packer.pk-b .pk-chips .pp-emoji { width: 30px; height: 30px; }
+
+/* Landscape: tray on the left, shelves on the right. Tiles stay 80 unless the row is tight. */
+@media (orientation: landscape) and (max-height: 820px) {
+  #packer.pk-b .pk-play {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(240px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  #packer.pk-b .pk-basket.has-art,
+  #packer.pk-b .pk-basket {
+    width: min(372px, 100%) !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    aspect-ratio: 919 / 490 !important;
+    min-width: 160px;
+  }
+  #packer.pk-b .pk-basket.has-art[data-rows="3"] {
+    width: min(318px, 90%) !important;
+    aspect-ratio: 919 / 613 !important;
+  }
+  #packer.pk-b .pk-basket.has-art .pk-basket-art {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    left: 0 !important;
+    top: 0 !important;
+  }
+  #packer.pk-b .pk-shelf,
+  #packer.pk-b .pk-choices {
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+    padding: 0;
+  }
+  #packer.pk-b .pk-bin {
+    width: 80px; height: 80px; min-width: 72px; min-height: 72px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #packer.pk-b .pk-ask { font-size: 18px; }
+  #packer.pk-b .pk-who { font-size: 13px; }
+  #packer.pk-b .pk-bin {
+    width: 68px; height: 68px; min-width: 64px; min-height: 64px;
+  }
+  #packer.pk-b .pk-shelfrow { background-size: 300px 18px; padding-bottom: 10px; gap: 10px; }
+}
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(240px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-basket.has-art,
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-basket {
+  width: min(372px, 100%) !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  height: auto !important;
+  aspect-ratio: 919 / 490 !important;
+  min-width: 160px;
+}
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-basket.has-art[data-rows="3"] {
+  width: min(318px, 90%) !important;
+  aspect-ratio: 919 / 613 !important;
+}
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-basket.has-art .pk-basket-art {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  left: 0 !important;
+  top: 0 !important;
+}
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-shelf {
+  padding: 0;
+  height: 100%;
+  justify-content: center;
+}
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-bin {
+  width: 80px; height: 80px; min-width: 72px; min-height: 72px;
+}
+html.stage-on[data-stage="landscape"] #packer.pk-b .pk-ask { font-size: 20px; }
+
+/* Large unstaged screens: keep the same layout, a slightly larger tray */
+@media (min-width: 700px) {
+  html:not(.stage-on) #packer.pk-b .pk-basket.has-art { width: min(520px, 92%); }
+  html:not(.stage-on) #packer.pk-b .pk-basket.has-art[data-rows="3"] { width: min(444px, 80%); }
+}
+
+/* Tight portrait fallback when stage is off */
+@media (max-width: 400px) {
+  #packer.pk-b .pk-play { display: flex; flex-direction: column; grid-template-rows: none; }
+  #packer.pk-b .pk-basket.has-art { width: 372px; max-width: 96%; max-height: none; }
+  #packer.pk-b .pk-basket.has-art[data-rows="3"] { width: 318px; }
+  #packer.pk-b .pk-bin { width: 80px; height: 80px; min-width: 80px; min-height: 80px; }
+  #packer.pk-b .pk-shelf { overflow: visible; height: auto; padding: 0 0 8px; }
+  #packer.pk-b .pk-pics .pp-icon, #packer.pk-b .pk-pics .pp-emoji { width: 30px; height: 30px; }
+}
+
+/* Festoon: bunting hangs in the high sky, above the order card. Balloons and lanterns are not drawn. */
+html:has(#packer.pk-b) .pk-festoon .slot-bunting-top { left: 50%; top: 7%; }
+html:has(#packer.pk-b) .pk-festoon .slot-bunting-top-2 { left: 50%; top: 10.5%; }
+html:has(#packer.pk-b) .pk-festoon .slot-rainbow-top { left: 50%; top: 8%; }
+html:has(#packer.pk-b) .pk-festoon .slot-kite-right { left: 93%; top: 22%; }
+
+html[data-stage="landscape"]:has(#packer.pk-b) .pk-festoon .slot-bunting-top { left: 50%; top: 5%; }
+html[data-stage="landscape"]:has(#packer.pk-b) .pk-festoon .slot-bunting-top-2 { left: 58%; top: 6.5%; }
+
+@media (max-width: 400px) {
+  html:has(#packer.pk-b) .pk-festoon .slot-bunting-top { left: 50%; top: 7%; }
+  html:has(#packer.pk-b) .pk-festoon .slot-bunting-top-2 { left: 50%; top: 10.5%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #packer.pk-b .pk-item.pk-flyin { animation: none !important; }
 }

@@ -15,7 +15,7 @@
   var TOD = B.toddler(P), FRIENDS = B.friends(P), HOST = FRIENDS[Math.floor(Math.random() * FRIENDS.length)];
   var G = { R: null, t: null, bubbles: [], uid: 0, res: { pops: 0, first: 0, golden: false, stormTried: false, stormWon: false }, busy: false, over: false, phase: '', t0: 0, last: 0,
     goldenAt: -1, goldenShown: false, storm: { on: false, n: 0, left: 0 }, tst: Date.now(), raf: 0, spawnT: 0 };
-  function img(id, pose) { return A.ROOT + 'assets/picnic/friends/' + id + '/' + (pose || 'front') + '_256.webp'; }
+  function img(id, pose) { return A.ROOT + 'assets/picnic/friends/' + id + '/' + (pose || 'front') + '_512.webp'; }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function say(parts, kind) { return V.say(parts, { kind: kind || (G.t && G.t.listen ? 'listen' : 'prompt'), bubble: false }); }
   /* ---------- art ---------- */
@@ -34,7 +34,7 @@
   /* ---------- the target card ---------- */
   function showTarget() {
     var t = G.t, s = t.show || {}, h = '<span class="ask">' + A.esc(askText(t)) + '</span>';   // C2: the ask is always on screen (mute-safe)
-    if (s.col && !s.e) h += '<span class="sw" style="background:' + B.COLORS[s.col] + '"></span>';
+    if (s.col && !s.e) h += '<span class="sw" data-col="' + s.col + '" style="background:' + B.COLORS[s.col] + '"></span>';
     if (s.shape) h += '<span class="shp">' + shapeSvg(s.shape, '#ff8ab3') + '</span>';
     if (s.size) h += '<span class="sz ' + s.size + '"></span>';
     if (s.e) h += '<span class="emo' + (s.col ? ' tinted' : '') + '"' + (s.col ? ' style="background:' + B.COLORS[s.col] + '55"' : '') + '>' + (A.Icons ? A.Icons.html(s.e, { size: 64, decorative: true, cls: 'pp-pic' }) : s.e) + '</span>';
@@ -66,7 +66,7 @@
       var cx = lo + Math.random() * (hi - lo), near = G.bubbles.filter(function (q) { return !q.gone && q.y > fh() - 2.2 * Math.max(d, q.d); }), m = 1e9;
       near.forEach(function (q) { m = Math.min(m, Math.abs(q.x - cx)); }); if (m > best) { best = m; x0 = cx; } }
     var el = A.el('<button class="bub' + (c.cls ? ' ' + c.cls.split(' ').map(function (x) { return 'k-' + x; }).join(' ') : '') + (o.golden ? ' golden' : '') + '" style="width:' + d + 'px;height:' + d + 'px" aria-label="' + A.esc(o.golden ? 'golden bubble' : V.text(c.say || [])) + '">' + (o.golden ? '<span class="emo">' + (A.Icons ? A.Icons.html('✨', { size: 48, decorative: true, cls: 'pp-pic' }) : '✨') + '</span>' : inner(c)) + '<i class="shine"></i></button>');
-    var tc = tint(c) || ['#ed5d91', '#ffad32', '#38b998', '#9462e8', '#e8bb25', '#4397eb'][G.uid % 6]; if (tc && !o.golden) el.style.setProperty('--tint', tc);
+    var tc = tint(c) || ['#ed5d91', '#ffad32', '#38b998', '#9462e8', '#e8bb25', '#4397eb'][G.uid % 6]; if (tc && !o.golden) el.style.setProperty('--tint', tc); if (c.col && !o.golden) el.dataset.col = c.col;   // polish: lets CSS put the matching fruit in a color bubble
     var b = { id: ++G.uid, c: c, el: el, d: d, x: x0, y: fh() + 10, vy: (TOD ? 40 : 50) * (G.storm.on ? 1.7 : 1) * (.7 + Math.random() * .65), ph: Math.random() * 6, amp: 6 + Math.random() * 18, fr: .7 + Math.random() * 1.1, ph2: Math.random() * 6, fr2: .25 + Math.random() * .5, vx: (Math.random() - .5) * 16, golden: !!o.golden, gone: false };
     el.addEventListener('pointerdown', function (e) { e.preventDefault(); pop(b); });
     if (G.t && B.matches(G.t, c)) el.classList.add('match');
@@ -128,7 +128,7 @@
     }
     burst(b, b.c.cls === 'peek' ? 'peekpop' : 'popped'); A.Audio.sfx('pop');
     var ev2 = B.record(P, t, { ok: true, ms: ms }, G.R); G.t0 = Date.now();
-    G.res.pops++; if (!t.miss) G.res.first++; dots(); showTarget(); refreshMatch();
+    G.res.pops++; if (!t.miss) G.res.first++; dots(); showTarget(); refreshMatch(); friendPose('happy', 'hop');   // polish: the friend cheers every right pop
     if (b.c.cls === 'peek') peekaboo(b); else if (b.c.cls === 'sound') popOut(b, b.c.e);
     if (t.countAloud || (TOD && t.any)) V.say([t.got], { kind: 'tap' }); else if (t.seq) V.say(b.c.say, { kind: 'tap' });
     if (ev2.speedy) { UI.toast && UI.toast('⚡ Speedy!'); }
@@ -137,7 +137,8 @@
   }
   function popOut(b, e) { var o = A.el('<span class="popout" style="left:' + (b.x + b.d / 2) + 'px;top:' + (b.y + b.d / 2) + 'px">' + e + '</span>'); field.appendChild(o); setTimeout(function () { o.remove(); }, 1400); }
   function peekaboo(b) { var o = A.el('<span class="popout peekf" style="left:' + (b.x + b.d / 2) + 'px;top:' + (b.y + b.d / 2) + 'px"><img src="' + img(b.c.friend, 'happy') + '" alt=""><b>Boo!</b></span>'); field.appendChild(o); setTimeout(function () { o.remove(); }, 1500); }
-  function friendPose(pose, cls) { var f = $('#friend'); f.innerHTML = '<img src="' + img(HOST, pose) + '" alt="" draggable="false">'; if (cls) { f.classList.remove(cls); void f.offsetWidth; f.classList.add(cls); } }
+  function friendPose(pose, cls) { var f = $('#friend'); f.innerHTML = '<img src="' + img(HOST, pose) + '" alt="" draggable="false">'; if (cls) { f.classList.remove(cls); void f.offsetWidth; f.classList.add(cls); }
+    clearTimeout(friendPose.t); if (pose !== 'front') friendPose.t = setTimeout(function () { if (!G.over) f.innerHTML = '<img src="' + img(HOST, 'front') + '" alt="" draggable="false">'; }, 1500); }   // polish: go back to the front face after a reaction
   /* ---------- the round ---------- */
   function nextTarget() {
     G.t = B.makeTarget(P, G.R); G.busy = false; G.t0 = Date.now(); field.classList.remove('hint');

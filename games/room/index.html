@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-page-title="room">
+<html lang="en" data-page-title="room" data-room-layout="A">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="../../assets/picnic/logo/icon_180.png">
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="stylesheet" href="../../css/core.css"><link rel="stylesheet" href="../../css/kit.css">
-<link rel="stylesheet" href="room.css">
+<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="landscape.css"><link rel="stylesheet" href="panels.css">
 </head>
 <body>
 <section class="screen on" id="room">
@@ -28,7 +28,7 @@
     <button class="iconbtn help" id="helpBtn" data-nav aria-label="How to play">?</button>
     <button class="iconbtn music" id="musicBtn" aria-label="Music on/off (M)">🎵</button>
   </div>
-  <div id="roomWrap"><div id="roomBox" tabindex="0" aria-label="Your room"><svg id="roomSvg" viewBox="0 0 1200 760" preserveAspectRatio="none" aria-hidden="true"></svg><div id="things"></div><div id="friendsL"></div><div id="dark"></div><div id="glows"></div><div id="season"></div><div id="selBar" aria-hidden="true"><button class="sbtn" id="selFlip" aria-label="Flip">↔</button><button class="sbtn away" id="selAway" aria-label="Put away"><img class="pp-icon pp-pic" src="../../art/icons/chrome/trash.png" alt="" aria-hidden="true" draggable="false" style="width:1.15em;height:1.15em;vertical-align:-.2em"></button></div><div id="trash" aria-hidden="true"><span><img class="pp-icon pp-pic" src="../../art/icons/chrome/trash.png" alt="" aria-hidden="true" draggable="false" style="width:1.4em;height:1.4em;vertical-align:-.2em"></span><small>Put away</small></div></div></div>
+  <div id="roomWrap"><div id="roomBox" tabindex="0" aria-label="Your room"><svg id="roomSvg" viewBox="0 0 1200 760" preserveAspectRatio="none" aria-hidden="true"></svg><div id="things"></div><div id="friendsL"></div><div id="dark"></div><div id="glows"></div><div id="season"></div><div id="selBar" aria-hidden="true"><button class="sbtn" id="selFlip" aria-label="Flip">↔</button><button class="sbtn away" id="selAway" aria-label="Put away"><img class="pp-icon pp-pic" src="../../art/icons/chrome/trash.png" alt="" aria-hidden="true" draggable="false" style="width:1.15em;height:1.15em;vertical-align:-.2em"></button></div></div></div>
   <div class="rbar" id="mainBar">
     <button class="rbtn shop" id="shopBtn" data-nav><span class="ri"><img class="pp-icon pp-pic" src="../../art/icons/picture_words/words2/bag.png" alt="" aria-hidden="true" draggable="false" style="width:1.4em;height:1.4em;vertical-align:-.2em"></span>Shop</button>
     <button class="rbtn deco" id="decoBtn" data-nav><span class="ri">🧺</span>My things</button>
@@ -44,8 +44,11 @@
       <button class="dbtn done" id="doneBtn" data-nav title="Done (Esc)">✓<small>Done</small></button>
     </div>
   </div>
+  <!-- v3: unlocks wait here instead of popping up at launch. hidden until RM.unseen has something; the count is the number of new things -->
+  <button class="unlockbtn" id="unlockBtn" data-nav hidden aria-label="See what you unlocked"><span class="ubk"><img src="../../assets/picnic/unlock/basket_closed.webp" alt="" aria-hidden="true" draggable="false"><i class="ucount" id="unlockCount" aria-hidden="true">0</i></span><span class="utxt">See what you unlocked</span></button>
   <div class="keys" id="keysMain"><span class="grp"><kbd>←</kbd><kbd>→</kbd> choose</span><span class="grp"><kbd class="wide">Space</kbd> pick</span><span class="grp"><kbd>S</kbd> shop</span><span class="grp"><kbd>D</kbd> my things</span><span class="grp"><kbd>Esc</kbd> back</span></div>
   <div class="keys" id="keysDeco"><span class="grp"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> move</span><span class="grp"><kbd class="wide">Space</kbd> place / pick up</span><span class="grp"><kbd>R</kbd> flip</span><span class="grp"><kbd class="wide">Delete</kbd> put away</span><span class="grp"><kbd>Z</kbd> undo</span><span class="grp"><kbd>Tab</kbd> your things</span><span class="grp"><kbd>Esc</kbd> done</span></div>
+  <div id="trash" aria-hidden="true"><span><img class="pp-icon pp-pic" src="../../art/icons/chrome/trash.png" alt="" aria-hidden="true" draggable="false" style="width:1.4em;height:1.4em;vertical-align:-.2em"></span><small>Put away</small></div><!-- moved out of #roomBox: in landscape A it is the whole right dock, shown while a thing is dragged -->
   <div id="padKeys"></div>
 </section>
 <script src="../../audio/voice/manifest.js"></script>

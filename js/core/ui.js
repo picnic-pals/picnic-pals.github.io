@@ -93,6 +93,8 @@
   /* ---------- modal cards (celebrations, intros) ---------- */
   // opts: {tag, title, art, glow, html, sub, btn, btnCls, voice:[parts], sfx, confetti, cls, minMs}
   UI.cardOpen = false;
+  // landscape1205: a trailing play arrow in a button label is drawn in CSS (.pp-tri), never a font glyph that some devices turn into an emoji
+  UI.btnHtml = function (t) { return A.esc(t).replace(/\s*[\u25B6\u23ED]\uFE0F?/g, '<i class="pp-tri" aria-hidden="true"></i>'); };
   UI.card = function (o) {
     return new Promise(function (resolve) {
       var ov = A.el('<div class="overlay on ' + (o.cls || '') + '" role="dialog" aria-modal="true"><div class="card">' +
@@ -100,7 +102,7 @@
         (o.title ? '<h2>' + A.esc(o.title) + '</h2>' : '') +
         (o.art ? '<div class="art' + (o.glow ? ' glow' : '') + '">' + (o.glow ? '<div class="rays"></div>' : '') + o.art + '</div>' : '') +
         (o.html || '') + (o.sub ? '<p>' + A.esc(o.sub) + '</p>' : '') +
-        '<button class="bigbtn ' + (o.btnCls || 'mint') + '">' + A.esc(o.btn || 'OK') + '</button>' +
+        '<button class="bigbtn ' + (o.btnCls || 'mint') + '">' + UI.btnHtml(o.btn || 'OK') + '</button>' +
         '<span class="kh">' + (A.isTouchOnly() ? '' : 'Press <kbd class="wide">Space</kbd> or <kbd class="wide">Enter</kbd>') + '</span>' + (A.Pad ? '<span class="ph">Press ' + A.Pad.g('a') + '</span>' : '') + '</div></div>');
       document.body.appendChild(ov); UI.cardOpen = true;
       var btn = ov.querySelector('.bigbtn'), done = false, lastTap = 0;
@@ -625,7 +627,7 @@
       caps: ['Pick your snack car.', 'Answer the question to zoom ahead.', 'Race to the finish!'] },
     packer: { e: '🧺', title: 'Picnic Packer', art: 'packer',
       caps: ['The ticket shows 3 strawberries.', 'Tap a food on the shelf to put it in the basket.', 'Too many? Tap the extra food to take it out.'] },
-    garden: { e: '🌱', title: 'Garden', art: 'garden',
+    garden: { e: '🌱', title: (A.TITLES && A.TITLES.garden) || 'Grow-a-Pal Garden', art: 'garden',
       caps: ['Tap a seed packet.', 'Tap a patch of soil to plant it.', 'Answer to water and grow a friend!'] },
     pancake: { e: '🥞', title: 'Pancake Place', art: 'pancake',
       caps: ['Look at the order.', 'Tap pancakes onto the plate.', 'Check with syrup when the stack is right.'] },

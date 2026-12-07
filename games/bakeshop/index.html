@@ -13,23 +13,27 @@
 <body>
 <main id="bakeshop">
   <div class="bs-scene" id="bsScene" aria-hidden="true">
-    <div class="bs-scene-clock" id="bsSceneClock"></div>
-    <img class="bs-oven" id="bsOven" alt="">
-    <div class="bs-custs" id="bsCusts"></div>
+    <div class="bs-wall" id="bsWall"></div>
+    <img class="bs-frame" id="bsFrame" alt="">
+    <img class="bs-friend bs-friend-apple" id="bsFriendL" alt="">
+    <img class="bs-friend bs-friend-berry" id="bsFriendR" alt="">
+    <div class="bs-counter" id="bsCounter"></div>
+    <img class="bs-bell" id="bsBell" alt="">
   </div>
   <header class="bs-header">
     <button type="button" id="bsHome" aria-label="Home">Home</button>
     <h1 data-title="bakeshop">Bake Shop Clock</h1>
-    <button type="button" id="bsSpeak" aria-label="Read the order aloud">Hear</button>
+    <button type="button" id="bsSpeak" class="bs-ico" aria-label="Hear"><svg class="bs-ico-svg" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M6 12h5l7-6v20l-7-6H6z" fill="#3b2d55" stroke="#3b2d55" stroke-width="2" stroke-linejoin="round"/><path d="M22 11c2.4 2.6 2.4 7.4 0 10" fill="none" stroke="#3b2d55" stroke-width="2.6" stroke-linecap="round"/><path d="M25.5 7.5c4.4 4.8 4.4 12.2 0 17" fill="none" stroke="#3b2d55" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <button type="button" id="bsShow" class="bs-ico" aria-label="Show me"><svg class="bs-ico-svg" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 16c3.6-6 8.2-9 13-9s9.4 3 13 9c-3.6 6-8.2 9-13 9S6.6 22 3 16z" fill="#fffdf6" stroke="#3b2d55" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="5.6" fill="#3b2d55"/><circle cx="14.2" cy="14.2" r="1.8" fill="#fff"/></svg></button>
   </header>
   <section class="bs-ticket" id="bsTicket" aria-live="polite"></section>
+  <button type="button" class="bs-level" id="bsLevel"></button>
   <section class="bs-panel" id="bsPanel">
-    <button type="button" class="bs-pill bs-level" id="bsLevel"></button>
-    <button type="button" class="bs-pill bs-show" id="bsShow" aria-label="Show me how">Show me</button>
     <div class="bs-clockwrap" id="bsClockWrap"></div>
-    <p class="bs-tip" id="bsTip"></p>
-    <div class="bs-steps" id="bsSteps"></div>
   </section>
+  <p class="bs-tip" id="bsTip"></p>
+  <div class="bs-plate" id="bsPlate"></div>
+  <div class="bs-steps" id="bsSteps"></div>
   <button type="button" class="bs-ready" id="bsReady">It's ready!</button>
   <section class="bs-board" id="bsBoard">
     <div class="bs-board-main" id="bsBoardMain"></div>

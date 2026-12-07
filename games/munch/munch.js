@@ -165,6 +165,7 @@
     PL.forEach(function (pl) {
       if (A.Steps) A.Steps.ctx.p = pl.P;
       var hard = !!(pl.round.hard || (SR && SR.cfg && SR.cfg.bossHarder)), R, mine = TWO ? N / 2 : N, cpb = A.Age.cellsPerBoard(pl.P), nOk = TWO ? A.rnd(5, 6) : pl.round.nOk || A.rnd(cpb[0], cpb[1]), i;
+      if (!TWO && !pl.round.nOk && A.MunchLanes && pl.round.boards > 2) nOk = A.MunchLanes.snacks(nOk, pl.round.boards, pl.P);   // 3-5 board rounds ask fewer snacks per board
       if (littleGrid()) nOk = Math.max(3, Math.min(nOk, 4));
       if (nOk > mine) nOk = mine;
       if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier, two: TWO, mine: mine, little: littleGrid() });
@@ -756,17 +757,19 @@
     var timed = !A.Age.little(pl.P);   // no fluency timing at 4 and under (A.Age)
     var o = { key: itemKey(pl, cell), hint: pl.wrong > 0 || !!pl.workedShown, ms: ms, fast: timed && ms < FAST_MS };
     if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
+    if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
     var f = pl.round && pl.round.first; if (f && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: !!pl.workedShown || !!pl.easedOff, timed: timed });   // fast-track evidence
     return o;
   }
   /* ---------- several boards per level (ux3a) ----------
      A Free Play level is A.Age.boards() boards in a row (2 at ages 4-5, 2-3 at 6-7, 3 at 8+), each with A.Age.cellsPerBoard() snacks.
+     continuity 1202: with skill lanes on (js/core/munch-lanes.js) a level is 3-5 boards in one topic, with fewer snacks per board.
      A cleared board slides in a fresh grid ("Board 2 of 3"); hearts refill to 3 on every new board (design2) and the clock gets the
      new board's time added. The level is scored once, over all boards (curriculum-math.js finishRound: 12+ answers at 85%+, or fast track). */
   function setupBoards(pl) {
     var r = pl.round; if (!r) return;
     var multi = !TWO && !STORY && !r.review && !r.testOut && !r.placement && !r.dropBack && !r.check && !r.topic && !r.story && !r.challenge && !pl.P.guest;
-    r.boards = multi ? A.Age.boards(pl.P, r.level, r.skill.levels.length - 1) : 1; r.board = 1;
+    r.boards = multi ? ((A.MunchLanes && A.MunchLanes.boards(pl.P, r)) || A.Age.boards(pl.P, r.level, r.skill.levels.length - 1)) : 1; r.board = 1;   // continuity 1202: 3-5 boards (munch-lanes.js)
     r.tot = { correct: 0, wrong: 0, nOk: 0, hinted: false }; r.first = []; r.folded = false; r.fastTrack = false;
   }
   // 8 of the first 10 right, no worked example / ease-off help, quick answers (median under FAST_MS; never at 4 and under)
@@ -990,7 +993,7 @@
       voice = [[['bonus_wrong'], 'chatter'], [q.cat === 'skill' ? q.fact || [] : q.choices[q.answer].parts || [q.choices[q.answer].line], q.listen ? 'listen' : 'answer']];
     }
     A.Store.save();
-    var closed = false, nb = A.el('<button class="bigbtn mint pace-next" data-next>Next ▶</button>');
+    var closed = false, nb = A.el('<button class="bigbtn mint pace-next" data-next>Next<i class="pp-tri" aria-hidden="true"></i></button>');
     res.insertAdjacentElement('afterend', nb);
     // the beat: a right answer shows a moment, a "good try" (with the answer) long enough to read (js/core/pace.js)
     var L = A.Pace.lock(nb, right ? A.Pace.ms('RESULT') : A.Pace.ms('HINT', res.textContent), 'munch:bonus'); B.el.__pace = L;

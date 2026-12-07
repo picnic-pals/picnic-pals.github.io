@@ -265,14 +265,17 @@
   function ruleFor(pl, opt) {
     var R = ruleFor0(pl, opt);
     if (R && A.MunchSteady && A.MunchSteady.note) { try { A.MunchSteady.note(pl, R); } catch (e) { if (A.debug) console.warn(e); } }
+    if (R && A.MunchLanes && A.MunchLanes.note) { try { A.MunchLanes.note(pl, R); } catch (e) { if (A.debug) console.warn(e); } }   // algo review 1205: lane / level / numbers of the board before, for the next round
     return R;
   }
   function ruleFor0(pl, opt) {
     opt = opt || {};
     if (!pl || !pl.round || !pl.round.skill || !pl.round.skill.gen) return null;
     var r = pl.round, used = r.deckUsed || (r.deckUsed = []);
-    var steady = !!(A.MunchSteady && A.MunchSteady.eligible && A.MunchSteady.eligible(pl, opt));
-    if (steady) { var sr = A.MunchSteady.ruleFor(pl, opt); if (sr) { used.push(keyOf(sr)); return sr; } }
+    var lanes = !!(A.MunchLanes && A.MunchLanes.eligible && A.MunchLanes.eligible(pl, opt));   // continuity 1202: one topic lane per round (munch-lanes.js)
+    if (lanes) { var lr = A.MunchLanes.ruleFor(pl, opt); if (lr) { used.push(keyOf(lr)); return lr; } }
+    var steady = lanes || !!(A.MunchSteady && A.MunchSteady.eligible && A.MunchSteady.eligible(pl, opt));
+    if (steady && !lanes) { var sr = A.MunchSteady.ruleFor(pl, opt); if (sr) { used.push(keyOf(sr)); return sr; } }
     // library-1129: question-library boards (games/munch/munch-library.js) take every other Free Play board (the old way, when steady band is off)
     if (!steady && A.MunchLibrary && A.MunchLibrary.ruleFor) { var lib = A.MunchLibrary.ruleFor(pl, opt); if (lib) { used.push(keyOf(lib)); return lib; } }
     if (opt.hard || opt.tier) return null;
@@ -280,7 +283,8 @@
     if (!steady && applies(pl) && (r.board || 1) > 1) rule = pickRule(pl, used);
     if (!rule) {
       var t = 0, k;
-      do { rule = r.skill.gen(r.level); k = keyOf(Object.assign({ deckKind: r.skill.id }, rule || {})); } while (used.indexOf(k) >= 0 && t++ < 8);
+      var gen0 = function () { return r.skill.gen(r.level); };   // 1205: random-number boards stay within 2x of the board before when a draw allows
+      do { rule = A.MunchLanes && A.MunchLanes.genNear ? A.MunchLanes.genNear(pl.P, gen0, A.MunchLanes.rangeOf({ kind: 'skill', skill: r.skill.id, level: r.level, key: 'sk:' + r.skill.id + ':' + r.level })) : gen0(); k = keyOf(Object.assign({ deckKind: r.skill.id }, rule || {})); } while (used.indexOf(k) >= 0 && t++ < 8);
       if (rule && !rule.deckKind) rule.deckKind = r.skill.id;
     }
     if (rule) used.push(keyOf(rule));

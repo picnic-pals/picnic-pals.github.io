@@ -80,7 +80,8 @@
     var t = $('#fxTip'); if (!t) return;
     t.textContent = text || '';
     t.className = 'fx-tip' + (cls ? ' ' + cls : '');
-    var land = document.documentElement.getAttribute('data-stage') === 'landscape', size = land ? 21 : 18;
+    /* layout A 1205: locked cream pill is 16px (18px in landscape) Baloo 2 800; shrink only if a long hint wraps */
+    var land = document.documentElement.getAttribute('data-stage') === 'landscape', size = land ? 18 : 16;
     t.style.fontSize = size + 'px';
     while (size > 14 && t.scrollHeight > t.clientHeight + 1) { size -= 1; t.style.fontSize = size + 'px'; }
   }

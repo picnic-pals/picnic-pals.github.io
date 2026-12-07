@@ -1044,3 +1044,31 @@ html.stage-on[data-stage="landscape"] .overlay.eocard .card { width: min(720px, 
 .choice { min-width: 0; }
 html.stage-on[data-stage="portrait"] .choice .em { font-size: 52px; }
 html.stage-on[data-stage="portrait"] .choices.n4 .choice .em, html.stage-on[data-stage="portrait"] .choices:not(.n2):not(.n3) .choice .em { font-size: 38px; }
+
+
+/* ---------- landscape1205: short landscape phone (915x412, 844x390). Slim top buttons; in 2 players the rule panel gets the whole left column. ---------- */
+html.stage-on[data-short] #game #homeBtn,
+html.stage-on[data-short] #game #musicBtn,
+html.stage-on[data-short] #game #moreBtn,
+html.stage-on[data-short] #game .speak,
+html.stage-on[data-short] #menu .iconbtn {
+  width: var(--tap, 63px);
+  height: var(--tap, 63px);
+  min-width: var(--tap, 63px);
+  min-height: var(--tap, 63px);
+}
+html.stage-on[data-short][data-stage="landscape"] body.two #game .top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: 6px;
+  overflow: hidden;
+  padding-top: 2px;
+}
+html.stage-on[data-short][data-stage="landscape"] body.two #game .top #homeBtn { grid-column: 1; grid-row: 1; }
+html.stage-on[data-short][data-stage="landscape"] body.two #game .top .more-wrap { grid-column: 3; grid-row: 1; }
+html.stage-on[data-short][data-stage="landscape"] body.two #game .top .rule { grid-column: 1 / -1; grid-row: 2; min-height: 0; max-height: 100%; align-self: stretch; }
+html.stage-on[data-short][data-stage="landscape"] body.two .rule .txt { font-size: 20px; }
+html.stage-on[data-short][data-stage="landscape"] body.two .prule .rt { max-height: none; overflow: visible; }

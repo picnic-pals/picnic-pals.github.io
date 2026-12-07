@@ -367,3 +367,6 @@ body:has(#room.screen.on) .friend-bubble .fb-say { margin-bottom: 0; }
 @media (orientation: landscape) and (max-height: 500px) {
   body:has(#room.screen.on) .friend-bubble { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 }
+/* sticker book link on the shelf's Stickers tab */
+.bookrow { display: flex; justify-content: center; margin: 12px 0 4px; }
+.bookrow .bigbtn { min-height: 60px; }

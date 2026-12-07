@@ -1122,3 +1122,32 @@ html.stage-on .modebtn .mic, html.stage-on[data-stage="portrait"] .modebtn .mic 
 .tile.flash .flashsc .fc3 { transform: rotate(-9deg); } .tile.flash .flashsc .fc2 { transform: rotate(6deg); background: #fff4c9; }
 .tile.flash .flashsc b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 clamp(16px, 3.2vw, 30px) system-ui, sans-serif; color: #5b4d7a; }
 .tile.flash .who2 { width: 40%; left: 30%; bottom: 2%; }
+
+
+/* ================= End-of-game "New friend!" card (celebrateSession), one short card =================
+   Picture on the left in its own box (no text under the basket any more), words on the right, a 60px button.
+   Portrait / narrow: the same pieces stacked and centered. */
+.overlay.sess2 { --u: calc(1px / var(--stage-scale, 1));   /* hub overlays live on the scaled 1024x640 stage: --u is one SCREEN px in stage px */ padding: calc(8 * var(--u)) calc(10 * var(--u)); }
+.overlay.sess2 .card { box-sizing: border-box; width: min(calc(590 * var(--u)), 100%); max-width: none; max-height: calc(389 * var(--u)); overflow: hidden; display: grid; grid-template-columns: calc(190 * var(--u)) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto 1fr; column-gap: calc(20 * var(--u)); row-gap: calc(6 * var(--u)); align-content: center; text-align: left;
+  padding: calc(16 * var(--u)) calc(24 * var(--u)); background: #fff8ec; border: calc(3 * var(--u)) solid #6b4423; border-radius: calc(26 * var(--u)); box-shadow: 0 calc(7 * var(--u)) 0 #c9a36a, 0 calc(18 * var(--u)) calc(40 * var(--u)) #4a3b6b40; }
+.overlay.sess2 .card > * { grid-column: 2; margin: 0; min-width: 0; }
+.overlay.sess2 .card > .art { grid-column: 1; grid-row: 1 / span 6; align-self: center; width: calc(190 * var(--u)) !important; height: calc(190 * var(--u)) !important; display: grid; place-items: center; border-radius: calc(26 * var(--u)); background: radial-gradient(circle at 50% 55%, #fff 0 42%, #fff1d6 100%); box-shadow: inset 0 0 0 calc(3 * var(--u)) #f3dfb8; overflow: hidden; }
+.overlay.sess2 .card > .art .dance, .overlay.sess2 .card > .art > svg { width: calc(150 * var(--u)); height: calc(150 * var(--u)); }
+.overlay.sess2 .fbasket { width: calc(168 * var(--u)); margin: 0; }
+.overlay.sess2 .card .tag { justify-self: start; font-size: calc(15 * var(--u)); padding: calc(2 * var(--u)) calc(14 * var(--u)); background: #ffe9a8; color: #7a4a00; }
+.overlay.sess2 .card h2 { font-size: calc(42 * var(--u)); line-height: 1.02; text-align: left; }
+.overlay.sess2 .card p { font-size: calc(21 * var(--u)); line-height: 1.15; font-weight: 700; color: #3b2d55; margin: 0; }
+.overlay.sess2 .card .sswhy { font-size: calc(20 * var(--u)); font-weight: 600; background: #fff; border-radius: calc(16 * var(--u)); padding: calc(7 * var(--u)) calc(12 * var(--u)); box-shadow: inset 0 0 0 calc(2 * var(--u)) #f0e4cf; }
+.overlay.sess2 .card .sswhy b { color: #c4580b; margin-right: .2em; }
+.overlay.sess2 .card .ssmore { display: flex; align-items: center; gap: calc(8 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 700; color: #6b4423; background: #ffeef4; border-radius: calc(16 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u)); }
+.overlay.sess2 .card .ssmore img { width: calc(44 * var(--u)); height: calc(40 * var(--u)); object-fit: contain; flex: none; }
+.overlay.sess2 .card .bigbtn { justify-self: start; align-self: end; margin-top: calc(6 * var(--u)); min-height: var(--tap-big, 60px); height: calc(62 * var(--u)); min-width: calc(200 * var(--u)); padding: 0 1.4em; font-size: calc(30 * var(--u)); line-height: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.overlay.sess2 .card .kh, .overlay.sess2 .card .ph { display: none; }
+.overlay.sess2 .card h2, .overlay.sess2 .card .tag { text-shadow: none; }
+.overlay.sess2 .card h2 { color: #e8517f; text-shadow: 0 calc(3 * var(--u)) 0 #ffd6e3; }
+html[data-stage="portrait"] {}
+@media (max-width: 99999px) {
+  html[data-stage="portrait"] .overlay.sess2 .card { display: flex; flex-direction: column; align-items: center; text-align: center; max-height: calc(100vh - 24px); overflow: auto; gap: 8px; }
+  html[data-stage="portrait"] .overlay.sess2 .card > .art { height: 170px !important; width: 170px !important; }
+  html[data-stage="portrait"] .overlay.sess2 .card h2 { text-align: center; } html[data-stage="portrait"] .overlay.sess2 .card .bigbtn { align-self: center; justify-self: center; }
+}

@@ -1,11 +1,11 @@
 /* Lemonade Stand (stand1): big tap targets (76px+), calm motion, works with touch and mouse */
-/* artswap bg2: lemonade stand plate (awning + sky + meadow + shelf painted) */
+/* lemonade-1205: body plate without the painted top awning */
 body {
 background-color: #bfe6ff;
-  background-image: url("../../art/backgrounds/stand_1920x1080.jpg");
+  background-image: url("../../art/backgrounds/stand_1920x1080_noawning.jpg");
   background-image: image-set(
-    url("../../art/backgrounds/stand_1920x1080.webp") type("image/webp"),
-    url("../../art/backgrounds/stand_1920x1080.jpg") type("image/jpeg")
+    url("../../art/backgrounds/stand_1920x1080_noawning.webp") type("image/webp"),
+    url("../../art/backgrounds/stand_1920x1080_noawning.jpg") type("image/jpeg")
   );
   background-size: cover;
   background-position: center center;
@@ -13,10 +13,10 @@ background-color: #bfe6ff;
 }
 @media (min-width: 1400px), (min-resolution: 2dppx) and (min-width: 900px) {
   body {
-    background-image: url("../../art/backgrounds/stand_2560x1440.jpg");
+    background-image: url("../../art/backgrounds/stand_2560x1440_noawning.jpg");
     background-image: image-set(
-      url("../../art/backgrounds/stand_2560x1440.webp") type("image/webp"),
-      url("../../art/backgrounds/stand_2560x1440.jpg") type("image/jpeg")
+      url("../../art/backgrounds/stand_2560x1440_noawning.webp") type("image/webp"),
+      url("../../art/backgrounds/stand_2560x1440_noawning.jpg") type("image/jpeg")
     );
   }
 }
@@ -709,38 +709,7 @@ html.stage-on[data-stage="portrait"] .cust { max-height: none; }
 html.stage-on[data-stage="portrait"] .cust .bubble { overflow: visible; max-height: none; }
 
 /* ---------- tip shop + ready screen + visible cosmetic upgrades (tips1118) ---------- */
-#stand.up-awning-blue > .awning,
-#stand.up-awning-mint > .awning,
-.ready-preview .awning {
-  display: block !important;
-  z-index: 2;
-  pointer-events: none;
-}
-.ready-preview .awning {
-  background: repeating-linear-gradient(90deg, #ffd23c 0 60px, #fff 60px 120px);
-}
-.ready-preview .awning::after {
-  background: radial-gradient(circle at 30px 0, #ffd23c 15px, transparent 16px) 0 0 / 120px 16px repeat-x,
-    radial-gradient(circle at 90px 0, #fff 15px, transparent 16px) 0 0 / 120px 16px repeat-x;
-}
-#stand.up-awning-blue > .awning,
-#stand.up-awning-blue .ready-preview .awning {
-  background: repeating-linear-gradient(90deg, #7ec8ff 0 60px, #fff 60px 120px);
-}
-#stand.up-awning-blue > .awning::after,
-#stand.up-awning-blue .ready-preview .awning::after {
-  background: radial-gradient(circle at 30px 0, #7ec8ff 15px, transparent 16px) 0 0 / 120px 16px repeat-x,
-    radial-gradient(circle at 90px 0, #fff 15px, transparent 16px) 0 0 / 120px 16px repeat-x;
-}
-#stand.up-awning-mint > .awning,
-#stand.up-awning-mint .ready-preview .awning {
-  background: repeating-linear-gradient(90deg, #7ed9a8 0 60px, #fff 60px 120px);
-}
-#stand.up-awning-mint > .awning::after,
-#stand.up-awning-mint .ready-preview .awning::after {
-  background: radial-gradient(circle at 30px 0, #7ed9a8 15px, transparent 16px) 0 0 / 120px 16px repeat-x,
-    radial-gradient(circle at 90px 0, #fff 15px 15px, transparent 16px) 0 0 / 120px 16px repeat-x;
-}
+/* The CSS top-strip awning stays hidden. #stand.up-awning-blue/mint swap --ready-scene to the A2 variants. */
 
 .stand-sign {
   display: none;
@@ -780,31 +749,83 @@ body.stand-ready .stand-sign { display: none; }
   justify-content: space-between;
   padding: 72px 18px 18px;
   gap: 12px;
+  min-height: 0;
 }
 .ready-preview {
+  /* A2 locked 12/5: taller stand, no clouds. Swap --ready-scene for awning colors.
+     Pink/lilac variants are on disk for later unlocks (no shop items yet). */
+  --ready-scene: url("../../art/lemonade/scenes/stand_A2_portrait.webp");
+  --ready-scene-aspect: 364 / 460;
+  --ready-counter-bottom: 21.7%;
   position: relative;
   width: 100%;
-  flex: 1 1 auto;
-  min-height: 180px;
+  max-width: 364px;
+  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: var(--ready-scene-aspect);
   border-radius: 28px;
-  background: linear-gradient(#bfe6ff 0 42%, #d8f5c4 42% 70%, #f7e0b0 70%);
+  background-color: #bfe6ff;
+  background-image: url("../../art/lemonade/scenes/stand_A2_portrait.png");
+  background-image: image-set(
+    url("../../art/lemonade/scenes/stand_A2_portrait.webp") type("image/webp"),
+    url("../../art/lemonade/scenes/stand_A2_portrait.png") type("image/png")
+  );
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   overflow: hidden;
-  box-shadow: inset 0 -10px 0 #e9c88a, 0 6px 0 #e6d6b8;
+  box-shadow: 0 6px 0 #e6d6b8;
+  align-self: center;
 }
-.ready-preview .awning { position: absolute; left: 0; right: 0; top: 0; height: 26px; }
-.ready-preview .r-sign { position: absolute; top: 28px; left: 16px; width: 100px; height: 80px; }
-.ready-preview .r-sign svg { width: 100%; height: 100%; }
+#stand.up-awning-blue .ready-preview {
+  --ready-scene: url("../../art/lemonade/scenes/stand_A2_portrait_awning_blue.png");
+  background-image: var(--ready-scene);
+}
+#stand.up-awning-mint .ready-preview {
+  --ready-scene: url("../../art/lemonade/scenes/stand_A2_portrait_awning_mint.png");
+  background-image: var(--ready-scene);
+}
+/* sign sits on the counter front, under the shelf */
+.ready-preview .r-sign {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 22%;
+  height: auto;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 0 #00000022);
+}
+.ready-preview .r-sign svg { width: 100%; height: auto; display: block; }
+/* wares sit on the shelf (--ready-counter-bottom). Image height % is of this box (top 0 to that bottom). */
 .ready-wares {
   position: absolute;
-  left: 0; right: 0; bottom: 10px;
+  left: 14%;
+  right: 14%;
+  top: 0;
+  bottom: var(--ready-counter-bottom);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 8px;
-  height: 68%;
+  gap: 12px;
+  padding: 0;
+  box-sizing: border-box;
+  z-index: 3;
+  pointer-events: none;
 }
-.ready-wares .psvg { width: min(200px, 48%); height: 100%; }
-.ready-wares .cupsvg { width: min(130px, 32%); height: 78%; }
+/* 32.2% / 26.1% of the 364x460 preview, as a share of the 78.3% wares box */
+.ready-wares .ready-pitcher { height: 41.1%; width: auto; display: block; }
+.ready-wares .ready-cup { height: 33.3%; width: auto; display: block; }
+.ready-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  flex: 0 0 auto;
+}
 
 .ready-jar, .shop-jar {
   display: flex;
@@ -922,21 +943,34 @@ html.stage-on[data-stage="landscape"] .shop-top { padding-right: 120px; }
 
 html.stage-on[data-stage="landscape"] .ready {
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding: 56px 20px 16px;
   align-items: stretch;
+  gap: 16px;
 }
 html.stage-on[data-stage="landscape"] .ready-preview {
-  flex: 1 1 54%;
-  min-height: 0;
+  flex: 0 1 450px;
+  width: auto;
   height: auto;
+  max-width: min(48%, 450px);
+  max-height: 100%;
+  aspect-ratio: var(--ready-scene-aspect);
+  align-self: center;
 }
-html.stage-on[data-stage="landscape"] .ready-jar { flex: 0 0 auto; }
-html.stage-on[data-stage="landscape"] .ready-acts {
-  flex: 1 1 38%;
-  flex-direction: column;
+html.stage-on[data-stage="landscape"] .ready-side {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
   justify-content: center;
 }
+html.stage-on[data-stage="landscape"] .ready-jar { flex: 0 0 auto; width: 100%; justify-content: center; box-sizing: border-box; }
+html.stage-on[data-stage="landscape"] .ready-acts {
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: stretch;
+  width: 100%;
+}
+html.stage-on[data-stage="landscape"] .ready-btn { width: 100%; }
 html.stage-on[data-stage="landscape"] .shop-grid {
   grid-template-columns: 1fr 1fr 1fr;
 }

@@ -73,7 +73,8 @@
   P.resetSeats = function () { seats = [null, null]; save(); A.emit('pad:seats'); };
   /* hint text for a seat in 2-player games: controller or keys */
   // (uses the remembered seat even before the browser shows the controller on this page — Chrome reveals it on its first press)
-  P.label = function (slot, keysText) { var s = seats[slot]; return s ? '🎮 Controller ' + (s.i + 1) : keysText; };
+  function ic(t) { return (A.Icons && A.Icons.embed) ? A.Icons.embed(t, { size: 28, decorative: true, cls: 'pp-pic' }) : t; }
+  P.label = function (slot, keysText) { var s = seats[slot]; return s ? ic('🎮 Controller ') + (s.i + 1) : keysText; };
   /* the 2-player setup panel ("Press A to join") — names: [p1, p2] */
   P.seatPanel = function (names) {
     var s = P.seats(), keys = ['⌨ Arrows + Space', '⌨ W A S D + F'];

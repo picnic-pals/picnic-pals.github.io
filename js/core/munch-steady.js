@@ -92,7 +92,7 @@
     var answers = LD.state(p, subj).n || 0, other = answers >= CFG.holdOther;
     var missed = (pl.wrong || 0) >= 2, clean = (pl.wrong || 0) === 0 && (pl.correct || 0) > 0;
     var adj = m.n <= 1 ? CFG.warm1 : 0; if (missed) adj += CFG.ease; else if (clean) adj += CFG.creep;
-    var stretch = !missed && clean && m.n >= 3 && m.since >= CFG.stretchGap - 1 && m.flag !== 'review';
+    var stretch = !missed && clean && m.n >= 3 && m.since >= CFG.stretchGap - 1 && m.flag !== 'review' && !(opt && opt.noStretch);
     var t0 = subjTarget(p, subj), t = t0 + adj + (stretch ? CFG.stretch : 0), w = CFG.win, lo = t - w, hi = t + w;
     if (stretch) { lo = t - .15; hi = t + .15; }
     var cands = [];
@@ -106,6 +106,7 @@
     if (m.off != null) { var po = m.pd != null ? m.pd - subjTarget(p, m.psj) : m.off;      // the board before, measured from her level NOW (the rating moved while she answered it)
       var jump = function (c) { return Math.abs((c.d - subjTarget(p, c.subj === 'science' ? subj : c.subj)) - po); };
       ok = cands.filter(function (c) { return jump(c) <= CFG.maxStep; });
+      if (!ok.length && stretch) return ruleFor(pl, Object.assign({}, opt || {}, { noStretch: true }));   // algo review 1205: no stretch board when none sits within a tier of the board before
       if (!ok.length && cands.length) { var best = Math.min.apply(null, cands.map(jump)); ok = cands.filter(function (c) { return jump(c) <= best + .02; }); } }   // none within a tier: the nearest one
     if (!ok.length) { m.lastLib = false; return null; }      // nothing near: the round skill's own generator (MunchRules falls back)
     var libs = ok.filter(function (c) { return c.kind === 'lib'; }), decks = ok.filter(function (c) { return c.kind === 'deck'; }), skills = ok.filter(function (c) { return c.kind === 'skill'; });

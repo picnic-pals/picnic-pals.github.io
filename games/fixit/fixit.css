@@ -1,4 +1,6 @@
-/* Fix-It Shop v1 (1123; locked painted art 1124: workshop backgrounds, 9-slice order card and toolbox tray, ribbon card). One fixed stage (js/core/stage.js): portrait 400x720, landscape 1024x640, scaled to fit.
+/* Fix-It Shop v1 (1123; locked painted art 1124: workshop backgrounds, 9-slice order card and toolbox tray, ribbon card).
+   Layout A 1205 (CSS only, no new art): slim one-row tray, bigger scene, tip as a cream pill under the object.
+   One fixed stage (js/core/stage.js): portrait 400x720, landscape 1024x640, scaled to fit.
    Portrait: order card on top, the broken thing in the middle, the toolbox tray at the bottom.
    Landscape: the scene on the left, the order card and the tray stacked on the right.
    Tap chrome uses var(--tap) so Home, ?, the meter and card buttons stay at least 60 screen px after the stage scales down. */
@@ -52,18 +54,22 @@ html.stage-on .stage-scale #fixit { width: 100%; height: 100%; }
 body.fx-cheer .fx-friend { animation: fxHop .5s ease 2; }
 body.fx-oops .fx-friend { animation: fxShake .4s ease 1; }
 
-/* ---------- scene ---------- */
+/* ---------- scene (layout A 1205: bottom 132, height 308; SVG uses the full box) ---------- */
 .fx-scene {
-  position: absolute; top: calc(114px + var(--tap, 60px)); left: 8px; right: 8px; bottom: 262px; box-sizing: border-box;
+  position: absolute; top: calc(114px + var(--tap, 60px)); left: 8px; right: 8px; bottom: 132px; box-sizing: border-box;
   overflow: hidden;
 }
-.fx-scene-svg { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 62px); overflow: visible; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.fx-scene-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .fx-scene.finding .fx-scene-svg { cursor: crosshair; }
+/* cream pill just under the object. Height 34, 16px Baloo 2 800. pointer-events none so a part under it stays tappable. */
 .fx-tip {
-  position: absolute; left: 4px; right: 4px; bottom: 2px; height: 56px; margin: 0; box-sizing: border-box; padding: 2px 10px;
-  display: flex; align-items: center; justify-content: center; overflow: hidden;
-  background: rgba(255, 253, 246, .96); border: 3px solid #4a3424; border-radius: 16px; text-align: center;
-  font-size: 18px; font-weight: 700; line-height: 1.2; pointer-events: none;
+  position: absolute; left: 50%; right: auto; bottom: 10px; transform: translateX(-50%);
+  width: max-content; max-width: 92%; height: auto; min-height: 34px; margin: 0; box-sizing: border-box; padding: 5px 16px;
+  display: flex; align-items: center; justify-content: center; overflow: visible;
+  background: #fff8ec; border: 3px solid #6b4423; border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(107, 68, 35, .35);
+  text-align: center; font-family: "Baloo 2", var(--font, sans-serif); font-size: 16px; font-weight: 800; line-height: 1.15; color: #3a2714;
+  pointer-events: none;
 }
 .fx-tip.hint { background: #fff3c4; }
 .fx-tip.yay { background: #dff7e6; color: #1f6b43; }
@@ -101,27 +107,22 @@ body.fx-oops .fx-friend { animation: fxShake .4s ease 1; }
 .fx-flop { animation: fxFlop .5s ease-in both; transform-box: fill-box; transform-origin: 50% 100%; }
 .fx-smear { animation: fxPopIn .3s ease both; transform-box: fill-box; transform-origin: center; }
 
-/* ---------- toolbox tray ---------- */
+/* ---------- toolbox tray (layout A 1205: one slim row, height 124, 9-slice 10/10/12, image-width 14) ---------- */
 .fx-tray {
-  position: absolute; left: 6px; right: 6px; bottom: 6px; height: 254px; box-sizing: border-box; padding: 0;
-  border: 18px solid transparent; border-width: 17px 17px 18px; border-image: url(art/ui/tray_9slice.webp) 118 fill / 22px stretch;
-  display: grid; gap: 6px;
+  position: absolute; left: 2px; right: 2px; bottom: 6px; height: 124px; box-sizing: border-box; padding: 0;
+  border: 18px solid transparent; border-width: 10px 10px 12px; border-image: url(art/ui/tray_9slice.webp) 118 fill / 14px stretch;
+  display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 5px;
 }
-.fx-tray.n2 { grid-template-columns: 1fr 1fr; }
-.fx-tray.n3 { grid-template-columns: 1fr 1fr 1fr; }
-.fx-tray.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-.fx-tray.n5, .fx-tray.n6 { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; }
 .fx-tool {
-  position: relative; min-width: var(--tap, 60px); min-height: var(--tap, 60px); box-sizing: border-box; padding: 3px 3px 2px; margin: 0;
-  border: 3px solid #4a3424; border-radius: 16px; background: #fffaf0; box-shadow: 0 3px 0 #6e4220;
+  position: relative; flex: 0 0 72px; width: 72px; height: 88px; min-width: 0; min-height: 0;
+  box-sizing: border-box; padding: 2px 1px 1px; margin: 0;
+  border: 3px solid #4a3424; border-radius: 14px; background: #fffaf0; box-shadow: 0 3px 0 #6e4220;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; overflow: hidden;
 }
+.fx-tray.n6 .fx-tool { flex: 0 0 58px; width: 58px; height: 86px; }
 .fx-tool .fx-timg { display: block; width: 100%; height: auto; flex: 1 1 0; min-height: 0; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
-.fx-tword { display: block; flex: 0 0 auto; max-width: 100%; min-width: 0; overflow: hidden; font-size: 20px; font-weight: 800; line-height: 1.05; white-space: nowrap; color: #3a2714; text-align: center; }
-.fx-tray.n2 .fx-tword { font-size: 28px; }
-.fx-tray.n3 .fx-tword { font-size: 21px; }
-.fx-tray.n4 .fx-tword { font-size: 21px; line-height: 1; }
-.fx-tray.n5 .fx-tword, .fx-tray.n6 .fx-tword { font-size: 18px; }
+.fx-tword { display: block; flex: 0 0 auto; max-width: 100%; min-width: 0; overflow: hidden; font-size: 12px; font-weight: 800; line-height: 1.05; white-space: nowrap; color: #3a2714; text-align: center; }
+.fx-tray.n6 .fx-tword { font-size: 9px; }
 .fx-tool:active { transform: translateY(3px); box-shadow: 0 1px 0 #6e4220; }
 .fx-tool.out { opacity: .4; filter: grayscale(.8); box-shadow: none; }
 .fx-tool.glow { background: #fff6c2; animation: fxGlow 1s ease-in-out infinite; }
@@ -201,17 +202,30 @@ html[data-stage="landscape"] .fx-scene { top: calc(12px + var(--tap, 60px)); lef
 html[data-stage="landscape"] .fx-order { top: calc(22px + var(--tap, 60px)); left: 624px; right: 12px; height: 144px; flex-wrap: nowrap; }
 html[data-stage="landscape"] .fx-friend { width: 96px; height: 96px; }
 html[data-stage="landscape"] .fx-otext { font-size: 23px; }
-html[data-stage="landscape"] .fx-tray { top: calc(176px + var(--tap, 60px)); left: 620px; right: 8px; bottom: 8px; height: auto; }
+html[data-stage="landscape"] .fx-tray {
+  top: calc(176px + var(--tap, 60px)); left: 620px; right: 8px; bottom: 8px; height: auto;
+  display: grid; gap: 6px; justify-content: stretch; align-items: stretch;
+  border-width: 17px 17px 18px; border-image: url(art/ui/tray_9slice.webp) 118 fill / 22px stretch;
+}
+html[data-stage="landscape"] .fx-tool {
+  flex: none; width: auto; height: auto; min-width: var(--tap, 60px); min-height: var(--tap, 60px);
+  padding: 3px 3px 2px; border-radius: 16px;
+}
+html[data-stage="landscape"] .fx-tray.n6 .fx-tool { flex: none; width: auto; height: auto; }
+html[data-stage="landscape"] .fx-tword { font-size: 20px; }
+html[data-stage="landscape"] .fx-tray.n2 { grid-template-columns: 1fr 1fr; }
 html[data-stage="landscape"] .fx-tray.n2 .fx-tword { font-size: 30px; }
 html[data-stage="landscape"] .fx-tray.n3 { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr 1fr; }
 html[data-stage="landscape"] .fx-tray.n3 .fx-tool { flex-direction: row; gap: 10px; }
 html[data-stage="landscape"] .fx-tray.n3 .fx-tool .fx-timg { width: auto; height: 86%; max-height: 96px; flex: none; }
 html[data-stage="landscape"] .fx-tray.n3 .fx-tword { font-size: 26px; }
+html[data-stage="landscape"] .fx-tray.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 html[data-stage="landscape"] .fx-tray.n4 .fx-tword { font-size: 27px; }
 html[data-stage="landscape"] .fx-tray.n5, html[data-stage="landscape"] .fx-tray.n6 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; gap: 7px; }
 html[data-stage="landscape"] .fx-tray.n5 .fx-tword, html[data-stage="landscape"] .fx-tray.n6 .fx-tword { font-size: 26px; }
 
-html[data-stage="landscape"] .fx-tip { font-size: 21px; left: 12px; right: 12px; bottom: 8px; height: 62px; }
+/* pill stays a pill in landscape; the SVG is still pinned to the bench */
+html[data-stage="landscape"] .fx-tip { font-size: 18px; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: 92%; height: auto; min-height: 34px; bottom: 8px; padding: 5px 16px; }
 /* landscape v2 background (1124c): the bench top is at about y 548 of 640. The scene is pinned to the bottom so its floor line
    (scene y 255) lands on the bench, at 1.36x (408px tall), which keeps the feet just above the tip strip. */
 html[data-stage="landscape"] .fx-scene-svg { top: auto; bottom: 19px; height: 408px; }

@@ -128,21 +128,109 @@
     return [[M, 50]];
   }
   var layouts = {}; for (var n = 1; n <= 10; n++) layouts[n] = pipLayout(n);
+  function exprParts(label) {
+    var raw = String(label || ''), m = raw.match(/^\s*(\d+)\s*([+\-−–])\s*(\d+)\s*$/);
+    if (!m) {
+      var n = raw.replace(/\s+/g, ' ').trim().length;
+      return { html: A.esc(raw), n: n || 1, two: n > 9, n2: Math.max(1, Math.ceil(n / 2)) };
+    }
+    var op = m[2] === '+' ? '+' : '−', n = m[1].length + 3 + m[3].length, two = n > 9;
+    return {
+      html: two ? (A.esc(m[1]) + ' <b>' + op + '</b><br>' + A.esc(m[3])) : (A.esc(m[1]) + ' <b>' + op + '</b> ' + A.esc(m[3])),
+      n: n,
+      two: two,
+      n2: Math.max(m[1].length, m[3].length)
+    };
+  }
   function card(c, side, glow, wild) {
     var down = !example && facedown;
-    if (down) {
-      return '<button class="ff-card ff-back" data-side="' + side + '" disabled aria-label="' + (side ? 'Your' : 'Sunny’s') + ' card, face down">' + img(ART + 'back.png') + '</button>';
-    }
     var suit = side ? 'strawberry' : 'lemon', label = c.label || String(c.value), solve = label !== String(c.value);
     var shown = !solve || !!G.result;
-    var h = '<button class="ff-card ' + (glow ? 'ff-glow ' : '') + (wild ? 'ff-wild ' : '') + (solve && G.result ? 'ff-solved ' : '') + '" data-side="' + side + '" aria-label="' + (side ? 'Your' : 'Sunny’s') + ' card: ' + (wild ? 'Picnic Basket wild' : A.esc(shown ? String(c.value) : label)) + '"' + (example || G.phase !== 'choose' ? ' disabled' : '') + '>';
-    if (wild) return h + img(ART + 'wild.png') + '</button>';
-    h += '<span class="ff-corner" aria-hidden="true"><b>' + (shown ? c.value : '?') + '</b></span><span class="ff-corner ff-invert" aria-hidden="true"><b>' + (shown ? c.value : '?') + '</b></span>';
-    if (c.value <= 10 && shown) h += '<span class="ff-pips" data-pips="' + c.value + '" aria-hidden="true">' + layouts[c.value].map(function (p) { return '<i style="left:' + p[0] + '%;top:' + p[1] + '%">' + pip(suit) + '</i>'; }).join('') + '</span>';
-    if (solve && !G.result) h += '<span class="ff-equation">' + A.esc(label) + '<small>Solve first</small></span>';
-    else if (solve && G.result) h += '<span class="ff-number">' + c.value + '</span><span class="ff-equation ff-revealed">' + A.esc(label) + '</span>';
-    else if (!solve && c.value > 10) h += '<span class="ff-number">' + c.value + '</span><span class="ff-model" aria-hidden="true">' + A.PV100.blocks3(Math.floor(c.value / 100), Math.floor(c.value % 100 / 10), c.value % 10) + '</span>';
+    var kind = F.cardPictureKind(c, shown);
+    var cls = 'ff-card ffx ffx-' + suit;
+    var style = '';
+    if (down) cls += ' ffx-back ff-back';
+    if (wild) cls += ' ffx-wild ff-wild';
+    if (glow) cls += ' ffx-win ff-glow';
+    if (solve && !G.result) cls += ' ffx-solve';
+    if (solve && G.result) cls += ' ffx-solved ff-solved';
+    if (!down && !wild && kind === 'pips') cls += ' ffx-pips';
+    if (!down && !wild && !solve) style = ' style="--n:' + String(c.value).length + '"';
+    var h = '<button class="' + cls + '" data-side="' + side + '"' + style + ' aria-label="' + (side ? 'Your' : 'Sunny’s') + ' card' + (down ? ', face down' : ': ' + (wild ? 'Picnic Basket wild' : A.esc(shown ? String(c.value) : label))) + '"' + (down || example || G.phase !== 'choose' ? ' disabled' : '') + '>';
+    if (down) return h + '<span class="ffx-emblem" aria-hidden="true"></span></button>';
+    if (wild) return h + '<i class="ffx-motif" aria-hidden="true"></i>' + img(ART + 'wild.png', 'ff-wild-art') + '</button>';
+    h += '<i class="ffx-motif" aria-hidden="true"></i>';
+    if (glow) h += '<i class="ffx-star" aria-hidden="true"></i>';
+    /* 1-10: food pips on the wide card (no corner numerals). 11+ and expressions: numeral or expression only — no base-ten blocks. */
+    if (kind === 'pips') {
+      h += '<span class="ff-pips" data-pips="' + c.value + '" aria-hidden="true">' + layouts[c.value].map(function (p) { return '<i style="left:' + p[0] + '%;top:' + p[1] + '%">' + pip(suit) + '</i>'; }).join('') + '</span>';
+      return h + '</button>';
+    }
+    if (solve && !G.result) {
+      var e = exprParts(label);
+      h += '<span class="ffx-expr' + (e.two ? ' ffx-two' : '') + '" style="--n:' + e.n + (e.two ? ';--n2:' + e.n2 : '') + '">' + e.html + '</span><span class="ffx-chip">Solve first</span>';
+      return h + '</button>';
+    }
+    if (solve && G.result) {
+      var e2 = exprParts(label);
+      h += '<span class="ffx-num" style="--n:' + String(c.value).length + '">' + c.value + '</span><span class="ffx-expr' + (e2.two ? ' ffx-two' : '') + '" style="--n:' + e2.n + (e2.two ? ';--n2:' + e2.n2 : '') + '">' + e2.html + '</span>';
+      return h + '</button>';
+    }
+    h += '<span class="ffx-num">' + c.value + '</span>';
     return h + '</button>';
+  }
+  function glyphOverflow(el, host, pad) {
+    var hr = host.getBoundingClientRect();
+    var left = hr.left + pad, right = hr.right - pad, top = hr.top + pad, bottom = hr.bottom - pad;
+    if (el.scrollWidth > el.clientWidth + 1) return true;
+    var range, rects, i, r, walker, n;
+    try {
+      walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      while ((n = walker.nextNode())) {
+        if (!String(n.textContent).trim()) continue;
+        range = document.createRange();
+        range.selectNodeContents(n);
+        rects = range.getClientRects();
+        for (i = 0; i < rects.length; i++) {
+          r = rects[i];
+          if (r.width < 0.5 || r.height < 0.5) continue;
+          if (r.left < left - 0.5 || r.right > right + 0.5 || r.top < top - 0.5 || r.bottom > bottom + 0.5) return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+  function fitFaceText() {
+    A.$$('.ff-card .ff-face-text, .ff-card .ff-face-sub, .ff-card .ffx-num, .ff-card .ffx-expr').forEach(function (el) {
+      var card = el.closest ? el.closest('.ff-card') : null;
+      if (!card) return;
+      el.style.fontSize = '';
+      el.style.whiteSpace = '';
+      var size = parseFloat(getComputedStyle(el).fontSize) || 28;
+      var min = 11;
+      var pad = Math.max(8, Math.min(card.clientWidth, card.clientHeight) * 0.1);
+      var guard = 0;
+      while (size > min && glyphOverflow(el, card, pad) && guard++ < 48) {
+        size -= 1;
+        el.style.fontSize = size + 'px';
+      }
+      if (glyphOverflow(el, card, pad)) {
+        el.style.whiteSpace = 'normal';
+        guard = 0;
+        while (size > min && glyphOverflow(el, card, pad) && guard++ < 24) {
+          size -= 1;
+          el.style.fontSize = size + 'px';
+        }
+      }
+    });
+  }
+  var fitGen = 0;
+  function scheduleFit() {
+    var gen = ++fitGen;
+    fitFaceText();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { if (gen === fitGen) fitFaceText(); });
+    }
   }
   function friend(side) {
     var art = side ? (P.blob && A.FoodData.cast.some(function (f) { return f.id === P.blob; }) ? A.Blobs.forProfile(P, { expr: pose[1] === 'cheering' ? 'cheer' : pose[1] === 'oops' ? 'oops' : 'think' }) : img(ART + 'muffin.png')) : img(A.ROOT + 'assets/picnic/friends/lemon/' + pose[0] + '_256.webp');
@@ -217,6 +305,7 @@
     });
     A.$$('.ff-pick').forEach(function (el) { bindTap(el, function () { pickWild(+el.dataset.pick, el); }); });
     var start = $('#ruleStart') || $('#lessStart'); if (start) bindTap(start, closeExample);
+    scheduleFit();
     if (!example && !facedown && G.phase === 'wild') onWildShown();
     scheduleAdvance();
   }
@@ -394,6 +483,7 @@
   if (A.UI && A.UI.bindHome) A.UI.bindHome($('#ffHome'), home); else $('#ffHome').onclick = home;
   if (A.UI && A.UI.onTap) { A.UI.onTap($('#ffSpeak'), function () { say(instruction()); }); A.UI.onTap($('#ffHelp'), function () { if (!G.band.supported) return; cancelAdvance(); returning = G.flips > 0; example = 'more'; render(); }); }
   else { $('#ffSpeak').onclick = function () { say(instruction()); }; $('#ffHelp').onclick = function () { if (!G.band.supported) return; cancelAdvance(); returning = G.flips > 0; example = 'more'; render(); }; }
-  window.__foodfight = { G: G, render: render, next: next, results: results, cancelAdvance: cancelAdvance, continueTie: continueTie, pipLayout: pipLayout, forceFlip: function (a, b) { example = false; facedown = false; wildCelebrated = false; if (!G) { G = F.newMatch(P); window.__foodfight.G = G; } G.cards = [{ value: a, suit: 'lemon', label: String(a) }, { value: b, suit: 'strawberry', label: String(b) }]; G.phase = 'choose'; G.result = null; G.wild = false; G.giant = false; if (G.band && G.band.supported === false) G.band = { id: 'pk', min: 1, max: 10, supported: true, toddler: false }; render(); }, forceWild: function (v, rule) { example = false; facedown = false; wildCelebrated = false; if (!G) { G = F.newMatch(P); window.__foodfight.G = G; } v = v == null ? 6 : v; G.rule = rule || 'more'; G.cards = [{ value: v, suit: 'lemon', label: String(v) }, { value: v, suit: 'strawberry', label: 'wild' }]; G.phase = 'wild'; G.wild = true; G.result = null; G.giant = false; if (G.band && G.band.supported === false) G.band = { id: 'pk', min: 1, max: 10, supported: true, toddler: false }; render(); }, showFacedown: function () { example = false; facedown = true; if (!G.cards || !G.cards.length) { G.cards = [{ value: 0, suit: 'lemon', label: '' }, { value: 0, suit: 'strawberry', label: '' }]; G.phase = 'ready'; } G.result = null; render(); }, CORRECT_WAIT: CORRECT_WAIT, MISS_WAIT: MISS_WAIT, TIE_WAIT: TIE_WAIT, GIANT_WAIT: GIANT_WAIT, PARTY_WAIT: PARTY_WAIT }; // same local inspection pattern as the other arcade games
+  window.__foodfight = { G: G, render: render, next: next, results: results, cancelAdvance: cancelAdvance, continueTie: continueTie, pipLayout: pipLayout, fitFaceText: fitFaceText, PICTURE_VALUE_MAX: F.PICTURE_VALUE_MAX, PIP_VALUE_MAX: F.PIP_VALUE_MAX, cardPictureKind: F.cardPictureKind, forceFlip: function (a, b, aLabel, bLabel) { example = false; facedown = false; wildCelebrated = false; if (!G) { G = F.newMatch(P); window.__foodfight.G = G; } G.cards = [{ value: a, suit: 'lemon', label: aLabel || String(a) }, { value: b, suit: 'strawberry', label: bLabel || String(b) }]; G.phase = 'choose'; G.result = null; G.wild = false; G.giant = false; if (G.band && G.band.supported === false) G.band = { id: 'pk', min: 1, max: 10, supported: true, toddler: false }; render(); }, forceWild: function (v, rule) { example = false; facedown = false; wildCelebrated = false; if (!G) { G = F.newMatch(P); window.__foodfight.G = G; } v = v == null ? 6 : v; G.rule = rule || 'more'; G.cards = [{ value: v, suit: 'lemon', label: String(v) }, { value: v, suit: 'strawberry', label: 'wild' }]; G.phase = 'wild'; G.wild = true; G.result = null; G.giant = false; if (G.band && G.band.supported === false) G.band = { id: 'pk', min: 1, max: 10, supported: true, toddler: false }; render(); }, showFacedown: function () { example = false; facedown = true; if (!G.cards || !G.cards.length) { G.cards = [{ value: 0, suit: 'lemon', label: '' }, { value: 0, suit: 'strawberry', label: '' }]; G.phase = 'ready'; } G.result = null; render(); }, CORRECT_WAIT: CORRECT_WAIT, MISS_WAIT: MISS_WAIT, TIE_WAIT: TIE_WAIT, GIANT_WAIT: GIANT_WAIT, PARTY_WAIT: PARTY_WAIT }; // same local inspection pattern as the other arcade games
+  window.addEventListener('resize', scheduleFit);
   beginPlay();
 })(window.Arcade);

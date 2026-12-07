@@ -217,9 +217,12 @@
       $('#friendsL').appendChild(el); FR.push(f); placeFriend(f);
     });
   }
+  // v3: the new layouts make the room 2-4x bigger; friends aim for ~88 css px wide at the front (they were pinned at 60 px, the tap floor) so they stay readable
+  var FRIEND_W = 104;
+  function sizeFriends() { if (!document.documentElement.hasAttribute('data-room-layout')) return; var w = $('#roomBox').getBoundingClientRect().width; FRIEND_W = w ? Math.max(104, Math.min(190, 88 * VW / w)) : 104; }
   function placeFriend(f) {
     var sc = scaleAt(Math.max(BY1, f.y)), lift = f.st === 'sit' || f.st === 'nap' ? (f.seatDy || 0) : 0;
-    f.el.style.cssText = pct(f.x, f.y - lift) + 'width:' + (104 * sc / VW * 100).toFixed(3) + '%;z-index:' + (Math.round(f.y) + 12);
+    f.el.style.cssText = pct(f.x, f.y - lift) + 'width:' + (FRIEND_W * sc / VW * 100).toFixed(3) + '%;z-index:' + (Math.round(f.y) + 12);
     f.el.classList.toggle('left', f.dir < 0);
   }
   function pickTarget(f) {
@@ -303,6 +306,59 @@
   function heartsHTML(l) { var h = ''; for (var i = 1; i <= 5; i++) h += '<i class="' + (i <= l ? 'on' : '') + '">' + (i <= l ? '💗' : '🤍') + '</i>'; return h; }
   function renderFriendCount() { $('#rSub').textContent = F.of(P).length + ' food friends picnic here'; }
 
+  /* ================= v3: launch never pops up. New things wait in RM.unseen until the kid taps "See what you unlocked" ================= */
+  RM.unseen = RM.unseen || [];
+  // the hub's end-of-game card celebrates ONE new friend and parks the rest here (p.flags.preUnseen) until the room opens
+  if (P.flags && P.flags.preUnseen && P.flags.preUnseen.length) { RM.unseen = RM.unseen.concat(P.flags.preUnseen.filter(function (u) { return u && u.k === 'pal' && B.byId[u.b]; })); delete P.flags.preUnseen; }
+  function queueUnseen(prizes, fresh) {
+    var now = Date.now();
+    prizes.forEach(function (it) { RM.unseen.push({ k: 'prize', id: it.id, at: now }); });
+    fresh.forEach(function (it) { RM.unseen.push({ k: 'shop', id: it.id, at: now }); });
+    // friendship level-ups earned in games: same filter showNews() uses; the level-5 present is handed over now so "it's in your things" is true
+    F.takeNews(P).filter(function (n) { return n.blob && n.blob !== P.blob; }).forEach(function (n) {
+      if (n.lvl === 5 && !RM.gifts[n.blob]) { RM.gifts[n.blob] = now; own(F.BIO[n.blob].fav); }
+      RM.unseen.push({ k: 'friend', b: n.blob, lvl: n.lvl, at: now });
+    });
+    save(); renderUnlockBtn();
+  }
+  function renderUnlockBtn() {
+    var n = RM.unseen.length, b = $('#unlockBtn'); b.hidden = !n;
+    $('#unlockCount').textContent = n; b.setAttribute('aria-label', 'See what you unlocked: ' + n + ' new ' + (n === 1 ? 'thing' : 'things'));
+  }
+  function finishReveal() { RM.unseen = []; save(); renderUnlockBtn(); }
+  // one card per unlock: what it is, why you got it, where to find it
+  function revealCard(u) {
+    if (u.k === 'friend') {
+      var b = u.b, nm = B.byId[b].name, bio = F.BIO[b], lv = F.NAMES[u.lvl - 1];
+      var why = u.lvl === 2 ? 'You played together! Now you know what ' + nm + ' likes.' : u.lvl === 3 ? 'You played together! ' + nm + ' learned a new face.' : u.lvl === 4 ? 'You played together! Now you know all about ' + nm + '.' :
+        'You played together a lot! ' + nm + ' made you a present: ' + CAT.byId[bio.fav].name + '.';
+      return { cls: 'k-friend', tag: lv + '!', art: friendSvg(b, u.lvl >= 3 ? bio.face : 'love'), name: nm + ' is your ' + lv, why: why, cue: u.lvl === 5 ? 'See your present' : 'See in Friends', go: function () { openShelf('friends'); focusFirst('.fcard'); } };
+    }
+    if (u.k === 'pal') {   // a new friend waiting from the end-of-game card
+      var pb = u.b, pn2 = B.byId[pb].name, pl = A.Rewards && A.Rewards.learnedLine && u.skill ? A.Rewards.learnedLine(u.skill) : '';
+      return { cls: 'k-friend', tag: 'New friend!', art: friendSvg(pb, 'happy'), name: pn2, why: (pl ? pl + ' ' : '') + pn2 + ' joined your picnic.', cue: 'See in Friends', go: function () { openShelf('friends'); focusFirst('.fcard'); } };
+    }
+    var it = CAT.byId[u.id];
+    if (u.k === 'prize') return { cls: 'k-prize', tag: 'Special prize', art: ART.svg(it.id, 'thumb'), name: it.name, why: 'You won it! ' + it.hint + '.', cue: 'It\'s in your things', go: function () { startDecor(); } };
+    var bd = (A.Rewards && A.Rewards.BADGES || {})[it.badge];
+    return { cls: 'k-shop', tag: 'New in the shop', art: ART.svg(it.id, 'thumb'), name: it.name, why: bd ? 'You earned "' + bd.name + '": ' + bd.hint.toLowerCase() + '. Now you can buy it!' : 'You can buy it in the shop now!', cue: 'See in the shop', go: function () { openShop(it.cat); shopItem(it); } };
+  }
+  function openReveal() {
+    var list = RM.unseen.slice(); if (!list.length) return;
+    var cards = list.map(revealCard), n = cards.length;
+    A.Audio.sfx('unlock');
+    var html = '<div class="phead"><img class="rvbk" src="../../assets/picnic/unlock/basket_open.webp" alt="" aria-hidden="true" draggable="false"><h2>You unlocked ' + n + ' new ' + (n === 1 ? 'thing' : 'things') + '!</h2><button class="iconbtn px" data-x aria-label="Close (Esc)">✕</button></div>' +
+      '<div class="rgrid scroll">' + cards.map(function (c, i) {
+        return '<button class="rcard ' + c.cls + '" data-nav data-i="' + i + '"><span class="rtag">' + A.esc(c.tag) + '</span><span class="rart" aria-hidden="true">' + c.art + '</span><b class="rnm">' + A.esc(c.name) + '</b><span class="rwhy">' + A.esc(c.why) + '</span><span class="rcue">' + A.esc(c.cue) + ' ›</span></button>';
+      }).join('') + '</div>' +
+      '<div class="rfoot"><button class="bigbtn mint" data-nav data-got>Got it!<i class="pp-tri" aria-hidden="true"></i></button></div>';
+    var pn = openPanel('reveal', html, finishReveal);
+    pn.classList.add('revealp');
+    A.$$('.rcard', pn).forEach(function (el) { el.addEventListener('click', function () { var c = cards[+el.dataset.i]; A.Audio.sfx('pop'); finishReveal(); closePanel(true); c.go(); }); });
+    pn.querySelector('[data-got]').addEventListener('click', function () { closePanel(); });
+    focusFirst('.rcard');
+  }
+
   /* ================= special prizes (achievements) ================= */
   function checkPrizes() {
     var won = CAT.ITEMS.filter(function (it) { return it.need && !RM.prizes[it.id] && CAT.earned(P, it); });
@@ -328,6 +384,13 @@
 
   /* ================= panels (shop, trophy shelf) ================= */
   var panel = null;
+  // a soft fade at the bottom of any grid that has more below (cleared once scrolled to the end)
+  function watchMore(root) {
+    A.$$('.sgrid, .pbody, .stgrid', root).forEach(function (g) {
+      var upd = function () { g.classList.toggle('fadebot', g.scrollHeight > g.clientHeight + 6 && g.scrollTop + g.clientHeight < g.scrollHeight - 6); };
+      g.addEventListener('scroll', upd, { passive: true }); setTimeout(upd, 60); setTimeout(upd, 500);
+    });
+  }
   function openPanel(id, html, onClose) {
     closePanel(true);
     panel = A.el('<div class="rpanel on" id="' + id + '" role="dialog" aria-modal="true"><div class="pbox">' + html + '</div></div>');
@@ -347,7 +410,8 @@
     shopCat = cat || shopCat;
     var cats = CAT.CATS.filter(function (c) { return c.id !== 'paper' && CAT.ITEMS.some(function (it) { return it.cat === c.id && inShop(it); }); });
     if (!cats.some(function (c) { return c.id === shopCat; })) shopCat = cats.length ? cats[0].id : shopCat;
-    var tabs = cats.map(function (c) { return '<button class="ptab' + (c.id === shopCat ? ' on' : '') + '" data-nav data-cat="' + c.id + '">' + c.icon + ' ' + c.name + '</button>'; }).join('');
+    var SHORT = { cozy: 'Beds', furniture: 'Furniture', plants: 'Plants', toys: 'Toys', rugs: 'Rugs', wall: 'Wall', special: 'Prizes' };   // short names so all tabs fit one row in landscape
+    var tabs = cats.map(function (c) { return '<button class="ptab' + (c.id === shopCat ? ' on' : '') + '" data-nav data-cat="' + c.id + '" aria-label="' + A.esc(c.name) + '"><span class="ti" aria-hidden="true">' + c.icon + '</span><span class="tn">' + A.esc(SHORT[c.id] || c.name) + '</span></button>'; }).join('');
     var items = CAT.ITEMS.filter(function (it) { return it.cat === shopCat && inShop(it); }), NEW = RM.shopNew || {};
     var grid = items.map(function (it) {
       var n = (P.inventory[it.id] || {}).n || 0, afford = P.wallet.bits >= it.price, isNew = !!NEW[it.id];
@@ -355,9 +419,10 @@
       return '<button class="sitem' + (!(it.need && !it.badge) && afford ? ' can' : '') + (it.tier ? ' t-' + it.tier : '') + (n ? ' owned' : '') + (isNew ? ' isnew' : '') + '" data-nav data-id="' + it.id + '" aria-label="' + (isNew ? 'New! ' : '') + A.esc(it.name) + (it.need && !it.badge ? ', won' : ', ' + it.price + ' star bits') + (n ? ', you have ' + n : '') + '">' +
         '<span class="sa">' + ART.svg(it.id, 'thumb') + '</span><span class="sn">' + A.esc(it.name) + '</span>' + tag + (n ? '<span class="have">×' + n + '</span>' : '') + (RM.goal === it.id ? '<span class="goalb">🫙</span>' : '') + (isNew ? '<span class="newtag">✨ New</span>' : '') + '</button>';
     }).join('');
-    var pn = openPanel('shop', '<div class="phead"><h2>' + (A.Icons ? A.Icons.html('🛍️', { size: 48, decorative: true, cls: 'pp-pic' }) : '🛍️') + ' Shop</h2><div class="bits small"><span class="bi">✦</span><b>' + P.wallet.bits + '</b><small>star bits</small></div><button class="iconbtn px" data-x aria-label="Close shop (Esc)">✕</button></div>' +
+    var pn = openPanel('shop', '<div class="phead"><h2>' + (A.Icons ? A.Icons.html('🛍️', { size: 48, decorative: true, cls: 'pp-pic' }) : '') + ' Shop</h2><div class="bits small"><span class="bi">✦</span><b>' + P.wallet.bits + '</b><small>star bits</small></div><button class="iconbtn px" data-x aria-label="Close shop (Esc)">✕</button></div>' +
       '<div class="ptabs">' + tabs + '</div><div class="sgrid scroll">' + grid + '</div><p class="phint">Tap a thing to buy it · Play games to earn more ✦ (1 for every star!)</p>');
     A.$$('.ptab', pn).forEach(function (b) { b.addEventListener('click', function () { A.Audio.sfx('tap'); openShop(b.dataset.cat); focusFirst('.ptab.on'); }); });
+    watchMore(pn);
     A.$$('.sitem', pn).forEach(function (b) { b.addEventListener('click', function () { shopItem(CAT.byId[b.dataset.id]); }); });
     // a "New" tag shows until the kid has seen that tile once
     var seen = items.filter(function (it) { return NEW[it.id]; }); if (seen.length) { seen.forEach(function (it) { delete NEW[it.id]; }); save(); shopBadge(); }
@@ -404,7 +469,7 @@
     if (paper) { if (it.kind === 'paper') RM.wall = it.id; else RM.floor = it.id; save(); drawRoom(); V.say([it.kind === 'paper' ? 'rm_new_wall' : 'rm_new_floor']); return Promise.resolve(true); }
     closePanel(true);
     var x = popIn(it.id, true);
-    UI.toast('🎉 ' + it.name + ' is yours!');
+    UI.toast(it.name + ' is yours!');
     V.say(x ? ['rm_bought', 'rm_drag'] : ['rm_bought']);
     return Promise.resolve(true);
   }
@@ -413,13 +478,13 @@
   var shelfTab = 'trophies';
   function openShelf(tab) {
     shelfTab = tab || shelfTab;
-    var tabs = [['trophies', '🏆 Trophies'], ['stickers', '⭐ Stickers'], ['friends', '💗 Picnic friends']].map(function (t) { return '<button class="ptab' + (t[0] === shelfTab ? ' on' : '') + '" data-nav data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join(''), body = '';
+    var tabs = [['trophies', '🏆', 'Trophies'], ['stickers', '⭐', 'Stickers'], ['friends', '💗', 'Picnic friends']].map(function (t) { return '<button class="ptab' + (t[0] === shelfTab ? ' on' : '') + '" data-nav data-tab="' + t[0] + '"><span class="ti" aria-hidden="true">' + t[1] + '</span><span class="tn">' + t[2] + '</span></button>'; }).join(''), body = '';
     // design1 (2026-10-22): the shelf shows only what was earned / met (no "???", hints or totals for what is still ahead)
     var MORE = '<p class="pcount more">Keep playing to find more!</p>';
     if (shelfTab === 'trophies') body = '<div class="trgrid">' + trophies().filter(function (t) { return t.got; }).map(function (t) {
-      return '<div class="trophy' + (t.got ? ' got' : '') + '" data-nav tabindex="0" data-tr="' + t.id + '" aria-label="' + A.esc(t.name) + (t.got ? '' : ', not yet: ' + A.esc(t.hint)) + '"><span class="cup">' + cupSvg(t.got ? t.col : 'none') + '</span><b>' + (t.got ? A.esc(t.name) : '???') + '</b><small>' + (t.got ? A.esc(t.val || '🎉') : A.esc(t.hint)) + '</small></div>';
+      return '<div class="trophy' + (t.got ? ' got' : '') + '" data-nav tabindex="0" data-tr="' + t.id + '" aria-label="' + A.esc(t.name) + (t.got ? '' : ', not yet: ' + A.esc(t.hint)) + '"><span class="cup">' + cupSvg(t.got ? t.col : 'none') + '</span><b>' + (t.got ? A.esc(t.name) : '???') + '</b><small>' + (t.got ? A.esc(t.val || '') : A.esc(t.hint)) + '</small></div>';
     }).join('') + '</div>' + MORE;
-    if (shelfTab === 'stickers') { var got = Object.keys(P.stickers || {}).length; body = '<p class="pcount">' + got + ' sticker' + (got === 1 ? '' : 's') + '</p><div class="stgrid">' + R.STICKERS.filter(function (s) { return !!P.stickers[s.id]; }).map(function (s) { var g = !!P.stickers[s.id]; return '<div class="stk' + (g ? ' got' : '') + '" data-nav tabindex="0" aria-label="' + (g ? A.esc(s.name) : 'Not yet: ' + A.esc(s.hint)) + '">' + (g ? R.stickerSVG(s.art) : '<span class="q">?</span>') + '<small>' + (g ? A.esc(s.name) : A.esc(s.hint)) + '</small></div>'; }).join('') + '</div>' + MORE; }
+    if (shelfTab === 'stickers') { var got = Object.keys(P.stickers || {}).length; body = '<p class="pcount">' + got + ' sticker' + (got === 1 ? '' : 's') + '</p><div class="stgrid">' + R.STICKERS.filter(function (s) { return !!P.stickers[s.id]; }).map(function (s) { var g = !!P.stickers[s.id]; return '<div class="stk' + (g ? ' got' : '') + '" data-nav tabindex="0" aria-label="' + (g ? A.esc(s.name) : 'Not yet: ' + A.esc(s.hint)) + '">' + (g ? R.stickerSVG(s.art) : '<span class="q">?</span>') + '<small>' + (g ? A.esc(s.name) : A.esc(s.hint)) + '</small></div>'; }).join('') + '</div>' + '<div class="bookrow"><button class="bigbtn sky" id="bookBtn" data-nav>Open the Sticker Book</button></div>' + MORE; }
     if (shelfTab === 'friends') body = '<div class="frgrid">' + B.CAST.filter(function (c) { return F.of(P).indexOf(c.id) >= 0; }).map(function (c) {
       var has = F.of(P).indexOf(c.id) >= 0, inf = has ? F.info(P, c.id) : null;
       return '<button class="fcard' + (has ? '' : ' locked') + (inf && inf.lvl >= 5 ? ' gold' : '') + '" data-nav data-b="' + c.id + '" aria-label="' + (has ? c.name + ', ' + inf.name : 'Secret friend') + '"><span class="fa">' + (has ? friendSvg(c.id, 'happy') : B.svg({ blob: c.id })) + '</span><b>' + (has ? c.name : '???') + '</b>' +
@@ -427,6 +492,8 @@
     }).join('') + '</div>' + MORE;
     var pn = openPanel('shelf', '<div class="phead"><h2>🏆 Trophy shelf</h2><button class="iconbtn px" data-x aria-label="Close (Esc)">✕</button></div><div class="ptabs">' + tabs + '</div><div class="pbody scroll">' + body + '</div>');
     A.$$('.ptab', pn).forEach(function (b) { b.addEventListener('click', function () { A.Audio.sfx('tap'); openShelf(b.dataset.tab); focusFirst('.ptab.on'); }); });
+    watchMore(pn);
+    var bkb = pn.querySelector('#bookBtn'); if (bkb) bkb.addEventListener('click', function () { A.Audio.sfx('pop'); A.Store.save(); location.href = '../../index.html#stickers'; });
     A.$$('.fcard', pn).forEach(function (b) { b.addEventListener('click', function () { var id = b.dataset.b; if (b.classList.contains('locked')) { A.Audio.sfx('locked'); B.anim(b, 'nudge', 500); V.say(['rm_locked_friend']); UI.toast('🔒 ' + (A.Story && A.Story.chHint ? A.Story.chHint(P, id) : 'Win a Story challenge')); return; } openBio(id).then(function () { openShelf('friends'); var f = panel && panel.querySelector('.fcard[data-b="' + id + '"]'); if (f) f.focus({ preventScroll: true }); }); }); });
     A.$$('.trophy', pn).forEach(function (t) { t.addEventListener('click', function () { B.anim(t, 'jump', 500); A.Audio.sfx(t.classList.contains('got') ? 'star' : 'locked'); }); t.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); t.click(); } }); });
   }
@@ -434,13 +501,14 @@
     var c = B.byId[b], bio = F.BIO[b], inf = F.info(P, b), nm = c.name;
     function row(icon, ok, text, lockLvl) { return '<li class="' + (ok ? '' : 'lk') + '"><span>' + icon + '</span>' + (ok ? A.esc(text) : '🔒 Become ' + F.NAMES[lockLvl - 1] + 's to find out') + '</li>'; }
     var prog = inf.next ? '<div class="fprog"><i style="width:' + Math.round(100 * (inf.pts - inf.prev) / (inf.next - inf.prev)) + '%"></i></div><small class="fnext">' + (inf.next - inf.pts) + ' more friendship points to ' + F.NAMES[inf.lvl] + ' (' + inf.nextUnlock + ')</small>' : '<small class="fnext">The very best of friends! 🌟</small>';
-    var html = '<div class="hearts big">' + heartsHTML(inf.lvl) + '</div>' + prog + '<ul class="bio">' + '<li><span>👋</span>' + A.esc(bio.hi) + '</li>' + row('💗', inf.likes, bio.lk, 2) +
-      '<li class="' + (inf.face ? '' : 'lk') + '"><span>😊</span>' + (inf.face ? 'New face! <span class="miniface">' + friendSvg(b, inf.face) + '</span>' : '🔒 Become Good friends to see a new face') + '</li>' +
+    var left = '<div class="bl"><span class="tag">' + A.esc(inf.name) + '</span><h2>' + A.esc(nm) + '</h2><div class="art"><div class="dance">' + friendSvg(b, inf.face || 'happy') + '</div></div><div class="hearts big">' + heartsHTML(inf.lvl) + '</div>' + prog + '</div>';
+    var html = left + '<div class="br"><ul class="bio">' + '<li><span></span>' + A.esc(bio.hi) + '</li>' + row('💗', inf.likes, bio.lk, 2) +
+      '<li class="' + (inf.face ? '' : 'lk') + '"><span></span>' + (inf.face ? 'New face! <span class="miniface">' + friendSvg(b, inf.face) + '</span>' : '🔒 Become Good friends to see a new face') + '</li>' +
       row('🙈', inf.dislikes, bio.dl, 4) + row('🍽️', inf.food, bio.food, 4) +
       '<li class="' + (inf.gift ? '' : 'lk') + '"><span>🎁</span>' + (inf.gift ? 'Favorite thing: ' + A.esc(CAT.byId[bio.fav].name) + ' (a present for your room!) <span class="minithumb">' + ART.svg(bio.fav, 'thumb') + '</span>' : '🔒 Become Forever friends for a present') + '</li></ul>' +
-      '<p class="fhow">Play as ' + nm + ', visit your room, and tap ' + nm + ' to grow your friendship!</p>';
+      '<p class="fhow">Play as ' + nm + ', visit your room, and tap ' + nm + ' to grow your friendship!</p></div>';
     A.Audio.sfx('pop');
-    return UI.card({ tag: inf.name, title: nm, art: '<div class="dance">' + friendSvg(b, inf.face || 'happy') + '</div>', html: html, btn: 'Bye, ' + nm + '!', voice: F.bioParts(P, b), cls: 'biocard' + (inf.gift ? ' gold' : '') });
+    return UI.card({ html: html, btn: 'Bye, ' + nm + '!', voice: F.bioParts(P, b), cls: 'biocard' + (inf.gift ? ' gold' : '') });
   }
 
   /* ================= DECORATE ================= */
@@ -466,9 +534,14 @@
     var things = ids.filter(function (id) { var k = CAT.byId[id].kind; return (k === 'floor' || k === 'rug' || k === 'wall') && avail(id) > 0 && friendOk(id); });
     var styles = []; // wallpapers/floors don't apply to the painted picnic scene (still kept in saves)
     var h = things.map(function (id) { return '<button class="chip' + (D.hold && D.hold.id === id && !D.hold.from ? ' on' : '') + '" data-nav data-id="' + id + '" role="option" aria-label="' + A.esc(CAT.byId[id].name) + ', ' + avail(id) + ' to place">' + ART.svg(id, 'thumb') + '<span class="cn">' + A.esc(CAT.byId[id].name) + '</span>' + (avail(id) > 1 ? '<b class="cx">×' + avail(id) + '</b>' : '') + '</button>'; }).join('');
-    if (!things.length) h += '<span class="empty">All your things are out! 🛍️ Shop for more.</span>';
+    if (!things.length) h += '<span class="empty">All your things are out!</span><button class="shopgo" data-nav><img class="pp-icon pp-pic" src="../../art/icons/picture_words/words2/bag.png" alt="" aria-hidden="true" draggable="false" style="width:1.3em;height:1.3em;vertical-align:-.2em"> Shop</button>';
     h += styles.map(function (id) { var it = CAT.byId[id], cur = RM.wall === id || RM.floor === id; return '<button class="chip style' + (cur ? ' cur' : '') + '" data-nav data-id="' + id + '" aria-label="' + A.esc(it.name) + (cur ? ', in use' : '') + '">' + ART.swatch(id) + '<span class="cn">' + A.esc(it.name) + '</span></button>'; }).join('');
     $('#tray').innerHTML = h;
+    var tr = $('#tray'); tr.classList.remove('fadebot');
+    var updTray = function () { tr.classList.toggle('fadebot', tr.scrollHeight > tr.clientHeight + 6 && tr.scrollTop + tr.clientHeight < tr.scrollHeight - 6); };
+    if (!tr._watch) { tr._watch = 1; tr.addEventListener('scroll', updTray, { passive: true }); }
+    setTimeout(updTray, 60); setTimeout(updTray, 400); syncActs();
+    var sg = $('#tray .shopgo'); if (sg) sg.addEventListener('click', function () { A.Audio.sfx('pop'); endDecor(); openShop(); });
     A.$$('#tray .chip').forEach(function (b) { b.addEventListener('click', function (e) { var it = CAT.byId[b.dataset.id]; if (it.kind === 'paper' || it.kind === 'tiles') applyStyle(it);
       else if (e.detail === 0) { pickFromTray(it.id); $('#roomBox').focus({ preventScroll: true }); }
       else { B.anim(b, 'jump', 300); popIn(it.id); } }); });
@@ -547,6 +620,7 @@
     c.setAttribute('points', pts(q));
     c.setAttribute('class', D.hold ? (canPlace() ? 'ok' : 'bad') : curTarget() ? 'grab' : '');
     A.$$('#grid .slot').forEach(function (s) { s.classList.toggle('show', !!(D.hold && CAT.byId[D.hold.id].kind === 'wall')); });
+    syncActs();
   }
   function moveCur(dc, dr) {
     var k = D.hold ? CAT.byId[D.hold.id].kind : null;
@@ -579,7 +653,8 @@
     if (D.hold && (CAT.byId[D.hold.id].kind === 'wall') !== (h.k === 'wall')) { A.Audio.sfx('locked'); V.say(['rm_spot_taken']); return; }
     D.cur = h; act();
   });
-  $('#flipBtn').addEventListener('click', flip); $('#awayBtn').addEventListener('click', putAway); $('#undoBtn').addEventListener('click', undo); $('#doneBtn').addEventListener('click', endDecor);
+  function needPick() { A.Audio.sfx('tap'); UI.toast('Tap a thing in your room first'); }
+  $('#flipBtn').addEventListener('click', function () { if (!actReady()) return needPick(); flip(); syncActs(); }); $('#awayBtn').addEventListener('click', function () { if (!actReady()) return needPick(); putAway(); syncActs(); }); $('#undoBtn').addEventListener('click', undo); $('#doneBtn').addEventListener('click', endDecor);
 
   /* ================= v2p1b: touch-first, no hidden modes ================= */
   // Any time: press a thing and drag it with a finger (it snaps to the nearest free spot; a 🗑️ corner shows up for putting it away),
@@ -614,12 +689,16 @@
   function deselect() { if (SEL) select(null, true); }
   function placeSelBar() {
     var bar = $('#selBar'); if (SEL && RM.items.indexOf(SEL) < 0) SEL = null;
-    var el = thingEl(SEL); if (!SEL || !el) { bar.classList.remove('on'); document.body.classList.remove('picking'); return; }
+    var el = thingEl(SEL); if (!SEL || !el) { bar.classList.remove('on'); document.body.classList.remove('picking'); syncActs(); return; }
+    syncActs();
     var box = $('#roomBox').getBoundingClientRect(), r = el.getBoundingClientRect();
     var cx = (r.left + r.width / 2 - box.left) / box.width * 100, top = (r.top - box.top) / box.height * 100;
     bar.style.left = Math.max(12, Math.min(88, cx)).toFixed(2) + '%'; bar.style.top = Math.max(17, top).toFixed(2) + '%';
     bar.classList.add('on');
   }
+  // Flip / Put away (left dock) rest until a thing is picked (keyboard: R / Delete still act on the cursor square)
+  function actReady() { return !!(D.on && (SEL || D.hold)); }
+  function syncActs() { var r = actReady(); ['#flipBtn', '#awayBtn'].forEach(function (q) { var b = $(q); b.classList.toggle('idle', !r); b.setAttribute('aria-disabled', r ? 'false' : 'true'); }); }
   function flipThing(x) { pushUndo(); x.f = x.f ? 0 : 1; save(); A.Audio.sfx('boing'); renderThings(); var el = thingEl(x); if (el) B.anim(el, 'placed', 450); V.say(['rm_flip']); }
   function putAwayThing(x) {
     pushUndo(); RM.items = RM.items.filter(function (y) { return y !== x; }); if (SEL === x) SEL = null;
@@ -640,7 +719,8 @@
     var el = thingEl(x); if (el) B.anim(el, 'popin', 700);
     return x;
   }
-  function overTrash(cx, cy) { var t = $('#trash').getBoundingClientRect(); return t.width > 0 && cx >= t.left - 24 && cx <= t.right + 24 && cy >= t.top - 24 && cy <= t.bottom + 24; }
+  function overTrash(cx, cy) { var t = $('#trash').getBoundingClientRect(); var m = t.width > 200 ? 24 : 0;   // the big right-dock drop zone needs no slack (it would eat the room's edge)
+    return t.width > 0 && cx >= t.left - m && cx <= t.right + m && cy >= t.top - m && cy <= t.bottom + m; }
   var RB = $('#roomBox');
   RB.addEventListener('pointerdown', function (e) {
     if (panel || UI.cardOpen || D.hold || G || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -724,9 +804,9 @@
       var ov = A.el('<div class="overlay on rdemo roomintro" id="rdemo" role="dialog" aria-modal="true" aria-label="How to play"><div class="card"><h2>' + A.esc(P.name) + "'s Picnic Spot</h2>" +
         '<div class="dstage" aria-hidden="true"><img class="dbg" src="' + BG + '" alt="" draggable="false"><div class="dpal">' + B.forProfile(P, { expr: 'happy' }) + '</div>' +
         '<div class="dtray"><span class="dchip c1">' + ART.svg('plant_tall', 'thumb') + '</span><span class="dchip">' + ART.svg('beanbag_pink', 'thumb') + '</span><span class="dchip">' + ART.svg('lamp_star', 'thumb') + '</span></div>' +
-        '<div class="ditem">' + ART.svg('plant_tall', 'thumb') + '</div><div class="dhand">👆</div></div>' +
-        '<p class="dsay"><span class="s1">👆 Tap to pick</span><span class="s2">✋ Drag it where you want!</span></p>' +
-        '<div class="row2"><button class="bigbtn mint" data-go>Got it! ▶</button></div></div></div>');
+        '<div class="ditem">' + ART.svg('plant_tall', 'thumb') + '</div><div class="dhand"><img src="../../art/icons/chrome/tap_cue.png" alt="" draggable="false"></div></div>' +
+        '<p class="dsay"><span class="s1">Tap to pick</span><span class="s2">Drag it where you want!</span></p>' +
+        '<div class="row2"><button class="bigbtn mint" data-go>Got it!<i class="pp-tri" aria-hidden="true"></i></button></div></div></div>');
       document.body.appendChild(ov); UI.cardOpen = true; var t0 = Date.now();
       function close() {
         if (!ov.parentNode) return; document.removeEventListener('keydown', key, true); clearTimeout(ov._t); ov.remove();
@@ -773,9 +853,10 @@
     if (k === 'd' || k === 'D') { e.preventDefault(); $('#decoBtn').click(); return; }
     if (k === 't' || k === 'T' || k === 'h' || k === 'H') { e.preventDefault(); $('#trophyBtn').click(); return; }
     if (k === 'f' || k === 'F') { e.preventDefault(); $('#friendBtn').click(); return; }
+    if ((k === 'u' || k === 'U') && !$('#unlockBtn').hidden) { e.preventDefault(); $('#unlockBtn').click(); return; }
     if ((k === ' ' || k === 'Enter') && (!ae || ae === document.body || ae === $('#roomBox'))) { e.preventDefault(); var f0 = A.$('#mainBar .rbtn'); if (f0) f0.focus(); }
   }, true);
-  UI.arrowNav(function () { return panel ? A.$$('[data-nav]', panel) : D.on ? [] : A.$$('#room .rtop [data-nav], #mainBar [data-nav], #friendsL .friend'); });
+  UI.arrowNav(function () { return panel ? A.$$('[data-nav]', panel) : D.on ? [] : A.$$('#room .rtop [data-nav], #mainBar [data-nav], #unlockBtn:not([hidden]), #friendsL .friend'); });
 
   /* ================= buttons & boot ================= */
   function goHome() { V.stop(); M.stop(); V.say(['rm_bye']); setTimeout(function () { location.href = '../../index.html#games'; }, 450); }
@@ -796,18 +877,17 @@
   drawRoom(); renderThings(); renderFriendCount(); padKeys();
   // a daily visit is recorded, but friendship points now come from play days, not from opening the Picnic Spot
   var ups = F.visit(P); RM.visits = (RM.visits || 0) + 1; var prizes = checkPrizes(), fresh = newInShop(); save(); shopBadge();
-  makeFriends(); requestAnimationFrame(step);
+  sizeFriends(); makeFriends(); requestAnimationFrame(step);
+  window.addEventListener('resize', function () { sizeFriends(); FR.forEach(placeFriend); });
   M.play('cozy');
   renderJar();
+  // v3: the room just opens. Nothing pops up for new things; they wait behind the "See what you unlocked" button.
+  queueUnseen(prizes, fresh);
   var intro = !(P.flags && P.flags.roomDemo) ? demo() : (V.say(['rm_welcome_back']), Promise.resolve());
-  intro.then(function () {
-    var chain = Promise.resolve();
-    prizes.forEach(function (it) { chain = chain.then(function () { return UI.card({ tag: 'Special prize!', title: it.name, art: '<div class="bigthumb dance">' + ART.svg(it.id, 'thumb') + '</div>', glow: true, sub: 'For: ' + it.hint + '. It\'s in your things!', voice: ['rm_prize_won', 'it_' + it.id], sfx: 'unlock', confetti: true, btn: 'Yay!', cls: 'reward' }); }); });
-    fresh.forEach(function (it) { chain = chain.then(function () { return UI.card({ tag: 'New in the shop!', title: it.name, art: '<div class="bigthumb dance">' + ART.svg(it.id, 'thumb') + '</div>', glow: true, sub: 'Come and see it in the shop!', voice: ['rm_new_shop'], sfx: 'unlock', confetti: true, btn: 'Yay!', cls: 'reward newshop' }); }); });
-    return chain.then(showNews);
-  }).then(function () { var f = $('#shopBtn'); if (f && !panel && !D.on) f.focus({ preventScroll: true }); });
+  intro.then(function () { var f = $('#shopBtn'); if (f && !panel && !D.on) f.focus({ preventScroll: true }); });
+  $('#unlockBtn').addEventListener('click', function () { A.Audio.sfx('pop'); deselect(); closePanel(true); openReveal(); });
 
-  window.__room = { P: P, RM: RM, D: D, FR: FR, friends: function () { return FR; }, set speed(v) { SPEED = v; }, get speed() { return SPEED; },
+  window.__room = { P: P, RM: RM, openReveal: openReveal, unseen: function () { return RM.unseen; }, D: D, FR: FR, friends: function () { return FR; }, set speed(v) { SPEED = v; }, get speed() { return SPEED; },
     cellXY: cellXY, slotXY: slotXY, hit: hit, avail: avail, at: at, atSlot: atSlot, act: act, flip: flip, putAway: putAway, undo: undo, moveCur: moveCur, buy: function (id) { return buy(CAT.byId[id]); },
     tap: function (i) { return tapFriend(FR[i], null); }, showNews: showNews, newInShop: newInShop, shown: shown, popIn: popIn, select: select, friendOk: friendOk, placeFriend: function (f) { placeFriend(f); }, sel: function () { return SEL; }, demo: demo, setGoal: setGoal, snapFor: snapFor, jar: renderJar, pickTarget: pickTarget, tod: TOD, season: SEASON, openBio: openBio, openShop: openShop, openShelf: openShelf, startDecor: startDecor, endDecor: endDecor, panel: function () { return panel && panel.id; } };
 })(window.Arcade);

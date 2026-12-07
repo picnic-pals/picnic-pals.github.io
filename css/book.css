@@ -1,0 +1,75 @@
+/* Picnic Pals — sticker book ("Look What I Can Do!"). Pages are 1200x1600 art scaled by CSS; every child is positioned in % of the page and sized from --pw (page width in px). */
+#stickers .bk { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+#stickers .bk-box { flex: 1 1 auto; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; perspective: 1500px; overflow: hidden; }
+.bk-spread { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: left center; backface-visibility: hidden; }
+.bk-spread.in-next { animation: bkin-next .46s ease-out both; }
+.bk-spread.out-next { animation: bkout-next .46s ease-in both; pointer-events: none; z-index: 2; }
+.bk-spread.in-prev { animation: bkin-prev .46s ease-out both; z-index: 2; }
+.bk-spread.out-prev { animation: bkout-prev .46s ease-in both; pointer-events: none; }
+@keyframes bkout-next { from { transform: rotateY(0); opacity: 1; } to { transform: rotateY(-70deg); opacity: 0; } }
+@keyframes bkin-next { from { opacity: .2; } to { opacity: 1; } }
+@keyframes bkin-prev { from { transform: rotateY(-70deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }
+@keyframes bkout-prev { from { opacity: 1; } to { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) {
+  .bk-spread.in-next, .bk-spread.out-next, .bk-spread.in-prev, .bk-spread.out-prev { animation-duration: .18s; transform: none !important; }
+}
+.bk-page { position: relative; flex: 0 0 auto; overflow: hidden; background: #fffdf7; border-radius: 1.2% / .9%; box-shadow: 0 5px 14px #4a3b6b40; font-family: "Fredoka Arcade", system-ui, sans-serif; color: #6a4128; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.bk-page.cover { box-shadow: 0 7px 18px #4a3b6b55; background: #c99a5b; }
+.bk-spread:not(.one) .bk-page:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; box-shadow: -3px 5px 12px #4a3b6b38; }
+.bk-spread:not(.one) .bk-page:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; box-shadow: 3px 5px 12px #4a3b6b38; }
+.bk-spread:not(.one) .bk-page:first-child::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 5%; background: linear-gradient(90deg, transparent, #6a41281f); pointer-events: none; }
+.bk-spread:not(.one) .bk-page:last-child::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 5%; background: linear-gradient(270deg, transparent, #6a41281f); pointer-events: none; z-index: 3; }
+.bk-page img { -webkit-user-drag: none; }
+.bk-page .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* titles drawn in code */
+.bk-title { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: calc(var(--pw) * .15); line-height: 1; color: #6a4128; text-shadow: 0 calc(var(--pw) * .004) 0 #fff9; letter-spacing: .01em; white-space: nowrap; }
+.bk-covertitle { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: calc(var(--pw) * .115); line-height: 1.02; color: #fff8e8; -webkit-text-stroke: calc(var(--pw) * .012) #3b2d55; paint-order: stroke fill; text-shadow: 0 calc(var(--pw) * .01) 0 #3b2d55; }
+.bk-name { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; color: #5c3a22; white-space: nowrap; overflow: hidden; line-height: 1; }
+.bk-face, .bk-mface { position: absolute; border-radius: 50%; overflow: hidden; }
+.bk-facein { position: absolute; left: -13%; top: -15%; width: 126%; height: 126%; display: block; }
+.bk-facein svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.bk-facein .bob, .bk-facein .bob * { animation: none !important; }
+/* stickers and spots: centered on the spot */
+.bk-stk, .bk-empty { position: absolute; transform: translate(-50%, -50%) rotate(var(--r, 0deg)); padding: 0; border: 0; background: none; margin: 0; cursor: pointer; }
+.bk-stk .stk, .bk-empty .es { width: 100%; display: block; }
+.bk-stk .stk { filter: drop-shadow(0 calc(var(--pw) * .004) calc(var(--pw) * .006) #4a3b6b30); }
+.bk-empty { pointer-events: none; transform: translate(-50%, -50%); }
+.bk-stk.fresh { animation: bkstick .7s cubic-bezier(.3, 1.5, .5, 1) .25s both; }
+@keyframes bkstick { 0% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.9); opacity: 0; } 55% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); opacity: 1; } }
+.bk-stk.wig { animation: bkwig .45s ease; }
+@keyframes bkwig { 0%, 100% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); } 35% { transform: translate(-50%, -50%) rotate(calc(var(--r) + 7deg)) scale(1.06); } 70% { transform: translate(-50%, -50%) rotate(calc(var(--r) - 5deg)) scale(1.03); } }
+.bk-marker { position: absolute; pointer-events: none; aspect-ratio: 1; filter: drop-shadow(0 calc(var(--pw) * .006) calc(var(--pw) * .008) #4a3b6b45); }
+.bk-marker .mk { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bk-marker .mk { z-index: 1; }
+.bk-marker .bk-mface { z-index: 2; }   /* the pin's circle is plain cream paper: the portrait goes on top, clipped inside the ring */
+.bk-dogear { position: absolute; top: 0; right: 0; padding: 0; border: 0; background: none; cursor: pointer; z-index: 4; aspect-ratio: 1; }
+.bk-dogear img { width: 100%; height: 100%; display: block; }
+/* grown-ups and First Stickers: plain paper drawn in CSS */
+.bk-page.paper { background: #fffaf0; background-image: linear-gradient(#e9dcc233 1px, transparent 1px); background-size: 100% calc(var(--pw) * .06); }
+.bk-paper { position: absolute; inset: 3.5% 5%; border: calc(var(--pw) * .004) dashed #cdb78f; border-radius: calc(var(--pw) * .03); padding: calc(var(--pw) * .04); overflow: auto; font-size: calc(var(--pw) * .036); line-height: 1.35; }
+.bk-ptitle { margin: 0 0 calc(var(--pw) * .03); text-align: center; font-size: calc(var(--pw) * .1); color: #6a4128; }
+.bk-gbody h3 { margin: calc(var(--pw) * .025) 0 0; font-size: calc(var(--pw) * .048); color: #6a4128; }
+.bk-gbody p { margin: calc(var(--pw) * .008) 0; color: #5b4a3a; font-weight: 500; }
+.bk-gnote { text-align: center; }
+.bk-gbtn { display: block; margin: calc(var(--pw) * .03) auto 0; padding: .5em 1.1em; border: 0; border-radius: 999px; background: #6a4128; color: #fff8e8; font: 600 calc(var(--pw) * .042) "Fredoka Arcade", system-ui, sans-serif; cursor: pointer; min-height: 44px; }
+.bk-old { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--pw) * .03); }
+.bk-oldstk { text-align: center; transform: rotate(var(--r)); cursor: pointer; }
+.bk-oldstk span { display: block; width: 100%; aspect-ratio: 1; }
+.bk-oldstk span svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 0 #0000001a); }
+.bk-oldstk b { display: block; font-size: calc(var(--pw) * .03); color: #6a4128; line-height: 1.1; }
+/* bottom bar: previous, four tabs, next */
+.bk-bar { flex: 0 0 auto; width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 6px 6px; }
+.bk-tab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 2px; border: 0; border-radius: 14px; background: #ffffffb0; color: var(--ink2, #7a6a99); font: 600 11px "Fredoka Arcade", system-ui, sans-serif; cursor: pointer; min-height: 44px; }
+.bk-tab .t { width: 28px; height: 28px; display: block; }
+.bk-tab.on { background: #fff; color: #6a4128; box-shadow: 0 2px 0 #cdb78f; }
+.bk-arrow { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 0 #cdb78f; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.bk-arrow:disabled { opacity: .35; cursor: default; }
+.bk-arrow i { width: 12px; height: 12px; border-top: 4px solid #6a4128; border-left: 4px solid #6a4128; border-radius: 2px; transform: rotate(-45deg); margin-left: 4px; }
+.bk-arrow.next i { transform: rotate(135deg); margin-left: -4px; }
+html[data-stage="landscape"] .bk-tab span { display: none; }
+html[data-stage="landscape"] .bk-tab { min-height: 40px; }
+html[data-stage="landscape"] .bk-arrow { width: 40px; height: 40px; }
+/* hub: a quiet dot on the Sticker Book button when something new is in the book */
+.bkdot { position: absolute; top: 8px; right: 10px; width: 14px; height: 14px; border-radius: 50%; background: #ff6f91; border: 3px solid #fff; box-shadow: 0 1px 3px #0003; pointer-events: none; }
+#stickBtn { position: relative; }
+#stickIc img { width: 100%; height: 100%; object-fit: contain; display: block; }

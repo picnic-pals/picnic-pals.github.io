@@ -1,0 +1,100 @@
+/* Food Fight cards, Option B "stitched patch" (locked 2026-12-05).
+   Assets live in ../../art/food-fight/cards/. Needs kit.css (Baloo 2).
+   3x frames use slice 120; 2x frames use slice 80; border-image-width is 40px.
+   Fronts: round stretch. Backs: round round. Paper background hides 9-slice seams. */
+
+.ff-card.ffx {
+  --ffx-ink:#3b2d55; --ffx-brown:#6b4423; --ffx-cream:#fff8ec;
+  --ffx-slice:120;
+  --ffx-glow:url("../../art/food-fight/cards/winner_glow_3x.png");
+  --ffx-emblem:url("../../art/food-fight/cards/card_back_emblem_basket.png");
+  --ffx-star:url("../../art/food-fight/cards/winner_star.png");
+  container-type:size;
+  position:relative; display:grid; place-items:center; text-align:center;
+  height:100%; width:auto; max-width:100%; max-height:100%; min-width:0; min-height:48px;
+  background:var(--ffx-paper,#fff8ec); border-radius:12px;
+  aspect-ratio:1.6;
+  padding:var(--ffx-pt) var(--ffx-px) var(--ffx-pb);
+  border:0; box-shadow:none; overflow:visible;
+  color:var(--ffx-ink); font-family:"Baloo 2","Fredoka Arcade",ui-rounded,sans-serif; font-weight:800; line-height:1;
+  filter:drop-shadow(0 3px 0 rgba(107,68,35,.22)) drop-shadow(0 8px 9px rgba(107,68,35,.18));
+  box-sizing:border-box;
+}
+html[data-stage="landscape"] .ff-card.ffx,
+html.stage-on[data-stage="landscape"] .ff-card.ffx { aspect-ratio:.72; max-height:100%; }
+.ff-card.ffx::before {
+  content:""; position:absolute; inset:0; box-sizing:border-box; pointer-events:none; z-index:0;
+  border:40px solid transparent; border-image:var(--ffx-frame) var(--ffx-slice) fill / 40px round stretch;
+}
+.ff-card.ffx.ffx-back { --ffx-paper:#fff1c9; }
+.ff-card.ffx.ffx-back.ffx-strawberry { --ffx-paper:#ffe3e6; }
+.ff-card.ffx.ffx-back::before { border-image:var(--ffx-frame-back) var(--ffx-slice) fill / 40px round round; }
+.ffx > * { position:relative; z-index:1; }
+
+.ffx-lemon      { --ffx-frame:url("../../art/food-fight/cards/optB_front_lemon_3x.png");      --ffx-frame-back:url("../../art/food-fight/cards/optB_back_lemon_3x.png"); --ffx-chip:#ffe9a0; --ffx-motif:url("../../art/food-fight/cards/card_motif_lemon.png"); }
+.ffx-strawberry { --ffx-frame:url("../../art/food-fight/cards/optB_front_strawberry_3x.png"); --ffx-frame-back:url("../../art/food-fight/cards/optB_back_strawberry_3x.png"); --ffx-chip:#ffd3d9; --ffx-motif:url("../../art/food-fight/cards/card_motif_strawberry.png"); }
+
+@media (max-resolution: 2.49dppx) {
+  .ff-card.ffx {
+    --ffx-slice:80;
+    --ffx-glow:url("../../art/food-fight/cards/winner_glow_2x.png");
+  }
+  .ffx-lemon      { --ffx-frame:url("../../art/food-fight/cards/optB_front_lemon_2x.png");      --ffx-frame-back:url("../../art/food-fight/cards/optB_back_lemon_2x.png"); }
+  .ffx-strawberry { --ffx-frame:url("../../art/food-fight/cards/optB_front_strawberry_2x.png"); --ffx-frame-back:url("../../art/food-fight/cards/optB_back_strawberry_2x.png"); }
+}
+
+.ffx-num {
+  font-size:min(56cqh, calc(84cqw / (var(--n,2) * .62)), 46cqw);
+  font-variant-numeric:tabular-nums; letter-spacing:.01em; color:var(--ffx-ink);
+  text-shadow:0 .05em 0 rgba(255,255,255,.9), 0 .09em 0 rgba(107,68,35,.14);
+}
+.ffx-expr {
+  font-size:min(30cqh, calc(84cqw / (var(--n,7) * .56)));
+  white-space:nowrap; color:var(--ffx-ink);
+}
+.ffx-expr b { color:var(--ffx-brown); font-weight:800; padding:0 .12em; }
+.ffx-expr.ffx-two { white-space:normal; font-size:min(24cqh, calc(84cqw / (var(--n2,4) * .56))); line-height:1.02; }
+.ffx-chip {
+  position:absolute; left:50%; bottom:max(calc(var(--ffx-pb) + 3px), 5cqh); transform:translateX(-50%); white-space:nowrap;
+  font-size:clamp(11px,10cqh,16px); font-weight:700; color:var(--ffx-brown);
+  background:var(--ffx-chip); border:2px solid rgba(107,68,35,.35); border-radius:99px; padding:.18em .8em .22em;
+}
+.ffx-solve .ffx-expr { transform:translateY(-8%); }
+.ffx-solved .ffx-num { transform:translateY(-8%); }
+.ffx-solved .ffx-expr { position:absolute; left:0; right:0; bottom:max(calc(var(--ffx-pb) + 3px), 5cqh); font-size:min(15cqh, calc(70cqw / (var(--n,7) * .56))); color:var(--ffx-brown); opacity:.9; }
+
+.ffx-motif { position:absolute !important; z-index:2; width:min(25cqh,22cqw); aspect-ratio:1; background:var(--ffx-motif) center/contain no-repeat; pointer-events:none; }
+
+.ffx-back .ffx-emblem { width:min(62cqh,50cqw); aspect-ratio:1.33; background:var(--ffx-emblem) center/contain no-repeat; filter:drop-shadow(0 2px 0 rgba(59,45,85,.25)); }
+
+.ffx-win::after { content:""; position:absolute; inset:-26px; box-sizing:border-box; pointer-events:none; z-index:3;
+  border:40px solid transparent; border-image:var(--ffx-glow) var(--ffx-slice) / 40px round stretch; animation:ffx-pulse 1.4s ease-in-out infinite; }
+.ffx-win .ffx-star { position:absolute !important; z-index:4; top:-14px; right:-10px; width:min(26cqh,26cqw); aspect-ratio:1; background:var(--ffx-star) center/contain no-repeat; transform:rotate(12deg); }
+@keyframes ffx-pulse { 50% { opacity:.65; } }
+@media (prefers-reduced-motion:reduce) { .ffx-win::after { animation:none; } }
+
+.ff-card.ffx { --ffx-pt:20px; --ffx-pb:18px; --ffx-px:20px; }
+.ffx-motif { left:-3%; top:-6%; width:min(30cqh,26cqw); }
+.ffx-back { --ffx-pt:26px; --ffx-pb:26px; }
+
+/* Counting pips (1-10) on the wide card: keep a ten-frame / dice layout, no corner numerals. */
+.ff-card.ffx .ff-pips { position:absolute; inset:22% 16% 18% 16%; z-index:1; pointer-events:none; }
+.ff-card.ffx .ff-pips i { position:absolute; width:18%; height:22%; transform:translate(-50%,-50%); }
+.ff-card.ffx .ff-pips[data-pips="1"] i, .ff-card.ffx .ff-pips[data-pips="2"] i, .ff-card.ffx .ff-pips[data-pips="3"] i { width:22%; height:28%; }
+.ff-card.ffx .ff-pips[data-pips="6"] i, .ff-card.ffx .ff-pips[data-pips="7"] i, .ff-card.ffx .ff-pips[data-pips="8"] i, .ff-card.ffx .ff-pips[data-pips="9"] i { width:16%; height:22%; }
+.ff-card.ffx .ff-pips[data-pips="10"] i { width:14%; height:20%; }
+.ff-card.ffx .ff-pips img { width:100%; height:100%; object-fit:contain; }
+
+/* Wild art sits inside the frame; never stretch a bitmap to the card. */
+.ff-card.ffx img, .ff-card.ffx .ff-wild-art { width:min(70%, 70cqh); height:auto; max-height:70%; object-fit:contain; }
+
+/* Mats must not clip the motif, glow, or star. */
+.ff-mat { overflow:visible; }
+
+/* Markup contract:
+   numeral : <button class="ff-card ffx ffx-lemon|ffx-strawberry" style="--n:2"><i class="ffx-motif"></i><span class="ffx-num">98</span></button>
+   unsolved: <button class="ff-card ffx ffx-lemon ffx-solve"><i class="ffx-motif"></i><span class="ffx-expr" style="--n:7">23 <b>+</b> 70</span><span class="ffx-chip">Solve first</span></button>
+   solved  : add .ffx-solved; <span class="ffx-num" style="--n:2">93</span><span class="ffx-expr" style="--n:7">23 <b>+</b> 70</span>
+   face down: <button class="ff-card ffx ffx-back ffx-lemon" disabled><span class="ffx-emblem"></span></button>
+   winner  : add .ffx-win and <i class="ffx-star"></i>
+   pips 1-10: motif + <span class="ff-pips">, no corner numerals and no base-ten model */

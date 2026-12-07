@@ -106,7 +106,7 @@
       '<span class="mmore"><button class="chipbtn more" id="mapMore" data-mnav aria-label="More: high scores, new journey" aria-expanded="false">⋯</button>' +
       '<span class="mmenu" id="mapMenu" hidden><button class="chipbtn gold" id="mapScores">🏆 High scores <kbd>H</kbd></button><button class="chipbtn" id="mapNew">↻ New journey</button></span></span></div>' +
       '<div class="mwrap"><div class="mbox">' + islandSVG() + '<div class="stops"></div><div class="hero" id="mapHero"></div>' + labelsSVG() + '</div></div>' +
-      '<div class="mbot"><div class="info" id="mapInfo"></div><button class="bigbtn mint" id="mapPlay">▶ Play</button></div>' +
+      '<div class="mbot"><div class="info" id="mapInfo"></div><button class="bigbtn mint" id="mapPlay">Play<i class="pp-tri" aria-hidden="true"></i></button></div>' +
       '<div class="keys mkeys"><span class="grp"><kbd>←</kbd><kbd>→</kbd> pick a stop</span>' + (MAIN < ST.STOPS.length ? '<span class="grp"><kbd>↓</kbd> ' + A.esc(ST.AREAS.filter(function (a) { return a.side && !a.trail && !a.boss; }).map(function (a) { return a.name; }).join(' / ')) + ' <kbd>↑</kbd> trail</span>' : '') + '<span class="grp"><kbd class="wide">Space</kbd> play</span><span class="grp"><kbd>H</kbd> high scores</span><span class="grp"><kbd>B</kbd> story</span><span class="grp"><kbd>Esc</kbd> menu</span></div></section>');
     document.body.insertBefore(sec, document.body.firstChild);
     $('#mapHome').addEventListener('click', function () { SFX.tap(); location.href = A.ROOT + 'index.html#mode'; });   // v2p1a: Story is entered from the home screen

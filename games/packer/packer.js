@@ -54,120 +54,88 @@
     if (G.timerOn && mark) mark.remove();
   }
 
+  /* Layout B: one chip per food (picture + got/need). The old repeated-icon
+     pre-reader row is dropped; the chip picture, the number, and the spoken
+     order are the cues. */
   function orderPics(o) {
     if (!o || !o.want) return '';
     var have = K.countsOf(G.basket || []);
-    var h = '<div class="pk-pics">';
+    var h = '<div class="pk-pics pk-chips">';
     Object.keys(o.want).forEach(function (id) {
-      var need = o.want[id], got = have[id] || 0, k, slots = '';
-      var packed = Math.min(got, need), extra = Math.max(0, got - need);
-      var done = packed >= need && extra === 0;
-      var showNum = o.kind !== 'picture' || need > 5;
-      var cls = 'pk-group' + (done ? ' pk-done' : '') + (extra ? ' pk-over' : '') + (packed < need ? ' pk-short' : '');
-      if (need <= 8) {
-        for (k = 0; k < need; k++) {
-          slots += '<span class="pk-slot' + (k < packed ? ' packed' : ' empty') + '">' + foodIcon(id, 48) +
-            (k < packed ? '<i class="pk-slot-ok" aria-hidden="true"></i>' : '') + '</span>';
-        }
-      } else {
-        slots += foodIcon(id, 48) + '<span class="pk-pips" aria-hidden="true">';
-        for (k = 0; k < need; k++) slots += '<i class="pk-pip' + (k < packed ? ' on' : '') + '"></i>';
-        slots += '</span>';
-      }
-      for (k = 0; k < Math.min(extra, 3); k++) {
-        slots += '<span class="pk-slot extra">' + foodIcon(id, 48) + '</span>';
-      }
-      h += '<span class="' + cls + '" data-id="' + A.esc(id) + '" data-need="' + need + '" data-have="' + got + '" aria-label="' + A.esc(K.phrase(id, need)) + '">';
-      if (showNum) h += '<b class="pk-num">' + packed + '<span class="pk-needn">/' + need + '</span></b>';
-      h += slots;
-      if (done) h += icon('ui.check', 28, 'done');
+      var need = o.want[id], got = have[id] || 0;
+      var done = got === need;
+      var extra = got > need;
+      var cls = 'pk-chip pk-group' + (done ? ' pk-done done' : '') + (extra ? ' pk-over over' : '') + (got < need ? ' pk-short' : '');
+      h += '<span class="' + cls + '" data-id="' + A.esc(id) + '" data-need="' + need + '" data-have="' + got + '" aria-label="' + A.esc(K.phrase(id, need) + ', ' + got + ' of ' + need) + '">';
+      h += foodIcon(id, 30);
+      h += '<b class="pk-num">' + got + '<span class="pk-needn">/' + need + '</span></b>';
+      if (done) h += '<em class="pk-chip-ok" aria-hidden="true"></em>';
       h += '</span>';
     });
     return h + '</div>';
   }
 
-  /* Locked art is 512x384. Front lip at center is y=210. JS seats a staggered
-     pile in the mouth so each food stays large and countable. */
-  var RIM_CURVE = [
-    [0.19, 0.438], [0.22, 0.445], [0.25, 0.469], [0.28, 0.492],
-    [0.31, 0.513], [0.34, 0.526], [0.38, 0.536], [0.44, 0.547],
-    [0.50, 0.547], [0.53, 0.544], [0.56, 0.539], [0.59, 0.531],
-    [0.62, 0.521], [0.66, 0.464], [0.75, 0.440]
-  ];
-  function rimAt(xf) {
-    var c = RIM_CURVE, i;
-    if (xf <= c[0][0]) return c[0][1];
-    for (i = 1; i < c.length; i++) {
-      if (xf <= c[i][0]) {
-        var t = (xf - c[i - 1][0]) / (c[i][0] - c[i - 1][0]);
-        return c[i - 1][1] + t * (c[i][1] - c[i - 1][1]);
-      }
-    }
-    return c[c.length - 1][1];
+  function shelfHtml(bins) {
+    var tiles = (bins || []).map(function (id) {
+      return '<button class="pk-bin" data-id="' + id + '" aria-label="Add ' + A.esc(K.noun(id, 1)) + '">' + foodIcon(id, 128) + '</button>';
+    });
+    var rows;
+    if (tiles.length <= 3) rows = [tiles];
+    else if (tiles.length === 4) rows = [tiles.slice(0, 2), tiles.slice(2)];
+    else rows = [tiles.slice(0, 3), tiles.slice(3)];
+    return '<div class="pk-shelf pk-choices" id="pkShelf">' +
+      rows.map(function (row) { return '<div class="pk-shelfrow">' + row.join('') + '</div>'; }).join('') +
+      '</div>';
   }
-  function rowPlan(n) {
-    if (n <= 0) return [];
-    if (n <= 3) return [n];
-    if (n === 4) return [2, 2];
-    if (n === 5) return [3, 2];
-    if (n === 6) return [3, 3];
-    if (n === 7) return [3, 2, 2];
-    if (n === 8) return [3, 3, 2];
-    if (n === 9) return [3, 3, 3];
-    if (n === 10) return [3, 4, 3];
-    if (n === 11) return [4, 4, 3];
-    return [4, 4, n - 8];
-  }
+
+  /* Layout B ten-frame trays. Slot centres match art/packer/basket_*_slots.json. */
+  var TRAY2 = {
+    rows: 2,
+    width: 919,
+    height: 490,
+    slots_pct: [
+      [22.09, 38.57], [35.8, 38.57], [49.51, 38.57], [63.22, 38.57], [76.93, 38.57],
+      [22.09, 65.92], [35.8, 65.92], [49.51, 65.92], [63.22, 65.92], [76.93, 65.92]
+    ]
+  };
+  var TRAY3 = {
+    rows: 3,
+    width: 919,
+    height: 613,
+    slots_pct: [
+      [22.09, 32.3], [35.8, 32.3], [49.51, 32.3], [63.22, 32.3], [76.93, 32.3],
+      [22.09, 52.2], [35.8, 52.2], [49.51, 52.2], [63.22, 52.2], [76.93, 52.2],
+      [22.09, 72.1], [35.8, 72.1], [49.51, 72.1], [63.22, 72.1], [76.93, 72.1]
+    ]
+  };
+  function trayFor(n) { return n > 10 ? TRAY3 : TRAY2; }
   function layoutBasket() {
-    var art = document.querySelector('#pkBasket.has-art .pk-basket-art');
+    var basket = $('#pkBasket');
+    var art = basket && basket.querySelector('.pk-basket-art');
     var box = $('#pkItems');
-    if (!art || !box) return;
+    if (!basket || !art || !box) return;
     var items = A.$$('#pkItems .pk-item');
-    var W = art.clientWidth, H = art.clientHeight;
-    if (!W || !H) return;
     var n = items.length;
-    if (!n) return;
-    var base = 56;
-    var mouth0 = 0.26, mouth1 = 0.58;
-    var mouthW = (mouth1 - mouth0) * W;
-    var plan = rowPlan(n);
-    var frontN = plan[0] || 1;
-    var size = Math.min(base * 1.65, Math.max(base, mouthW / Math.max(1, frontN + 0.15)));
-    if (frontN > 1) {
-      var fit = mouthW / (frontN - 0.12 * (frontN - 1));
-      if (fit < size) size = Math.max(48, fit);
-    }
-    var tuck = -0.02;  // bottoms just under or at the rim; most of each food stays visible above the wall
-    var rise = size / H * 0.88;  // rise enough that back rows are not buried under the front row
-    var i, r, row, count, span, start, step, k, xf, yb, el;
-    var idx = 0;
-    for (r = 0; r < plan.length; r++) {
-      count = plan[r];
-      // Back rows sit in a slightly narrower band (handle / cloth).
-      var x0 = mouth0 + r * 0.02;
-      var x1 = mouth1 - r * 0.015;
-      // Stagger odd rows toward the gaps of the row in front.
-      if (r % 2 === 1) {
-        var inset = (x1 - x0) / (Math.max(plan[r - 1], count) * 2);
-        x0 += inset;
-        x1 -= inset;
-      }
-      if (count === 1) { start = (x0 + x1) / 2; step = 0; }
-      else { start = x0; step = (x1 - x0) / (count - 1); }
-      for (k = 0; k < count && idx < n; k++, idx++) {
-        xf = count === 1 ? start : start + step * k;
-        // Front row tucks under the local rim; back rows rise from that floor.
-        yb = rimAt(xf) + (size / H) * tuck - r * rise;
-        el = items[idx];
-        el.style.width = size + 'px';
-        el.style.height = size + 'px';
-        el.style.left = (xf * 100) + '%';
-        el.style.top = (yb * 100) + '%';
-        el.style.transform = 'translate(-50%, -100%)';
-        el.style.zIndex = String(20 - r);
-        var ic = el.querySelector('.pp-icon, .pp-emoji');
-        if (ic) { ic.style.width = '100%'; ic.style.height = '100%'; }
-      }
+    var spec = trayFor(n);
+    var rows = spec.rows;
+    if (basket.getAttribute('data-rows') !== String(rows)) basket.setAttribute('data-rows', String(rows));
+    var W = art.clientWidth || basket.clientWidth;
+    if (!W) return;
+    var size = W * 0.135;
+    var i, el, s, ic;
+    for (i = 0; i < items.length; i++) {
+      el = items[i];
+      s = spec.slots_pct[i];
+      if (!s) { el.style.display = 'none'; continue; }
+      el.style.display = '';
+      el.style.width = size + 'px';
+      el.style.height = size + 'px';
+      el.style.left = s[0] + '%';
+      el.style.top = s[1] + '%';
+      el.style.transform = 'translate(-50%, -50%)';
+      el.style.zIndex = String(10 + i);
+      ic = el.querySelector('.pp-icon, .pp-emoji');
+      if (ic) { ic.style.width = '100%'; ic.style.height = '100%'; }
     }
   }
 
@@ -175,39 +143,32 @@
     var o = G.order;
     if (!o) return;
     hideHand();
-    var who = (o.boss ? 'Picnic Boss ' : '') + fname(o.friend) + (o.boss ? ' has a big order!' : ' says:');
+    var who = (o.boss ? 'Picnic Boss ' : '') + fname(o.friend) + ' says:';
     var crown = o.boss ? '<span class="pk-crown">' + icon('gaps.crown', 48, 'crown') + '</span>' : '';
     var extras = extraUidSet(G.basket, o.want);
     var items = G.basket.map(function (it) {
       return '<button class="pk-item' + (it.pre ? ' pre' : '') + (extras[it.uid] ? ' extra' : '') + '" data-uid="' + A.esc(it.uid) + '" data-id="' + A.esc(it.id) + '" aria-label="Take out ' + A.esc(K.noun(it.id, 1)) + '">' + foodIcon(it.id, 96) + '</button>';
     }).join('');
-    var bins = o.bins.map(function (id) {
-      return '<button class="pk-bin" data-id="' + id + '" aria-label="Add ' + A.esc(K.noun(id, 1)) + '">' + foodIcon(id, 128) + '</button>';
-    }).join('');
     var bar = (G.timerOn && !G.band.toddler) ? '<div class="pk-timerbar' + (timerLeft / Math.max(1, timerLimit) <= 0.25 ? ' low' : '') + '" id="pkTimerBar" aria-hidden="true"><i style="transform:scaleX(' + (timerLimit ? timerLeft / timerLimit : 0) + ')"></i></div>' : '';
+    var trayRows = G.basket.length > 10 ? 3 : 2;
     $('#pkContent').innerHTML =
       '<div class="pk-card' + (o.boss ? ' boss' : '') + '" id="pkCard">' +
-        '<div class="pk-who">' + A.esc(who) + '</div>' +
+        '<div class="pk-avatar">' + crown + '<img src="' + friendImg(o.friend, pose) + '" alt="" draggable="false"></div>' +
+        '<div class="pk-say">' +
+          '<div class="pk-who">' + A.esc(who) + '</div>' +
+          '<p class="pk-ask" id="pkAsk">' + A.esc(o.text) + '</p>' +
+        '</div>' +
         '<button class="pk-cardspeak" id="pkCardSpeak" aria-label="Read the order aloud">' + icon('ui.speaker', 32, 'cardspeak') + '</button>' +
-        '<p class="pk-ask" id="pkAsk">' + A.esc(o.text) + '</p>' +
         orderPics(o) +
       '</div>' +
       bar +
       '<div class="pk-play">' +
-        '<div class="pk-row">' +
-          '<div class="pk-friend">' + crown + '<img src="' + friendImg(o.friend, pose) + '" alt="" draggable="false">' +
-            '<span class="pk-fname">' + A.esc(fname(o.friend)) + '</span></div>' +
-          '<div class="pk-basket has-art" id="pkBasket" role="region" aria-label="Basket">' +
-            '<div class="pk-basket-art">' +
-              '<div class="pk-basket-handle" aria-hidden="true"></div>' +
-              '<div class="pk-basket-back" aria-hidden="true"></div>' +
-              '<div class="pk-items" id="pkItems">' + items + '</div>' +
-              '<div class="pk-basket-front" aria-hidden="true"></div>' +
-            '</div>' +
-            '<span class="pk-count" title="' + A.esc(K.countLabel ? K.countLabel(G.basket) : String(G.basket.length)) + '" aria-label="' + A.esc(K.countLabel ? K.countLabel(G.basket) : (G.basket.length + ' items')) + '">' + A.esc(K.countLabel ? K.countLabel(G.basket) : String(G.basket.length)) + '</span>' +
+        '<div class="pk-basket has-art" id="pkBasket" data-rows="' + trayRows + '" role="region" aria-label="Basket">' +
+          '<div class="pk-basket-art">' +
+            '<div class="pk-items" id="pkItems">' + items + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="pk-shelf" id="pkShelf">' + bins + '</div>' +
+        shelfHtml(o.bins) +
       '</div>' +
       '<p class="pk-nudge" id="pkNudge" role="status">' + A.esc(nudgeText) + '</p>';
     bindOrder();
@@ -395,6 +356,7 @@
     if (!el) return;
     var newest = popNewest && G.scene && G.scene.length ? G.scene.length - 1 : -1;
     el.innerHTML = (G.scene || []).map(function (d, i) {
+      if (d.id === 'balloon' || d.id === 'lantern') return '';
       var size = d.id === 'bunting' ? 256 : (d.id === 'rainbow' ? 120 : 80);
       return '<span class="pk-deco' + (i === newest ? ' pop' : '') + (d.slot ? ' slot-' + d.slot : '') + '" data-id="' + A.esc(d.id) + '"' +
         (d.slot ? '' : ' style="left:' + d.x + '%;top:' + d.y + '%"') + '>' +
@@ -532,6 +494,8 @@
   $('#pkHome').onclick = home;
   $('#pkSpeak').onclick = function () { say(orderText() || 'Let\'s pack a picnic!', 'tap'); };
   $('#pkTimer').onclick = toggleTimer;
+  var root = document.getElementById('packer');
+  if (root) root.classList.add('pk-b');
   headerIcons();
   if (A.HowTo) A.HowTo.button('packer', '#pkHome');
 
@@ -552,7 +516,8 @@
       pose = order.boss ? 'thinking' : 'front'; nudgeText = '';
       renderOrder();
     },
-    layoutBasket: layoutBasket
+    layoutBasket: layoutBasket,
+    TRAY2: TRAY2, TRAY3: TRAY3, trayFor: trayFor
   };
 
   (A.HowTo && A.HowTo.first ? A.HowTo.first('packer') : Promise.resolve()).then(function () { startOrder(); });

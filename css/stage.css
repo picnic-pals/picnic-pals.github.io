@@ -51,6 +51,7 @@ html.stage-on .stage-scale #boot {
    chrome at about 60px on the real screen. Portrait with scale >= 1 stays at 60px. */
 html.stage-on {
   --tap: 60px;
+  --tap-big: 60px;
 }
 html.stage-on .iconbtn,
 html.stage-on .gear,
@@ -104,11 +105,25 @@ html.stage-on[data-stage="landscape"] .me,
 html.stage-on[data-stage="landscape"] .backbtn,
 html.stage-on[data-stage="landscape"] .chipbtn,
 html.stage-on[data-stage="landscape"] .sayagain {
-  min-width: var(--tap, 60px) !important;
-  min-height: var(--tap, 60px) !important;
+  min-width: var(--tap-big, var(--tap, 60px)) !important;
+  min-height: var(--tap-big, var(--tap, 60px)) !important;
   box-sizing: border-box;
 }
 
 /* munchfix-1201 r18: while a card is open the dim covers the whole screen, not just the scaled stage, so no pale, undimmed band is left
    above/below it on phones and tall tablets (the stage is letterboxed there). Same tint as .overlay. */
 html.stage-on:has(.stage-scale .overlay.on) .stage-scale { box-shadow: 0 0 0 400vmax #4a3b6b59; }
+
+/* landscape1205: short landscape phone (915x412, 844x390). The fixed gear and the hub music button follow the slim --tap (about 40 screen px). */
+html.stage-on[data-short][data-stage="landscape"] .gear,
+html.stage-on[data-short][data-stage="landscape"] #hubMusic {
+  width: var(--tap, 63px);
+  height: var(--tap, 63px);
+  min-width: var(--tap, 63px);
+  min-height: var(--tap, 63px);
+  top: 6px;
+}
+html.stage-on[data-short][data-stage="landscape"] .gear { right: 8px; }
+html.stage-on[data-short][data-stage="landscape"] #hubMusic { right: calc(var(--tap, 63px) + 16px); }
+html.stage-on[data-short][data-stage="landscape"] .gear svg { width: 24px; height: 24px; }
+html.stage-on[data-short][data-stage="landscape"] #games > .topbar { padding-right: calc(2 * var(--tap, 63px) + 32px); min-height: calc(var(--tap, 63px) + 8px); }

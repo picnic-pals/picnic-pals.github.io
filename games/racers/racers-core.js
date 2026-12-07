@@ -174,6 +174,34 @@
     return others[0] || ids[0];
   }
 
+  /* racersD1205: one Race button. Every 5th race is a picnic boss (stats.races % 5 === 4). */
+  var BOSS_EVERY = 5;
+  function raceStats(p) {
+    var g = (p && (p.games = p.games || {})) || null;
+    if (!g) return { races: 0, wins: 0, best: {}, tier: 0 };
+    var st = g.racers = (g.racers && typeof g.racers === 'object') ? g.racers : { races: 0, wins: 0, best: {}, tier: 0 };
+    if (typeof st.races !== 'number') st.races = Number(st.races);   /* an older save may have stored it as text */
+    if (!isFinite(st.races) || st.races < 0) st.races = 0;
+    if (!st.best || typeof st.best !== 'object' || Array.isArray(st.best)) st.best = {};
+    return st;
+  }
+  function raceIndex(p) { return Math.floor(raceStats(p).races) % BOSS_EVERY; }
+  function nextMode(p) { return raceIndex(p) === BOSS_EVERY - 1 ? 'boss' : 'friend'; }
+  /* The boss pal for this cycle: a met friend that is not the player's own character; rotates each cycle. */
+  function bossPal(p) {
+    var self = p && p.blob, ids = friendsOf(p);
+    if (!ids.length) ids = ['strawberry', 'apple', 'corn', 'blueberry'];
+    var others = ids.filter(function (id) { return id !== self; });
+    if (!others.length) others = ids;
+    return others[Math.floor(raceStats(p).races / BOSS_EVERY) % others.length];
+  }
+  /* Whole seconds for a best-time pill, or null when this track has no best yet. */
+  function bestSeconds(p, trackId) {
+    var b = raceStats(p).best[trackId];
+    if (!b || typeof b.time !== 'number' || !isFinite(b.time) || b.time <= 0) return null;
+    return Math.max(1, Math.round(b.time / 1000));
+  }
+
   function makeQuestion(p, opt) {
     opt = opt || {};
     var rng = rngOf(opt.rng);
@@ -385,7 +413,6 @@
   function oppPace(track, mode, bestPace, band) {
     var t = TRACKS[track] || TRACKS.picnic;
     if (mode === 'boss') return t.bossPace;
-    if (mode === 'best') return (bestPace || t.friendPace) * GHOST;
     var pace = t.friendPace;
     /* Ages 4–5 first Picnic Park friend uses the usual 7/10 bar (same friendPace as ages 6–7). Later tracks keep the usual ramp. */
     return pace;
@@ -453,7 +480,7 @@
     if (!g.tracks[trackId]) trackId = 'picnic';
     var track = TRACKS[trackId];
     var mode = opt.mode || 'friend';
-    if (mode !== 'boss' && mode !== 'best' && mode !== 'two') mode = 'friend';
+    if (mode !== 'boss' && mode !== 'two') mode = 'friend';   /* racersD1205: the Best-time (ghost) mode is gone; an old 'best' is a normal race */
     var band = bandFor(p);
     var tier = (opt.tier != null) ? opt.tier : ((p && p.games && p.games.racers && p.games.racers.tier) || 0);
     var rng = rngOf(opt.rng);
@@ -482,7 +509,6 @@
     slots = shuffle(rng, slots);
     for (i = 0; i < nObs && i < slots.length; i++) obs.push(slots[i]);
     obs.sort(function (a, b) { return a - b; });
-    var best = (p && p.games && p.games.racers && p.games.racers.best && p.games.racers.best[trackId]) || null;
     var race = {
       mode: mode, track: trackId, boss: mode === 'boss',
       friend: pickOpponent(p, opt.friend),
@@ -491,7 +517,7 @@
       answers: [],
       playerDist: 0, oppDist: 0,
       base: playerBase(family), boost: playerBoost(family),
-      oppPace: oppPace(trackId, mode, best && best.pace, band),
+      oppPace: oppPace(trackId, mode, null, band),
       obstacles: obs,
       obstacle: nObs && obs.indexOf(0) >= 0 ? pick(rng, FOODS).id : null,
       phase: 'question',
@@ -713,6 +739,7 @@
     defaultGarage: defaultGarage, garageOf: garageOf,
     findPart: findPart, upgradeCost: upgradeCost, buy: buy, equip: equip, owned: owned,
     playerBase: playerBase, playerBoost: playerBoost, oppPace: oppPace,
+    BOSS_EVERY: BOSS_EVERY, raceStats: raceStats, raceIndex: raceIndex, nextMode: nextMode, bossPal: bossPal, bestSeconds: bestSeconds,
     startRace: startRace, current: current, applyAnswer: applyAnswer, sideOf: sideOf,
     nextQuestion: nextQuestion, finishRace: finishRace, coinsFor: coinsFor,
     neededToWin: neededToWin

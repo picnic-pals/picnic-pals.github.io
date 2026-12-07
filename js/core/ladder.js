@@ -138,13 +138,14 @@
   function dOfServed(subj, r, sk) { if (!r.sub || sk.skill === r.skill) return r.d; var b = rungOf(subj, sk.skill, sk.level); return b ? b.d : r.d; }
   function lookalike(a, b) { if (!a || !b) return false; if (a === b) return true; return LOOKALIKE.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); }
   // a review: a DIFFERENT mastered / pending skill that is due, never a look-alike of the current one or of the last review
-  function reviewPick(p, subj, s) {
+  function reviewPick(p, subj, s, near) {
     var R = rungs(subj), cur = R[s.cur], today = dayN();
     C.list(subj).forEach(function (k) { if (p.skills[k.id] && p.skills[k.id].status === 'mastered' && !s.mast[k.id]) s.mast[k.id] = { since: null, h: 1, due: today, done: 1 }; });
     var ok1 = function (strict) { return function (sid) {
       var m = s.mast[sid], t = topRung(subj, sid); if (!t || !C.byId[sid]) return false;
       if (m.due > today || lookalike(sid, cur.skill) || (cur.sub && lookalike(sid, cur.prev.skill)) || (strict && lookalike(sid, s.lastRev))) return false;
       if (!m.done && m.since != null && m.since >= today) return false;   // pending: only on a LATER day
+      if (near != null) { var rd = t.d; R.forEach(function (x) { if (!x.sub && x.skill === sid && x.d <= s.th) rd = x.d; }); if (rd < near - .4) return false; }   // algo review 1205 (Munch): never more than 0.4 grade under the board before (and back up)
       return t.d <= s.th + .3 && t.d >= s.th - 1.0;   // not above her, and not so far below that it is pointless (steady band 1202: at most 1 grade under)
     }; };
     var cands = Object.keys(s.mast).filter(ok1(true)); if (!cands.length) cands = Object.keys(s.mast).filter(ok1(false)).filter(function (sid) { return sid === s.lastRev; });
@@ -162,7 +163,7 @@
     if (o.round) s.rounds++; else s.q++;
     // a review never takes the place of the hinted / guided question that follows misses
     var revDue = !o.story && !o.noReview && !(o.mc && (s.hint || s.guided)) && (o.round ? s.rounds % CFG.reviewRoundEvery === 0 : s.q % CFG.reviewEvery === 0);
-    if (revDue) { var rv = reviewPick(p, subj, s); if (rv) { s.lastRev = rv.skill; var x = serve(s, rv, { skill: rv.skill, level: rv.level }, 'review', { review: true }); x.d = rv.d; s.by[rv.skill].d = rv.d; return x; } }
+    if (revDue) { var rv = reviewPick(p, subj, s, o.near); if (rv) { s.lastRev = rv.skill; var x = serve(s, rv, { skill: rv.skill, level: rv.level }, 'review', { review: true }); x.d = rv.d; s.by[rv.skill].d = rv.d; return x; } }
     if (s.n < CFG.warm || s.n - s.decN >= CFG.set || P !== s.lastP || o.round) decide(p, subj, s, P, !!o.round);
     var r = R[s.cur], sk = resolve(p, r), d = dOfServed(subj, r, sk);
     if (o.mc && s.guided) { var x2 = serve(s, r, sk, 'guided', { guided: true, hint: true, choices: 2 }); x2.d = d; s.by[sk.skill].d = d; return x2; }
@@ -172,13 +173,14 @@
   // and never more than 2 under it. Only skills she has been taught (or her current skill).
   function peek(p, subj, P, up) {
     var s = st(p, subj), R = rungs(subj), b = bounds(p, subj), want = idxFor(p, subj, s, s.th, P);
-    want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + (up || 1))));
+    want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + (up == null ? 1 : up))));
     var curSkill = C.track(p, subj).current;
     // a story stop only uses a skill she has been taught, her current skill, or an easier rung whose skill is at most one
     // catalog step past her current skill (the ladder sorts by grade, which can differ from the catalog order)
     var cat = C.list(subj).map(function (k) { return k.id; }), cIx = cat.indexOf(curSkill);
     function okStop(r) { var sid = backOk(p, subj, r) ? r.prev.skill : r.skill; return introduced(p, sid) || sid === curSkill || (r.i <= s.cur && (cIx < 0 || cat.indexOf(sid) <= cIx + 1)); }
-    while (want > b.lo && !okStop(R[want])) want--;
+    var want0 = want; while (want > b.lo && !okStop(R[want])) want--;
+    if (want < want0 && R[want0].d - R[want].d > .5) { var j = want0, top = Math.min(b.hi, s.cur + (up == null ? 1 : up)); while (j < top && !okStop(R[j])) j++; if (okStop(R[j]) && R[j].d - R[want0].d <= .5) want = j; }   // algo review 1205: no walk down past 0.5 grade when a taught stop sits just above
     var r = R[want], sk = backOk(p, subj, r) ? { skill: r.prev.skill, level: r.prev.level } : resolve(p, r);
     var d = dOfServed(subj, r, sk); s.by[sk.skill] = { level: sk.level, d: d };
     return { skill: sk.skill, level: sk.level, d: d, i: r.i, target: P, tier: sk.tier || 0 };
@@ -281,7 +283,7 @@
       s.sw = false; var o = subj === 'math' ? 'reading' : 'math', w = C.mixWeights(p);
       if (w[o] > 0 && C.list(o).length && !(p.levels && p.levels[o] === 'off')) { move(s, 'switch', s.cur, s.cur, 'a hard set, so a round of ' + o + ' first'); subj = o; s = st(p, subj); }
     } else s.sw = false;
-    var pk = pick(p, subj, { round: true, untaughtOk: true }), sk = C.byId[pk.skill], T = C.track(p, subj), sst = C.state(p, pk.skill);
+    var pk = pick(p, subj, { round: true, untaughtOk: true, near: opt && opt.nearD && opt.nearD[subj] != null ? opt.nearD[subj] : null }), sk = C.byId[pk.skill], T = C.track(p, subj), sst = C.state(p, pk.skill);
     if (s.teach) { var ts = C.state(p, s.teach); if (ts) ts.introduced = false; s.teach = null; }
     if (!pk.review) { T.current = pk.skill; T.returnTo = null; if (sst.status === 'locked') sst.status = 'open'; if (!sk.isStep) sst.level = pk.level; }
     var round = { skill: sk, level: pk.level, review: !!pk.review, tier: pk.tier || 0, ladder: { subj: subj, i: pk.i, d: pk.d, kind: pk.kind, best0: s.best } };
@@ -349,9 +351,11 @@
     ST.config = function (p, i) {
       var c = prevCfg(p, i); if (!c || !c.skill || !on(p) || !C.byId[c.skill]) return c;
       var boss = A.Story2 && A.Story2.isBoss ? A.Story2.isBoss(i) : !!c.boss, little = ST.path && ST.path(p) === 'little';
-      if (boss && little) return c;
+      var subj0 = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]);
+      if (boss && little) { var lr = SUBJ[subj0] ? rungOf(subj0, c.skill, c.level || 0) || rungOf(subj0, c.skill) : null; if (!lr || lr.d - rungs(subj0)[st(p, subj0).cur].d <= .5) return c; }   // 1205: the little path's own boss, unless it is more than 0.5 grade over her rung (then the capped ladder boss)
       var subj = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]); if (!SUBJ[subj]) return c;
       var P = stopTarget(i), r = peek(p, subj, P, boss ? CFG.bossUp : 1);
+      if (boss) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
       c.skill = r.skill; c.level = r.level; c.hard = false; c.tier = r.tier || 0; c.ladder = { subj: subj, i: r.i, d: r.d, target: P };
       if (boss) {   // boss rules stay (free miss, no regen, the snack ramp). The small step = the harder tier of her ladder skill
         c.hard = true; c.tier = 0; c.bossHarder = true; c.ladderBoss = true; c.ladder.d = r.d + CFG.gap;

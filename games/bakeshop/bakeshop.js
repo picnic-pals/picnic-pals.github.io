@@ -60,8 +60,8 @@
   function clockOpts() {
     var o = G.order || {};
     var pulse = G.hint && G.hint.hand ? (G.hint.hand === 'hour' ? 'bs-pulse-hour' : 'bs-pulse-min') : '';
-    if (o.kind === 'read') return { id: 'bsClock', knobs: {}, glow: (G.hint && G.hint.glow) || [], cls: 'bs-readclock ' + pulse, label: 'Shop clock' };
-    return { id: 'bsClock', knobs: { hour: true, minute: !!o.minute }, glow: (G.hint && G.hint.glow) || [], active: G.active, cls: pulse, label: 'Shop clock showing ' + K.formatTime(G.set) };
+    if (o.kind === 'read') return { id: 'bsClock', fitDial: true, knobs: {}, glow: (G.hint && G.hint.glow) || [], cls: 'bs-readclock ' + pulse, label: 'Shop clock' };
+    return { id: 'bsClock', fitDial: true, knobs: { hour: true, minute: !!o.minute }, glow: (G.hint && G.hint.glow) || [], active: G.active, cls: pulse, label: 'Shop clock showing ' + K.formatTime(G.set) };
   }
   function renderPanel() {
     var o = G.order || {}, toddler = o.kind === 'match', read = o.kind === 'read';
@@ -118,16 +118,31 @@
   }
   function renderSteps() {
     var o = G.order || {};
-    var row = function (hand, label) {
-      return '<div class="bs-pair' + (G.active === hand ? ' on' : '') + '" data-pair="' + hand + '">' +
-        '<button type="button" class="bs-step" data-hand="' + hand + '" data-d="-1" aria-label="' + label + ' back">&minus;</button>' +
-        '<span class="bs-lab">' + label + '</span>' +
-        '<button type="button" class="bs-step" data-hand="' + hand + '" data-d="1" aria-label="' + label + ' forward">+</button></div>';
-    };
+    var hand = (o.minute && G.active === 'minute') ? 'minute' : 'hour';
+    if (!o.minute) G.active = 'hour';
+    var label = hand === 'minute' ? 'Minute' : 'Hour';
+    var tog = '<div class="bs-toggle" role="group" aria-label="Which hand to move">' +
+      '<button type="button" class="bs-tog' + (hand === 'hour' ? ' on' : '') + '" data-hand="hour">Hour</button>' +
+      (o.minute ? '<button type="button" class="bs-tog' + (hand === 'minute' ? ' on' : '') + '" data-hand="minute">Minute</button>' : '') +
+      '</div>';
     $('#bsSteps').classList.remove('read');
-    $('#bsSteps').innerHTML = row('hour', 'Hour') + (o.minute ? row('minute', 'Minute') : '');
+    $('#bsSteps').innerHTML = '<div class="bs-pair' + (G.active === hand ? ' on' : '') + '" data-pair="' + ((G.hint && G.hint.hand) || hand) + '">' +
+      '<button type="button" class="bs-step" data-hand="' + hand + '" data-d="-1" aria-label="' + label + ' back">&minus;</button>' +
+      tog +
+      '<button type="button" class="bs-step" data-hand="' + hand + '" data-d="1" aria-label="' + label + ' forward">+</button></div>';
     if (G.hint && G.hint.hand) { var pr = $('#bsSteps').querySelector('[data-pair="' + G.hint.hand + '"]'); if (pr) pr.classList.add('pulse'); }
     $('#bsSteps').classList.toggle('two', !!o.minute);
+  }
+  function syncStepHand(hand) {
+    if (!hand) hand = G.active || 'hour';
+    var box = $('#bsSteps'); if (!box) return;
+    box.querySelectorAll('.bs-step').forEach(function (b) {
+      b.dataset.hand = hand;
+      var label = hand === 'minute' ? 'Minute' : 'Hour';
+      b.setAttribute('aria-label', label + (b.dataset.d === '-1' ? ' back' : ' forward'));
+    });
+    box.querySelectorAll('.bs-tog').forEach(function (b) { b.classList.toggle('on', b.dataset.hand === hand); });
+    box.querySelectorAll('.bs-pair').forEach(function (p) { p.classList.toggle('on', true); p.setAttribute('data-pair', (G.hint && G.hint.hand) || hand); });
   }
   function updateHands() {
     var svg = $('#bsClock'); if (!svg) return;
@@ -142,7 +157,8 @@
       g.querySelector('.bs-knob').classList.toggle('on', G.active === hand);
     });
     svg.setAttribute('aria-label', 'Shop clock showing ' + K.formatTime(G.set));
-    document.querySelectorAll('.bs-pair').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-pair') === G.active); });
+    document.querySelectorAll('.bs-pair').forEach(function (p) { p.classList.toggle('on', true); });
+    syncStepHand(G.active);
   }
   function setTime(t, hand) {
     var changed = !K.sameTime(t, G.set);
@@ -155,7 +171,10 @@
   /* pointer: knob pads first (nearest knob within the pad), then a tapped number, then the nearer hand */
   function unitsOf(svg, ev) {
     var r = svg.getBoundingClientRect();
-    return { x: (ev.clientX - r.left) / r.width * 200, y: (ev.clientY - r.top) / r.height * 200, ppu: r.width / 200 };
+    var vb = svg.viewBox && svg.viewBox.baseVal;
+    var ox = (vb && vb.width) ? vb.x : 0, oy = (vb && vb.height) ? vb.y : 0;
+    var vw = (vb && vb.width) ? vb.width : 200, vh = (vb && vb.height) ? vb.height : 200;
+    return { x: ox + (ev.clientX - r.left) / r.width * vw, y: oy + (ev.clientY - r.top) / r.height * vh, ppu: r.width / vw };
   }
   function hitR(ppu) { return Math.max(Art.KNOB.hit, 31 / Math.max(0.01, ppu)); }   /* >= 62px across on screen */
   function knobXY(hand) {
@@ -235,54 +254,24 @@
     if (stage === 'portrait') return false;
     return window.innerWidth > window.innerHeight;
   }
+  function artUrl(id) { return Art.src(id) || (A.ROOT + 'art/bakeshop/' + id + '.webp'); }
   function layoutScene() {
-    var scene = $('#bsScene');
-    if (!scene || !Art || !Art.pack) return;
-    var land = isLand();
-    var pack = Art.pack(land);
-    var bg = Art.src(land ? 'shop_bg_landscape' : 'shop_bg_portrait');
     var root = document.getElementById('bakeshop');
-    if (root && bg) root.style.backgroundImage = 'url("' + bg + '")';
-    var oven = $('#bsOven');
-    if (oven) {
-      var oh = pack.oven_height;
-      var oc = pack.oven_bottom_center;
-      oven.src = Art.src('oven') || (A.ROOT + 'art/bakeshop/oven.webp');
-      oven.style.position = 'absolute';
-      oven.style.height = oh + 'px';
-      oven.style.width = oh + 'px';
-      oven.style.left = (oc[0] - oh / 2) + 'px';
-      oven.style.top = (oc[1] - oh) + 'px';
-      oven.style.zIndex = '2';
+    if (root) root.style.backgroundImage = '';
+    var frame = $('#bsFrame');
+    if (frame) {
+      frame.src = artUrl('clock_frame_A2');
+      frame.srcset = A.ROOT + 'art/bakeshop/clock_frame_A2-1x.webp 1x, ' + A.ROOT + 'art/bakeshop/clock_frame_A2.webp 2x';
     }
-    var clock = $('#bsSceneClock');
-    if (clock) {
-      var cc = pack.clock_center;
-      var r = pack.clock_outer_r;
-      var tset = (G.order && G.order.kind === 'read' && G.order.target) ? G.order.target : (G.set || { h: 3, m: 0 });
-      clock.style.position = 'absolute';
-      clock.style.left = (cc[0] - r) + 'px';
-      clock.style.top = (cc[1] - r) + 'px';
-      clock.style.width = (2 * r) + 'px';
-      clock.style.height = (2 * r) + 'px';
-      clock.style.zIndex = '1';
-      clock.innerHTML = Art.clock(tset, { size: Math.round(2 * r), interactive: false, numbers: true, label: '' });
+    var bell = $('#bsBell');
+    if (bell) {
+      bell.src = artUrl('bell');
+      bell.srcset = A.ROOT + 'art/bakeshop/bell-1x.webp 1x, ' + A.ROOT + 'art/bakeshop/bell.webp 2x';
     }
-    var box = $('#bsCusts');
-    if (box) {
-      var who = (G.order && G.order.friend) || (P && P.blob) || 'strawberry';
-      var you = (P && (P.blob || P.friend)) || 'blueberry';
-      if (you === who) you = 'strawberry';
-      var ids = [who, you];
-      box.innerHTML = (pack.customers || []).map(function (c, i) {
-        var fh = c[2], fx = c[0], fy = c[1];
-        var fw = Math.round(fh * 0.75);
-        var sw = Math.round(fw * 1.05), sh = Math.round(sw * 0.28);
-        var src = friendImg(ids[i] || who, 'front');
-        return '<span class="bs-cust-shadow" style="left:' + Math.round(fx - sw / 2) + 'px;top:' + Math.round(fy - sh * 0.45) + 'px;width:' + sw + 'px;height:' + sh + 'px"></span>' +
-          '<img class="bs-cust" src="' + src + '" alt="" style="left:' + Math.round(fx - fw / 2) + 'px;top:' + Math.round(fy - fh) + 'px;width:' + fw + 'px;height:' + fh + 'px">';
-      }).join('');
-    }
+    var apple = $('#bsFriendL');
+    if (apple) { apple.src = friendImg('apple', 'front'); apple.alt = ''; }
+    var berry = $('#bsFriendR');
+    if (berry) { berry.src = friendImg('strawberry', 'front'); berry.alt = ''; }
   }
 
   function render() {
@@ -521,6 +510,13 @@
   };
   $('#bsSteps').addEventListener('click', function (e) {
     var tc = e.target.closest('.bs-tchoice'); if (tc) { onPick(+tc.dataset.i, tc); return; }
+    var tog = e.target.closest('.bs-tog');
+    if (tog) {
+      if (G.phase !== 'set' || busy) return;
+      G.active = tog.dataset.hand === 'minute' ? 'minute' : 'hour';
+      updateHands();
+      return;
+    }
     var b = e.target.closest('.bs-step'); if (!b || G.phase !== 'set' || busy) return;
     var hand = b.dataset.hand, d = +b.dataset.d;
     setTime(hand === 'hour' ? K.stepHour(G.set, d) : K.stepMinute(G.set, d, G.order.grain), hand);
@@ -538,7 +534,13 @@
     lastSay: function () { return lastSay; },
     setHands: function (t) { G.set = { h: t.h, m: t.m || 0 }; updateHands(); },
     ready: onReady, pick: onPick, levelPicker: levelPicker,
-    hitR: function () { var s = $('#bsClock'); if (!s) return 0; var r = s.getBoundingClientRect(); return hitR(r.width / 200) * r.width / 200; },
+    hitR: function () {
+      var s = $('#bsClock'); if (!s) return 0;
+      var r = s.getBoundingClientRect();
+      var vb = s.viewBox && s.viewBox.baseVal;
+      var ppu = r.width / ((vb && vb.width) ? vb.width : 200);
+      return hitR(ppu) * ppu;
+    },
     knobXY: knobXY, showLessons: showLessons, lessonsFor: lessonsFor, nextKind: function (kind, target) { K.nextOrder(G, P, { kind: kind, target: target }); persist(); render(); speakOrder(); },
     pickHand: function (x, y, ppu) { return grabAt({ x: x, y: y, ppu: ppu || 1 }); },
     overlayOpen: function () { return !$('#bsOverlay').hidden; },

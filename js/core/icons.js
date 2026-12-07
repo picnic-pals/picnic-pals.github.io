@@ -226,6 +226,51 @@
     else try { upgradeDom(); } catch (e) {}
   }
 
+  /* landscape1205: no emoji glyphs on screen. Any visible text node that still holds an emoji with hand-drawn art in the registry
+     is swapped for that art, so a stray literal in a game string never shows the font emoji. Emoji with no art are left alone
+     (a counting game may use one as its content); the landscape-1205 test lists them. Opt out with [data-emoji-ok]. */
+  var PICTO = null;
+  try { PICTO = new RegExp('\\p{Extended_Pictographic}', 'u'); } catch (e) { PICTO = null; }
+  function swapEmojiText(n) {
+    if (!PICTO || !n || n.nodeType !== 3) return;
+    var t = n.nodeValue;
+    if (!t || !PICTO.test(t)) return;
+    var p = n.parentNode;
+    if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE|INPUT|NOSCRIPT)$/.test(p.nodeName)) return;
+    if (p.closest && p.closest('[data-emoji-ok],[contenteditable]')) return;
+    var h = embed(t, { size: 32, cls: 'pp-pic' });
+    if (h.indexOf('<img') < 0) return;
+    var tmp = document.createElement('span');
+    tmp.innerHTML = h;
+    var frag = document.createDocumentFragment();
+    while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+    p.replaceChild(frag, n);
+  }
+  function sweepEmoji(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { swapEmojiText(root); return; }
+    if (root.nodeType !== 1 || !document.createTreeWalker) return;
+    var w = document.createTreeWalker(root, 4), list = [], n;
+    while ((n = w.nextNode())) { if (PICTO && PICTO.test(n.nodeValue || '')) list.push(n); }
+    list.forEach(swapEmojiText);
+  }
+  function armEmojiGuard() {
+    if (!PICTO || !window.MutationObserver || !document.body) return;
+    try { sweepEmoji(document.body); } catch (e) {}
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        try {
+          if (r.type === 'characterData') swapEmojiText(r.target);
+          else Array.prototype.forEach.call(r.addedNodes || [], function (nd) { sweepEmoji(nd); });
+        } catch (e) {}
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', armEmojiGuard);
+    else armEmojiGuard();
+  }
+
   /* Locked Picnic Munch rhymes picture-word set (2026-11-27).
      Prefer these on rhyme boards only (context: 'rhymes'). Defaults: three = hand, head = side view.
      head_alt / three_numeral files are on disk but are not auto-picked. */

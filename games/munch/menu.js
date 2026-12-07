@@ -59,7 +59,7 @@
         nPick++;
         h += skillTile(sk);
         fns['s:' + sk.id] = function () {
-          try { if (C.setCurrent) C.setCurrent(P, sk.id); A.Store.save(); } catch (e) {}
+          try { if (A.MunchLanes && A.MunchLanes.choose) A.MunchLanes.choose(P, sk.id); else if (C.setCurrent) C.setCurrent(P, sk.id); A.Store.save(); } catch (e) {}   // 1205: a kid's pick plays that skill near her level, no rating reset
           go('mode=free');
         };
       });

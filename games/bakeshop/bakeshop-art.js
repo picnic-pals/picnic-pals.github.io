@@ -41,6 +41,11 @@
     shop_bg: ART + 'shop_bg_portrait.webp',
     shop_bg_portrait: ART + 'shop_bg_portrait.webp',
     shop_bg_landscape: ART + 'shop_bg_landscape.webp',
+    wall_A: ART + 'wall_A.webp',
+    counter_A: ART + 'counter_A.webp',
+    clock_frame_A2: ART + 'clock_frame_A2.webp',
+    counter_plate: ART + 'counter_plate.webp',
+    bell: ART + 'bell.webp',
     oven: ART + 'oven.webp',
     clock_face: ART + 'clock_face.webp',
     hand_hour: ART + 'hand_hour.webp',
@@ -286,6 +291,8 @@
      Fredoka bold). Hands are drawn as arrows in the locked hands' colors: minute tip ~55 (about 5 short of the numerals),
      hour tip ~40 (clearly shorter, still pointing plainly at its number). Knobs ride on the hands, far inside the numerals;
      each has a big invisible pad (r HIT units, sized to at least 60px on screen by the game). */
+  /* Shop clock (layout A2): crop the SVG to the outer edge of the 5-minute dots so the oak ring is the rim. */
+  var DIAL_VB = { x: 18.4, y: 18.4, s: 163.2 };
   var KNOB = { hourR: 22, hourVis: 6, minR: 40, minVis: 4.8, hit: 21, numR: 66, numIn: 60.3 };
   var HAND_LEN = { hour: 40, minute: 55 };
   /* numeral n: [text x, text y, font size, letter spacing, ink center x, ink center y] */
@@ -323,9 +330,13 @@
     var ha = A.BakeShop.hourAngle(t), ma = A.BakeShop.minuteAngle(t);
     var knobs = opt.knobs || {}, glow = opt.glow || [], id = opt.id ? ' id="' + opt.id + '"' : '';
     var lab = opt.label ? ' role="img" aria-label="' + opt.label + '"' : ' aria-hidden="true"';
-    var face = src('clock_face'), out = '<svg class="bs-big' + (opt.cls ? ' ' + opt.cls : '') + '"' + id + ' viewBox="0 0 200 200"' + lab + '>' + GRAD;
-    out += face ? '<image href="' + face + '" x="0" y="0" width="200" height="200"/>'
-      : '<circle cx="100" cy="100" r="96" fill="#6b3a22"/><circle cx="100" cy="100" r="84" fill="#fff8e7"/>';
+    var fit = !!opt.fitDial;
+    var vb = fit ? (DIAL_VB.x + ' ' + DIAL_VB.y + ' ' + DIAL_VB.s + ' ' + DIAL_VB.s) : '0 0 200 200';
+    var face = src('clock_face'), out = '<svg class="bs-big' + (opt.cls ? ' ' + opt.cls : '') + '"' + id + ' viewBox="' + vb + '"' + lab + '>' + GRAD;
+    if (!fit) {
+      out += face ? '<image href="' + face + '" x="0" y="0" width="200" height="200"/>'
+        : '<circle cx="100" cy="100" r="96" fill="#6b3a22"/><circle cx="100" cy="100" r="84" fill="#fff8e7"/>';
+    }
     out += dial();
     glow.forEach(function (n) {
       var c = numXY(n);
@@ -376,6 +387,6 @@
     NEEDED: NEEDED, SRC: SRC, src: src, CLOCK_SCALE: CLOCK_SCALE, ANCHORS: ANCHORS, pack: pack,
     clock: clockSvg, treat: treat, deco: deco, oven: ovenFrame,
     treatSvg: TREAT_SVG, decoSvg: DECO_SVG,
-    bigClock: bigClock, cake: cake, treatSrc: treatSrc, KNOB: KNOB, HAND_LEN: HAND_LEN, NUM: NUM, numXY: numXY
+    bigClock: bigClock, cake: cake, treatSrc: treatSrc, KNOB: KNOB, DIAL_VB: DIAL_VB, HAND_LEN: HAND_LEN, NUM: NUM, numXY: numXY
   };
 })(window.Arcade);

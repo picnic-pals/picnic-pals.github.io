@@ -328,3 +328,412 @@ html[data-stage="portrait"] #bakeshop .bs-header .pp-kit-title {
 }
 html[data-stage="portrait"] #bakeshop .bs-ticket { top: calc(10px + var(--tap, 60px)) !important; }
 html[data-stage="portrait"] #bakeshop .bs-panel { top: calc(84px + var(--tap, 60px)) !important; }
+
+
+/* ---------- layout A2 (plain oak ring, 12/5) ----------
+   Portrait is locked to the 400x720 stage: wall_A, 271px dial inside the oak ring,
+   friends behind the counter, cream tip on the counter, wooden plate for the controls.
+   Landscape keeps a two-column layout with a scaled-up framed clock on the left.
+   Frame uses pointer-events:none so hand dragging hits the face. */
+#bakeshop {
+  background-color: #f6e3c4;
+  background-image: url("../../art/bakeshop/wall_A-1x.webp");
+  background-image: -webkit-image-set(
+    url("../../art/bakeshop/wall_A-1x.webp") 1x,
+    url("../../art/bakeshop/wall_A.webp") 2x
+  );
+  background-image: image-set(
+    url("../../art/bakeshop/wall_A-1x.webp") 1x,
+    url("../../art/bakeshop/wall_A.webp") 2x
+  );
+  background-size: 400px 720px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+
+.bs-scene { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.bs-wall {
+  display: none; /* wall is the #bakeshop background in portrait */
+}
+.bs-frame {
+  position: absolute; left: 29.5px; top: 164.5px; width: 333px; height: 333px;
+  object-fit: fill; pointer-events: none; z-index: 3;
+  filter: drop-shadow(0 5px 5px rgba(90, 50, 20, .38));
+}
+.bs-friend { position: absolute; object-fit: contain; z-index: 4; pointer-events: none; }
+.bs-friend-apple { left: 0; top: 405px; width: 80px; height: 80px; transform: scaleX(-1); }
+.bs-friend-berry { left: 320px; top: 391px; width: 88px; height: 88px; }
+/* Locked art keeps the wall painted in above the lip, so only the strip from y 469.1 is shown. */
+.bs-counter {
+  position: absolute; left: 0; top: 469.1px; width: 400px; height: 250.9px; z-index: 5; pointer-events: none;
+  background-image: url("../../art/bakeshop/counter_A-1x.webp");
+  background-image: -webkit-image-set(
+    url("../../art/bakeshop/counter_A-1x.webp") 1x,
+    url("../../art/bakeshop/counter_A.webp") 2x
+  );
+  background-image: image-set(
+    url("../../art/bakeshop/counter_A-1x.webp") 1x,
+    url("../../art/bakeshop/counter_A.webp") 2x
+  );
+  background-size: 400px 720px;
+  background-position: 0 -469.1px;
+  background-repeat: no-repeat;
+}
+.bs-bell {
+  position: absolute; left: 343.5px; top: 451px; width: 33px; height: 33px; z-index: 6; pointer-events: none; object-fit: contain;
+}
+
+/* Face sits under the frame; panel is only the 271px dial so it does not overlap the ticket or It's ready! */
+html[data-stage="portrait"] #bakeshop .bs-panel,
+#bakeshop .bs-panel {
+  top: 195.5px; left: 60.5px; width: 271px; height: 271px;
+  background: none; border: 0; overflow: visible; z-index: 2;
+}
+html[data-stage="portrait"] #bakeshop .bs-panel { top: 195.5px !important; left: 60.5px; width: 271px; height: 271px; }
+#bakeshop .bs-clockwrap { position: absolute; top: 0; left: 0; width: 271px; height: 271px; z-index: 1; }
+#bsClock { cursor: grab; filter: none; }
+#bakeshop .bs-big { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Header: wood sign between Home and the Hear / Show me icon buttons */
+html[data-stage="portrait"] #bakeshop .bs-header,
+html[data-stage="portrait"] #bakeshop .bs-header.pp-kit-stack,
+#bakeshop .bs-header {
+  position: absolute; top: 0; left: 0; right: 0; height: 64px; z-index: 21;
+  display: block; overflow: visible;
+}
+html[data-stage="portrait"] #bakeshop .bs-header,
+html[data-stage="portrait"] #bakeshop .bs-header.pp-kit-stack {
+  flex-wrap: nowrap !important; height: 64px !important; min-height: 64px !important; overflow: visible !important;
+}
+#bakeshop #bsHome.pp-kit-home,
+#bakeshop #bsHome {
+  position: absolute; left: 4px; top: 3px; z-index: 22;
+}
+#bakeshop .bs-header h1,
+#bakeshop .bs-header .pp-kit-title {
+  position: absolute; left: 68px; top: 4px; width: 204px; height: 56px;
+  margin: 0; box-sizing: border-box;
+}
+html[data-stage="portrait"] #bakeshop .bs-header .pp-kit-title {
+  order: 0 !important; flex: none !important; min-width: 0; max-width: none !important;
+  margin: 0 !important; left: 68px; top: 4px;
+  height: 56px !important; min-height: 56px !important; padding: 17px 8px 0 !important;
+  font-size: 21px !important; -webkit-text-stroke-width: 5px;
+}
+html[data-stage="portrait"] #bakeshop .bs-header button.bs-ico,
+html[data-stage="landscape"] #bakeshop .bs-header button.bs-ico,
+#bakeshop .bs-header button.bs-ico,
+#bakeshop .bs-ico {
+  position: absolute; width: 48px !important; height: 48px !important;
+  min-width: 48px !important; min-height: 48px !important;
+  box-sizing: border-box; padding: 0; border: 3px solid #5a3d1c; border-radius: 50%;
+  background: #fffdf6; box-shadow: 0 3px 0 #c9a36a; z-index: 22;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0; line-height: 0; color: transparent;
+}
+#bakeshop #bsSpeak { left: 278px; top: 10px; }
+#bakeshop #bsShow { left: 334px; top: 10px; }
+#bakeshop .bs-ico-svg { display: block; width: 30px; height: 30px; }
+#bakeshop .bs-ico:active { transform: translateY(2px); box-shadow: none; }
+
+html[data-stage="portrait"] #bakeshop .bs-ticket,
+html[data-stage="portrait"] #bakeshop .bs-header.pp-kit-stack ~ .bs-ticket,
+#bakeshop .bs-ticket {
+  top: 70px !important; left: 8px; right: auto; width: 384px; height: 68px; z-index: 21;
+}
+
+/* Level chip hangs from the ticket */
+#bakeshop .bs-level {
+  position: absolute; left: 22px; top: 128px; z-index: 21;
+  width: auto; height: 26px; min-width: 0; min-height: 26px;
+  padding: 0 10px; border-radius: 13px; box-sizing: border-box;
+  border: 2.5px solid #5a3d1c; background: #fffdf6; box-shadow: 0 2px 0 #c9a36a;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
+  font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap;
+}
+#bakeshop .bs-level .bs-dots i { width: 8px; height: 8px; }
+
+#bakeshop .bs-tip {
+  position: absolute; left: 0; right: 0; top: 471px; bottom: auto; height: auto; min-height: 0;
+  z-index: 7; margin: 0; padding: 0 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Baloo 2", "Fredoka Arcade", var(--font, ui-rounded, sans-serif);
+  font-size: 14px; font-weight: 700; color: #5a3d1c;
+  text-shadow: 0 1px 0 rgba(255, 236, 190, .7);
+  pointer-events: none;
+}
+#bakeshop .bs-tip.hint {
+  background: rgba(255, 248, 231, .92); border-radius: 12px; left: 40px; right: 40px;
+  pointer-events: none;
+}
+#bakeshop .bs-tip.yay { color: #137a4f; font-size: 16px; }
+
+#bakeshop .bs-plate {
+  position: absolute; left: 8px; top: 490px; width: 384px; height: 155px; z-index: 6;
+  box-sizing: border-box; pointer-events: none;
+  border-style: solid; border-width: 31px;
+  border-image-source: url("../../art/bakeshop/counter_plate.webp");
+  border-image-slice: 62 fill;
+  border-image-width: 31px;
+  border-image-repeat: stretch;
+  filter: drop-shadow(0 3px 2px rgba(60, 30, 10, .35));
+}
+
+/* - / Hour|Minute / + on the plate */
+#bakeshop .bs-steps {
+  position: absolute; left: 58px; top: 504px; width: 284px; height: 60px;
+  z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 0;
+  bottom: auto;
+}
+#bakeshop .bs-pair {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; height: 100%;
+  gap: 0; padding: 0; border-radius: 34px;
+}
+#bakeshop .bs-toggle {
+  display: flex; overflow: hidden; height: 52px; width: 144px;
+  border: 3px solid #5a3d1c; background: #fffdf6; border-radius: 30px; box-shadow: 0 3px 0 #c9a36a;
+  box-sizing: border-box; flex: none;
+}
+#bakeshop .bs-tog {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  border: 0; background: none; padding: 0 6px; margin: 0;
+  font: 700 19px/1 var(--font, system-ui), system-ui, sans-serif; color: #3a2714;
+  min-width: 0; min-height: 0; height: 100%;
+}
+#bakeshop .bs-tog.on { background: #ffd45a; color: #6b3a00; box-shadow: inset 0 -3px 0 rgba(138, 58, 0, .28); }
+#bakeshop .bs-lab { display: none; }
+#bakeshop .bs-step {
+  width: 60px; height: 60px; min-width: var(--tap-big, var(--tap, 60px)); min-height: var(--tap-big, var(--tap, 60px));
+}
+
+#bakeshop .bs-ready {
+  top: 568px; left: 48px; width: 304px; height: 58px;
+  min-width: 0; min-height: var(--tap-big, var(--tap, 60px));
+  border-radius: 29px; font-size: 27px; font-weight: 800; z-index: 8;
+}
+
+#bakeshop .bs-board { z-index: 21; }
+#bakeshop .bs-panel { z-index: 2; }
+#bakeshop .bs-ready { z-index: 8; }
+#bakeshop .bs-ticket { z-index: 21; }
+#bakeshop .bs-board { z-index: 21; }
+#bakeshop .bs-header { z-index: 21; }
+#bakeshop .bs-overlay { z-index: 30; }
+
+/* Toddler / pre-K: hide the oak ring; choices fill the clock area above the plate */
+body.bs-toddler #bakeshop .bs-frame,
+body.bs-toddler #bakeshop .bs-friend,
+body.bs-toddler #bakeshop .bs-bell { visibility: hidden; }
+body.bs-toddler #bakeshop .bs-panel,
+html[data-stage="portrait"] body.bs-toddler #bakeshop .bs-panel {
+  top: 160px !important; left: 11px; width: 378px; height: 320px;
+}
+body.bs-toddler #bakeshop .bs-clockwrap { top: 0; left: 0; width: 100%; height: 100%; }
+body.bs-prek.bs-toddler #bakeshop .bs-tip { top: auto; bottom: auto; top: 470px; }
+
+/* Reads: shop clock stays in the ring; time cards sit on the plate */
+body.bs-read #bakeshop .bs-clockwrap {
+  top: 0; left: 0; width: 271px; height: 271px; transform: none;
+}
+body.bs-read #bakeshop .bs-steps.read {
+  left: 16px; right: 16px; width: auto; top: 500px; bottom: auto;
+  height: calc(2 * var(--tap-big, 60px) + 8px);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+body.bs-read #bakeshop .bs-tip { top: auto; bottom: auto; top: 471px; }
+
+/* ---------- landscape A2: framed clock on the left, ticket / ready / board on the right ---------- */
+html[data-stage="landscape"] #bakeshop {
+  width: 1024px; height: 640px;
+  background-color: #f6e3c4;
+  background-image: url("../../art/bakeshop/wall_A-1x.webp");
+  background-image: image-set(
+    url("../../art/bakeshop/wall_A-1x.webp") 1x,
+    url("../../art/bakeshop/wall_A.webp") 2x
+  );
+  background-size: cover;
+  background-position: left top;
+}
+html[data-stage="landscape"] #bakeshop .bs-header,
+html[data-stage="landscape"] #bakeshop .bs-header.pp-kit-stack {
+  left: 0; right: 0; top: 0; height: var(--tap, 60px) !important; min-height: var(--tap, 60px) !important;
+}
+html[data-stage="landscape"] #bakeshop #bsHome.pp-kit-home { left: 8px; top: 4px; }
+html[data-stage="landscape"] #bakeshop .bs-header h1,
+html[data-stage="landscape"] #bakeshop .bs-header .pp-kit-title {
+  left: 80px; top: 4px; width: 280px; height: 56px; font-size: 24px !important;
+}
+html[data-stage="landscape"] #bakeshop #bsSpeak { left: auto; right: calc(12px + var(--tap, 60px) + 12px); top: 8px; }
+html[data-stage="landscape"] #bakeshop #bsShow { left: auto; right: 12px; top: 8px; }
+
+/* Face ~392 design px so iPad landscape still clears the old "clock is big" bar; frame scales with the ring ratio 333/271. */
+html[data-stage="landscape"] #bakeshop .bs-panel {
+  top: 78px !important; left: 48px; width: 392px; height: 392px;
+  background: none; border: 0;
+}
+html[data-stage="landscape"] #bakeshop .bs-clockwrap { top: 0; left: 0; width: 392px; height: 392px; }
+html[data-stage="landscape"] #bakeshop .bs-frame {
+  left: 3.2px; top: 33.2px; width: 481.6px; height: 481.6px;
+}
+html[data-stage="landscape"] #bakeshop .bs-friend-apple { left: 16px; top: 430px; width: 90px; height: 90px; }
+html[data-stage="landscape"] #bakeshop .bs-friend-berry { left: 380px; top: 420px; width: 100px; height: 100px; }
+html[data-stage="landscape"] #bakeshop .bs-counter {
+  left: 0; top: 500px; width: 560px; height: 140px;
+  background-size: 560px 1008px;
+  background-position: 0 -704.8px;
+}
+html[data-stage="landscape"] #bakeshop .bs-bell { left: 420px; top: 508px; width: 36px; height: 36px; }
+html[data-stage="landscape"] #bakeshop .bs-tip {
+  top: auto; left: 12px; right: auto; width: 536px; bottom: 16px; font-size: 18px;
+  color: #5a3d1c; text-shadow: 0 0 6px #fff8e7, 0 1px 0 #fff8e7;
+}
+html[data-stage="landscape"] #bakeshop .bs-ticket {
+  top: calc(8px + var(--tap, 60px)) !important; left: 586px; right: 12px; width: auto; height: 120px;
+}
+html[data-stage="landscape"] #bakeshop .bs-level {
+  left: 600px; top: calc(8px + var(--tap, 60px) + 108px);
+}
+html[data-stage="landscape"] #bakeshop .bs-plate {
+  left: 586px; top: calc(8px + var(--tap, 60px) + 142px); width: 426px; height: 100px;
+}
+html[data-stage="landscape"] #bakeshop .bs-steps {
+  left: 610px; top: calc(8px + var(--tap, 60px) + 162px); width: 378px; height: var(--tap-big, 60px);
+}
+html[data-stage="landscape"] #bakeshop .bs-ready {
+  top: calc(8px + var(--tap, 60px) + 142px + 108px); bottom: auto; left: 586px; width: 426px;
+  height: var(--tap-big, 80px); min-height: var(--tap-big, 60px);
+  border-radius: calc(var(--tap-big, 80px) / 2); font-size: 34px;
+}
+html[data-stage="landscape"] #bakeshop .bs-board {
+  top: calc(8px + var(--tap, 60px) + 142px + 108px + var(--tap-big, 80px) + 10px);
+  left: 586px; right: 12px; height: auto; bottom: 8px;
+  flex-direction: column; padding: 12px 10px; gap: 8px;
+}
+html[data-stage="landscape"] body.bs-toddler #bakeshop .bs-panel {
+  top: 70px !important; left: 12px; width: 554px; height: 530px;
+}
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-clockwrap {
+  width: 392px; height: 392px; transform: none;
+}
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-steps.read {
+  left: 586px; right: 12px; width: auto; top: auto; bottom: 8px;
+  height: var(--tap-big, 60px); grid-template-columns: repeat(4, 1fr);
+}
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-tip {
+  top: auto; bottom: calc(14px + var(--tap-big, 60px)); left: 12px; width: 536px;
+}
+
+/* Short landscape: slim top chrome, keep It's ready! and +/- at a full 60 screen px. */
+html[data-short][data-stage="landscape"] #bakeshop .bs-ticket { height: 100px; }
+html[data-short][data-stage="landscape"] #bakeshop .bs-level { top: calc(8px + var(--tap, 60px) + 88px); }
+html[data-short][data-stage="landscape"] #bakeshop .bs-plate { top: calc(8px + var(--tap, 60px) + 122px); height: calc(var(--tap-big, 60px) + 40px); }
+html[data-short][data-stage="landscape"] #bakeshop .bs-steps { top: calc(8px + var(--tap, 60px) + 142px); height: var(--tap-big, 60px); }
+html[data-short][data-stage="landscape"] #bakeshop .bs-ready {
+  top: calc(8px + var(--tap, 60px) + 142px + var(--tap-big, 60px) + 20px);
+  height: var(--tap-big, 60px); min-height: var(--tap-big, 60px);
+  border-radius: calc(var(--tap-big, 60px) / 2);
+}
+html[data-short][data-stage="landscape"] #bakeshop .bs-board {
+  top: calc(8px + var(--tap, 60px) + 142px + var(--tap-big, 60px) + 20px + var(--tap-big, 60px) + 10px);
+  bottom: 8px; height: auto;
+}
+
+/* Neutralize leftover landscape rules that pointed at the old shop_bg / in-panel clock */
+html[data-stage="landscape"] .bs-panel { background-image: none; background-color: transparent; border: 0; }
+html.bs-tap-lg[data-stage="landscape"] #bakeshop .bs-clockwrap { top: 0; left: 0; width: 392px; height: 392px; }
+html.bs-tap-lg[data-stage="landscape"] #bakeshop .bs-tip { bottom: 8px; }
+
+/* Short landscape: lesson / card actions stay 60 screen px; cake stays inside the orders board. */
+#bakeshop .bs-btn1,
+#bakeshop .bs-btn2 {
+  height: var(--tap-big, var(--tap, 60px));
+  min-height: var(--tap-big, var(--tap, 60px));
+  min-width: max(96px, var(--tap-big, var(--tap, 60px)));
+}
+html[data-short][data-stage="landscape"] #bakeshop .bs-cakebtn,
+html[data-stage="landscape"] #bakeshop .bs-cakebtn {
+  width: 140px; height: 110px; margin-top: 0;
+}
+html[data-short][data-stage="landscape"] #bakeshop .bs-cakebtn { width: 110px; height: var(--tap-big, 100px); min-width: var(--tap-big, 60px); min-height: var(--tap-big, 60px); }
+html[data-short][data-stage="landscape"] #bakeshop .bs-cakebtn svg { width: 72px; height: 72px; }
+html[data-stage="landscape"] #bakeshop .bs-board { overflow: hidden; }
+
+/* Pre-K / toddler / read: #bsPanel grows to contain the picture clocks or time cards (tests and layout). */
+#bakeshop .bs-tchoice {
+  min-height: var(--tap-big, var(--tap, 60px));
+  min-width: var(--tap-big, var(--tap, 60px));
+}
+#bakeshop .bs-tip.hint {
+  top: 470px;
+  max-height: 30px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.15;
+  padding: 1px 8px;
+  left: 28px;
+  right: 28px;
+}
+
+html[data-stage="portrait"] body.bs-toddler #bakeshop .bs-panel,
+body.bs-toddler #bakeshop .bs-panel {
+  top: 146px !important; left: 8px; width: 384px; height: 490px;
+}
+body.bs-toddler #bakeshop .bs-clockwrap {
+  top: 0; left: 0; width: 100%; height: calc(100% - 40px); transform: none;
+}
+body.bs-toddler #bakeshop .bs-tip,
+body.bs-prek.bs-toddler #bakeshop .bs-tip {
+  top: auto; left: 16px; right: 16px; width: auto;
+  top: 596px;
+}
+body.bs-toddler #bakeshop .bs-plate { visibility: hidden; }
+body.bs-toddler #bakeshop .bs-frame,
+body.bs-toddler #bakeshop .bs-friend,
+body.bs-toddler #bakeshop .bs-bell { visibility: hidden; }
+
+html[data-stage="portrait"] body.bs-read #bakeshop .bs-panel,
+body.bs-read #bakeshop .bs-panel {
+  top: 195.5px !important; left: 8px; width: 384px; height: 442px;
+}
+body.bs-read #bakeshop .bs-clockwrap {
+  top: 0; left: 52.5px; width: 271px; height: 271px; transform: none;
+}
+body.bs-read #bakeshop .bs-steps.read {
+  left: 16px; right: 16px; width: auto; top: 508px; bottom: auto;
+  height: calc(2 * var(--tap-big, 60px) + 8px);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+body.bs-read #bakeshop .bs-tip,
+body.bs-read #bakeshop .bs-tip.hint {
+  top: 472px; left: 24px; right: 24px; width: auto; max-height: 30px;
+}
+
+html[data-stage="landscape"] body.bs-toddler #bakeshop .bs-panel {
+  top: 72px !important; left: 12px; width: 554px; height: 548px;
+}
+html[data-stage="landscape"] body.bs-toddler #bakeshop .bs-clockwrap {
+  top: 0; left: 0; width: 100%; height: calc(100% - 44px); transform: none;
+}
+html[data-stage="landscape"] body.bs-toddler #bakeshop .bs-tip,
+html[data-stage="landscape"] body.bs-prek.bs-toddler #bakeshop .bs-tip {
+  left: 12px; width: 554px; top: 580px; right: auto;
+}
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-panel {
+  top: 78px !important; left: 48px !important; width: 520px !important; height: 552px !important;
+}
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-clockwrap {
+  top: 0 !important; left: 0 !important; width: 360px !important; height: 360px !important; transform: none !important;
+}
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-tip,
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-tip.hint {
+  left: 48px !important; width: 360px !important; right: auto !important;
+  top: 448px !important; bottom: auto !important; height: 24px !important; max-height: 24px !important;
+  overflow: hidden !important; font-size: 14px !important; line-height: 1.1 !important;
+}
+html[data-stage="landscape"] body.bs-read #bakeshop .bs-steps.read {
+  left: 48px !important; width: 520px !important; right: auto !important;
+  top: 478px !important; bottom: auto !important;
+  height: var(--tap-big, 60px) !important; grid-template-columns: repeat(4, 1fr) !important;
+}
+html[data-short][data-stage="landscape"] body.bs-read #bakeshop .bs-panel { width: 520px !important; height: 556px !important; }
+html[data-short][data-stage="landscape"] body.bs-toddler #bakeshop .bs-panel { height: 552px; }

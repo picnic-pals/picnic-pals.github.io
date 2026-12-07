@@ -42,8 +42,7 @@
     return '<svg class="cupsvg" viewBox="0 0 100 110" aria-hidden="true"><path d="M62 4 L56 40" stroke="' + sh.straw + '" stroke-width="6" stroke-linecap="round"/>' +
       '<path d="M18 30 H82 L74 102 Q50 110 26 102 Z" fill="' + sh.body + '" stroke="' + sh.stroke + '" stroke-width="3"/>' +
       '<path d="M22 46 H78 L72 98 Q50 106 28 98 Z" fill="' + c + '"/>' + rainbow +
-      '<ellipse cx="50" cy="46" rx="28" ry="5" fill="#ffffff" opacity=".55"/>' +
-      '<circle cx="41" cy="70" r="3" fill="#4a3b6b"/><circle cx="59" cy="70" r="3" fill="#4a3b6b"/><path d="M43 79 Q50 85 57 79" stroke="#4a3b6b" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+      '<ellipse cx="50" cy="46" rx="28" ry="5" fill="#ffffff" opacity=".55"/></svg>';
   }
   function juiceOf(fl, filled) {
     if (!filled) return looks().flavor === 'flavor-berry' ? '#ffd0e4' : '#e3f4ff';
@@ -745,18 +744,29 @@
     renderReady();
     say(['ls_hello']);
   }
+  function readyWaresHtml() {
+    var berry = looks().flavor === 'flavor-berry';
+    var root = A.ROOT + 'art/lemonade/props/';
+    var p = berry ? 'pitcher_berry' : 'pitcher';
+    var c = berry ? 'cup_berry' : 'cup';
+    return '<div class="ready-wares">' +
+      '<img class="ready-pitcher" src="' + root + p + '.png" alt="" aria-hidden="true">' +
+      '<img class="ready-cup" src="' + root + c + '.png" alt="" aria-hidden="true">' +
+    '</div>';
+  }
   function renderReady() {
-    var money = moneyShop(), n = S.jar(P), L = looks(), juice = juiceOf('plain', true);
+    var money = moneyShop(), n = S.jar(P), L = looks();
     $('#readyPane').innerHTML =
       '<div class="ready-preview" aria-hidden="true">' +
-        '<div class="awning stand-awn"></div>' +
         (L.sign === 'sign-sunny' ? '<div class="r-sign">' + signSvg() + '</div>' : '') +
-        '<div class="ready-wares">' + pitcherSvg(.7, juice) + cupSvg(juice) + '</div>' +
+        readyWaresHtml() +
       '</div>' +
-      '<div class="ready-jar" id="readyJar">' + jarSvg(Math.min(1, n / 30)) + '<span class="ready-total">' + pricePics(n, money) + '</span></div>' +
-      '<div class="ready-acts">' +
-        '<button type="button" class="ready-btn shop" id="shopBtn" aria-label="Tip shop"><span class="rb-art">' + jarSvg(.7) + '</span><span class="rb-lab">Tip shop</span></button>' +
-        '<button type="button" class="ready-btn open" id="openStand" aria-label="Open the stand"><span class="rb-lab">Open the stand</span></button>' +
+      '<div class="ready-side">' +
+        '<div class="ready-jar" id="readyJar">' + jarSvg(Math.min(1, n / 30)) + '<span class="ready-total">' + pricePics(n, money) + '</span></div>' +
+        '<div class="ready-acts">' +
+          '<button type="button" class="ready-btn shop" id="shopBtn" aria-label="Tip shop"><span class="rb-art">' + jarSvg(.7) + '</span><span class="rb-lab">Tip shop</span></button>' +
+          '<button type="button" class="ready-btn open" id="openStand" aria-label="Open the stand"><span class="rb-lab">Open the stand</span></button>' +
+        '</div>' +
       '</div>';
     $('#shopBtn').addEventListener('click', function () { A.Audio.sfx('tap'); showShop(); });
     $('#openStand').addEventListener('click', function () { A.Audio.sfx('pop'); openDay(); });

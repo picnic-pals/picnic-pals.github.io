@@ -8,7 +8,7 @@
   var K = A.Racers, $ = A.$, I = A.Icons;
   var family = A.Store.family ? A.Store.family() : ((A.Store.data.family = A.Store.data.family || { coins: 0, racers: {} }));
   K.garageOf(family);
-  var stats = P.games.racers = P.games.racers || { races: 0, wins: 0, best: {}, tier: 0 };
+  var stats = K.raceStats(P);   /* repairs a missing or odd racers save in place; never drops races, wins, best times or tier */
   var G = null, screen = 'menu', busy = false, askedAt = 0;
   var P2 = null, twoBusy = [false, false], askedAtTwo = [0, 0];
   var garageTab = 'body';
@@ -81,45 +81,105 @@
     coinsEl();
   }
 
+  /* racersD1205: menu D (big car, one Race button) and the separate track picker. */
+  var MENU_ART = 'art/racers/menu/';
+  function menuArt(name, px) { return (A.ROOT || '') + MENU_ART + name + '_' + (px || 256) + '.png'; }
+  function menuImg(name, cls, alt) {
+    return '<img class="' + cls + '" src="' + menuArt(name, 256) + '" srcset="' + menuArt(name, 256) + ' 1x, ' + menuArt(name, 512) + ' 2x" alt="' + (alt || '') + '" draggable="false">';
+  }
+  function twoFaces() {
+    var mine = (P && P.blob) || 'strawberry';
+    var other = mine === 'blueberry' ? 'apple' : 'blueberry';
+    return '<span class="sr-two-faces" aria-hidden="true">' +
+      '<span class="sr-face a"><img src="' + friendImg(mine, 'front') + '" alt="" draggable="false"></span>' +
+      '<span class="sr-face b"><img src="' + friendImg(other, 'front') + '" alt="" draggable="false"></span></span>';
+  }
+  function bossTurn() { return K.nextMode(P) === 'boss'; }
+
   function renderMenu() {
     screen = 'menu';
-    document.body.className = '';
+    document.body.className = 'sr-on-home';
+    pending = null;
     var g = K.garageOf(family);
-    var tracks = Object.keys(K.TRACKS).map(function (id) {
-      var t = K.TRACKS[id], open = !!g.tracks[id];
-      return '<button class="sr-btn sr-secondary' + (open ? '' : ' lock') + '" data-act="track" data-id="' + id + '">' +
-        A.esc(t.name) + (open ? '' : ' · ' + t.cost + ' coins') + '</button>';
-    }).join('');
-    var best = stats.best && stats.best.picnic;
+    var boss = bossTurn();
+    var n = K.raceIndex(P);
+    var bossId = boss ? K.bossPal(P) : null;
+    var pill = boss
+      ? '<span class="sr-boss-pill boss" id="srBossPill">' + menuImg('boss_crown', 'sr-crown', '') + '<b>Boss</b></span>'
+      : '<span class="sr-boss-pill" id="srBossPill">' + menuImg('boss_crown', 'sr-crown', '') + '<b>' + (n + 1) + '/' + K.BOSS_EVERY + '</b></span>';
+    var lead = boss
+      ? '<span class="sr-race-face" aria-hidden="true"><img src="' + friendImg(bossId, 'front') + '" alt="" draggable="false"></span>'
+      : icon('ui.flag', 100, 'sr-race-flag');
     $('#srContent').innerHTML =
-      '<div class="sr-menu">' +
-        '<div class="sr-panel sr-preview" id="srPreview">' + carHtml(g.car, P.blob) + '</div>' +
-        '<div class="sr-panel"><p class="sr-lead">Race your food car.</p>' +
-          '<p class="sr-sub">The car drives itself. You answer questions to boost.</p></div>' +
-        '<div class="sr-actions">' +
-          '<button class="sr-btn" id="srFriend">Race a friend</button>' +
-          '<button class="sr-btn" id="srBoss">Race a picnic boss</button>' +
-          '<button class="sr-btn sr-secondary" id="srBest">' + (best ? 'Beat your best time' : 'Best-time race') + '</button>' +
-          '<button class="sr-btn sr-secondary" id="srGarage">Garage</button>' +
-          '<button class="sr-btn" id="srTwo">Two players</button>' +
+      '<div class="sr-home' + (boss ? ' boss-turn' : '') + '">' +
+        '<button type="button" class="sr-h-car" id="srCar" aria-label="Build your racer">' + carHtml(g.car, P.blob) + '<span class="sr-h-shadow" aria-hidden="true"></span></button>' +
+        '<div class="sr-h-side">' +
+          '<button type="button" class="sr-h-race" id="srRace" aria-label="' + (boss ? 'Race. Boss race!' : 'Race') + '">' + pill + lead + '<span class="sr-race-label">Race</span></button>' +
+          '<div class="sr-h-icons">' +
+            '<div class="sr-h-ic"><button type="button" class="sr-h-round" id="srTwo" aria-label="Two players">' + twoFaces() + '</button><span class="sr-h-cap">Two players</span></div>' +
+            '<div class="sr-h-ic"><button type="button" class="sr-h-round" id="srGarage" aria-label="Build your racer">' + menuImg('icon_build', 'sr-build-ico', '') + '</button><span class="sr-h-cap">Build your racer</span></div>' +
+          '</div>' +
         '</div>' +
-        '<div class="sr-panel"><p class="sr-sub">Tracks</p><div class="sr-actions">' + tracks + '</div></div>' +
       '</div>';
-    $('#srFriend').onclick = function () { beginRace('friend'); };
-    $('#srBoss').onclick = function () { beginRace('boss'); };
-    $('#srBest').onclick = function () { beginRace('best'); };
-    $('#srGarage').onclick = renderGarage;
+    $('#srRace').onclick = function () { renderTrackPicker('race'); };
     $('#srTwo').onclick = renderTwoPicker;
-    A.$$('[data-act="track"]').forEach(function (el) {
-      el.onclick = function () {
-        var id = el.getAttribute('data-id');
-        if (g.tracks[id]) { family.racers._track = id; persist(); say(K.TRACKS[id].name + ' is ready.', 'tap'); return; }
-        var r = K.buy(family, 'track', id);
-        if (r.ok) { persist(); coinsEl(); say(K.TRACKS[id].name + ' is unlocked!', 'chatter'); renderMenu(); }
-        else say('You need more coins for that track.', 'chatter');
-      };
-    });
+    $('#srGarage').onclick = renderGarage;
+    $('#srCar').onclick = renderGarage;
     coinsEl();
+    if (boss) say('Boss race!', 'tap');
+  }
+
+  /* Track picker: three big cards. Tapping an open track starts the race; a locked one is bought with family coins. */
+  var pending = null;
+  function trackLabel(t, open, secs) {
+    return t.name + (open ? (secs ? '. Best time ' + secs + ' seconds' : '') : '. Locked, ' + t.cost + ' coins');
+  }
+  function renderTrackPicker(kind) {
+    if (kind === 'two' && !P2) { renderTwoPicker(); return; }
+    screen = 'tracks';
+    document.body.className = 'sr-on-picker';
+    pending = kind === 'two' ? 'two' : 'race';
+    var g = K.garageOf(family);
+    var boss = pending === 'race' && bossTurn();
+    var cards = Object.keys(K.TRACKS).map(function (id) {
+      var t = K.TRACKS[id], open = !!g.tracks[id], secs = open ? K.bestSeconds(P, id) : null;
+      var extra = open
+        ? (secs ? '<span class="sr-t-best" aria-hidden="true">' + icon('ui.timer', 32, 'sr-t-ico') + '<b>' + secs + '</b></span>' : '')
+        : '<span class="sr-t-lock" aria-hidden="true">' + icon('ui.lock', 32, 'sr-t-ico') + '</span>' +
+          '<span class="sr-t-cost" aria-hidden="true">' + icon('ui.coin', 32, 'sr-t-ico') + '<b>' + t.cost + '</b></span>';
+      return '<button type="button" class="sr-t-card' + (open ? '' : ' lock') + '" data-track="' + id + '" aria-label="' + A.esc(trackLabel(t, open, secs)) + '">' +
+        '<span class="sr-t-pic">' + menuImg('trackcard_' + id, 'sr-t-img', '') + extra + '</span>' +
+        '<span class="sr-t-name">' + A.esc(t.name) + '</span>' +
+      '</button>';
+    }).join('');
+    $('#srContent').innerHTML =
+      '<div class="sr-picker-tracks' + (pending === 'two' ? ' two' : '') + '">' +
+        '<h2 class="sr-vh">Pick a track</h2>' +
+        '<div class="sr-t-row">' + cards + '</div>' +
+        '<button type="button" class="sr-t-back" id="srTrackBack" aria-label="Back"><span class="sr-chev" aria-hidden="true"></span></button>' +
+      '</div>';
+    A.$$('.sr-t-card').forEach(function (el) {
+      el.onclick = function () { pickTrack(el.getAttribute('data-track'), el); };
+    });
+    $('#srTrackBack').onclick = function () { if (pending === 'two') renderTwoPicker(); else renderMenu(); };
+    coinsEl();
+    say((boss ? 'Boss race! ' : '') + 'Pick a track.', 'tap');
+  }
+  function pickTrack(id, el) {
+    var g = K.garageOf(family), t = K.TRACKS[id];
+    if (!t) return;
+    if (g.tracks[id]) {
+      family.racers._track = id; persist();
+      if (pending === 'two') beginTwoRace(P2); else beginRace('race');
+      return;
+    }
+    var r = K.buy(family, 'track', id);
+    if (r.ok) { persist(); coinsEl(); say(t.name + ' is unlocked!', 'chatter'); renderTrackPicker(pending); }
+    else {
+      say('You need more coins for that track.', 'chatter');
+      var chip = el && el.querySelector('.sr-t-cost');
+      if (chip) { chip.classList.remove('shake'); void chip.offsetWidth; chip.classList.add('shake'); }
+    }
   }
 
   function renderGarage() {
@@ -166,7 +226,7 @@
     $('#srContent').innerHTML =
       '<div class="sr-garage">' +
         '<div class="sr-panel sr-preview">' + carHtml(g.car, P.blob) + '</div>' +
-        '<div class="sr-panel sr-g-lead"><p class="sr-lead">Family garage</p>' +
+        '<div class="sr-panel sr-g-lead"><p class="sr-lead">Build your racer</p>' +
           '<p class="sr-sub">Everyone shares these coins and parts. Upgrades only help a little.</p></div>' +
         '<div class="sr-g-tabs" role="tablist">' + tabBtns + '</div>' +
         '<div class="sr-shop-wrap"><div class="sr-shop" id="srShop">' + shop + '</div></div>' +
@@ -402,7 +462,7 @@
   }
   function silHtml() { return '<div class="sr-sil" aria-hidden="true"></div>'; }
   function thirdPlace() {
-    if (!G || (G.mode !== 'boss' && G.mode !== 'best')) return null;
+    if (!G || G.mode !== 'boss') return null;
     var ids = (A.Friends && A.Friends.of) ? A.Friends.of(P) : [];
     var i, id;
     for (i = 0; i < ids.length; i++) {
@@ -463,7 +523,7 @@
         '</div>' +
       '</div>';
     A.$$('[data-p2]').forEach(function (el) {
-      el.onclick = function () { beginTwoRace(resolveP2(el.getAttribute('data-p2'))); };
+      el.onclick = function () { var p2 = resolveP2(el.getAttribute('data-p2')); if (!p2) return; P2 = p2; renderTrackPicker('two'); };
     });
     $('#srPickBack').onclick = renderMenu;
     coinsEl();
@@ -744,7 +804,7 @@
         chrome.top +
         '<h2 class="sr-title">' + A.esc(title) + '</h2>' +
         art +
-        '<div class="sr-coins-won">' + icon('🪙', 110, 'won') + '<b>+' + G.coins + '</b><span>for the family garage</span></div>' +
+        '<div class="sr-coins-won">' + icon('🪙', 110, 'won') + '<b>+' + G.coins + '</b><span>for the family</span></div>' +
         '<p>' + A.esc(msg) + '</p>' +
         '<div class="sr-actions" style="width:100%">' +
           '<button class="sr-action" id="srAgain">Try again</button>' +
@@ -956,9 +1016,12 @@
   function beginRace(mode, opt) {
     opt = opt || {};
     if (mode === 'two') { if (P2) beginTwoRace(P2, opt); else renderTwoPicker(); return; }
+    /* racersD1205: 'race' (the one Race button) = a boss every 5th race, else a friend; the boss pal is picked ahead of time. */
+    if (!mode || mode === 'race') mode = K.nextMode(P);
+    if (mode === 'boss' && !opt.friend) opt.friend = K.bossPal(P);
     var track = (family.racers && family.racers._track) || 'picnic';
     if (!K.garageOf(family).tracks[track]) track = 'picnic';
-    G = K.startRace(P, family, { mode: mode, track: track, now: Date.now() });
+    G = K.startRace(P, family, { mode: mode, track: track, friend: opt.friend, now: Date.now() });
     function go() {
       screen = 'race';
       askedAt = Date.now();
@@ -972,7 +1035,6 @@
   function qWho() {
     if (!G) return '';
     if (G.boss) return 'Picnic Boss ' + fname(G.friend) + ' threw a snack on the track!';
-    if (G.mode === 'best') return 'Beat your best time.';
     return fname(G.friend) + ' is racing too!';
   }
 
@@ -1327,18 +1389,18 @@
           onstep('first', win ? myCar : theirCar, first) +
           '</div>' +
         '</div>' +
-        '<div class="sr-coins-won">' + icon('🪙', 110, 'won') + '<b>+' + G.coins + '</b><span>for the family garage</span></div>' +
+        '<div class="sr-coins-won">' + icon('🪙', 110, 'won') + '<b>+' + G.coins + '</b><span>for the family</span></div>' +
         '<p>' + A.esc(msg) + '</p>' +
         '<div class="sr-actions" style="width:100%">' +
           '<button class="sr-action" id="srAgain">Try again</button>' +
-          '<button class="sr-secondary" id="srToGarage">Garage</button>' +
+          '<button class="sr-secondary" id="srToGarage">Build your racer</button>' +
           '<button class="sr-secondary" id="srToHome">Home</button>' +
         '</div>' +
         chrome.bot +
       '</div>';
     if (win) A.Audio.sfx('win');
     say(msg, 'chatter');
-    $('#srAgain').onclick = function () { beginRace(G.mode); };
+    $('#srAgain').onclick = function () { beginRace('race'); };
     $('#srToGarage').onclick = renderGarage;
     $('#srToHome').onclick = home;
     coinsEl();
@@ -1354,6 +1416,8 @@
   $('#srSpeak').onclick = function () {
     if (G && G.mode === 'two') say('Two players. Each of you answers the questions on your side.', 'tap');
     else if (G && G.phase === 'question') sayQuestion();
+    else if (screen === 'tracks') say((pending === 'race' && bossTurn() ? 'Boss race! ' : '') + 'Pick a track.', 'tap');
+    else if (screen === 'menu' && bossTurn()) say('Boss race! Tap Race.', 'tap');
     else say('Snack Racers. Race your food car.', 'tap');
   };
   headerIcons();

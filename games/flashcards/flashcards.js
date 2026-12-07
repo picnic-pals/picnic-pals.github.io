@@ -1,4 +1,5 @@
-/* Picnic Pals — Flash Cards page. One big card, 4 answer cards (a number pad for facts she knows well), a hint picture after a miss,
+/* Picnic Pals — Flash Cards page. Opens on a real card with answers (no Play gate, no warm-up example).
+   One big card, 4 answer cards (a number pad for facts she knows well), a hint picture after a miss,
    a picnic basket that fills as she answers (3 right in a row = pick 1 of 3), and a calm wrap-up. Logic: flashcards-core.js. */
 (function (A) {
   'use strict';
@@ -87,7 +88,8 @@
     if (card.mode === 'pad') A.$$('.pk', root).forEach(function (b) { UI.onTap(b, function () { padKey(b.dataset.d); }); });
     else A.$$('.fc-ans', root).forEach(function (b) { UI.onTap(b, function () { answer(card.ch.list[+b.dataset.i], b); }); });
     S.t0 = now();
-    say(card.say, 'tap');
+    if (A.Audio && A.Audio.isUnlocked && A.Audio.isUnlocked()) say(card.say, 'tap');
+    else lastSay = (card.say || []).map(function (x) { return typeof x === 'object' ? x.text : x; }).join(' ');
   }
   function padKey(d) {
     if (S.locked || S.phase !== 'card') return;
@@ -235,7 +237,7 @@
 
   function home() { A.Voice.stop(); clearTimeout(S.autoT); persist(); if (!window.__noNav) location.href = A.ROOT + 'index.html?from=game#games'; }
   $('#fcHome').onclick = home;
-  $('#fcSpeak').onclick = function () { if (S.card && (S.phase === 'card')) say(S.card.say, 'tap'); else if (lastSay) say([{ text: lastSay }], 'tap'); };
+  $('#fcSpeak').onclick = function () { if (A.Audio && A.Audio.unlock) A.Audio.unlock(); if (S.card && (S.phase === 'card')) say(S.card.say, 'tap'); else if (lastSay) say([{ text: lastSay }], 'tap'); };
   if (A.Music && A.Music.play) A.Music.play('cozy');
   if (UI.gear) UI.gear({ tab: 'flash', onClose: function () { ST = F.load(P); if (A.Music && A.Music.apply) A.Music.apply(); if (S.phase === 'title') renderTitle(); } });
   document.addEventListener('keydown', function (e) {
@@ -259,5 +261,5 @@
     show: function (id) { S.seq = [{ id: id, kind: 'weak' }]; S.idx = 0; S.seen = {}; nextCard(); },
     reload: function () { ST = F.load(P); }
   };
-  renderTitle();
+  startRound();
 })(window.Arcade);

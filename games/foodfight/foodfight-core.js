@@ -2,6 +2,30 @@
 (function (A) {
   'use strict';
   var METER = 5;
+  /* Card pictures vs numeral-only.
+     Pictures teach small quantities and early tens-and-ones. This game's skill
+     is comparing amounts, so big-number compare cards (2-digit values,
+     expressions such as 23 + 70, anything over PICTURE_VALUE_MAX) show only
+     the numeral or expression — never a base-ten block picture.
+     PICTURE_VALUE_MAX = 20 and PIP_VALUE_MAX = 10
+       1–10: food pip pictures, plain shown numeral only.
+       11–20 would be tens-and-ones models on a place-value level (set card.model).
+       The locked Option B card draws 11+ as a big numeral only — no base-ten blocks —
+       because the skill is comparing numbers and blocks do not read on the wide card.
+       Expressions (23 + 70, 100 - 45) never show a picture.
+     Food Fight has no separate place-value-model level. If one is added later,
+     set card.model = true to keep a block picture even when value > 20. */
+  var PICTURE_VALUE_MAX = 20;
+  var PIP_VALUE_MAX = 10;
+  function cardPictureKind(card, shown) {
+    if (!shown || !card || card.value == null || card.value < 1) return 'none';
+    var label = card.label || String(card.value);
+    var isExpr = label !== String(card.value);
+    if (isExpr && !card.model) return 'none';
+    if (card.model) return card.value <= PIP_VALUE_MAX ? 'pips' : 'model';
+    if (card.value <= PIP_VALUE_MAX) return 'pips';
+    return 'none';
+  }
   function bandFor(p) {
     var age = A.Age.band(p), explicit = p.levels && p.levels.math, floor = A.Learn ? A.Learn.floor(p, 'math') : 0;
     var id = age === 'toddler' || age === 'pre' ? 'toddler' : age === 'g1' ? 'g1' : age === 'g2' || age === 'g3' ? 'g2' : 'pk';
@@ -108,5 +132,5 @@
     if (n >= 4) return 1;
     return 0;
   }
-  A.FoodFight = { bandFor: bandFor, newMatch: newMatch, deal: deal, winner: winner, choose: choose, tieNext: tieNext, splatOff: tieNext, wildOptions: wildOptions, wildPick: wildPick, matchStars: matchStars, METER: METER };
+  A.FoodFight = { bandFor: bandFor, newMatch: newMatch, deal: deal, winner: winner, choose: choose, tieNext: tieNext, splatOff: tieNext, wildOptions: wildOptions, wildPick: wildPick, matchStars: matchStars, METER: METER, PICTURE_VALUE_MAX: PICTURE_VALUE_MAX, PIP_VALUE_MAX: PIP_VALUE_MAX, cardPictureKind: cardPictureKind };
 })(window.Arcade);

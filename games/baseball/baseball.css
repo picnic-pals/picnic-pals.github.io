@@ -730,3 +730,79 @@ html.stage-on[data-stage="landscape"] body.passage-read #parkWrap {
   height: min(28%, 180px);
   min-height: max(132px, calc(82px / var(--stage-scale, 1)));
 }
+
+
+/* ---------- landscape1205: short landscape phone (Pixel 915x412, 844x390). Slim chrome, one top row, the field is the hero.
+   stage.js sets html[data-short] and --tap = about 40 screen px. Design px below are on the 1024x640 stage. ---------- */
+html.stage-on[data-short] #game .top {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  row-gap: 0;
+  gap: 8px;
+  padding: 6px calc(var(--tap, 63px) + 22px) 4px 8px;
+  position: relative;
+  z-index: 3;
+}
+html.stage-on[data-short] #game .top #homeBtn { order: 1; }
+html.stage-on[data-short] #game .top #howtoBtn { order: 2; }
+html.stage-on[data-short] #game .top #musicBtn { order: 3; }
+html.stage-on[data-short] #game .top .tally { order: 4; min-width: 0; flex: none; flex-direction: row; gap: 4px; height: var(--tap, 63px); box-sizing: border-box; padding: 0 10px; font-size: 24px; align-items: center; }
+html.stage-on[data-short] #game .top .tally svg { width: 26px; height: 26px; }
+html.stage-on[data-short] #game .top .turn { order: 4; }
+html.stage-on[data-short] #game .top .sign {
+  order: 5;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 6px 10px 6px;
+  gap: 0;
+  border-radius: 18px;
+  margin-left: 4px;
+}
+html.stage-on[data-short] .sign .qrow {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "txt pic speak shot";
+  column-gap: 10px;
+  align-items: center;
+  min-height: calc(var(--tap, 63px) - 8px);
+}
+html.stage-on[data-short] .sign .qtxt { font-size: 30px; line-height: 1.12; }
+html.stage-on[data-short] .sign .qpic,
+html.stage-on[data-short] .sign .qpic.on { width: auto; max-width: 300px; max-height: 96px; font-size: 24px; align-items: center; overflow: visible; }
+html.stage-on[data-short] .sign .qpic svg { max-height: 92px; width: auto; }
+html.stage-on[data-short] .sign .qpic .cv-set, html.stage-on[data-short] .sign .qpic .cv-set.cv-frames { --cv-d: 16px; }
+html.stage-on[data-short] .sign .qpic .bbdiamond,
+html.stage-on[data-short][data-stage="landscape"] .bbdiamond { width: 84px; height: 84px; }
+html.stage-on[data-short] .sign .speak { width: var(--tap, 63px); height: var(--tap, 63px); min-width: var(--tap, 63px); min-height: var(--tap, 63px); align-self: center; }
+html.stage-on[data-short] .sign .speak svg { width: 24px; height: 24px; }
+/* Keep the status pill inside the question card so it never hangs over the stadium scoreboard. */
+html.stage-on[data-short] .sign .swingtag,
+html.stage-on[data-short] .sign .swingtag.on {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  margin: 2px auto 0;
+  z-index: 1;
+  width: max-content;
+  max-width: 100%;
+  font-size: 16px;
+  line-height: 18px;
+  padding: 1px 10px;
+}
+/* The stadium #sboard already shows the score — hide the duplicate mini board on short landscape so it can't overlap the tag or the field board. */
+html.stage-on[data-short] .sign .qpic:has(.sbpic),
+html.stage-on[data-short] .sign .qpic .sbpic {
+  display: none !important;
+}
+html.stage-on[data-short] .cards { padding: 4px 12px 6px; gap: 10px; }
+html.stage-on[data-short][data-stage="landscape"] .bcard { min-height: 76px; max-height: 96px; padding: 14px 8px 8px; }
+html.stage-on[data-short] #parkWrap { min-height: 0; }
+html.stage-on[data-short] .sign .qpic .sbpic { font-size: 16px; gap: 2px; padding: 4px 10px; border-radius: 10px; box-shadow: inset 0 0 0 2px #f1dfb2; }
+html.stage-on[data-short] .sbpic .sbn { min-width: 5.4em; }
+html.stage-on[data-short] .sbpic .sbd { flex-wrap: nowrap; gap: 3px; max-width: none; }
+html.stage-on[data-short] .sbpic .rdot { width: .6em; height: .6em; border-width: 1.5px; }
+html.stage-on[data-short] .sign .qpic .rdots { gap: 3px; max-width: none; }
+html.stage-on[data-short] .sign .qpic .sbpic { flex: none; height: auto; min-height: 0; align-self: center; justify-content: center; }
+html.stage-on[data-short] .sbpic .sbrow { flex: none; min-height: 0; }
+html.stage-on .sbpic .sbrow.me { min-width: 0 !important; min-height: 0 !important; }   /* stage.css gives .me (profile buttons) a 60px floor */

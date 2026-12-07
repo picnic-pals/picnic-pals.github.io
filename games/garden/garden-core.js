@@ -1,8 +1,9 @@
-/* Picnic Pals — Garden core: 6 plots, shelf planting, per-friend growth, age-banded questions, garden-only unlocks. */
+/* Picnic Pals — Garden core: 8 plots (4x2, layout A), shelf planting, per-friend growth, age-banded questions, garden-only unlocks. */
 (function (A) {
   'use strict';
   var SESSION_SOFT = 10;
-  var PLOT_COUNT = 6;
+  var PLOT_COUNT = 8;
+  var LEGACY_COLS = 3, COLS = 4;   /* old saves had 3 columns x 2 rows (6 plots); layout A is 4 x 2 */
   var FIRST_ID = 'peapod';
   var HOP_MS = 600;
   var NEED_FALLBACK = { peapod: 10, potato: 25, tomato: 25, cherries: 35, pumpkin: 50 };
@@ -182,12 +183,15 @@
       st.plants[id] = { answers: Math.max(0, s.answers || 0), unlocked: !!s.unlocked };
     });
     var migrated = false, i, s, id, list, pln;
+    var legacy = Array.isArray(saved.plots) && saved.plots.length > 0 && saved.plots.length <= LEGACY_COLS * 2;
+    /* 6-plot saves (3x2): keep each plant in its own row and column of the new 4x2 bed (index 3,4,5 -> 4,5,6); slots 3 and 7 start empty. */
+    function slotFor(k) { return legacy ? Math.floor(k / LEGACY_COLS) * COLS + (k % LEGACY_COLS) : k; }
     if (Array.isArray(saved.plots) && saved.plots.length) {
-      for (i = 0; i < PLOT_COUNT; i++) {
+      for (i = 0; i < saved.plots.length && i < PLOT_COUNT; i++) {
         s = saved.plots[i];
         if (!s || !s.id || !isGarden(s.id)) continue;
         if (st.plants[s.id] && st.plants[s.id].unlocked) continue;
-        st.plots[i] = { id: s.id, answers: Math.max(0, s.answers != null ? s.answers : (st.plants[s.id].answers || 0)) };
+        st.plots[slotFor(i)] = { id: s.id, answers: Math.max(0, s.answers != null ? s.answers : (st.plants[s.id].answers || 0)) };
       }
     } else {
       list = ids();
@@ -202,9 +206,10 @@
         }
       }
     }
-    if (saved.selected != null) selectPlot(st, saved.selected);
+    if (saved.selected != null) selectPlot(st, legacy ? slotFor(saved.selected) : saved.selected);
     else selectedPlot(st);
     st._migrated = migrated;
+    st._legacyPlots = legacy;
     return st;
   }
   function saveState(p, st) {
@@ -528,7 +533,7 @@
     var st = loadState(p);
     var band = bandFor(p);
     return {
-      phase: 'title',
+      phase: 'play',
       band: band,
       state: st,
       friend: currentId(st),

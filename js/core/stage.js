@@ -12,6 +12,8 @@
     return { w: w, h: h };
   }
   function design(vp) {
+    /* A sideways-only game (Garden) sets <html data-stage-lock="landscape">; every other page is unchanged. */
+    if (document.documentElement.getAttribute('data-stage-lock') === 'landscape') return LANDSCAPE;
     return (vp.w <= vp.h) ? PORTRAIT : LANDSCAPE;
   }
   function fit() {
@@ -37,10 +39,19 @@
     root.style.setProperty('--stage-ox', ox + 'px');
     root.style.setProperty('--stage-oy', oy + 'px');
     // Keep tappable chrome at ~60px on the real screen after the stage scales down (phone landscape).
-    var tap = (scale > 0 && scale < 1) ? Math.ceil(60 / scale) : 60;
+    // landscape1205: a short landscape phone (Pixel 915x412, 844x390) gets slim chrome, about 40 screen px, so the play field is the hero.
+    var short = (d === LANDSCAPE) && vp.h <= 500;
+    var want = short ? 40 : 60;
+    var tap = (scale > 0 && scale < 1) ? Math.ceil(want / scale) : want;
     if (tap > 100) tap = 100;
-    if (tap < 60) tap = 60;
+    if (tap < want) tap = want;
+    if (short) root.dataset.short = '1'; else delete root.dataset.short;
     root.style.setProperty('--tap', tap + 'px');
+    // --tap-big: answer buttons and big action buttons keep a full 60 screen px (short landscape only slims the top chrome)
+    var tapBig = (scale > 0 && scale < 1) ? Math.ceil(60 / scale) : 60;
+    if (tapBig > 100) tapBig = 100;
+    if (tapBig < 60) tapBig = 60;
+    root.style.setProperty('--tap-big', tapBig + 'px');
     root.style.setProperty('--tap-screen', (tap * scale) + 'px');
     var size = { w: d.w, h: d.h, scale: scale, ox: ox, oy: oy, vw: vp.w, vh: vp.h, orient: root.dataset.stage };
     try { window.dispatchEvent(new Event('resize')); } catch (err) {}
@@ -106,7 +117,7 @@
     fit: fit,
     size: function () {
       var vp = viewport(), d = design(vp), scale = Math.min(vp.w / d.w, vp.h / d.h);
-      return { w: d.w, h: d.h, scale: scale, vw: vp.w, vh: vp.h, orient: vp.w <= vp.h ? 'portrait' : 'landscape' };
+      return { w: d.w, h: d.h, scale: scale, vw: vp.w, vh: vp.h, orient: d === PORTRAIT ? 'portrait' : 'landscape' };
     },
     root: function () { return stage; },
     frame: function () { return frame; }

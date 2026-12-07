@@ -2721,3 +2721,155 @@ html.stage-on[data-stage="portrait"] .sr-track.picnic {
   .sr-track.boosting .sr-lane.me .sr-fx-trail { opacity: 0.45; }
   .sr-track.boosting .sr-lane.me .sr-fx-puff { opacity: 0; }
 }
+
+
+/* ---------- landscape1205: short landscape phone (915x412, 844x390). Slim header, taller track, question + answers in one row. ---------- */
+html.stage-on[data-short] .sr-header { min-height: var(--tap, 63px) !important; gap: 6px; }
+html.stage-on[data-short] .sr-header button,
+html.stage-on[data-short] .sr-coins { min-width: var(--tap, 63px); min-height: var(--tap, 63px); height: var(--tap, 63px); border-radius: 12px; }
+html.stage-on[data-short] .sr-header h1,
+html.stage-on[data-short] .sr-header .pp-kit-title { height: var(--tap, 63px) !important; max-height: var(--tap, 63px); box-sizing: border-box; }
+html.stage-on[data-short] .sr-header .pp-kit-title img { max-height: 100%; width: auto; }
+html.stage-on[data-short] .sr-header h1 { font-size: 24px; padding: 0 8px; display: flex; align-items: center; justify-content: center; }
+html.stage-on[data-short][data-stage="landscape"] #racers { padding-top: 4px; padding-bottom: 2px; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-track { flex: 0 0 392px; height: 392px; min-height: 0; --box: 392; --ts: calc(var(--box) / 280); }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-qcard {
+  margin-top: 0;
+  padding: 4px 10px 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-rows: auto auto;
+  gap: 0 10px;
+  align-items: center;
+}
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-qwho { grid-column: 1; grid-row: 1; font-size: 16px; align-self: end; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-ask { grid-column: 1; grid-row: 2; font-size: 30px; line-height: 1.12; align-self: start; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-pics { grid-column: 2; grid-row: 1 / span 2; max-height: 96px; overflow: visible; margin: 0; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-fact .cv-set,
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-fact .cv-frame,
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-hintpic .cv-set { --cv-d: 18px; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-qcard .cv-set,
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-qcard .cv-set.cv-foods { --cv-d: 22px; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-choices { position: static; grid-column: 3; grid-row: 1 / span 2; margin: 0; gap: 8px; flex-wrap: nowrap; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-choice { min-width: var(--tap-big, 94px); min-height: var(--tap-big, 94px); font-size: 34px; padding: 4px 10px; }
+html.stage-on[data-short][data-stage="landscape"] body:not(.sr-two) .sr-qcard #srCardSpeak { grid-column: 4; grid-row: 1 / span 2; min-width: var(--tap, 63px); min-height: var(--tap, 63px); width: var(--tap, 63px); height: var(--tap, 63px); }
+
+
+/* ---------- racersD1205: menu D (big car, one Race button) + track picker. Design px for the 1024x640 landscape stage and the 400x720 portrait stage. ---------- */
+.sr-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sr-home {
+  --car: 470px; --race-w: 410px; --race-h: 190px; --round: 100px;
+  flex: 1; min-height: 0; position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--race-w); column-gap: 24px; align-items: center;
+  padding: 70px 14px 0 4px; box-sizing: border-box;
+}
+.sr-h-car {
+  position: relative; width: var(--car); height: calc(var(--car) * 0.84); max-width: 100%; justify-self: start; align-self: center;
+  padding: 0; margin: 0; background: none; border: 0; cursor: pointer; display: block; -webkit-tap-highlight-color: transparent;
+  contain: layout;   /* the kart picture is taller than the tap box (empty lower part); that must not make the menu scroll */
+}
+.sr-h-car .sr-kart { --sz: var(--car); width: var(--car); height: var(--car); position: absolute; left: 0; top: 0; filter: drop-shadow(0 6px 6px rgba(40, 24, 8, 0.25)); }
+.sr-h-shadow {
+  position: absolute; left: 10%; right: 6%; top: calc(var(--car) * 0.73); height: calc(var(--car) * 0.1); border-radius: 50%; z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(60, 40, 90, 0.32), rgba(60, 40, 90, 0) 70%);
+}
+.sr-h-car:active .sr-kart { transform: scale(0.985); }
+.sr-h-side { display: flex; flex-direction: column; align-items: center; gap: 30px; min-width: 0; }
+.sr-h-race {
+  position: relative; width: 100%; height: var(--race-h); box-sizing: border-box; border-radius: 70px;
+  display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 22px;
+  background: linear-gradient(180deg, #a6e68a 0%, #5fba55 100%);
+  border: 4px solid #6b4423; box-shadow: 0 8px 0 #6b4423, 0 14px 18px rgba(60, 40, 20, 0.25);
+  color: #fff8ec; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.sr-h-race:active { transform: translateY(5px); box-shadow: 0 3px 0 #6b4423, 0 6px 10px rgba(60, 40, 20, 0.25); }
+.sr-race-label { font-size: 88px; font-weight: 800; line-height: 1; letter-spacing: 0.5px; text-shadow: 0 5px 0 #3e8a3d, 0 7px 8px rgba(30, 80, 30, 0.35); }
+.sr-h-race .sr-race-flag, .sr-h-race .pp-icon { width: 96px; height: 96px; flex-shrink: 0; filter: drop-shadow(0 3px 2px rgba(40, 70, 30, 0.35)); }
+.sr-race-face { width: 112px; height: 112px; flex-shrink: 0; border-radius: 50%; background: #fff8ec; border: 4px solid #6b4423; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 3px 0 rgba(60, 40, 20, 0.35); }
+.sr-race-face img { width: 108%; height: 108%; object-fit: contain; }
+.sr-boss-pill {
+  position: absolute; right: 30px; top: -26px; height: 40px; box-sizing: border-box; padding: 0 12px 0 6px; border-radius: 999px;
+  display: flex; align-items: center; gap: 4px; background: #fff8ec; border: 3px solid #6b4423; color: #3b2d55; font-size: 24px; font-weight: 800; line-height: 1;
+  box-shadow: 0 3px 0 rgba(60, 40, 20, 0.3); text-shadow: none;
+}
+.sr-boss-pill .sr-crown { width: 32px; height: 32px; object-fit: contain; }
+.sr-boss-pill.boss { background: linear-gradient(180deg, #ffe58a 0%, #ffbf3f 100%); font-size: 28px; height: 48px; top: -32px; padding: 0 16px 0 8px; animation: srBossPulse 1.6s ease-in-out infinite; }
+.sr-boss-pill.boss .sr-crown { width: 40px; height: 40px; }
+@keyframes srBossPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.sr-h-icons { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.sr-h-ic { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 176px; }
+.sr-h-round {
+  width: var(--round); height: var(--round); border-radius: 50%; box-sizing: border-box; padding: 0; position: relative;
+  background: #fff8ec; border: 4px solid #6b4423; box-shadow: 0 5px 0 #6b4423, 0 8px 12px rgba(60, 40, 20, 0.2);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.sr-h-round:active { transform: translateY(3px); box-shadow: 0 2px 0 #6b4423; }
+.sr-build-ico { width: 78%; height: 78%; object-fit: contain; }
+.sr-two-faces { position: relative; width: 82%; height: 62%; display: block; }
+.sr-face { position: absolute; top: 0; width: 60%; aspect-ratio: 1; border-radius: 50%; background: #fff8ec; overflow: hidden; display: block; box-sizing: border-box; }
+.sr-face.a { left: 0; border: 4px solid #ff8fa8; z-index: 1; }
+.sr-face.b { right: 0; border: 4px solid #7db8ff; }
+.sr-face img { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); object-fit: contain; }
+.sr-h-cap { font-size: 24px; font-weight: 800; line-height: 1.1; color: #3b2d55; text-align: center; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); white-space: nowrap; }
+
+/* track picker */
+.sr-picker-tracks { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sr-t-row { display: flex; justify-content: center; align-items: flex-start; gap: 28px; width: 100%; }
+.sr-t-card { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 312px; padding: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; flex: 0 1 312px; min-width: 0; }
+.sr-t-pic {
+  position: relative; width: 100%; aspect-ratio: 312 / 292; border-radius: 26px; overflow: hidden; display: block; box-sizing: border-box;
+  border: 3px solid #6b4423; background: #fff8ec; box-shadow: 0 6px 0 rgba(107, 68, 35, 0.55), 0 10px 14px rgba(60, 40, 20, 0.2);
+}
+.sr-t-card:active .sr-t-pic { transform: translateY(3px); }
+.sr-t-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sr-t-card.lock .sr-t-img { filter: saturate(0.6) brightness(0.93); }
+.sr-t-name { font-size: 30px; font-weight: 800; line-height: 1.1; color: #3b2d55; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
+.sr-t-best, .sr-t-cost { position: absolute; display: flex; align-items: center; gap: 4px; background: #fff8ec; border: 3px solid #6b4423; border-radius: 999px; color: #3b2d55; font-weight: 800; box-sizing: border-box; }
+.sr-t-best { top: 10px; right: 10px; height: 38px; padding: 0 12px 0 6px; font-size: 24px; line-height: 1; }
+.sr-t-best .sr-t-ico, .sr-t-cost .sr-t-ico { width: 28px; height: 28px; }
+.sr-t-cost { left: 50%; bottom: 10px; transform: translateX(-50%); height: 44px; padding: 0 16px 0 8px; font-size: 26px; line-height: 1; white-space: nowrap; }
+.sr-t-cost.shake { animation: srShake 0.45s ease; }
+@keyframes srShake { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
+.sr-t-lock { position: absolute; top: 10px; left: 10px; width: 48px; height: 48px; border-radius: 50%; background: #3b2d55; border: 3px solid #fff8ec; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.sr-t-lock .sr-t-ico { width: 28px; height: 28px; }
+.sr-t-back {
+  position: absolute; left: 4px; bottom: 6px; width: 68px; height: 68px; border-radius: 50%; box-sizing: border-box; padding: 0;
+  background: #fff8ec; border: 4px solid #6b4423; box-shadow: 0 4px 0 #6b4423; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.sr-t-back:active { transform: translateY(3px); box-shadow: 0 1px 0 #6b4423; }
+.sr-chev { width: 22px; height: 22px; border-left: 7px solid #6b4423; border-bottom: 7px solid #6b4423; border-radius: 3px; transform: translateX(5px) rotate(45deg); box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) { .sr-boss-pill.boss, .sr-t-cost.shake { animation: none; } }
+
+/* portrait stage (400x720): car on top, Race under it, two round buttons under that; tracks stacked as wide cards */
+html.stage-on[data-stage="portrait"] .sr-home {
+  --car: 292px; --race-w: 330px; --race-h: 118px; --round: 80px;
+  grid-template-columns: 1fr; grid-template-rows: auto auto; justify-items: center; align-content: center; row-gap: 38px; padding: 0 8px;
+}
+html.stage-on[data-stage="portrait"] .sr-h-car { justify-self: center; }
+html.stage-on[data-stage="portrait"] .sr-h-side { width: 100%; gap: 20px; }
+html.stage-on[data-stage="portrait"] .sr-h-race { width: var(--race-w); border-radius: 56px; gap: 10px; }
+html.stage-on[data-stage="portrait"] .sr-race-label { font-size: 66px; }
+html.stage-on[data-stage="portrait"] .sr-h-race .sr-race-flag, html.stage-on[data-stage="portrait"] .sr-h-race .pp-icon { width: 70px; height: 70px; }
+html.stage-on[data-stage="portrait"] .sr-race-face { width: 84px; height: 84px; }
+html.stage-on[data-stage="portrait"] .sr-boss-pill { right: 24px; }
+html.stage-on[data-stage="portrait"] .sr-h-icons { gap: 28px; }
+html.stage-on[data-stage="portrait"] .sr-h-cap { font-size: 20px; }
+html.stage-on[data-stage="portrait"] .sr-t-row { flex-direction: column; align-items: center; gap: 10px; }
+html.stage-on[data-stage="portrait"] .sr-t-card { flex-direction: row; width: 360px; flex: 0 0 auto; gap: 14px; align-items: center; padding: 6px; background: rgba(255, 248, 236, 0.86); border: 3px solid #6b4423; border-radius: 28px; box-sizing: border-box; box-shadow: 0 5px 0 rgba(107, 68, 35, 0.5); }
+html.stage-on[data-stage="portrait"] .sr-t-pic { width: 128px; flex: 0 0 128px; border-radius: 20px; box-shadow: none; }
+html.stage-on[data-stage="portrait"] .sr-t-name { flex: 1; font-size: 28px; text-align: left; }
+html.stage-on[data-stage="portrait"] .sr-t-best { top: 5px; right: 5px; height: 30px; font-size: 19px; padding: 0 8px 0 4px; }
+html.stage-on[data-stage="portrait"] .sr-t-best .sr-t-ico, html.stage-on[data-stage="portrait"] .sr-t-cost .sr-t-ico { width: 22px; height: 22px; }
+html.stage-on[data-stage="portrait"] .sr-t-cost { height: 32px; font-size: 19px; bottom: 5px; padding: 0 10px 0 5px; }
+html.stage-on[data-stage="portrait"] .sr-t-lock { width: 34px; height: 34px; top: 5px; left: 5px; }
+html.stage-on[data-stage="portrait"] .sr-t-lock .sr-t-ico { width: 20px; height: 20px; }
+html.stage-on[data-stage="portrait"] .sr-picker-tracks { justify-content: flex-start; padding-top: 14px; }
+html.stage-on[data-stage="portrait"] .sr-t-back { position: relative; left: auto; bottom: auto; align-self: flex-start; margin: 12px 0 0 14px; width: 60px; height: 60px; flex: 0 0 auto; }
+
+/* short landscape phones (915x412, 844x390): the stage is scaled down, so the content box is a little shorter */
+html.stage-on[data-short] .sr-home { --car: 430px; --race-h: 176px; }
+html.stage-on[data-short] .sr-h-side { gap: 26px; }
+html.stage-on[data-short] .sr-t-pic { aspect-ratio: 312 / 270; }

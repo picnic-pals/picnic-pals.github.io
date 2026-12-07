@@ -62,6 +62,7 @@
      No random draws, no expiring offers, no streak loss, no sibling leaderboards. Stars are never lost. */
   var FRIEND_GAP = 4;            // play days per friend after the first (see characters below)
   var CONFIG = {
+    legacyStickers: false,        // sticker book v1: the old count-based stickers (stars, rounds, perfect, mastery...) are not awarded any more
     uncommonPerSession: 2,        // uncommon unlocks earned per play session (day); extras wait for the next session
     cardsPerSession: 3,           // prizes shown on the end-of-session card in the hub; extras queue for next session
     // star-cost outfits/colors (stars are a lifetime total, never spent). Cheap ones are uncommon, dearer ones rare.
@@ -339,7 +340,9 @@
     var x = stats(p), cand = [], bl = p.unlocks.blobs || (p.unlocks.blobs = {});
     cast().unlockable.forEach(function (u) { if (!bl[u.id] && charProgress(p, u.id, x).ok && (!A.Blobs || !A.Blobs.byId || A.Blobs.byId[u.id])) cand.push({ kind: 'blob', id: u.id }); });
     var th = (p.popquiz || {}).themes || {}; Object.keys(th).forEach(function (t) { var o = CONFIG.hats[t]; if (o && A.Blobs && A.Blobs.outfitById && A.Blobs.outfitById[o] && !p.unlocks.outfits[o]) cand.push({ kind: 'hat', id: o }); });
-    STICKERS.forEach(function (s) { if (!p.stickers[s.id] && s.test(p)) cand.push({ kind: 'sticker', id: s.id }); });
+    // sticker book v1 (1205): the old count-based stickers are no longer awarded (stickers now come from skills and bosses: js/core/scrapbook.js);
+    // already-earned ones stay on the "First Stickers" page. The toddler's Tiny Picnic stickers are still earned.
+    STICKERS.forEach(function (s) { if (!p.stickers[s.id] && (CONFIG.legacyStickers || (A.Book && A.Book.legacyKeep.test(s.id))) && s.test(p)) cand.push({ kind: 'sticker', id: s.id }); });
     Object.keys(EARN).forEach(function (id) { if (!p.unlocks.outfits[id] && earnOk(p, id, x)) cand.push({ kind: 'outfit', id: id }); });
     Object.keys(OUTFIT_COST).forEach(function (id) { if (OUTFIT_COST[id] > 0 && !p.unlocks.outfits[id] && costOk(p, 'outfit', id, x)) cand.push({ kind: 'outfit', id: id }); });
     Object.keys(COLOR_COST).forEach(function (id) { if (COLOR_COST[id] > 0 && !p.unlocks.colors[id] && costOk(p, 'color', id, x)) cand.push({ kind: 'color', id: id }); });
@@ -350,9 +353,12 @@
       var t = Date.now();
       if (it.kind === 'sticker') p.stickers[it.id] = t; else if (it.kind === 'outfit' || it.kind === 'hat') p.unlocks.outfits[it.id] = t; else if (it.kind === 'color') p.unlocks.colors[it.id] = t; else bl[it.id] = t;
       if (it.kind === 'blob' || /^master/.test(it.id)) { var ms = masteredSkills(p).slice(-1)[0]; if (ms) it.skill = ms.id; }
-      out.push(it); P.queue.push({ kind: it.kind, id: it.id, tier: it.tier, skill: it.skill || null });
+      out.push(it);
+      // no "Today's prizes" queue any more: only a new friend gets an end-of-session card; outfits, colors and old stickers just unlock quietly
+      if (it.kind === 'blob') P.queue.push({ kind: it.kind, id: it.id, tier: it.tier, skill: it.skill || null }); else { it.quiet = true; if (it.kind === 'sticker' && A.Book) A.Book.noteOld(p, it.id); }
     });
-    return out;
+    var bookNew = A.Book ? A.Book.check(p) : [];   // sticker book: new skill / boss stickers (saved straight into the book, never queued)
+    return bookNew.concat(out);
   }
   // "You can compare numbers to 20 now!" — what was learned (skill.can if a skill has one, else its short description)
   function learnedLine(sid) { var s = A.Curriculum && A.Curriculum.byId[sid]; if (!s) return ''; return s.can ? 'You can ' + s.can + ' now!' : 'You mastered ' + (s.short || s.name) + '!'; }
@@ -369,6 +375,7 @@
   // long-term goal for the "next goal" bar: the first unfinished CONFIG.goals entry
   function longGoal(p) { return goals(p).filter(function (g) { return !g.done; })[0] || null; }
   function itemName(it) {
+    if (it.kind === 'book') return A.Book ? A.Book.nameOf(it.id) : it.id;
     if (it.kind === 'sticker') return STK_BY[it.id].name;
     if (it.kind === 'outfit' || it.kind === 'hat') return (A.Blobs && A.Blobs.outfitById[it.id] || { name: it.id }).name;
     if (it.kind === 'color') return (A.Blobs && A.Blobs.colorById[it.id] || { name: it.id }).name + ' color';
@@ -387,10 +394,10 @@
   var REVEAL_IDS = ['mochi', 'banana', 'pear', 'carrot', 'broccoli', 'sushi', 'taco', 'pizza', 'pancake', 'cupcake', 'avocado', 'watermelon', 'pretzel', 'grapes', 'onigiri', 'pineapple', 'waffle', 'lemon', 'donut', 'popcorn', 'peach', 'cheese', 'cookie'];
   function hasRevealArt(id) { return REVEAL_IDS.indexOf(id) >= 0; }
   function lockedArt(id) { return hasRevealArt(id) ? UNLOCK_ROOT + 'locked_' + id + '.webp' : ''; }
-  function revealHTML(id) {
+  function revealHTML(id, noName) {
     var u = function (n) { return '<img src="' + UNLOCK_ROOT + n + '.webp" alt="" draggable="false">'; };
     return '<div class="fbasket" aria-hidden="true"><span class="fb1">' + u('basket_closed') + '</span><span class="fb2">' + u('basket_opening') + '</span><span class="fb3">' + u('basket_open') + '</span>' +
-      '<span class="fb4">' + u('reveal_' + id) + '</span></div><p class="fbname">' + A.esc(charName(id)) + '</p>';
+      '<span class="fb4">' + u('reveal_' + id) + '</span></div>' + (noName ? '' : '<p class="fbname">' + A.esc(charName(id)) + '</p>');
   }
   // Boss rescues share the normal unlock registry: mastery skips them automatically.
   // Remove an already queued reveal too, so a mastery unlock just before a rescue never celebrates twice.
@@ -412,25 +419,53 @@
   var ORDER = { epic: 0, rare: 1, uncommon: 2 };
   function takeSession(p) { var P = pace(p); P.queue.sort(function (a, b) { return (a.tier in ORDER ? ORDER[a.tier] : 2) - (b.tier in ORDER ? ORDER[b.tier] : 2); });
     var now = P.queue.slice(0, CONFIG.cardsPerSession); P.queue = P.queue.slice(CONFIG.cardsPerSession); return now; }
+  // Extra new friends are not given their own card: they wait behind the Picnic Spot's "See what you unlocked" basket.
+  // p.room only exists once the room has been opened, so before that they wait in p.flags.preUnseen (room.js merges them into RM.unseen at boot).
+  function stashUnseen(p, entries) {
+    if (!entries.length) return;
+    if (p.room) { p.room.unseen = (p.room.unseen || []).concat(entries); }
+    else { p.flags = p.flags || {}; p.flags.preUnseen = (p.flags.preUnseen || []).concat(entries); }
+  }
+  /* end of session (back in the hub): ONE short card for the biggest new friend, with why you got it.
+     Any other new friends go to RM.unseen (the "See what you unlocked" button in the Picnic Spot) instead of more cards. */
   function celebrateSession(p) {
-    if (!p || !pace(p).queue.length) return Promise.resolve(false);
-    var items = takeSession(p), left = pace(p).queue.length; if (A.Store) A.Store.save();
-    var learned = items.filter(function (it) { return it.skill; }).map(function (it) { return learnedLine(it.skill); })[0] || '';
-    var html = '<div class="sessprizes">' + items.map(function (it) { return '<div class="sp ' + it.tier + '"><span class="spa">' + itemArt(p, it) + '</span><b>' + A.esc(itemName(it)) + '</b>' +
-      '<small>' + ({ blob: 'New friend!', sticker: 'Sticker', outfit: 'Outfit', hat: 'Hat', color: 'Color' }[it.kind] || '') + (it.tier === 'rare' || it.tier === 'epic' ? ' ★' : '') + '</small>' + '</div>'; }).join('') + '</div>' +
-      (learned ? '<p class="splearn">' + A.esc(learned) + '</p>' : '') + (left ? '<p class="spmore">+' + left + ' more waiting for next time!</p>' : '');
-    var voice = ['rw_session_prizes']; if (items.some(function (it) { return it.kind === 'blob'; })) voice.push('rw_new_friend'); if (learned) voice.push('rw_you_learned'); if (left) voice.push('rw_more_next_time');
-    var nf = items.filter(function (it) { return it.kind === 'blob' && hasRevealArt(it.id); })[0];
-    return A.UI.card({ tag: "Today's prizes", title: items.length === 1 ? itemName(items[0]) : 'You earned ' + items.length + ' prizes!', art: nf ? revealHTML(nf.id) : '', html: html, glow: !items.some(function (it) { return it.kind === 'blob'; }),
-      voice: voice, sfx: 'unlock', confetti: !nf, btn: 'Yay!', cls: 'reward session' + (nf ? ' newfriend' : ''), minMs: nf ? 1800 : 0 }).then(function () { return true; });
+    if (!p) return Promise.resolve(false);
+    var P0 = pace(p); P0.queue = P0.queue.filter(function (it) { return it.kind === 'blob'; });   // old saves: waiting stickers/outfits/colors were already unlocked; they are not announced (only new friends are)
+    if (!P0.queue.length) return Promise.resolve(false);
+    P0.queue.sort(function (a, b) { return (a.tier in ORDER ? ORDER[a.tier] : 2) - (b.tier in ORDER ? ORDER[b.tier] : 2); });
+    var all = P0.queue; P0.queue = [];
+    var hero = all[0], extras = all.slice(1), now = Date.now();
+    stashUnseen(p, extras.map(function (it) { return { k: 'pal', b: it.id, skill: it.skill || '', tier: it.tier || '', at: now }; }));
+    if (A.Store) A.Store.save();
+    var nm = itemName(hero), why = hero.skill ? learnedLine(hero.skill) : '', n = extras.length;
+    var html = '<p class="ssplay">Play as ' + A.esc(nm) + ' now!</p>' +
+      (why ? '<p class="sswhy"><b>Why?</b> ' + A.esc(why) + '</p>' : '') +
+      (n ? '<p class="ssmore"><img src="' + UNLOCK_ROOT + 'basket_closed.webp" alt="" aria-hidden="true" draggable="false"><span>' + (n === 1 ? '1 more new friend is' : n + ' more new friends are') + ' waiting in your Picnic Spot!</span></p>' : '');
+    var voice = ['rw_new_friend']; if (why) voice.push('rw_you_learned');
+    var art = hasRevealArt(hero.id) ? revealHTML(hero.id, true) : '<div class="dance">' + itemArt(p, hero) + '</div>';
+    return A.UI.card({ tag: 'New friend!' + (hero.tier === 'rare' || hero.tier === 'epic' ? ' ★' : ''), title: nm, art: art, html: html, glow: !hasRevealArt(hero.id),
+      voice: voice, sfx: 'unlock', confetti: !hasRevealArt(hero.id), btn: 'Yay!', cls: 'reward session sess2 ' + (hero.tier || '') + (hasRevealArt(hero.id) ? ' newfriend' : ''), minMs: hasRevealArt(hero.id) ? 1800 : 0 }).then(function () { return true; });
+  }
+  /* sticker book toast: a small quiet note after a round, never the book itself opening. n new stickers, or a gentle "1 more round" hint. */
+  function bookToast(n, hint) {
+    if ((!n && !hint) || typeof document === 'undefined' || !document.body) return;
+    var old = document.querySelector('.booktoast'); if (old) old.remove();
+    var t = document.createElement('div'); t.className = 'booktoast'; t.setAttribute('role', 'status');
+    t.innerHTML = (n ? '<img src="' + (A.ROOT || '') + 'art/stickerbook/toast_1x.webp" alt="" width="44" height="44" draggable="false">' : '') +
+      '<span>' + (n ? (n > 1 ? n + ' new stickers are in your book!' : 'A new sticker is in your book!') : A.esc(hint)) + '</span>';
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 500); }, n ? 3600 : 3000);
   }
   // Show celebration cards one after another
   function celebrate(p, items, who) { // who: show the player name on each card (two-player mode)
     var pre = who ? who + ' · ' : '';
     var chain = Promise.resolve();
+    var nb = (items || []).filter(function (it) { return it.kind === 'book'; }).length;
+    if (!pre) bookToast(nb, !nb && A.Book ? A.Book.hintText() : '');
     (items || []).forEach(function (it) {
       chain = chain.then(function () {
-        if (it.kind !== 'skill' && !it.now) { if (!pre) A.UI.toast('🎁 ' + itemName(it) + ' — saved for the end!'); return; }   // batch-celebrated in the hub
+        if (it.kind === 'book') return;   // one small toast for the whole round (below)
+        if (it.kind !== 'skill' && !it.now) return;   // new friends are celebrated in the hub (celebrateSession); outfits, colors and old stickers unlock quietly
         if (it.kind === 'sticker') {
           var s = STK_BY[it.id];
           return A.UI.card({ tag: pre + 'New sticker!', title: s.name, art: stickerSVG(s.art), glow: true, sub: s.hint, voice: ['hub_new_sticker'], sfx: 'unlock', confetti: true, btn: 'Yay!', cls: 'reward' });
@@ -454,7 +489,7 @@
 
   A.Rewards = { freeFriend: freeFriend, celebrateRescue: celebrateRescue, CONFIG: CONFIG, BADGES: BADGES, badge: badge, stats: stats, weeksMet: weeksMet, weekDays: weekDays, charRule: charRule, charProgress: charProgress, charHint: charHint, nextFriend: nextFriend,
     characters: function () { return CONFIG.characters; }, popQuizTheme: popQuizTheme, effort: effort, furniturePrice: furniturePrice, applyRoomPrices: applyRoomPrices, grandfather: grandfather, pace: pace,
-    longGoal: longGoal, goals: goals, takeSession: takeSession, celebrateSession: celebrateSession, revealHTML: revealHTML, hasRevealArt: hasRevealArt, lockedArt: lockedArt, itemName: itemName, tierOf: tierOf, learnedLine: learnedLine,
-    STICKERS: STICKERS, stickerById: STK_BY, stickerSVG: stickerSVG, OUTFIT_COST: OUTFIT_COST, COLOR_COST: COLOR_COST, unlocked: unlocked, check: check, celebrate: celebrate, nextGoal: nextGoal,
+    longGoal: longGoal, goals: goals, takeSession: takeSession, celebrateSession: celebrateSession, stashUnseen: stashUnseen, revealHTML: revealHTML, hasRevealArt: hasRevealArt, lockedArt: lockedArt, itemName: itemName, tierOf: tierOf, learnedLine: learnedLine,
+    bookToast: bookToast, STICKERS: STICKERS, stickerById: STK_BY, stickerSVG: stickerSVG, OUTFIT_COST: OUTFIT_COST, COLOR_COST: COLOR_COST, unlocked: unlocked, check: check, celebrate: celebrate, nextGoal: nextGoal,
     OUTFIT_EARN: EARN, earnOk: earnOk, earnHint: earnHint, earnShort: earnShort, earnProgress: earnProgress, earnTier: earnTier };
 })(window.Arcade);

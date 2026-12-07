@@ -285,7 +285,7 @@
     var m = mem(pl && pl.P), me = m.me, r = pl && pl.round, f = forcedId(), b = null;
     if (f && r && !r.libForcedDone && BY_ID[f] && isOn(BY_ID[f], opt.mine || 9)) {   // an off picture board is never forced (no text-only tiles)
       r.libForcedDone = true; b = view(BY_ID[f]); }
-    else if (eligible(pl, opt) && me.last !== 'lib' && (opt.two ? !!PAGE[m.id] : (r.board || 1) > 1)) b = pickBoard(pl.P, opt);   // 2P: the first round of a visit is always the skill round
+    else if (eligible(pl, opt) && me.last !== 'lib' && (opt.two ? !!PAGE[m.id] : (r.board || 1) > 1)) { b = opt.two && A.MunchLanes && A.MunchLanes.libNear ? A.MunchLanes.libNear(pl, opt) : undefined; if (b === undefined) b = pickBoard(pl.P, opt); }   // 1205: 2P library boards by lane + difficulty   // 2P: the first round of a visit is always the skill round
     if (!b) PAGE[m.id] = 1;
     m = mem(pl && pl.P); me = m.me;
     me.last = b ? 'lib' : 'skill'; save(m);

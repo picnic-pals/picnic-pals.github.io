@@ -155,17 +155,16 @@
     return head.concat(pinSub, rest);
   }
   function easyPool(st, round, day, notId) {
-    // a gentle card: an adding-to-10 fact (warm-up), or the easiest fact she already knows
+    // leftover fill cards: adding-to-10 facts, used only after the real work cards
     var A1 = levelFacts('A').filter(function (f) { return f.id !== notId; });
     A1.sort(function (x, y) { return x.d - y.d; });
     return A1;
   }
-  /* deal(st, opts): returns [{id, kind: 'warm'|'new'|'weak'|'review'|'easy'}] for one round (ROUND_SIZE cards). New facts appear twice
-     (the second look 3+ cards later, not counted as a box move). */
+  /* deal(st, opts): returns [{id, kind: 'new'|'weak'|'review'|'easy'}] for one round (ROUND_SIZE cards). New facts appear twice
+     (the second look 3+ cards later, not counted as a box move). No warm-up card — the first card is real work. */
   function deal(st, opts) {
     opts = opts || {}; var r = opts.rng, round = st.rounds, day = opts.day != null ? opts.day : dayNo(opts.now || Date.now());
-    var N = CFG.ROUND_SIZE, out = [], used = {};
-    function take(f, kind, rep) { if (!f || out.length >= N) return false; out.push({ id: f.id, kind: kind, repeat: !!rep }); used[f.id] = 1; return true; }
+    var N = CFG.ROUND_SIZE;
     var known = FACTS.filter(function (f) { return st.facts[f.id]; });
     var weak = known.filter(function (f) { return st.facts[f.id].b <= 2 && due(st, f, round, day); });
     weak.sort(function (x, y) { return st.facts[x.id].b - st.facts[y.id].b || st.facts[x.id].lr - st.facts[y.id].lr; });
@@ -173,54 +172,80 @@
     review = shuf(r, review);
     var nq = newQueue(st);
     var newN = weak.length >= 8 ? 1 : CFG.NEW_PER_ROUND;
-    var picks = [];
-    // 1. the warm-up card: something she can do
-    var warm = null;
-    var easyKnown = known.filter(function (f) { return st.facts[f.id].b >= 3 && f.lvl === 'A'; });
-    if (easyKnown.length) warm = shuf(r, easyKnown)[0];
-    else { var ep = easyPool(st); warm = ep[Math.floor(rngOf(r)() * Math.min(5, ep.length))]; }
-    // 2. new facts (twice each), weak facts, review facts
     var news = nq.slice(0, newN);
     var reviewN = Math.min(review.length, 2), weakN;
     var slotsNew = news.length * 2;
-    weakN = Math.min(weak.length, N - 1 - slotsNew - reviewN);
+    weakN = Math.min(weak.length, N - slotsNew - reviewN);
     if (weakN < 0) { weakN = 0; }
     var body = [];
     news.forEach(function (f) { body.push({ f: f, kind: 'new' }); });
     weak.slice(0, weakN).forEach(function (f) { body.push({ f: f, kind: 'weak' }); });
     review.slice(0, reviewN).forEach(function (f) { body.push({ f: f, kind: 'review' }); });
-    // fill: more weak, more review, more new (once), then easy cards
+    // fill: more weak, more review, more new (once). Easy adding-to-10 cards pad the end only.
     var extra = [];
     weak.slice(weakN).forEach(function (f) { extra.push({ f: f, kind: 'weak' }); });
     review.slice(reviewN).forEach(function (f) { extra.push({ f: f, kind: 'review' }); });
-    var easy = easyPool(st).filter(function (f) { return f.id !== warm.id; });
-    easy.slice(0, 2).forEach(function (f) { extra.push({ f: f, kind: 'easy' }); });
     nq.slice(newN, newN + 2).forEach(function (f) { extra.push({ f: f, kind: 'new', once: true }); });
-    easy.slice(2, 6).forEach(function (f) { extra.push({ f: f, kind: 'easy' }); });
-    var need = N - 1 - (body.reduce(function (n, x) { return n + (x.kind === 'new' ? 2 : 1); }, 0));
-    var seen = {}; body.forEach(function (x) { seen[x.f.id] = 1; }); seen[warm.id] = 1;
+    var need = N - (body.reduce(function (n, x) { return n + (x.kind === 'new' ? 2 : 1); }, 0));
+    var seen = {}; body.forEach(function (x) { seen[x.f.id] = 1; });
     extra.forEach(function (x) { if (need <= 0 || seen[x.f.id]) return; var cost = x.kind === 'new' && !x.once ? 2 : 1; if (cost > need) return; body.push(x); seen[x.f.id] = 1; need -= cost; });
-    // order: warm first, then a shuffle with no look-alike pair back to back (a fact and its inverse, or two cards of one fact)
+    var easySeq = [];
+    easyPool(st).forEach(function (f) { if (need <= 0 || seen[f.id]) return; easySeq.push({ id: f.id, kind: 'easy' }); seen[f.id] = 1; need -= 1; });
+    // order: a shuffle with no look-alike pair back to back (a fact and its inverse, or two cards of one fact)
     var newIds = {}; news.forEach(function (f) { newIds[f.id] = 1; });
     var firsts = shuf(r, body.filter(function (x) { return !newIds[x.f.id]; })), newFirsts = shuf(r, body.filter(function (x) { return newIds[x.f.id]; }));
-    // the new facts take random spots among the first 5, so their second look (3+ cards later) still fits in the round
-    var slots = []; while (slots.length < newFirsts.length) { var sp = Math.floor(rngOf(r)() * Math.min(5, body.length)); if (slots.indexOf(sp) < 0) slots.push(sp); }
-    var seq = [{ id: warm.id, kind: 'warm' }], ni = 0, oi = 0;
+    // new facts take random spots among the first 4, leaving room for a second look 3+ cards later in a 10-card round
+    var slotCap = Math.min(4, Math.max(body.length, newFirsts.length));
+    if (slotCap < newFirsts.length) slotCap = newFirsts.length;
+    var slots = []; while (slots.length < newFirsts.length) { var sp = Math.floor(rngOf(r)() * slotCap); if (slots.indexOf(sp) < 0) slots.push(sp); }
+    var seq = [], ni = 0, oi = 0;
     for (var bi = 0; bi < body.length; bi++) { var x = slots.indexOf(bi) >= 0 ? newFirsts[ni++] : firsts[oi++]; if (x) seq.push({ id: x.f.id, kind: x.kind }); }
+    while (ni < newFirsts.length) { var nx = newFirsts[ni++]; if (nx) seq.push({ id: nx.f.id, kind: nx.kind }); }
+    while (oi < firsts.length) { var ox = firsts[oi++]; if (ox) seq.push({ id: ox.f.id, kind: ox.kind }); }
     // second looks of new facts, 3+ cards after the first look
     news.forEach(function (f) {
       var at = -1, i; for (i = 0; i < seq.length; i++) if (seq[i].id === f.id) { at = i; break; }
       var pos = Math.min(seq.length, at + 3 + Math.floor(rngOf(r)() * 2)); seq.splice(pos, 0, { id: f.id, kind: 'new', repeat: true });
     });
-    seq = seq.slice(0, N);
-    // keep every second look at least 3 cards after its first look (later insertions can shift it closer)
-    for (var pass = 0; pass < 4; pass++) seq.forEach(function (e, ix) {
-      if (!e.repeat) return; var fi = -1, k; for (k = 0; k < seq.length; k++) if (seq[k].id === e.id && !seq[k].repeat) { fi = k; break; }
-      if (fi >= 0 && ix - fi < 3) { var mv = seq.splice(ix, 1)[0]; seq.splice(Math.min(seq.length, fi + 3), 0, mv); }
-    });
+    function firstIx(id) { var k; for (k = 0; k < seq.length; k++) if (seq[k].id === id && !seq[k].repeat) return k; return -1; }
+    function spaceRepeats() {
+      var pass, ix, fi, t, moved;
+      for (pass = 0; pass < 8; pass++) {
+        moved = false;
+        for (ix = 0; ix < seq.length; ix++) {
+          if (!seq[ix].repeat) continue;
+          fi = firstIx(seq[ix].id);
+          if (fi < 0 || ix - fi >= 3) continue;
+          if (ix < seq.length - 1 && seq[ix + 1].id !== seq[ix].id) {
+            t = seq[ix]; seq[ix] = seq[ix + 1]; seq[ix + 1] = t; moved = true;
+          } else if (easySeq.length) {
+            seq.splice(ix, 0, easySeq.shift()); moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    spaceRepeats();
     // repair look-alike neighbours by swapping forward
     function alike(x, y) { var fx = BY[x.id], fy = BY[y.id]; if (x.id === y.id) return true; return !!(fx && fy && fx.op !== fy.op && ((fx.partners && fx.partners.indexOf(fy.id) >= 0) || (fy.partners && fy.partners.indexOf(fx.id) >= 0))); }
-    for (var i = 1; i < seq.length - 1; i++) if (alike(seq[i - 1], seq[i])) { var t = seq[i]; seq[i] = seq[i + 1]; seq[i + 1] = t; }
+    for (var i = 1; i < seq.length - 1; i++) if (alike(seq[i - 1], seq[i])) { var t2 = seq[i]; seq[i] = seq[i + 1]; seq[i + 1] = t2; }
+    spaceRepeats();
+    easySeq.forEach(function (e) { if (seq.length < N) seq.push(e); });
+    seq = seq.slice(0, N);
+    spaceRepeats();
+    // if a second look was pushed past N, we may have sliced it off: put it back at the end, dropping a trailing easy if needed
+    news.forEach(function (f) {
+      var n = 0, k; for (k = 0; k < seq.length; k++) if (seq[k].id === f.id) n++;
+      if (n >= 2) return;
+      var hasFirst = seq.some(function (e) { return e.id === f.id && !e.repeat; });
+      if (!hasFirst) return;
+      var drop = -1; for (k = seq.length - 1; k >= 0; k--) if (seq[k].kind === 'easy') { drop = k; break; }
+      if (drop >= 0) seq.splice(drop, 1);
+      else if (seq.length >= N) seq.pop();
+      seq.push({ id: f.id, kind: 'new', repeat: true });
+    });
+    spaceRepeats();
+    seq = seq.slice(0, N);
     return seq;
   }
 

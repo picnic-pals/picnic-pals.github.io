@@ -46,7 +46,11 @@ html.stage-on #foodfight { width:100%;height:100%;max-width:100%;max-height:100%
 .ff-mat { display:flex;align-items:center;justify-content:center;position:relative;min-height:48px;border:3px dashed #e9c56d;border-radius:26px;padding:8px;box-shadow:inset 0 0 0 4px #ffffff55;cursor:pointer;touch-action:manipulation; }
 .ff-yellow { background:radial-gradient(ellipse,#fff4c8,#ffe8a1); }
 .ff-pink { background:radial-gradient(ellipse,#ffe5e4,#ffc6cd);border-color:#efa4af; }
-.ff-card { position:relative;display:block;height:100%;aspect-ratio:.69;max-width:92%;min-height:48px;min-width:48px;padding:0;touch-action:manipulation;border:2px solid #aa7952;border-radius:13px;background:#fff9ea;color:#694126;box-shadow:0 3px 0 #bc986744,0 6px 12px #936f3422;flex-shrink:0;overflow:hidden;cursor:pointer; }
+/* Card face frame: set --ff-card-face to url("../../art/food-fight/card-face.png")
+   when new card art is locked in. One path swap; cream is the fallback. */
+#foodfight { --ff-card-face: none; }
+.ff-card { position:relative;display:block;height:100%;aspect-ratio:.69;max-width:92%;min-height:48px;min-width:48px;padding:0;touch-action:manipulation;border:2px solid #aa7952;border-radius:13px;background-color:#fff9ea;background-image:var(--ff-card-face);background-size:100% 100%;background-repeat:no-repeat;background-position:center;color:#694126;box-shadow:0 3px 0 #bc986744,0 6px 12px #936f3422;flex-shrink:0;overflow:hidden;cursor:pointer; }
+.ff-card.ff-back, .ff-card.ff-wild, .ff-card.ff-face-wild { background-image: none; }
 .ff-card:disabled { opacity:1;cursor:default; }
 .ff-card:focus-visible { outline:4px solid #328497;outline-offset:4px; }
 .ff-corner { position:absolute;top:3%;left:6%;display:flex;flex-direction:column;align-items:center;line-height:1;z-index:2;font-size:clamp(18px,3vh,30px); }
@@ -59,10 +63,17 @@ html.stage-on #foodfight { width:100%;height:100%;max-width:100%;max-height:100%
 .ff-pips[data-pips="6"] i, .ff-pips[data-pips="7"] i, .ff-pips[data-pips="8"] i, .ff-pips[data-pips="9"] i { width:16%;height:15%; }
 .ff-pips[data-pips="10"] i { width:14%;height:14%; }
 .ff-pips img { width:100%;height:100%;object-fit:contain; }
-.ff-number { display:block;font-size:clamp(34px,6vh,64px);font-weight:600;position:absolute;top:16%;width:100%;text-align:center; }
-.ff-equation { position:absolute;inset:15% 10%;display:flex;justify-content:center;align-items:center;flex-direction:column;font-size:clamp(23px,4vh,38px);font-weight:600;white-space:nowrap; }
-.ff-equation small { font-size:12px;margin-top:12px;font-weight:500; }
+.ff-face { position:absolute;inset:8% 8%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden;pointer-events:none;z-index:1;min-width:0;min-height:0; }
+.ff-face-text { display:block;max-width:100%;text-align:center;font-weight:800;line-height:1.05;white-space:nowrap;box-sizing:border-box;color:#694126; }
+.ff-face-numeral .ff-face-text { font-size:clamp(40px,14vh,88px); }
+.ff-face-eq .ff-face-text { font-size:clamp(18px,5.2vh,42px);font-weight:700; }
+.ff-face-hint { display:block;margin-top:.35em;font-size:clamp(11px,1.8vh,14px);font-weight:500; }
+.ff-face-sub { display:block;margin-top:.3em;max-width:100%;text-align:center;font-size:clamp(13px,2.2vh,18px);font-weight:600;white-space:nowrap; }
+.ff-face-model .ff-face-text { font-size:clamp(28px,8vh,56px);flex:0 0 auto; }
+.ff-face .ff-number, .ff-face .ff-equation { position:static;inset:auto;width:auto;max-width:100%;display:block;white-space:nowrap; }
+.ff-face-hint, .ff-face-sub { position:static; }
 .ff-model { position:absolute;left:6%;right:6%;bottom:16%;height:35%;display:flex;align-items:center;justify-content:center; }
+.ff-face-model .ff-model { position:relative;left:auto;right:auto;bottom:auto;height:auto;width:100%;max-height:50%;flex:1 1 auto;margin-top:4%; }
 .ff-model .pv-pic { flex-wrap:nowrap;gap:2px;padding:0;align-items:flex-end; }
 .ff-model .pv3 { align-items:flex-end;justify-content:center;width:100%; }
 .ff-model .pv3>.pv-pic { min-width:0; }
@@ -81,7 +92,7 @@ html.stage-on #foodfight { width:100%;height:100%;max-width:100%;max-height:100%
 .ff-picker { display:flex;justify-content:center;gap:12px; }
 .ff-pick { min-width:max(60px,var(--tap,60px));min-height:max(60px,var(--tap,60px));padding:0 12px;touch-action:manipulation;background:#fff8e6;border:2px solid #bd9566;border-radius:16px;font-size:clamp(26px,5vh,42px);font-weight:700;color:#694126;box-sizing:border-box; }
 .ff-try { opacity:.65; }
-.ff-wild>img { width:100%;height:100%;object-fit:fill; }
+.ff-wild>img { width:100%;height:100%;object-fit:contain; }
 .ff-war { position:absolute;left:8%;height:50%;width:20%;display:flex;align-items:center;justify-content:center; }
 .ff-war>img { height:90%;width:50%;margin-left:-20%;border-radius:5px;transform:rotate(-12deg);box-shadow:1px 2px #ad7952; }
 .ff-war>img:nth-child(2) { transform:rotate(0); }.ff-war>img:nth-child(3) { transform:rotate(12deg); }
@@ -111,8 +122,8 @@ html.stage-on #foodfight { width:100%;height:100%;max-width:100%;max-height:100%
 @keyframes ff-rain { to { top:100%;transform:rotate(300deg);opacity:0; } }
 @media(max-width:400px) { .ff-friend-row { gap:9px; }.ff-total b { font-size:20px; }.ff-total small { font-size:10px; }.ff-name { padding:4px 10px; }.ff-header { gap:5px; } }
 
-.ff-card.ff-solved .ff-number { font-size: clamp(36px, 7vh, 64px); font-weight: 800; }
-.ff-equation.ff-revealed { inset: auto 8% 6%; top: auto; font-size: clamp(14px, 2.4vh, 18px); flex-direction: row; gap: 4px; }
+.ff-card.ff-solved .ff-face-text { font-size: clamp(36px, 10vh, 72px); font-weight: 800; }
+.ff-face .ff-equation.ff-revealed { inset: auto; top: auto; font-size: clamp(13px, 2.2vh, 18px); flex-direction: row; gap: 4px; }
 
 /* Splat meter: 5 kawaii splat slots, the main payoff instead of cards won. */
 .ff-meter { display:flex;align-items:center;gap:clamp(4px,1vw,8px);flex-shrink:0; }
@@ -160,7 +171,7 @@ html.stage-on #foodfight { width:100%;height:100%;max-width:100%;max-height:100%
 
 /* Pass 3: stay on the fixed stage; Wild choices are a centered pop-up, not a clipped footer. */
 .ff-card.ff-back { padding:0; }
-.ff-card.ff-back img { width:100%;height:100%;object-fit:fill;border-radius:11px; }
+.ff-card.ff-back img { width:100%;height:100%;object-fit:contain;border-radius:11px; }
 
 .ff-table { isolation:isolate; }
 .ff-banner { z-index:100; }

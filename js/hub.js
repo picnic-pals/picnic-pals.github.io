@@ -30,11 +30,11 @@
     { id: 'stand', name: A.TITLES.stand, sub: 'Serve your friends', cls: 'stand', href: 'games/stand/index.html', ready: true, all: true, voice: ['ls_title'], say: ['ls_title'], tip: 'Run a lemonade stand! Fill each friend\'s order and count the tips.' },
     { id: 'foodfight', name: A.TITLES.foodfight, sub: 'Flip, compare & splat', cls: 'foodfight', href: 'games/foodfight/index.html', ready: true, all: true, voice: [{ text: 'Food Fight' }], say: [{ text: 'Food Fight' }], tip: 'Play picnic cards with Sunny. Tap who has more, or less. Ten flips, lots of splats!' },
     { id: 'packer', name: A.TITLES.packer, sub: 'Pack the picnic basket', cls: 'packer', href: 'games/packer/index.html', ready: true, all: true, voice: [{ text: 'Picnic Packer' }], say: [{ text: 'Picnic Packer' }], tip: 'A friend asks you to pack a basket. Tap or drag food in. When it matches, you place a decoration in the picnic!' },
-    { id: 'racers', name: A.TITLES.racers, sub: 'Race your food car', cls: 'racers', href: 'games/racers/index.html', ready: true, all: true, voice: [{ text: 'Snack Racers' }], say: [{ text: 'Snack Racers' }], tip: 'Your food car drives itself. Answer questions to boost. Race a friend, a boss, or your best time!' },
+    { id: 'racers', name: A.TITLES.racers, sub: 'Race your food car', cls: 'racers', href: 'games/racers/index.html', ready: true, all: true, voice: [{ text: 'Snack Racers' }], say: [{ text: 'Snack Racers' }], tip: 'Your food car drives itself. Answer questions to boost. Every fifth race is a picnic boss!' },
     { id: 'bakeshop', name: A.TITLES.bakeshop, sub: 'Set the oven clock', cls: 'bakeshop', href: 'games/bakeshop/index.html', ready: true, all: true, voice: [{ text: 'Bake Shop Clock' }], say: [{ text: 'Bake Shop Clock' }], tip: 'Friends want a treat ready on time. Match or set the oven clock so it comes out just right!' },
     { id: 'pancake', name: A.TITLES.pancake, sub: 'Stack and race a friend', cls: 'pancake', href: 'games/pancake/index.html', ready: true, all: true, voice: [{ text: 'Pancake Stack Race' }], say: [{ text: 'Pancake Stack Race' }], tip: 'Race a friend to finish breakfast orders. Stack pancakes to make the number, then serve!' },
     { id: 'fixit', name: A.TITLES.fixit, sub: 'Fix things with tools', cls: 'fixit', href: 'games/fixit/index.html', ready: true, all: true, voice: [{ text: 'Fix-It Shop' }], say: [{ text: 'Fix-It Shop' }], tip: 'Friends bring broken things. Pick the right tool to fix them, and build a birdhouse!' },
-    { id: 'garden', name: A.TITLES.garden, sub: 'Grow a new friend', cls: 'garden', href: 'games/garden/index.html', ready: true, all: true, voice: [{ text: 'Garden' }], say: [{ text: 'Garden' }], tip: 'Each right answer does a garden job. Watch a plant grow, then a new friend pops out and joins you!' },
+    { id: 'garden', name: A.TITLES.garden, sub: 'Grow a new friend', cls: 'garden', href: 'games/garden/index.html', ready: true, all: true, voice: [{ text: A.TITLES.garden }], say: [{ text: A.TITLES.garden }], tip: 'Each right answer does a garden job. Watch a plant grow, then a new friend pops out and joins you!' },
     { id: 'flash', name: A.TITLES.flash, sub: 'Learn your math facts', cls: 'flash', href: 'games/flashcards/index.html', ready: true, voice: [{ text: 'Flash Cards' }], say: [{ text: 'Flash Cards' }], tip: 'Practice math facts like 8 + 5. Right answers fill your picnic basket, and your friends come to the picnic!' },
     { id: 'bubble', name: A.TITLES.bubble, sub: 'Pop the right bubbles', cls: 'bubble', href: 'games/bubble/index.html', ready: true, all: true, voice: ['bp_title'], say: ['bp_title'], tip: 'Pop the bubbles your friend asks for: colors, animals, letters, numbers, words.' },
     // p4: Coloring (all ages; toddlers get Fill + Stickers). No stars, no right or wrong; pictures go to the kid's Gallery.
@@ -157,7 +157,7 @@
     // big "Continue" for the last player on this device: one tap straight to their games
     var cw = $('#contWrap'), last = !editing && A.Store.last && A.Store.last(); cw.innerHTML = '';
     if (last) {
-      var cb = A.el('<button class="contbtn" data-nav id="contBtn"><span class="ca bd" style="' + B.backdrop(last.color) + '">' + B.forProfile(last, { expr: 'happy' }) + '</span><span class="ct"><b>▶ Continue</b><small>' + A.esc(last.name) + ' · ⭐ ' + last.stars + '</small></span></button>');
+      var cb = A.el('<button class="contbtn" data-nav id="contBtn"><span class="ca bd" style="' + B.backdrop(last.color) + '">' + B.forProfile(last, { expr: 'happy' }) + '</span><span class="ct"><b>Continue<i class="pp-tri" aria-hidden="true"></i></b><small>' + A.esc(last.name) + ' · ⭐ ' + last.stars + '</small></span></button>');
       cb.setAttribute('aria-label', 'Continue as ' + last.name);
       cb.addEventListener('click', function () { A.Audio.sfx('pop'); A.Store.setActive(last.id); goHome(); A.Voice.say(homeSay(last, greet(last, 'hub_continue', ['hub_welcome_back', 'hub_continue']))); });
       cb._say = [{ text: 'Continue, ' + last.name }];
@@ -166,7 +166,7 @@
     A.Store.profiles().forEach(function (p) {
       var sv = saveInfo(p);
       var b = A.el('<button class="kid save" data-nav data-id="' + p.id + '"><span class="av bd" style="' + B.backdrop(p.color) + '">' + B.forProfile(p) + '</span><span class="nm">' + A.esc(p.name) + '</span><span class="st">⭐ ' + p.stars + '</span>' +
-        '<span class="sv"><span class="svl" data-k="math">🔢 ' + A.esc(sv.math) + '</span><span class="svl" data-k="reading">📖 ' + A.esc(sv.reading) + '</span>' +
+        '<span class="sv"><span class="svl" data-k="math">' + A.esc(sv.math) + '</span><span class="svl" data-k="reading">📖 ' + A.esc(sv.reading) + '</span>' +
         '<span class="svl" data-k="story">🗺️ ' + A.esc(sv.story) + '</span><span class="svl" data-k="friends">💛 ' + sv.friends + ' friend' + (sv.friends === 1 ? '' : 's') + '</span>' +
         (sv.goal ? '<span class="svg2" data-k="goal"><span class="gt2">' + (A.Icons ? A.Icons.html(sv.goal.icon, { size: 28, decorative: true, cls: 'pp-pic', slot: 'goal:' + sv.goal.id }) : sv.goal.icon) + ' ' + A.esc(sv.goal.name) + ' ' + sv.goal.have + '/' + sv.goal.need + '</span><span class="gb"><i style="width:' + sv.goal.pct + '%"></i></span></span>' : '') + '</span>' +
         '<span class="del" aria-hidden="true">✏️ Edit</span></button>');
@@ -311,7 +311,7 @@
     var tod = A.toddler(me); $('#games').classList.toggle('toddler', tod); tiles.classList.toggle('toddler', tod);
     GAMES.filter(function (gm) { return tod ? gm.toddler || gm.all || gm.id === 'room' : !gm.toddler; }).forEach(function (gm) {
       var t = A.el('<button class="tile ' + gm.cls + (tod && gm.toddler ? ' big' : '') + (gm.ready ? '' : ' soon') + '" data-nav data-game="' + gm.id + '"><div class="scene">' + scene(gm, me) + '</div>' +
-        (gm.ready ? '<span class="play">▶ Play</span>' : '<span class="ribbon">COMING SOON</span>') + '<span class="tn">' + gm.name + '</span><span class="tsub">' + gm.sub + '</span></button>');
+        (gm.ready ? '<span class="play">Play<i class="pp-tri" aria-hidden="true"></i></span>' : '<span class="ribbon">COMING SOON</span>') + '<span class="tn">' + gm.name + '</span><span class="tsub">' + gm.sub + '</span></button>');
       A.UI.onTap(t, function () {
         if (gm.ready) { A.Audio.sfx('pop'); A.Voice.say(gm.voice); setTimeout(function () { location.href = gm.href; }, 350); }
         else { t.classList.remove('nudge'); void t.offsetWidth; t.classList.add('nudge'); A.Audio.sfx('locked'); A.Voice.say(gm.voice); }
@@ -320,7 +320,8 @@
       A.UI.tip(t, gm.tip, { name: gm.name });
       tiles.appendChild(t);
     });
-    $('#stickIc').innerHTML = R.stickerSVG('star');
+    if (A.Book) { A.Book.check(me); A.Store.save(); }
+    $('#stickIc').innerHTML = '<img src="art/stickerbook/toast_1x.webp" alt="" draggable="false">'; if (A.BookUI) A.BookUI.updateDot();
     $('#closetIc').innerHTML = B.svg({ blob: me.blob, color: me.color, outfit: 'bow' });
     $('#friendsIc').innerHTML = B.svg({ blob: 'strawberry', expr: 'happy' });   // design1: a starter friend (Mochi is still to meet)
     // play-time limit / stretch break: the hub is always a safe stopping point (between rounds)
@@ -337,17 +338,7 @@
 
   function renderStickers() {
     me = A.Store.active(); if (!me) return go('players');
-    var n = Object.keys(me.stickers).length;
-    $('#bookTitle').textContent = me.name + "'s Sticker Book";
-    // design1: only earned stickers (no empty "???" slots or hints for the rest), plus a friendly line
-    $('#bookCnt').textContent = n ? n + ' sticker' + (n === 1 ? '' : 's') + ' · Keep playing to find more!' : 'Keep playing to find stickers!';
-    var sl = $('#slots'); sl.innerHTML = '';
-    R.STICKERS.forEach(function (s) {
-      var got = !!me.stickers[s.id]; if (!got) return;
-      var d = A.el('<div class="slot' + (got ? ' got' : '') + '"><div class="sk">' + (got ? R.stickerSVG(s.art) : '<div class="empty">?</div>') + '</div><div class="sn">' + (got ? A.esc(s.name) : '???') + '</div><div class="sh">' + A.esc(s.hint) + '</div></div>');
-      d.addEventListener('click', function () { A.Blobs.anim(d, 'wig', 420); A.Audio.sfx(got ? 'pop' : 'locked'); });
-      sl.appendChild(d);
-    });
+    A.BookUI.render(me);
   }
 
   function renderCloset() {

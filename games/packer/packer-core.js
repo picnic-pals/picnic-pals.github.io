@@ -49,6 +49,7 @@
     { id: 'lantern', name: 'lantern', icon: 'object.lantern' },
     { id: 'bunting', name: 'bunting', icon: 'object.bunting' }
   ];
+  var SKIP_DECO = { balloon: true, lantern: true };
 
   function rank(id) {
     return id === 'toddler' ? 0 : id === 'pre' ? 1 : id === 'k' ? 2 : id === 'g1' ? 3 : 4;
@@ -244,7 +245,7 @@
     var o = {
       friend: friend, boss: boss, want: want, pre: pre, kind: kind,
       text: text, say: text, bins: binsFor(rng, want, band, boss),
-      deco: (opt.deco || pick(rng, DECOS).id), key: key
+      deco: (opt.deco || pick(rng, DECOS.filter(function (d) { return !SKIP_DECO[d.id]; })).id), key: key
     };
     return o;
   }
@@ -297,8 +298,6 @@
   /* Session-only meadow spots. Type-specific first, then leftover generic edges. */
   var DECO_SLOTS = {
     bunting: ['bunting-top', 'bunting-top-2'],
-    lantern: ['lantern-left', 'lantern-right'],
-    balloon: ['balloon-left', 'balloon-right'],
     kite: ['kite-right'],
     tulip: ['flower-left'],
     sunflower: ['flower-right'],
@@ -309,8 +308,8 @@
     plant: ['ground-right'],
     candle: ['ground-left-2']
   };
-  var FESTOON_SEQ = ['bunting', 'lantern', 'balloon', 'bunting', 'lantern'];
-  var GENERIC_SLOTS = ['lantern-left', 'lantern-right', 'balloon-left', 'balloon-right', 'flower-left', 'flower-right', 'ground-left', 'ground-right'];
+  var FESTOON_SEQ = ['bunting', 'bunting', 'tulip', 'sunflower', 'rainbow'];
+  var GENERIC_SLOTS = ['flower-left', 'flower-right', 'ground-left', 'ground-right'];
 
   function usedSlots(scene) {
     var used = {}, i;
@@ -330,12 +329,16 @@
     (g.scene || []).forEach(function (d) { usedId[d.id] = (usedId[d.id] || 0) + 1; });
     for (i = 0; i < FESTOON_SEQ.length; i++) {
       id = FESTOON_SEQ[i];
+      if (SKIP_DECO[id]) continue;
       slots = DECO_SLOTS[id] || [id];
       n = usedId[id] || 0;
       if (n < slots.length) return id;
     }
-    for (i = 0; i < DECOS.length; i++) if (!usedId[DECOS[i].id]) return DECOS[i].id;
-    return DECOS[0].id;
+    for (i = 0; i < DECOS.length; i++) {
+      id = DECOS[i].id;
+      if (!SKIP_DECO[id] && !usedId[id]) return id;
+    }
+    return 'tulip';
   }
   function autoPlace(g) {
     var id = (g.order && g.order.deco) || nextDeco(g);

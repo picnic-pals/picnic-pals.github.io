@@ -139,7 +139,6 @@ html.stage-on .gd-play { position: absolute; inset: 0; }
 .gd-packet.gone { visibility: hidden; pointer-events: none; }
 .gd-spot { z-index: 6; overflow: visible; }
 .gd-spot.empty { z-index: 4; }
-.gd-spot.selected { box-shadow: 0 0 0 4px #fff36a, 0 0 0 7px #3a6a32; }
 .gd-plant, .gd-burst, .gd-spark {
   position: absolute; pointer-events: none; object-fit: contain;
   z-index: 2;
@@ -181,25 +180,17 @@ html.stage-on .gd-play { position: absolute; inset: 0; }
 .gd-seedbtn .pkt, .gd-seedbtn .who { pointer-events: none; object-fit: contain; display: block; }
 .gd-seedbtn .pkt { width: 60px; height: 60px; object-fit: contain; object-position: center bottom; }
 html.stage-on .gd-seeds { padding-bottom: 22px; overflow: visible; }
-html.stage-on[data-stage="portrait"] .gd-seeds { gap: 4px; }
-html.stage-on[data-stage="portrait"] .gd-seedbtn,
-html.stage-on[data-stage="portrait"] .gd-seedbtn .pkt {
-  width: 74px;
-  height: 74px;
-  min-width: 74px;
-  min-height: 74px;
-  max-width: none;
-  max-height: none;
+/* Layout A: art 72px (was 120), tap area stays 95 stage px (60 screen px on a short phone). Art sits on the shelf. */
+html.stage-on[data-stage="landscape"] .gd-seedbtn {
+  width: max(95px, calc(60px / var(--stage-scale, 1))); height: max(95px, calc(60px / var(--stage-scale, 1)));
+  min-width: max(95px, calc(60px / var(--stage-scale, 1))); min-height: max(95px, calc(60px / var(--stage-scale, 1)));
+  max-width: none; max-height: none;
+  justify-content: flex-end;
 }
-html.stage-on[data-stage="landscape"] .gd-seedbtn,
 html.stage-on[data-stage="landscape"] .gd-seedbtn .pkt {
-  width: 120px;
-  height: 120px;
-  min-width: 120px;
-  min-height: 120px;
-  max-width: none;
-  max-height: none;
+  width: 72px; height: 72px; min-width: 0; min-height: 0;
 }
+html.stage-on[data-stage="landscape"] .gd-seeds { gap: 4px; padding-bottom: 18px; }
 
 .gd-seedbtn .who { display: none; }
 .gd-seedbtn.held {
@@ -226,11 +217,12 @@ html.stage-on[data-stage="landscape"] .gd-seedbtn .pkt {
 .gd-nudge:empty { display: none; }
 .gd-pic {
   display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
-  gap: 6px; flex: 0 1 auto; min-height: 0;
+  gap: 6px; flex: none; min-height: 0;
 }
 .gd-array {
   display: inline-flex; flex-direction: column; gap: 4px;
-  padding: 6px 8px; background: #fffbe8; border-radius: 12px; border: 2px solid #d9e8b0;
+  padding: 6px; background: #fffbe8; border-radius: 12px; border: 2px solid #d9e8b0;
+  box-sizing: border-box;
 }
 .gd-arow { display: flex; gap: 4px; justify-content: center; }
 .gd-array .pp-pic, .gd-array img, .gd-food {
@@ -273,43 +265,58 @@ html.stage-on[data-stage="landscape"] .gd-seedbtn .pkt {
 .gd-msg p { margin: 0; font-size: 18px; }
 .gd-msg .gd-actions { margin-top: 8px; flex-wrap: wrap; }
 
-/* Portrait design stage is 400x720. Scene is full-bleed; card sits at y=482. */
-html.stage-on[data-stage="portrait"] .gd-play { display: block; }
-html.stage-on[data-stage="portrait"] .gd-scene { inset: 0; min-height: 0; }
-html.stage-on[data-stage="portrait"] .gd-card {
-  overflow: hidden;
-  padding: 10px 14px 8px; gap: 4px;
-}
-html.stage-on[data-stage="portrait"] .gd-card:not(.gd-card-q) {
-  padding: 28px 16px 24px;
-}
-html.stage-on[data-stage="portrait"] .gd-card.gd-card-q {
-  justify-content: space-evenly;
-}
-html.stage-on[data-stage="portrait"] .gd-ask { font-size: var(--gd-ask, 26px); line-height: 1.15; }
-html.stage-on[data-stage="portrait"] .gd-nudge { font-size: 16px; }
-html.stage-on[data-stage="portrait"] .gd-choices { gap: 8px; }
-html.stage-on[data-stage="portrait"] .gd-choice { font-size: 22px; padding: 8px 4px; }
-html.stage-on[data-stage="portrait"] .gd-array .pp-pic,
-html.stage-on[data-stage="portrait"] .gd-array img,
-html.stage-on[data-stage="portrait"] .gd-food { width: var(--gd-icon, 28px); height: var(--gd-icon, 28px); }
-
 /* Landscape design stage is 1024x640. Card sits in the top band; seeds along the bottom. */
 html.stage-on[data-stage="landscape"] .gd-play { display: block; }
 html.stage-on[data-stage="landscape"] .gd-scene { inset: 0; min-width: 0; min-height: 0; }
+/* Question card docks right of the bed. Grid: question on top, picture left, answers right (2x2; 3 answers with a picture stack). */
 html.stage-on[data-stage="landscape"] .gd-card {
-  max-width: none; overflow: visible;
-  justify-content: center; padding: 10px 18px; gap: 6px;
+  max-width: none; overflow: hidden;
+  border-width: 18px; border-image-width: 18px; padding: 4px 8px; gap: 6px;
+  justify-content: center;
 }
+html.stage-on[data-stage="landscape"] #gdCard.gd-card-q {
+  border-width: 26px; border-image-width: 26px;
+  display: grid; grid-template-columns: 1fr;
+  grid-template-areas: "ask" "nudge" "ch";
+  row-gap: 8px; column-gap: 14px; align-content: center; justify-content: stretch; align-items: center;
+  padding: 10px 12px 12px;
+}
+html.stage-on[data-stage="landscape"] #gdCard.gd-card-q:has(.gd-pic) {
+  grid-template-columns: minmax(0, auto) minmax(max(110px, calc(72px / var(--stage-scale, 1))), 1fr);
+  grid-template-areas: "ask ask" "nudge nudge" "pic ch";
+}
+#gdCard.gd-card-q .gd-ask,
+#gdCard.gd-card-q .gd-nudge,
+#gdCard.gd-card-q .gd-pic,
+#gdCard.gd-card-q .gd-choices { min-width: 0; max-width: 100%; }
+#gdCard.gd-card-q .gd-ask { grid-area: ask; }
+#gdCard.gd-card-q .gd-nudge { grid-area: nudge; }
+#gdCard.gd-card-q .gd-pic { grid-area: pic; align-self: center; width: fit-content; max-width: 100%; box-sizing: border-box; }
+#gdCard.gd-card-q .gd-array { box-sizing: border-box; max-width: 100%; }
+#gdCard.gd-card-q .gd-choices { grid-area: ch; }
+#gdCard.gd-card-q .gd-choices.n3 { grid-template-columns: repeat(3, 1fr); }
+#gdCard.gd-card-q .gd-choices.n4 { grid-template-columns: repeat(2, 1fr); }
+#gdCard.gd-card-q:has(.gd-pic) .gd-choices.n3 { grid-template-columns: 1fr; }
+/* Fallback when side-by-side picture + answers cannot fit: picture centred, answers underneath (n4 as 2x2, n3 in a row). */
+html.stage-on[data-stage="landscape"] #gdCard.gd-card-q.gd-pic-stack:has(.gd-pic),
+html.stage-on[data-stage="landscape"] #gdCard.gd-card-q.gd-n3row:has(.gd-pic) {
+  grid-template-columns: 1fr; grid-template-areas: "ask" "nudge" "pic" "ch";
+  align-content: space-evenly;
+}
+#gdCard.gd-card-q.gd-pic-stack .gd-pic,
+#gdCard.gd-card-q.gd-n3row .gd-pic { justify-self: center; }
+#gdCard.gd-card-q.gd-pic-stack:has(.gd-pic) .gd-choices.n3,
+#gdCard.gd-card-q.gd-n3row:has(.gd-pic) .gd-choices.n3 { grid-template-columns: repeat(3, 1fr); }
+#gdCard.gd-card-q.gd-pic-stack:has(.gd-pic) .gd-choices.n4 { grid-template-columns: repeat(2, 1fr); }
 html.stage-on[data-stage="landscape"] .gd-ask {
-  font-size: var(--gd-ask, 28px);
+  font-size: var(--gd-ask, 36px);
   line-height: 1.25;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 html.stage-on[data-stage="landscape"] .gd-nudge { font-size: 18px; }
-html.stage-on[data-stage="landscape"] .gd-choices { gap: 10px; }
-html.stage-on[data-stage="landscape"] .gd-choice { font-size: 26px; padding: 12px 8px; }
+html.stage-on[data-stage="landscape"] .gd-choices { gap: 8px; }
+html.stage-on[data-stage="landscape"] .gd-choice { font-size: var(--gd-choice-fs, 34px); padding: 10px 8px; min-width: max(52px, calc(36px / var(--stage-scale, 1))); max-height: var(--gd-choice-h, 110px); box-sizing: border-box; overflow: hidden; }
 html.stage-on[data-stage="landscape"] .gd-array .pp-pic,
 html.stage-on[data-stage="landscape"] .gd-array img,
 html.stage-on[data-stage="landscape"] .gd-food { width: var(--gd-icon, 36px); height: var(--gd-icon, 36px); }
@@ -366,8 +373,17 @@ html.stage-on[data-stage="landscape"] .gd-msg p { font-size: 15px; }
   filter: drop-shadow(0 10px 8px rgba(40, 30, 10, 0.28));
   will-change: left, top;
 }
-.gd-spot.drop-ready { box-shadow: 0 0 0 3px #fff8c0, 0 0 0 6px #7aaa4a88; }
-.gd-spot.drop-hot { box-shadow: 0 0 0 4px #fff36a, 0 0 0 8px #3a6a32; }
+/* Rings are ellipses lying on the soil (center 15px above the slot), not circles around the hit box. */
+.gd-spot.selected, .gd-spot.drop-ready, .gd-spot.drop-hot { box-shadow: none; }
+.gd-spot.selected::after, .gd-spot.drop-ready::after, .gd-spot.drop-hot::after {
+  content: ''; position: absolute; left: 50%; top: calc(50% - 15px);
+  width: 80px; height: 54px; transform: translate(-50%, -50%);
+  border-radius: 50%; box-sizing: content-box; pointer-events: none;
+}
+.gd-spot.selected::after, .gd-spot.drop-hot::after { border: 3px solid #fff36a; box-shadow: 0 0 0 3px #3a6a32; }
+.gd-spot.drop-ready::after { border: 3px dashed #fff8c0aa; }
+.gd-spot.drop-hot::after { background: #fff36a33; }
+.gd-plant { width: 76px; height: 76px; }
 .gd-plant.gd-just { animation: gd-seed-drop 0.35s ease-out; }
 @keyframes gd-seed-drop {
   0% { margin-top: -36px; opacity: 0.2; }

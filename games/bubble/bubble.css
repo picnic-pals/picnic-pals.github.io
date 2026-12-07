@@ -135,3 +135,149 @@ body {
 
 /* stage2: target prompt stays readable on a 400-wide portrait stage */
 html.stage-on .target .ask { font-size: 28px; }
+
+/* ==== Bubble Pop polish: SHARED part (append to games/bubble/bubble.css; Option A and B both need it) ==== */
+
+/* 1. THE BUG BEHIND "character isn't shown".
+   stage.css lists #game, #racers... but not #bubble, so #bubble keeps its own height:100dvh (= the whole phone window, ~1060 design px)
+   inside a 720px design stage. The friend (bottom:10px) and the bubble spawn line (field height + 10) then sit 340px BELOW the stage and are clipped.
+   Fix = one more selector in stage.css (shown here so the patch is self-contained). */
+html.stage-on .stage-scale #bubble { width: 100%; height: 100%; max-height: 100%; }
+
+/* 2. Header buttons: same size, same top, same cream + brown rim (home keeps its kit art) */
+html.stage-on #howtoBtn.q1help, html.stage-on #bubble .sayagain, html.stage-on .gear {
+  width: 60px; height: 60px; min-width: 60px; min-height: 60px; box-sizing: border-box; top: 8px; margin: 0;
+  background: #fff8ec; border: 3px solid #6b4423; box-shadow: 0 4px 0 rgba(107, 68, 35, .38); opacity: 1;
+  color: #3b2d55; font-family: "Baloo 2", var(--font, sans-serif); font-weight: 800;
+}
+html.stage-on #howtoBtn.q1help { left: 76px; font-size: 34px; line-height: 1; padding: 0; }
+html.stage-on #bubble .sayagain { left: auto; right: 76px; font-size: 27px; padding: 0; }
+html.stage-on .gear { left: auto; right: 8px; }
+html.stage-on .gear svg { fill: #3b2d55; width: 30px; height: 30px; }
+html.stage-on #bubble .homebtn { top: 8px; left: 8px; opacity: 1; }
+
+/* 3. The soap bubble. Clear centre, tinted rim, iridescent film, two shines, ink outline. */
+html.stage-on .bub {
+  --t: var(--tint, #8ccaff);
+  border: 3px solid #3b2d55;
+  background:
+    radial-gradient(ellipse 15% 7% at 73% 82%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, .66) 0 36%, rgba(255, 255, 255, .22) 58%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--t) 30%, transparent) 0 52%, color-mix(in srgb, var(--t) 72%, transparent) 84%, var(--t) 100%);
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .5), inset -9px -12px 20px color-mix(in srgb, var(--t) 60%, transparent), 0 8px 12px rgba(59, 45, 85, .14);
+}
+html.stage-on .bub.k-color { background:
+    radial-gradient(ellipse 15% 7% at 73% 82%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, .55) 0 34%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--t) 58%, transparent) 0 50%, color-mix(in srgb, var(--t) 88%, transparent) 82%, var(--t) 100%); }
+/* the film: a soft rainbow ring just inside the rim */
+html.stage-on .bub::after {
+  content: ''; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none; opacity: .9;
+  background: conic-gradient(from 200deg, #ffc6ea, #fff1a8, #b7ffe0, #b3e0ff, #dcc6ff, #ffc6ea);
+  -webkit-mask: radial-gradient(circle, transparent 64%, #000 76%, transparent 90%); mask: radial-gradient(circle, transparent 64%, #000 76%, transparent 90%);
+  mix-blend-mode: screen;
+}
+/* the main shine: a bright curved highlight, top left */
+html.stage-on .bub .shine {
+  left: 15%; top: 11%; width: 31%; height: 17%; border-radius: 50%; transform: rotate(-38deg);
+  background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .72)); box-shadow: 0 0 6px rgba(255, 255, 255, .8); z-index: 3;
+}
+/* the fruit inside a colour bubble (colour rounds only; picked so no two share a shape or a hue) */
+html.stage-on .bub.k-color::before {
+  content: ''; position: absolute; left: 50%; top: 52%; width: 54%; height: 54%; transform: translate(-50%, -50%);
+  background: center / contain no-repeat var(--item, none); filter: drop-shadow(0 3px 0 rgba(59, 45, 85, .22)); pointer-events: none; z-index: 1;
+}
+html.stage-on .bub[data-col="red"]    { --item: url("../../art/icons/food/strawberry.png"); }
+html.stage-on .bub[data-col="blue"]   { --item: url("../../art/icons/food/blueberry.png"); }
+html.stage-on .bub[data-col="yellow"] { --item: url("../../art/icons/food/banana.png"); }
+html.stage-on .bub[data-col="green"]  { --item: url("../../art/icons/food/green_apple.png"); }
+html.stage-on .bub[data-col="purple"] { --item: url("../../art/icons/food/grapes.png"); }
+html.stage-on .bub[data-col="orange"] { --item: url("../../art/icons/food/tangerine.png"); }
+/* letters / numbers / words stay on the clear centre: ink with a cream halo */
+html.stage-on .bub .tx, html.stage-on .bub .snd { color: #3b2d55; font-family: "Baloo 2", var(--font, sans-serif); text-shadow: 0 0 6px #fff8ec, 0 2px 0 #fff8ec, 0 -2px 0 #fff8ec, 2px 0 0 #fff8ec, -2px 0 0 #fff8ec; position: relative; z-index: 2; }
+html.stage-on .bub .emo, html.stage-on .bub svg { position: relative; z-index: 2; }
+html.stage-on .bub.golden::before, html.stage-on .bub.golden::after { display: none; }
+html.stage-on .bub.golden { border-color: #6b4423; }
+
+/* 4. Pop: the film bursts into a ring of droplets */
+html.stage-on .bub.popped, html.stage-on .bub.peekpop { animation: bpop2 .4s ease-out forwards; }
+@keyframes bpop2 { 0% { scale: 1; opacity: 1; } 45% { scale: 1.1; opacity: .9; } 100% { scale: 1.18; opacity: 0; } }
+html.stage-on .bub.popped::after {
+  inset: -26%; opacity: 1; mix-blend-mode: normal; animation: bsplash .4s ease-out forwards;
+  background: repeating-conic-gradient(from 8deg, var(--t) 0 9deg, transparent 9deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 56%, #000 59% 80%, transparent 83%); mask: radial-gradient(circle, transparent 56%, #000 59% 80%, transparent 83%);
+}
+@keyframes bsplash { 0% { transform: scale(.62); opacity: 1; } 100% { transform: scale(1.05); opacity: 0; } }
+
+/* 5. The friend + wand: sized in design px, never in vh (so the stage height can not push it away) */
+html.stage-on .friend { height: auto; }
+html.stage-on .friend img { width: 100%; height: auto; filter: drop-shadow(0 6px 4px rgba(59, 45, 85, .22)); }
+html.stage-on .wand {
+  border: 0; border-radius: 0; margin: 0; width: 112px; height: 118px; position: absolute;
+  background: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 118'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ffc6ea'/><stop offset='.5' stop-color='%23b3e0ff'/><stop offset='1' stop-color='%23fff1a8'/></linearGradient></defs><path d='M24 70 L8 108' stroke='%233b2d55' stroke-width='13' stroke-linecap='round'/><path d='M24 70 L8 108' stroke='%23ff8ab3' stroke-width='7' stroke-linecap='round'/><circle cx='40' cy='42' r='28' fill='url(%23g)' fill-opacity='.5' stroke='%233b2d55' stroke-width='13'/><circle cx='40' cy='42' r='28' fill='none' stroke='%23ff8ab3' stroke-width='7'/><path d='M22 30 A21 21 0 0 1 38 20' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' opacity='.9'/><g stroke='%233b2d55' stroke-width='3' fill='%23e8f6ff' fill-opacity='.75'><circle cx='87' cy='26' r='11'/><circle cx='101' cy='56' r='7'/><circle cx='80' cy='60' r='5'/></g><g fill='%23fff'><circle cx='84' cy='22' r='3.500'/><circle cx='99' cy='53' r='2.200'/></g></svg>");
+}
+html.stage-on .wand::after { display: none; }
+html.stage-on .blower.blow .wand { animation: wand .5s ease; }
+
+/* 6. Say-it-again card: keep the whole card tappable, Baloo 2 + ink */
+html.stage-on .target .ask { font-family: "Baloo 2", var(--font, sans-serif); font-weight: 800; color: #3b2d55; }
+html.stage-on .target .sw { position: relative; width: 66px; height: 66px; box-shadow: none; border: 3px solid #3b2d55; flex: 0 0 66px; }
+html.stage-on .target .sw::before { content: ''; position: absolute; left: 50%; top: 52%; width: 56%; height: 56%; transform: translate(-50%, -50%); background: center / contain no-repeat var(--item, none); filter: drop-shadow(0 2px 0 rgba(59, 45, 85, .22)); }
+html.stage-on .target .sw::after { content: ''; position: absolute; left: 16%; top: 12%; width: 30%; height: 17%; border-radius: 50%; transform: rotate(-38deg); background: rgba(255, 255, 255, .9); }
+html.stage-on .target .sw[data-col="red"]    { --item: url("../../art/icons/food/strawberry.png"); }
+html.stage-on .target .sw[data-col="blue"]   { --item: url("../../art/icons/food/blueberry.png"); }
+html.stage-on .target .sw[data-col="yellow"] { --item: url("../../art/icons/food/banana.png"); }
+html.stage-on .target .sw[data-col="green"]  { --item: url("../../art/icons/food/green_apple.png"); }
+html.stage-on .target .sw[data-col="purple"] { --item: url("../../art/icons/food/grapes.png"); }
+html.stage-on .target .sw[data-col="orange"] { --item: url("../../art/icons/food/tangerine.png"); }
+
+/* 7. Speaker: an ink glyph instead of the pale emoji (same weight as the gear and the ?) */
+html.stage-on #bubble .sayagain { font-size: 0; position: absolute; }
+html.stage-on #bubble .sayagain::before { content: ''; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; transform: translate(-50%, -50%); background: #3b2d55;
+  -webkit-mask: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 12h6l8-6v20l-8-6H4z' fill='black'/><path d='M22 10c3 3 3 9 0 12M25.500 6.500c5 5 5 14 0 19' fill='none' stroke='black' stroke-width='2.600' stroke-linecap='round'/></svg>"); mask: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 12h6l8-6v20l-8-6H4z' fill='black'/><path d='M22 10c3 3 3 9 0 12M25.500 6.500c5 5 5 14 0 19' fill='none' stroke='black' stroke-width='2.600' stroke-linecap='round'/></svg>"); }
+/* the target swatch reads as a bubble too (inline background-color stays the tint) */
+html.stage-on .target .sw { background-image: radial-gradient(circle at 50% 48%, rgba(255, 255, 255, .5) 0 34%, rgba(255, 255, 255, 0) 62%), radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, .28) 100%) !important; }
+
+/* 8. Landscape: the stage is scaled down (~0.63), so the four header buttons use --tap-big to stay 60 screen px */
+html[data-stage="landscape"] #howtoBtn.q1help, html[data-stage="landscape"] #bubble .sayagain, html[data-stage="landscape"] .gear, html[data-stage="landscape"] #bubble .homebtn {
+  width: var(--tap-big, 60px); height: var(--tap-big, 60px); min-width: var(--tap-big, 60px) !important; min-height: var(--tap-big, 60px) !important; }
+html[data-stage="landscape"] #howtoBtn.q1help { left: calc(var(--tap-big, 60px) + 16px); }
+html[data-stage="landscape"] #bubble .sayagain { right: calc(var(--tap-big, 60px) + 16px); }
+
+/* ==== OPTION C  "A's meadow + gingham card + square blanket, with B's layout: basket left, wand right"  (append after bubble_shared.css) ==== */
+/* scene: same meadow and square red gingham as A; the blanket art has the basket on the left and a bowl of berries on the right (cookies dropped) */
+body, html.stage-on body { background-color: #bfe6ff;
+  background-image: url("../../art/bubble/bubble_bg_A_portrait.webp") !important; background-size: cover !important; background-position: center bottom !important; background-repeat: no-repeat !important; }
+html[data-stage="landscape"] body { background-image: url("../../art/bubble/bubble_bg_A_landscape.webp") !important; background-position: center bottom !important; }
+html.stage-on #bubble::after { content: ''; position: absolute; z-index: 1; pointer-events: none; left: -16px; bottom: 2px; width: 432px; height: 220px;
+  background: center bottom / contain no-repeat url("../../art/bubble/bubble_blanket_C.webp"); }
+/* friend in the open middle of the blanket: basket to the left, wand to the right */
+html.stage-on .blower { left: 108px; bottom: 58px; z-index: 2; }
+html.stage-on .friend { width: 204px; }
+html.stage-on .wand { left: 198px; top: 8px; }
+/* header, bubble meter and gingham card: same as A */
+html.stage-on #bubble .tbar { height: 0; }
+html.stage-on #bubble .dots { left: 50%; right: auto; top: 76px; transform: translateX(-50%); width: auto; gap: 5px; padding: 5px 11px; border-radius: 22px;
+  background: #fff8ec; border: 3px solid #6b4423; box-shadow: 0 3px 0 rgba(107, 68, 35, .35); }
+html.stage-on #bubble .dots i { width: 20px; height: 20px; flex: 0 0 20px; position: relative; background: rgba(185, 220, 255, .35); box-shadow: inset 0 0 0 2.5px #9fc4e8; }
+html.stage-on #bubble .dots i.on { background: radial-gradient(circle at 50% 50%, #e6f6ff 0 30%, #7cc4ff 90%); box-shadow: inset 0 0 0 2.5px #3b2d55; }
+html.stage-on #bubble .dots i.on::after { content: ''; position: absolute; left: 3px; top: 3px; width: 7px; height: 4px; border-radius: 50%; background: #fff; transform: rotate(-35deg); }
+html.stage-on #bubble .target { top: 118px; width: 316px; max-width: 352px; box-sizing: border-box; padding: 20px 14px 10px 12px; background: #fff8ec; border: 3px solid #3b2d55; border-radius: 22px; box-shadow: 0 5px 0 rgba(59, 45, 85, .22); overflow: hidden;
+  display: grid; grid-template-columns: auto 1fr; grid-template-areas: "sw ask" "sw need"; column-gap: 12px; row-gap: 2px; align-items: center; justify-items: start; flex-wrap: nowrap; }
+html.stage-on #bubble .target::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 13px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(232, 84, 84, .55) 0 13px, rgba(232, 84, 84, 0) 13px 26px), repeating-linear-gradient(0deg, rgba(232, 84, 84, .55) 0 6.5px, rgba(232, 84, 84, 0) 6.5px 13px), #fff; border-bottom: 3px solid #d84c4c; }
+html.stage-on #bubble .target .ask { grid-area: ask; flex: none; text-align: left; font-size: 26px; line-height: 1.02; align-self: end; text-wrap: balance; }
+html.stage-on #bubble .target > :not(.ask):not(.need):not(.seq):not(.sent) { grid-area: sw; justify-self: center; }
+html.stage-on #bubble .target .need { grid-area: need; gap: 7px; align-self: start; padding-top: 2px; }
+html.stage-on #bubble .target .seq, html.stage-on #bubble .target b.sent { grid-area: 2 / 1 / 3 / 3; justify-self: center; }
+html.stage-on #bubble .target .need i { width: 20px; height: 20px; background: rgba(185, 220, 255, .35); box-shadow: inset 0 0 0 2.5px #9fc4e8; }
+html.stage-on #bubble .target .need i.on { background: radial-gradient(circle at 50% 50%, #fff4c2 0 30%, #ffc94d 90%); box-shadow: inset 0 0 0 2.5px #3b2d55; }
+html.stage-on #bubble .stormbar { top: 238px; }  /* under the card; not mocked */
+
+/* ---- landscape (1024 x 640 design px) ---- */
+html[data-stage="landscape"] #bubble::after { left: 40px; bottom: 0; width: 620px; height: 316px; }
+html[data-stage="landscape"] .blower { left: 220px; bottom: 70px; }
+html[data-stage="landscape"] .friend { width: 250px; }
+html[data-stage="landscape"] .wand { left: 244px; top: 10px; }
+html[data-stage="landscape"] #bubble .dots { top: 14px; }
+html[data-stage="landscape"] #bubble .target { top: 84px; width: 380px; }

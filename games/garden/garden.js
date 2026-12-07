@@ -18,16 +18,12 @@
   function lockedSrc(id) {
     return A.ROOT + 'assets/picnic/friends/' + id + '/locked_256.webp';
   }
-  function isLand() {
-    var stage = document.documentElement.getAttribute('data-stage');
-    if (stage === 'landscape') return true;
-    if (stage === 'portrait') return false;
-    var el = $('#gdStage') || document.getElementById('garden');
-    if (el && el.clientWidth && el.clientHeight) return el.clientWidth > el.clientHeight;
-    return window.innerWidth > window.innerHeight;
-  }
+  /* Garden is sideways only (orient.js turn screen + data-stage-lock); there is no portrait layout any more. */
+  function isLand() { return true; }
+  var greeted = false;
   function say(text, kind) {
     if (!text) return;
+    greeted = true;
     lastSay = typeof text === 'string' ? text : '';
     if (Array.isArray(text)) {
       lastSay = text.map(function (t) { return typeof t === 'string' ? t : (t && (t.text || t.id) || ''); }).join(' ');
@@ -37,7 +33,6 @@
     A.Voice.say([{ text: text }], { kind: kind || 'tap', bubble: false });
   }
   function promptSpeech() {
-    if (G.phase === 'title') return 'Welcome to the garden! Let us grow a new friend.';
     if (G.phase === 'pop') return K.jobLine('pop', K.nameOf(G.justUnlocked));
     if (G.phase === 'rest') return 'The plants are growing! They will still be here when you come back.';
     if (G.phase === 'done') return 'The garden is full of friends!';
@@ -81,7 +76,7 @@
       if (Art.bgSrc2x) bg.srcset = Art.bgSrc(land) + ' 1x, ' + Art.bgSrc2x(land) + ' 2x';
     }
     var spots = Art.stageSpots ? Art.stageSpots(land) : Art.BED_SPOTS;
-    var plantSize = land ? 92 : 78;
+    var plantSize = Art.PLANT_SIZE || 76;
     spots.forEach(function (spot, i) {
       var wrap = document.querySelector('.gd-spot[data-i="' + i + '"]');
       if (!wrap) return;
@@ -92,8 +87,6 @@
       minHit(wrap, spot.x, spot.y, hit);
       wrap.style.zIndex = String(6 + (spot.row || 0) * 2);
       wrap.style.background = 'transparent';
-      wrap.style.boxShadow = 'none';
-      if (wrap.classList.contains('selected')) wrap.style.boxShadow = '0 0 0 4px #fff36a, 0 0 0 7px #3a6a32';
       if (img) {
         img.style.position = 'absolute';
         img.style.width = px(plantSize);
@@ -226,29 +219,6 @@
     return html;
   }
 
-  function renderTitle() {
-    document.body.className = 'gd-on-title' + (isLand() ? ' gd-land' : ' gd-port');
-    var st = G.state;
-    var beds = K.ids().map(function (id) {
-      var pl = st.plants[id] || { answers: 0, unlocked: false };
-      var src = pl.unlocked ? friendSrc(id, 'happy') : lockedSrc(id);
-      var label = pl.unlocked ? K.nameOf(id) : '';
-      return '<div class="gd-bed" data-id="' + id + '"><img class="' + (pl.unlocked ? '' : 'sil') + '" src="' + src + '" alt=""><span class="nm">' + A.esc(label) + '</span></div>';
-    }).join('');
-    var startLabel = G.doneAll ? 'Visit the garden' : (K.unlockedCount(st) ? 'Keep growing' : "Let's grow!");
-    $('#gdStage').innerHTML =
-      '<div class="gd-title" id="gdTitle">' +
-        '<img class="gd-bg gd-title-bg" src="' + Art.bgSrc(isLand()) + '" alt="">' +
-        '<div class="gd-title-ui">' +
-          '<h2>Garden</h2>' +
-          '<p class="gd-tag">Plant seeds, water with right answers, and grow new friends.</p>' +
-          '<div class="gd-beds">' + beds + '</div>' +
-          '<div class="gd-actions"><button type="button" class="gd-action" id="gdStart">' + A.esc(startLabel) + '</button></div>' +
-        '</div>' +
-      '</div>';
-    $('#gdStart').onclick = function () { startPlay(); };
-    say('Welcome to the garden! Let us grow a new friend.', 'chatter');
-  }
 
   function hasPlant() {
     return !!K.selectedPlot(G.state);
@@ -270,98 +240,140 @@
     });
     return html + '</div>';
   }
+  /* Fit the docked question card (layout A). Start roomy, then shrink step by step (up to 80 steps) until the
+     picture, question, nudge and every answer sit inside the card's content box (the art border counts) and the
+     card does not scroll. The picture never collapses: .gd-pic is flex:none, so overflow is visible to this test. */
+  var FIT_START = { icon: 52, ask: 36, choiceH: 110, choicePic: 52, cv: 22, choiceFs: 34 };
+  function cardInner(card) {
+    var r = card.getBoundingClientRect(), cs = getComputedStyle(card), sc = stageScale();
+    function bw(n) { return (parseFloat(cs[n]) || 0) * sc; }
+    /* Include padding so the picture panel and answers sit fully inside the frame, not flush against it. */
+    return {
+      l: r.left + bw('borderLeftWidth') + bw('paddingLeft'),
+      t: r.top + bw('borderTopWidth') + bw('paddingTop'),
+      r: r.right - bw('borderRightWidth') - bw('paddingRight'),
+      b: r.bottom - bw('borderBottomWidth') - bw('paddingBottom')
+    };
+  }
+  function cardOverflow(card) {
+    /* Do not use scrollWidth: the kit card art border can report a false horizontal scroll.
+       Check the picture box, not the inner .gd-array (subpixel tops were shrinking text to the floor). */
+    var inner = cardInner(card), off = card.scrollHeight > card.clientHeight + 2;
+    var boxes = [];
+    /* Top-level blocks only in the overlap set (do not compare a choice to its own .gd-choices parent). */
+    card.querySelectorAll('.gd-ask, .gd-nudge, .gd-pic, .gd-choices, .gd-water').forEach(function (el) {
+      var q = el.getBoundingClientRect();
+      if ((el.classList.contains('gd-choices') || el.classList.contains('gd-pic') || el.classList.contains('gd-ask')) && (q.width < 8 || q.height < 8)) { off = true; return; }
+      if (!q.width && !q.height) return;
+      if (q.bottom > inner.b + 2 || q.top < inner.t - 2 || q.right > inner.r + 2 || q.left < inner.l - 2) off = true;
+      if (el.scrollHeight > el.clientHeight + 2) off = true;
+      boxes.push(q);
+    });
+    card.querySelectorAll('.gd-choice').forEach(function (el) {
+      var q = el.getBoundingClientRect();
+      if (q.width < 8 || q.height < 8) off = true;
+      else if (q.bottom > inner.b + 2 || q.top < inner.t - 2 || q.right > inner.r + 2 || q.left < inner.l - 2) off = true;
+    });
+    var i, j;
+    for (i = 0; i < boxes.length; i++) for (j = i + 1; j < boxes.length; j++) {
+      var a = boxes[i], b = boxes[j];
+      if (a.bottom > b.top + 2 && a.top < b.bottom - 2 && a.right > b.left + 2 && a.left < b.right - 2) off = true;
+    }
+    /* Picture panel + icons must stay inside the padded content box (the cream panel used to clip on the left). */
+    card.querySelectorAll('.gd-array, .gd-pic img, .gd-pic .gd-food').forEach(function (el) {
+      var q = el.getBoundingClientRect();
+      if (!q.width && !q.height) return;
+      if (q.left < inner.l - 0.5 || q.right > inner.r + 0.5 || q.top < inner.t - 0.5 || q.bottom > inner.b + 0.5) off = true;
+    });
+    return off;
+  }
   function layoutCard(pass) {
-    var card = $('#gdCard'), play = document.querySelector('.gd-play'), stage;
+    var card = $('#gdCard');
     if (!card) return;
     placeCard();
-    stage = document.querySelector('.stage-scale') || document.getElementById('garden');
-    var land = isLand();
-    var nItems = card.querySelectorAll('.gd-food, .gd-array img, .gd-pic img').length;
-    var few = nItems > 0 && nItems <= 5;
-    var many = nItems >= 12;
-    var icon = land ? (few ? 64 : many ? 36 : 48) : (few ? 44 : many ? 26 : 34);
-    var ask = land ? 32 : 26;
-    var choiceH = land ? (few ? 96 : 80) : (few ? 72 : 64);
-    var choicePic = land ? 48 : 40;
-    var cv = land ? 20 : 16;
-    var iconMax = land ? (few ? 72 : many ? 44 : 56) : (few ? 56 : many ? 32 : 44);
-    var askMax = land ? 36 : 32;
-    var choiceMax = land ? 112 : 96;
-    card.style.justifyContent = 'flex-start';
-    card.style.setProperty('--gd-icon', icon + 'px');
-    card.style.setProperty('--gd-ask', ask + 'px');
-    card.style.setProperty('--gd-choice-h', choiceH + 'px');
-    card.style.setProperty('--gd-choice-pic', choicePic + 'px');
-    card.style.setProperty('--gd-cv', cv + 'px');
-    if (play) play.classList.remove('gd-tight');
-    function fitVisuals() {
+    var f = { icon: FIT_START.icon, ask: FIT_START.ask, choiceH: FIT_START.choiceH, choicePic: FIT_START.choicePic, cv: FIT_START.cv, choiceFs: FIT_START.choiceFs };
+    function apply() {
+      card.style.setProperty('--gd-icon', f.icon + 'px');
+      card.style.setProperty('--gd-ask', f.ask + 'px');
+      card.style.setProperty('--gd-choice-h', f.choiceH + 'px');
+      card.style.setProperty('--gd-choice-pic', f.choicePic + 'px');
+      card.style.setProperty('--gd-cv', f.cv + 'px');
+      card.style.setProperty('--gd-choice-fs', f.choiceFs + 'px');
       if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(card);
     }
-    function apply() {
-      card.style.setProperty('--gd-icon', icon + 'px');
-      card.style.setProperty('--gd-ask', ask + 'px');
-      card.style.setProperty('--gd-choice-h', choiceH + 'px');
-      card.style.setProperty('--gd-choice-pic', choicePic + 'px');
-      card.style.setProperty('--gd-cv', cv + 'px');
-      fitVisuals();
-    }
-    apply();
-    function overflowing() {
-      var sh = card.scrollHeight > card.clientHeight + 2 || card.scrollWidth > card.clientWidth + 2;
-      var box = (stage || play || card).getBoundingClientRect();
-      var off = false;
-      card.querySelectorAll('.gd-choice, .gd-ask, .gd-pic, .gd-water, .gd-seedbtn').forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        if (r.bottom > box.bottom + 3 || r.top < box.top - 3 || r.right > box.right + 3 || r.left < box.left - 3) off = true;
-      });
-      return sh || off;
-    }
-    function leftover() {
-      var used = card.scrollHeight;
-      var have = card.clientHeight;
-      if (play && !land) {
-        var scene = document.querySelector('.gd-scene');
-        var sceneMin = scene ? (parseFloat(getComputedStyle(scene).minHeight) || 200) : 200;
-        var gap = parseFloat(getComputedStyle(play).gap) || 6;
-        have = Math.max(have, play.clientHeight - sceneMin - gap);
-      }
-      return have - used;
+    /* Shrink one notch. Gentle steps first (ask 24, icon 24, answers 64); deep steps only as a last resort. */
+    function shrink(deep) {
+      /* Shrink the picture and answers first so ask can stay large (floor 27 stage px ~= 16 screen px at 844x390). */
+      if (f.icon > 32) f.icon -= 2;
+      else if (f.cv > 14) f.cv -= 1;
+      else if (f.choiceH > 88) f.choiceH -= 4;
+      else if (f.choicePic > 32) f.choicePic -= 4;
+      else if (f.choiceFs > 30) f.choiceFs -= 1;
+      else if (f.icon > 24) f.icon -= 2;
+      else if (f.choiceH > 64) f.choiceH -= 4;
+      else if (f.ask > 32) f.ask -= 1;
+      else if (!deep) return false;
+      else if (f.icon > 20) f.icon -= 2;
+      else if (f.choicePic > 28) f.choicePic -= 4;
+      else if (f.choiceFs > 28) f.choiceFs -= 1;
+      else if (f.choiceH > 60) f.choiceH -= 4;
+      else if (f.ask > 27) f.ask -= 1;
+      else return false;
+      return true;
     }
     var guard = 0;
-    while (overflowing() && guard++ < 12) {
-      if (icon > 16) { icon -= 2; apply(); continue; }
-      if (cv > 10) { cv -= 2; apply(); continue; }
-      if (choiceH > 60) { choiceH -= 4; apply(); continue; }
-      if (choicePic > 28) { choicePic -= 4; apply(); continue; }
-      if (ask > 20) { ask -= 2; apply(); continue; }
-      if (play && !play.classList.contains('gd-tight')) { play.classList.add('gd-tight'); apply(); continue; }
-      break;
+    function settle(deep) {
+      while (cardOverflow(card) && guard++ < 80) { if (!shrink(deep)) break; apply(); }
+      return !cardOverflow(card);
     }
-    guard = 0;
-    while (!overflowing() && leftover() > 28 && guard++ < 12) {
-      var grew = false;
-      if (nItems && icon < iconMax) { icon += 2; grew = true; }
-      else if (choiceH < choiceMax) { choiceH += 4; grew = true; }
-      else if (ask < askMax) { ask += 1; grew = true; }
-      else if (cv < (land ? 28 : 22)) { cv += 1; grew = true; }
-      if (!grew) break;
+    function reset() { f.icon = FIT_START.icon; f.ask = FIT_START.ask; f.choiceH = FIT_START.choiceH; f.choicePic = FIT_START.choicePic; f.cv = FIT_START.cv; f.choiceFs = FIT_START.choiceFs; guard = 0; apply(); }
+    card.classList.remove('gd-n3row', 'gd-pic-stack');
+    /* 3 answers + a picture: stack (picture on top, answers in a row) so both can be large in the tall card. */
+    if (card.querySelector('.gd-pic') && card.querySelector('.gd-choices.n3')) {
+      card.classList.add('gd-pic-stack', 'gd-n3row');
+    }
+    apply();
+    if (!settle(false)) {
+      if (card.querySelector('.gd-pic') && card.querySelector('.gd-choices') && !card.classList.contains('gd-pic-stack')) {
+        card.classList.add('gd-pic-stack');
+        if (card.querySelector('.gd-choices.n3')) card.classList.add('gd-n3row');
+        reset();
+        if (!settle(false)) settle(true);
+      } else if (card.classList.contains('gd-pic-stack')) {
+        /* Stack did not fit: try side-by-side, then deep shrink. */
+        card.classList.remove('gd-pic-stack', 'gd-n3row');
+        reset();
+        if (!settle(false)) settle(true);
+      } else settle(true);
+    }
+    /* After the card fits, grow the picture and answer tiles into leftover space so the box is filled evenly. */
+    function bump(dim, step, max) {
+      if (f[dim] >= max) return false;
+      var prev = f[dim];
+      f[dim] = Math.min(max, f[dim] + step);
       apply();
-      if (overflowing()) {
-        if (icon > 16 && nItems) icon -= 2;
-        else if (choiceH > 60) choiceH -= 4;
-        else if (ask > 20) ask -= 1;
-        apply();
-        break;
-      }
+      if (cardOverflow(card)) { f[dim] = prev; apply(); return false; }
+      return true;
     }
-    if (card.classList.contains('gd-card-q')) {
-      card.style.justifyContent = 'space-evenly';
-    } else {
-      card.style.justifyContent = '';
+    function choiceWidth() {
+      var el = card.querySelector('.gd-choice');
+      if (!el) return 999;
+      return el.getBoundingClientRect().width / (stageScale() || 1);
     }
-    if ((pass || 0) < 1) {
-      requestAnimationFrame(function () { layoutCard(1); });
+    var stacked = card.classList.contains('gd-pic-stack') || card.classList.contains('gd-n3row');
+    var grown = 0;
+    while (grown++ < 80) {
+      var a = bump('icon', 2, 72);
+      /* Side-by-side tiles may be a little taller than they are wide; stacked tiles are already wide, so let them grow to fill. */
+      var allowH = stacked || f.choiceH <= choiceWidth() + 36;
+      var b = allowH && bump('choiceH', 4, 160);
+      var c = bump('choicePic', 2, 64);
+      var d = bump('choiceFs', 1, 40);
+      var e = bump('cv', 1, 28);
+      if (!a && !b && !c && !d && !e) break;
     }
+    card.dataset.fit = f.icon + '/' + f.ask + '/' + f.choiceH + (guard >= 80 ? '!' : '') + (card.classList.contains('gd-pic-stack') || card.classList.contains('gd-n3row') ? ' row' : '');
+    if ((pass || 0) < 1) requestAnimationFrame(function () { layoutCard(1); });
   }
   function renderCard(shot) {
     if (!hasPlant()) {
@@ -397,45 +409,38 @@
   function placeCard() {
     var card = $('#gdCard');
     if (!card) return;
-    var land = isLand();
+    var box = (Art && Art.CARD_LANDSCAPE) || { x: 644, y: 90, w: 364, h: 476 };
     card.style.position = 'absolute';
     card.style.zIndex = '12';
     card.style.margin = '0';
-    if (land) {
-      var box = (Art && Art.CARD_LANDSCAPE) || { x: 232, y: 116, w: 560, h: 64 };
-      card.style.left = px(box.x);
-      card.style.top = px(box.y);
-      card.style.width = px(box.w);
-      card.style.minHeight = px(box.h);
-      card.style.maxHeight = px(G.question ? 280 : 130);
-      card.style.right = 'auto';
-      card.style.bottom = 'auto';
+    card.style.left = px(box.x);
+    card.style.top = px(box.y);
+    card.style.width = px(box.w);
+    card.style.minHeight = '0';
+    /* Question cards fill the raised dock so the fit loop uses the extra height for larger text.
+       Prompt cards shrink-wrap (taller than before, top still at the dock). */
+    if (G.question) {
+      card.style.height = px(box.h);
+      card.style.maxHeight = px(box.h);
     } else {
-      var y = (Art && Art.CARD_Y_PORTRAIT) || 482;
-      card.style.left = '12px';
-      card.style.top = px(y);
-      card.style.width = '376px';
-      card.style.right = 'auto';
-      card.style.bottom = 'auto';
-      card.style.maxHeight = px(G.question ? 188 : 136);
+      card.style.height = 'auto';
+      card.style.maxHeight = px(G.band && G.band.toddler && hasPlant() ? 280 : 240);
     }
+    card.style.right = 'auto';
+    card.style.bottom = 'auto';
   }
   function layoutTray() {
     var tray = $('#gdSeeds');
     if (!tray) return;
-    var land = isLand();
+    var T = (Art && Art.TRAY_LANDSCAPE) || { left: 136, top: 527, w: 495, h: 113 };
     tray.style.position = 'absolute';
     tray.style.zIndex = '13';
-    tray.style.left = land ? '40px' : '4px';
-    tray.style.width = land ? '944px' : '392px';
+    tray.style.left = px(T.left);
+    tray.style.width = px(T.w);
     tray.style.right = 'auto';
     tray.style.bottom = 'auto';
-    /* 22px kit shelf under the bags. Landscape 120px. Portrait can't fit five 110px
-       bags on the 400px shelf, so use the largest size that keeps all five visible. */
-    var bag = land ? 120 : 74;
-    var shelf = 22;
-    tray.style.height = px(bag + shelf);
-    tray.style.top = px(land ? 640 - bag - shelf : 720 - bag - shelf);
+    tray.style.top = px(T.top);
+    tray.style.height = px(T.h);
   }
 
   function bindWorld() {
@@ -443,7 +448,24 @@
       el.onclick = function () { if (!busy) onPacket(el.getAttribute('data-id')); };
     });
     document.querySelectorAll('.gd-spot').forEach(function (el) {
-      el.onclick = function () { if (!busy) onSpot(+el.getAttribute('data-i')); };
+      el.onclick = function (e) {
+        if (busy) return;
+        var i = +el.getAttribute('data-i');
+        /* Front and back hit boxes can overlap a few px on a small phone. Pick the slot whose center is nearest the tap. */
+        if (e && e.detail && e.clientX != null) {
+          var p = scenePoint(e), spots = Art.stageSpots(true), best = i, bestD = Infinity;
+          document.querySelectorAll('.gd-spot').forEach(function (o) {
+            var r = o.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+            var k = +o.getAttribute('data-i'), s = spots[k];
+            if (!s) return;
+            var d = Math.hypot(p.x - s.x, p.y - s.y);
+            if (d < bestD) { bestD = d; best = k; }
+          });
+          i = best;
+        }
+        onSpot(i);
+      };
     });
   }
 
@@ -482,8 +504,8 @@
     if (e.touches && e.touches[0]) { x = e.touches[0].clientX; y = e.touches[0].clientY; }
     if (!scene) return { x: x, y: y };
     var r = scene.getBoundingClientRect();
-    var sx = r.width / (isLand() ? 1024 : 400);
-    var sy = r.height / (isLand() ? 640 : 720);
+    var sx = r.width / 1024;
+    var sy = r.height / 640;
     return { x: (x - r.left) / (sx || 1), y: (y - r.top) / (sy || 1) };
   }
   function dirtBox() {
@@ -677,7 +699,7 @@
   }
 
   function renderPlay(job) {
-    document.body.className = 'gd-on-play' + (isLand() ? ' gd-land' : ' gd-port');
+    document.body.className = 'gd-on-play gd-land';
     var shot = K.snapshot(G);
     var showTray = !hasPlant() || !G.question;
     if (G.band && G.band.toddler && hasPlant()) showTray = false;
@@ -758,25 +780,57 @@
   }
 
   function render(job) {
-    if (G.phase === 'title') return renderTitle();
+    if (G.phase === 'title') return bootIntoPlay();
     if (G.phase === 'pop') return renderPop({ friend: G.justUnlocked, name: K.nameOf(G.justUnlocked) });
     if (G.phase === 'rest') return renderRest();
     if (G.phase === 'done' || G.doneAll) return renderDone();
     renderPlay(job);
   }
 
-  function nextQuestion() {
+  function nextQuestion(opts) {
     G.nudge = '';
     if (!hasPlant()) {
       G.question = null;
       renderPlay('');
-      say(promptSpeech(), 'prompt');
+      if (!(opts && opts.deferSay)) say(promptSpeech(), 'prompt');
       return;
     }
     G.recent = G.recent || [];
     G.question = (G.band && G.band.toddler) ? null : K.makeQuestion(P, { band: G.band, recent: G.recent });
     renderPlay('');
-    say(promptSpeech(), 'prompt');
+    if (!(opts && opts.deferSay)) say(promptSpeech(), 'prompt');
+  }
+
+  function armFirstSay() {
+    if (greeted) return;
+    function onFirst() {
+      document.removeEventListener('pointerdown', onFirst, true);
+      document.removeEventListener('keydown', onFirst, true);
+      setTimeout(function () {
+        if (!greeted && (G.phase === 'play' || G.phase === 'done')) say(promptSpeech(), 'prompt');
+      }, 0);
+    }
+    document.addEventListener('pointerdown', onFirst, true);
+    document.addEventListener('keydown', onFirst, true);
+  }
+
+  /* Skip the old intro card. Open on the play (or done) screen.
+     If audio is not unlocked yet (iPad Safari needs a tap), hold the first
+     prompt until that first gesture so read-aloud still works. */
+  function bootIntoPlay() {
+    if (K.unlockedCount(G.state) >= K.ids().length && !K.selectedPlot(G.state)) {
+      G.phase = 'done';
+      G.doneAll = true;
+      render();
+      armFirstSay();
+      return;
+    }
+    G.phase = 'play';
+    G.justUnlocked = null;
+    popFrame = '';
+    var unlocked = A.Audio && A.Audio.isUnlocked && A.Audio.isUnlocked();
+    nextQuestion({ deferSay: !unlocked });
+    armFirstSay();
   }
 
   function startPlay(resume) {
@@ -837,6 +891,7 @@
       });
       var askEl = $('#gdAsk'); if (askEl) askEl.textContent = G.nudge;
       var n = $('#gdNudge'); if (n) n.textContent = '';
+      layoutCard();
       return;
     }
     renderPlay('');
@@ -969,5 +1024,5 @@
     }
   };
 
-  (A.HowTo && A.HowTo.first ? A.HowTo.first('garden') : Promise.resolve()).then(renderTitle);
+  (A.HowTo && A.HowTo.first ? A.HowTo.first('garden') : Promise.resolve()).then(bootIntoPlay);
 })(window.Arcade);
