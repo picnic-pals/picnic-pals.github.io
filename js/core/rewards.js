@@ -286,10 +286,10 @@
     { id: 'area_3star', tier: 'epic', name: 'Three-Star Area', hint: 'Get 3 stars on both stops of 2 Story areas', art: 'crown', test: function (p) { return areasN(p, function (r) { return r.stars >= 3; }) >= 2; } },
     { id: 'master_5', tier: 'epic', name: 'Brain Champ', hint: 'Master 5 skills', art: 'planet', test: function (p) { return mastered(p) >= 5; } },
     // Tiny Picnic (toddler mode): a sticker every few rounds, nothing more (one star per round is given by the game)
-    { id: 'tiny_3', name: 'Tiny Picnic', hint: 'Play 3 Tiny Picnic rounds', art: 'strawberry', test: function (p) { return tinyN(p) >= 3; } },
-    { id: 'tiny_8', name: 'Picnic Helper', hint: 'Play 8 Tiny Picnic rounds', art: 'cupcake', test: function (p) { return tinyN(p) >= 8; } },
-    { id: 'tiny_15', name: 'Picnic Pal', hint: 'Play 15 Tiny Picnic rounds', art: 'balloon', test: function (p) { return tinyN(p) >= 15; } },
-    { id: 'tiny_25', name: 'Picnic Star', hint: 'Play 25 Tiny Picnic rounds', art: 'rainbow', test: function (p) { return tinyN(p) >= 25; } },
+    { id: 'tiny_3', name: 'Tap & Giggle', hint: 'Play 3 Tap & Giggle rounds', art: 'strawberry', test: function (p) { return tinyN(p) >= 3; } },
+    { id: 'tiny_8', name: 'Picnic Helper', hint: 'Play 8 Tap & Giggle rounds', art: 'cupcake', test: function (p) { return tinyN(p) >= 8; } },
+    { id: 'tiny_15', name: 'Picnic Pal', hint: 'Play 15 Tap & Giggle rounds', art: 'balloon', test: function (p) { return tinyN(p) >= 15; } },
+    { id: 'tiny_25', name: 'Picnic Star', hint: 'Play 25 Tap & Giggle rounds', art: 'rainbow', test: function (p) { return tinyN(p) >= 25; } },
     // Flash Cards (flash1202): earned by filling a picnic basket, and by really knowing facts (box 4), never by logging in
     { id: 'picnic_1', name: 'First Picnic', hint: 'Fill a picnic basket in Flash Cards', art: 'strawberry', test: function (p) { return ((p.games.flash || {}).picnics || 0) >= 1; } },
     { id: 'picnic_3', tier: 'rare', name: 'Picnic Party', hint: 'Fill 3 picnic baskets in Flash Cards', art: 'balloon', test: function (p) { return ((p.games.flash || {}).picnics || 0) >= 3; } },

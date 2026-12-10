@@ -141,8 +141,43 @@
     m.kind = R.steady ? R.steady.kind : 'skill'; m.lastLib = m.kind === 'lib'; m.lastSkill = R.steady ? (R.steady.skill || '') : r.skill.id;
     m.flag = '';
   }
+  /* ---------- munch-polish-1210: one board, one size band ----------
+     A skill's own generator draws every tile independently, so one board could hold "2 + 1" next to "9 + 8" (item sizes 6x apart).
+     For a board of number sentences (a + b, a - b, a + ? = c; bare numbers in the mix are left alone) the first draws set the board's size (the median of 6 good and 6 wrong
+     tiles); every later tile is re-drawn (up to 16 tries, then the closest one is kept) until its biggest number is within about
+     1.4x of that size either way, so no tile is more than ~2x the size of another on the board. Only picks among tiles the generator
+     itself made, so every tile still follows its rule. Boards that are not number sentences (even/odd, clocks, coins, place value,
+     pictures, words, library boards) are untouched. A.MunchSteady.bandOff = true (or Store.settings.munchBand === false) turns it off. */
+  var EQ = /^\s*\d+\s*[+\u2212\-]\s*(\d+|\?)\s*(=\s*\d+)?\s*$|^\s*\d+\s*[+\u2212\-]\s*\?\s*=\s*\d+\s*$/;
+  function bigNum(label) { var m = String(label == null ? '' : label).match(/\d+/g), n = 0; (m || []).forEach(function (x) { n = Math.max(n, +x); }); return n; }
+  function bandOff() { var S = A.Store && A.Store.settings; return MS.bandOff === true || (S && S.munchBand === false) || (typeof window !== 'undefined' && window.__munchBandOff); }
+  // skills whose tile SIZE is the point (place value digit swaps 19 / 91, clocks, coins, skip counting, even / odd, word problems): never banded
+  var NO_BAND = /^(pv_|pv\b|time|coin|money|teen|skip_count|wordprob|arrays|counting|evenodd|g2_)/;
+  function band(R, opt) {
+    if (!R || R.lib || R.rc || R.banded || R.noBand || typeof R.good !== 'function' || typeof R.bad !== 'function' || bandOff()) return R;
+    var sid = String(R.laneSkill || (R.steady && R.steady.skill) || R.deckKind || (opt && opt.skill) || '');
+    if (NO_BAND.test(sid) || NO_BAND.test(String(R.laneStep || ''))) return R;
+    var g0 = R.good, b0 = R.bad, sz = [], i, c;
+    try { for (i = 0; i < 6; i++) { c = g0.call(R); if (c && EQ.test(String(c.label))) sz.push(bigNum(c.label)); c = b0.call(R); if (c && EQ.test(String(c.label))) sz.push(bigNum(c.label)); } } catch (e) { return R; }
+    if (sz.length < 5) return R;                                  // not a board of number sentences (fewer than 5 of 12 probe tiles)
+    sz.sort(function (x, y) { return x - y; });
+    var m = Math.max(1, (sz[(sz.length - 1) >> 1] + sz[sz.length >> 1]) / 2), pad = m <= 6 ? 1 : 0, lo = m / 1.41 - pad, hi = m * 1.41 + pad;
+    function pick(fn) {
+      var best = null, bd = 1e9, t, c, n;
+      for (t = 0; t < 16; t++) {
+        c = fn.call(R); if (!c) return c;
+        if (!EQ.test(String(c.label))) return c;                  // a bare number or other tile: left as the generator made it
+        n = bigNum(c.label); if (n >= lo && n <= hi) return c;
+        var d = Math.abs(Math.log(Math.max(1, n) / m)); if (d < bd) { bd = d; best = c; }
+      }
+      return best;
+    }
+    var out = Object.assign({}, R); out.banded = true; out.bandSize = m;
+    out.good = function () { return pick(g0); }; out.bad = function () { return pick(b0); };
+    return out;
+  }
   function reviewNote(p) { var m = mem(p); m.off = null; m.pd = null; m.flag = 'review'; m.since += 1; m.n++; }
   function reset() { MEM = {}; }
 
-  var MS = A.MunchSteady = { CFG: CFG, off: false, eligible: eligible, ruleFor: ruleFor, note: note, reviewNote: reviewNote, reset: reset, mem: mem, targetOf: targetOf, subjTarget: subjTarget, deckD: deckD };
+  var MS = A.MunchSteady = { CFG: CFG, off: false, eligible: eligible, ruleFor: ruleFor, note: note, reviewNote: reviewNote, band: band, bandOff: false, reset: reset, mem: mem, targetOf: targetOf, subjTarget: subjTarget, deckD: deckD };
 })(window.Arcade);

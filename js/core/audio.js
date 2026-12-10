@@ -379,7 +379,28 @@
   };
   A.Talk = Talk;
   var LOG = [];   // what was actually spoken (after the talking check) — read by the tests
+  /* instant-start-1209: a game opens on its question at once. On iPad (and any browser that blocks sound until the first touch) the
+     first spoken line cannot play yet; it is held (the latest question-type line wins over chatter) and said on the child's first touch in the game.
+     No "tap to hear" screen. Skipped under automation and where the browser has no user-activation API. */
+  var heldSay = null, sayN = 0, holdArmed = false;
+  function soundBlocked() { try { var ua = navigator.userActivation; return !!ua && ua.hasBeenActive === false;   /* instant-start-1209 hold fix: also arms under automation so tests can check it */ } catch (e) { return false; } }
+  function armHold() {
+    if (holdArmed) return; holdArmed = true;
+    var evs = ['pointerup', 'touchend', 'click', 'keydown'];
+    function fire() {
+      evs.forEach(function (n) { document.removeEventListener(n, fire, true); }); holdArmed = false;
+      var n0 = sayN;
+      setTimeout(function () {
+        var h = heldSay; heldSay = null;
+        if (!h || sayN !== n0) return;   // the game has already said something newer: never replay a stale line
+        if (soundBlocked()) { heldSay = h; armHold(); return; }
+        say(h.parts, h.opts);
+      }, 0);
+    }
+    evs.forEach(function (n) { document.addEventListener(n, fire, true); });
+  }
   function say(parts, opts) {
+    sayN++;
     opts = opts || {};
     if (!parts || !parts.length) { stop(); return Promise.resolve(); }
     var kind = opts.kind || 'chatter';
@@ -392,6 +413,7 @@
     stop(); var tok = TOK;
     if (!S().voice && !opts.force) return Promise.resolve();
     LOG.push({ kind: kind, said: true, text: textOf(parts) }); if (LOG.length > 200) LOG.splice(0, 100);
+    if (soundBlocked()) { if (kind !== 'focus') { var q = kind !== 'chatter'; if (q || !heldSay || !heldSay.q) heldSay = { parts: parts, opts: opts, q: q }; armHold(); } return Promise.resolve(); }
     parts = resolveNames(parts); if (!parts.length) return Promise.resolve();
     A.emit('voice:start'); speaking = true;
     return plan(parts).then(function (pl) {

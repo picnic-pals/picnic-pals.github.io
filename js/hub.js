@@ -22,11 +22,11 @@
 
   // games registry: future games plug in here
   var GAMES = [
-    { id: 'tiny', name: 'Tiny Picnic', sub: 'Find, tap and giggle', cls: 'tiny', href: 'games/tiny/index.html', ready: true, toddler: true, voice: ['tp_title'], say: ['tp_title'], tip: 'Tap the picture that matches. Big pictures, no wrong answers!' },
+    { id: 'tiny', name: 'Tap & Giggle', sub: 'Find and tap the picture', cls: 'tiny', href: 'games/tiny/index.html', ready: true, toddler: true, voice: ['tp_title'], say: ['tp_title'], tip: 'Tap the picture that matches. Big pictures, no wrong answers!' },
     // story2: toddlers get the simple Story (2 levels + a mini boss per place) as a second big tile
     { id: 'story', name: 'Story', sub: 'Find our friends!', cls: 'story', href: 'games/munch/index.html?mode=story', ready: true, toddler: true, voice: ['menu_story'], say: ['menu_story'], tip: 'Go on a picnic adventure with your friend. Short and easy!' },
-    { id: 'munch', name: A.TITLES.munch, sub: 'Number munching math', cls: 'munch', href: 'games/munch/index.html', ready: true, voice: ['hub_lets_go'], say: ['munch_title'], tip: 'Walk around the picnic and munch the right answers. Math and words!' },
-    { id: 'baseball', name: A.TITLES.baseball, sub: 'Math at the ballpark', cls: 'base', href: 'games/baseball/index.html', ready: true, voice: ['bb_play_ball'], say: ['bb_title'], tip: 'Beat the Sprout Squad! Right answers are hits, misses are outs. Score more runs to win.' },
+    { id: 'munch', name: A.TITLES.munch, sub: 'Number munching math', cls: 'munch', href: 'games/munch/index.html?mode=free', ready: true, voice: ['hub_lets_go'], say: ['munch_title'], tip: 'Walk around the picnic and munch the right answers. Math and words!' },
+    { id: 'baseball', name: A.TITLES.baseball, sub: 'Math at the ballpark', cls: 'base', href: 'games/baseball/index.html?mode=solo', ready: true, voice: ['bb_play_ball'], say: ['bb_title'], tip: 'Beat the Sprout Squad! Right answers are hits, misses are outs. Score more runs to win.' },
     { id: 'stand', name: A.TITLES.stand, sub: 'Serve your friends', cls: 'stand', href: 'games/stand/index.html', ready: true, all: true, voice: ['ls_title'], say: ['ls_title'], tip: 'Run a lemonade stand! Fill each friend\'s order and count the tips.' },
     { id: 'foodfight', name: A.TITLES.foodfight, sub: 'Flip, compare & splat', cls: 'foodfight', href: 'games/foodfight/index.html', ready: true, all: true, voice: [{ text: 'Food Fight' }], say: [{ text: 'Food Fight' }], tip: 'Play picnic cards with Sunny. Tap who has more, or less. Ten flips, lots of splats!' },
     { id: 'packer', name: A.TITLES.packer, sub: 'Pack the picnic basket', cls: 'packer', href: 'games/packer/index.html', ready: true, all: true, voice: [{ text: 'Picnic Packer' }], say: [{ text: 'Picnic Packer' }], tip: 'A friend asks you to pack a basket. Tap or drag food in. When it matches, you place a decoration in the picnic!' },
@@ -48,7 +48,10 @@
 
   /* ---------- scenes for tiles ---------- */
   function scene(g, p) {
-    if (g.id === 'color') {   // a half-colored page with crayons
+    if (g.id === 'color') {   // homescreen-1209 (locked): "Color Picnic" art (Jammy's page half painted, brush mid-stroke, palette); the name stays code-drawn in .tn
+      return '<img class="colorart" src="art/home/color-picnic-tile.png" width="818" height="471" alt="" draggable="false">';
+    }
+    if (g.id === 'color-old') {   // a half-colored page with crayons (pre-1209 tile art, kept for reference)
       return '<div class="colorsc"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="8" y="8" width="184" height="124" rx="14" fill="#fff"/><path d="M8 100 C 60 86 140 110 192 96 V118 a14 14 0 0 1 -14 14 H22 a14 14 0 0 1 -14 -14Z" fill="#8fdc7a"/>' +
         '<circle cx="160" cy="34" r="16" fill="#ffd23f"/><path d="M100 30 C 60 30 56 70 70 92 C 80 108 120 108 130 92 C 144 70 140 30 100 30Z" fill="#ff6f8f"/><path d="M84 30 C 90 18 110 18 116 30 C 106 26 94 26 84 30Z" fill="#6fd36a"/>' +
         '<g fill="none" stroke="#3b2d55" stroke-width="3.5" stroke-linecap="round"><rect x="8" y="8" width="184" height="124" rx="14"/><path d="M100 30 C 60 30 56 70 70 92 C 80 108 120 108 130 92 C 144 70 140 30 100 30Z"/><circle cx="160" cy="34" r="16"/><path d="M36 48 c 8 -10 22 -10 30 0"/><path d="M88 62 a3 3 0 1 0 .1 0 M112 62 a3 3 0 1 0 .1 0 M90 78 q10 8 20 0"/></g></svg>' +
@@ -151,42 +154,78 @@
     setTimeout(function () { if (first && !A.Parent.isOpen()) try { first.focus({ preventScroll: true }); } catch (e) {} }, 30);
   }
 
+  /* ---------- who's playing: pick a pal, peek, play (player picker B) ---------- */
+  var picked = null;   // id of the pal shown on the big card
+  // Hidden from the kid view: a profile flagged hidden, or the grown-up test profile named "Tester". Still listed (and editable) in Edit players.
+  function hiddenFromKids(p) { return !!p && (p.hidden === true || /^tester$/i.test(String(p.name || '').trim())); }
+  function kidProfiles() { return A.Store.profiles().filter(function (p) { return !hiddenFromKids(p); }); }
+  function pic(id, cls) { return A.Icons ? A.Icons.html(id, { size: 48, decorative: true, cls: 'pkic ' + (cls || ''), fallback: '' }) : ''; }
+  var MATH_ICON = '<svg class="pkic pkmath" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#bfe3ff"/><circle cx="24" cy="24" r="21" fill="none" stroke="#7fb8ee" stroke-width="2.5"/><path d="M24 12 V36 M12 24 H36" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M24 12 V36 M12 24 H36" stroke="#4a8fd6" stroke-width="4" stroke-linecap="round"/></svg>';
+  function pickDefault(list) {
+    var cur = A.Store.get(picked);
+    if (cur && list.indexOf(cur) >= 0) return cur;
+    var last = A.Store.last && A.Store.last();
+    if (last && list.indexOf(last) >= 0) return last;
+    return list[0] || null;
+  }
+  function playAs(p) {
+    A.Audio.sfx('pop'); var av = $('#pickHero .av'); if (av) A.Blobs.anim(av, 'jump', 600);
+    A.Store.setActive(p.id);
+    setTimeout(function () { goHome(); A.Voice.say(homeSay(p, greet(p, 'hub_pick_game', ['hub_welcome_back', 'hub_pick_game']))); }, 260);
+  }
+  // the big card for the picked pal (avatar, name, stars, Math / Reading / Story / Friends, Play button)
+  function renderHero(p) {
+    var hero = $('#pickHero'); hero.innerHTML = '';
+    hero.hidden = !p || editing; if (!p || editing) return;
+    var sv = saveInfo(p), fr = sv.friends + ' friend' + (sv.friends === 1 ? '' : 's');
+    function row(k, icon, label, val) { return '<div class="rw" data-k="' + k + '"><span class="ic">' + icon + '</span><span class="lb">' + label + '</span><span class="vl">' + A.esc(val) + '</span></div>'; }
+    hero.setAttribute('data-id', p.id);
+    hero.innerHTML = '<div class="head"><span class="av bd" style="' + B.backdrop(p.color) + '">' + B.forProfile(p, { expr: 'happy' }) + '</span><div class="hd"><div class="nm">' + A.esc(p.name) + '</div><span class="chip st">' + pic('ui.star', 'chipic') + '<b>' + p.stars + '</b></span></div></div>' +
+      '<div class="rows">' + row('math', MATH_ICON, 'Math', sv.math) + row('reading', pic('object.book'), 'Reading', sv.reading) + row('story', pic('object.map'), 'Story', sv.story) + row('friends', pic('ui.heart'), 'Friends', fr) + '</div>' +
+      '<button class="play" data-nav id="playBtn"><span class="pt">Play as ' + A.esc(p.name) + '</span><i class="pp-tri" aria-hidden="true"></i></button>';
+    var pb = hero.querySelector('#playBtn');
+    pb.setAttribute('aria-label', 'Play as ' + p.name + '. ' + sv.say);
+    pb._say = [{ text: 'Play as ' + p.name }];
+    pb.addEventListener('click', function () { playAs(p); });
+  }
+  function selectPal(id, fromClick) {
+    var p = A.Store.get(id); if (!p || hiddenFromKids(p)) return;
+    picked = p.id; renderHero(p);
+    A.$$('#who .kid:not(.add)').forEach(function (t) { var on = t.getAttribute('data-id') === p.id; t.classList.toggle('sel', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    if (fromClick) { A.Audio.sfx('pop'); var av = $('#pickHero .av'); if (av) A.Blobs.anim(av, 'squish', 420); }
+    // Rebuilding the card removes the old Play button. If that dropped focus to the page, put it back on Play.
+    // A keyboard or tap selection that left focus on a roster tile keeps focus there.
+    if (document.activeElement === document.body) { var pb2 = $('#playBtn'); if (pb2) try { pb2.focus({ preventScroll: true }); } catch (e) {} }
+  }
   function renderPlayers() {
     // the Picnic Pals logo image is in index.html (#ppLogo)
     var who = $('#who'); who.innerHTML = ''; who.classList.toggle('editing', editing);
-    // big "Continue" for the last player on this device: one tap straight to their games
-    var cw = $('#contWrap'), last = !editing && A.Store.last && A.Store.last(); cw.innerHTML = '';
-    if (last) {
-      var cb = A.el('<button class="contbtn" data-nav id="contBtn"><span class="ca bd" style="' + B.backdrop(last.color) + '">' + B.forProfile(last, { expr: 'happy' }) + '</span><span class="ct"><b>Continue<i class="pp-tri" aria-hidden="true"></i></b><small>' + A.esc(last.name) + ' · ⭐ ' + last.stars + '</small></span></button>');
-      cb.setAttribute('aria-label', 'Continue as ' + last.name);
-      cb.addEventListener('click', function () { A.Audio.sfx('pop'); A.Store.setActive(last.id); goHome(); A.Voice.say(homeSay(last, greet(last, 'hub_continue', ['hub_welcome_back', 'hub_continue']))); });
-      cb._say = [{ text: 'Continue, ' + last.name }];
-      cw.appendChild(cb);
-    }
-    A.Store.profiles().forEach(function (p) {
-      var sv = saveInfo(p);
-      var b = A.el('<button class="kid save" data-nav data-id="' + p.id + '"><span class="av bd" style="' + B.backdrop(p.color) + '">' + B.forProfile(p) + '</span><span class="nm">' + A.esc(p.name) + '</span><span class="st">⭐ ' + p.stars + '</span>' +
-        '<span class="sv"><span class="svl" data-k="math">' + A.esc(sv.math) + '</span><span class="svl" data-k="reading">📖 ' + A.esc(sv.reading) + '</span>' +
-        '<span class="svl" data-k="story">🗺️ ' + A.esc(sv.story) + '</span><span class="svl" data-k="friends">💛 ' + sv.friends + ' friend' + (sv.friends === 1 ? '' : 's') + '</span>' +
-        (sv.goal ? '<span class="svg2" data-k="goal"><span class="gt2">' + (A.Icons ? A.Icons.html(sv.goal.icon, { size: 28, decorative: true, cls: 'pp-pic', slot: 'goal:' + sv.goal.id }) : sv.goal.icon) + ' ' + A.esc(sv.goal.name) + ' ' + sv.goal.have + '/' + sv.goal.need + '</span><span class="gb"><i style="width:' + sv.goal.pct + '%"></i></span></span>' : '') + '</span>' +
-        '<span class="del" aria-hidden="true">✏️ Edit</span></button>');
-      b.setAttribute('aria-label', editing ? 'Edit ' + p.name : p.name + ', ' + p.stars + ' stars. ' + sv.say);
+    var list = editing ? A.Store.profiles() : kidProfiles(), shown = kidProfiles();
+    var pk = pickDefault(shown); picked = pk ? pk.id : null;
+    var body = $('#pickBody'); body.classList.toggle('editing', editing); body.classList.toggle('nohero', editing || !pk); body.classList.toggle('many', list.length + (editing ? 0 : 1) > 6);
+    list.forEach(function (p) {
+      var hid = hiddenFromKids(p);
+      var b = A.el('<button class="kid pick" data-nav data-id="' + p.id + '"><span class="av bd" style="' + B.backdrop(p.color) + '">' + B.forProfile(p) + '</span><span class="nm">' + A.esc(p.name) + '</span>' +
+        (editing && hid ? '<span class="hidtag">Hidden from kids</span>' : '') + '<span class="del" aria-hidden="true">Edit</span></button>');
+      b.setAttribute('aria-label', editing ? 'Edit ' + p.name : p.name + ', ' + p.stars + ' stars');
+      if (!editing) { var on = pk && p.id === pk.id; if (on) b.classList.add('sel'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
       b.addEventListener('click', function () {
         if (editing) { editPlayer(p); return; }
-        A.Blobs.anim(b, 'jump', 600); A.Audio.sfx('pop'); A.Store.setActive(p.id); setTimeout(function () { goHome(); A.Voice.say(homeSay(p, greet(p, 'hub_pick_game', ['hub_welcome_back', 'hub_pick_game']))); }, 260);
+        selectPal(p.id, true);
       });
       b.addEventListener('pointerenter', function () { A.Blobs.anim(b, 'squish', 420); });
       b._say = [{ text: editing ? 'Edit ' + p.name : p.name }];
       who.appendChild(b);
     });
     if (!editing) {
-      var add = A.el('<button class="kid add" data-nav id="addKid" aria-label="Make a new player"><span class="av"><span class="addplus" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 18 V82 M18 50 H82" stroke="currentColor" stroke-width="16" stroke-linecap="round"/></svg></span></span><span class="nm">New player</span><span class="st">Pick your food friend</span></button>');
+      var add = A.el('<button class="kid add pick" data-nav id="addKid" aria-label="Make a new player"><span class="av"><span class="addplus" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 18 V82 M18 50 H82" stroke="currentColor" stroke-width="16" stroke-linecap="round"/></svg></span></span><span class="nm">New player</span></button>');
       add.addEventListener('click', function () { A.Audio.sfx('pop'); openNew(); }); add._say = [{ text: 'New player' }];
       who.appendChild(add);
     }
-    var eb = $('#editKids'); eb.textContent = editing ? '✓ Done editing' : '🔒 Edit players'; eb.setAttribute('aria-pressed', editing ? 'true' : 'false'); eb.classList.toggle('on', editing);
+    renderHero(editing ? null : pk);
+    var eb = $('#editKids'); eb.innerHTML = (editing ? pic('ui.check', 'ebic') + '<span>Done editing</span>' : pic('ui.lock', 'ebic') + '<span>Edit players</span>'); eb.setAttribute('aria-pressed', editing ? 'true' : 'false'); eb.classList.toggle('on', editing);
     eb.style.display = A.Store.profiles().length ? '' : 'none';
-    $('#whoHint').textContent = editing ? 'Grown-ups: pick a player to rename or delete, or press Done.' : A.isTouchOnly() ? '' : 'Use the arrow keys and Enter, or click your friend!';
+    $('#whoHint').textContent = editing ? 'Grown-ups: pick a player to rename or delete, or press Done.' : '';
   }
 
   // what a player's save slot shows: levels, story, friends, next goal
@@ -273,7 +312,7 @@
     var ag = $('#nkAge'); ag.innerHTML = '';
     [null, 2, 3, 4, 5, 6, 7, 8].forEach(function (a) {
       var b = A.el('<button class="agechip' + (nk.age === a ? ' sel' : '') + '" data-nav>' + (a == null ? 'Skip' : a === 8 ? '8+' : a) + '</button>');
-      A.UI.tip(b, a == null ? 'Skip the age. The games start like for a 5-year-old.' : (a === 2 ? 'Age 2: Tiny Picnic, with big pictures and no wrong answers.' : 'Age ' + (a === 8 ? '8 and up' : a) + ': starts at ' + (A.Levels && A.Levels.ageText ? A.Levels.ageText(a) : 'the right level') + '.'), { name: a == null ? 'Skip age' : 'Age ' + (a === 8 ? '8 and up' : a) });
+      A.UI.tip(b, a == null ? 'Skip the age. The games start like for a 5-year-old.' : (a === 2 ? 'Age 2: Tap & Giggle, with big pictures and no wrong answers.' : 'Age ' + (a === 8 ? '8 and up' : a) + ': starts at ' + (A.Levels && A.Levels.ageText ? A.Levels.ageText(a) : 'the right level') + '.'), { name: a == null ? 'Skip age' : 'Age ' + (a === 8 ? '8 and up' : a) });
       b.addEventListener('click', function () { nk.age = a; A.Audio.sfx('tap'); renderNew(); var f = A.$('#nkAge .sel'); if (f) f.focus({ preventScroll: true }); });
       ag.appendChild(b);
     });
@@ -291,11 +330,72 @@
   $('#nkBack').addEventListener('click', function () { A.Audio.sfx('tap'); go('players'); });
   $('#editKids').addEventListener('click', function () {
     A.Audio.sfx('tap');
-    function apply(on) { editing = on; renderPlayers(); var f = A.$('#who .kid'); if (f) f.focus({ preventScroll: true }); }
+    function apply(on) { editing = on; renderPlayers(); var f = on ? A.$('#who .kid') : (A.$('#playBtn') || A.$('#who .kid')); if (f) f.focus({ preventScroll: true }); }
     if (editing) return apply(false);
     A.UI.gate().then(function (ok) { if (ok) apply(true); else { var e = $('#editKids'); if (e) e.focus({ preventScroll: true }); } });   // grown-ups only
   });
 
+  /* ---------- homescreen-1209 (locked by the grown-up, option B layout + option A's coloring tile) ----------
+     Older-kid Free Play: a soft white left column holds a big star card ("My stars") and the three collection buttons, stacked, each with
+     bigger art and a short second line; the games fill the right side, 5 columns x 3 rows, all on screen (css/hub.css "homescreen-1209").
+     Toddler view: the star chip stays in the top bar and the buttons stay in the bottom row, with their old art and names (unchanged). */
+  var HOME_BTN = {
+    stickBtn: { kid: ['My stickers', 'Stickers you won'], tod: 'Sticker Book', bg: '#fff4dd' },
+    closetBtn: { kid: ['Dress up', 'Pick a friend<br>& hat'], tod: 'Dress Up', bg: '#ffeef4' },
+    friendsBtn: { kid: ['My friends', 'Friends you met'], tod: 'Friends', bg: '#eef8e6' }
+  };
+  var STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+  function friendArt(id, sil) { return '<img class="hf' + (sil ? ' hsil' : '') + '" src="' + B.art(id, 'happy', 256) + '" alt="" draggable="false">'; }
+  // "Friends you met": two friends this player has met, plus a grey silhouette standing for friends still to meet.
+  // design1: a locked friend's picture is never shown, not even as a silhouette, so the grey shape is drawn from a friend already met.
+  function friendTrio(p) {
+    var ids = A.Store.STARTER_BLOBS.concat(B.ORDER || []), met = [];
+    ((A.FoodData && A.FoodData.garden) || []).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    ids.forEach(function (id) { if (B.byId[id] && met.indexOf(id) < 0 && R.unlocked(p, 'blob', id)) met.push(id); });
+    if (met.indexOf(p.blob) < 0 && B.byId[p.blob]) met.push(p.blob);
+    var others = met.filter(function (id) { return id !== p.blob; }), two = others.slice(0, 2);
+    if (two.length < 2) two.push(p.blob);
+    var sil = others[2] || others[0] || p.blob;
+    return friendArt(two[0], false).replace('class="hf', 'class="hf hf1') + friendArt(two[1] || two[0], false).replace('class="hf', 'class="hf hf2') + friendArt(sil, true).replace('class="hf', 'class="hf hf3');
+  }
+  function dressHat(p) {
+    var o = p.outfit && B.outfitById && B.outfitById[p.outfit];
+    if (o && o.hat) return o.id;
+    return (B.HATS || []).some(function (h) { return h.id === 'wizard'; }) ? 'wizard' : 'bow';
+  }
+  function homeLayout(tod) {
+    var g = $('#games'), side = $('#fpSide'), top = g.querySelector('.topbar'), sc = g.querySelector('.starchip'), acts = g.querySelector('.actions'), tiles = $('#tiles');
+    g.classList.toggle('fpb', !tod);
+    if (tod) {
+      if (sc.parentNode !== top) top.insertBefore(sc, $('#goal'));
+      if (acts.parentNode !== g || acts.previousElementSibling !== tiles) g.insertBefore(acts, tiles.nextSibling);
+      side.hidden = true;
+      sc.innerHTML = STAR_SVG + '<span id="meStars">' + me.stars + '</span>'; sc.setAttribute('aria-label', 'Stars');
+    } else {
+      if (sc.parentNode !== side) side.appendChild(sc);
+      if (acts.parentNode !== side) side.appendChild(acts);
+      side.hidden = false;
+      sc.innerHTML = '<img class="hstar" src="art/coloring/toolbar/star_256.png" alt="" draggable="false"><span class="hst"><b id="meStars">' + me.stars + '</b><small>My stars</small></span>';
+      sc.setAttribute('aria-label', me.stars + (me.stars === 1 ? ' star' : ' stars'));
+    }
+    Object.keys(HOME_BTN).forEach(function (id) {
+      var b = $('#' + id), L = HOME_BTN[id], ic = b.querySelector('.ic'), dot = b.querySelector('.bkdot');
+      b.textContent = ''; b.appendChild(ic); ic.setAttribute('style', 'background:' + L.bg);
+      if (tod) b.appendChild(document.createTextNode(L.tod));
+      else b.appendChild(A.el('<span class="hlab"><b>' + L.kid[0] + '</b><small>' + L.kid[1] + '</small></span>'));
+      if (dot) b.appendChild(dot);
+      b._say = [{ text: tod ? L.tod : L.kid[0] }];
+    });
+    if (tod) {
+      $('#stickIc').innerHTML = '<img src="art/stickerbook/toast_1x.webp" alt="" draggable="false">';
+      $('#closetIc').innerHTML = B.svg({ blob: me.blob, color: me.color, outfit: 'bow' });
+      $('#friendsIc').innerHTML = B.svg({ blob: 'strawberry', expr: 'happy' });   // design1: a starter friend (Mochi is still to meet)
+    } else {
+      $('#stickIc').innerHTML = '<img class="hbook" src="art/stickerbook/toast_1x.webp" alt="" draggable="false"><img class="hstk" src="art/coloring/stickers/star_256.png" alt="" draggable="false">';
+      $('#closetIc').innerHTML = '<span class="hdress">' + B.svg({ blob: me.blob, color: me.color, outfit: dressHat(me), expr: 'happy' }) + '</span>';
+      $('#friendsIc').innerHTML = friendTrio(me);
+    }
+  }
   function renderGames() {
     me = A.Store.active(); if (!me) return go('players');
     $('#meAv').innerHTML = B.forProfile(me); $('#meAv').setAttribute('style', B.backdrop(me.color)); $('#meAv').classList.add('bd'); setHi($('#meHi'), me.name); $('#meStars').textContent = me.stars;
@@ -321,9 +421,8 @@
       tiles.appendChild(t);
     });
     if (A.Book) { A.Book.check(me); A.Store.save(); }
-    $('#stickIc').innerHTML = '<img src="art/stickerbook/toast_1x.webp" alt="" draggable="false">'; if (A.BookUI) A.BookUI.updateDot();
-    $('#closetIc').innerHTML = B.svg({ blob: me.blob, color: me.color, outfit: 'bow' });
-    $('#friendsIc').innerHTML = B.svg({ blob: 'strawberry', expr: 'happy' });   // design1: a starter friend (Mochi is still to meet)
+    homeLayout(tod);
+    if (A.BookUI) A.BookUI.updateDot();
     // play-time limit / stretch break: the hub is always a safe stopping point (between rounds)
     if (A.PlayTime) hubCheckpoint(0);
   }
@@ -472,6 +571,12 @@
   A.UI.tip($('#editKids'), 'For grown-ups: change a name or delete a player.', { name: 'Edit players' });
   $('#stickBtn').addEventListener('click', function () { A.Audio.sfx('pop'); go('stickers'); A.Voice.say(['hub_stickers']); });
   $('#friendsBtn').addEventListener('click', function () { A.Audio.sfx('pop'); go('friends'); A.Voice.say(['rm_friends']); });
+  // pickerB keyboard: Right from the Play button goes to the picked pal's tile (not to whichever tile is nearest); the other arrows keep the usual geometry
+  $('#pickHero').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' || !e.target || e.target.id !== 'playBtn') return;
+    var t = A.$('#who .kid.sel') || A.$('#who .kid'); if (!t) return;
+    e.preventDefault(); e.stopPropagation(); t.focus({ preventScroll: true }); A.Audio.sfx('step');
+  });
   $('#closetBtn').addEventListener('click', function () { A.Audio.sfx('pop'); go('closet'); A.Voice.say(['hub_closet']); });
   A.$$('[data-back]').forEach(function (b) { b.addEventListener('click', function () { A.Audio.sfx('tap'); if (A.$('#closet').classList.contains('on')) leaveCloset(); else go('games'); }); });
   document.addEventListener('keydown', function (e) {

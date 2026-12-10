@@ -1159,3 +1159,8 @@ html.stage-on[data-stage="portrait"] .counter.paying.take .cashbox .pile { min-h
 html.stage-on[data-stage="portrait"] .counter.paying.take .bins.wallet { gap: 6px !important; }
 /* lemon1122: on the landscape stage the "?" sits in the top bar beside Home (it covered the first word of the order bubble) */
 html.stage-on[data-stage="landscape"] #howtoBtn.q1help { top: 8px; left: 76px; }
+
+/* instant-start-1209: the stand opens straight on the first customer; the Tip shop is one tap away from the top bar */
+#stand .shopchip { position: absolute; right: 176px; top: 18px; z-index: 5; min-height: 48px; padding: 4px 14px; border: 0; border-radius: 999px; background: #fff; font: inherit; font-weight: 700; font-size: 15px; color: var(--ink, #4a3b6b); box-shadow: 0 3px 0 rgba(0,0,0,.12); cursor: pointer; }
+html.stage-on[data-stage="portrait"] #stand .shopchip { right: 148px; top: 12px; }
+body.stand-ready #stand .shopchip, body.tipq #stand .shopchip { display: none; }

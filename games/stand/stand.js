@@ -841,9 +841,12 @@
     G.plan = S.planDay(P, STORY ? { n: 4, rush: false } : {}); G.i = 0; G.tst = Date.now();
     $('#sunny').innerHTML = ico(G.plan.sunny ? '☀️' : '⛅', 48); document.body.classList.toggle('sunnyday', !!G.plan.sunny); document.body.classList.toggle('tod', G.tod);
     A.Store.save();
-    say(['ls_hello']).then(function () { nextCustomer(); });
+    nextCustomer();   // instant-start-1209: no hello line first; the order is the first thing said
   }
   A.HowTo.button('stand', '#sayBtn');   // quality1 (C3)
-  (A.PlayTime ? A.PlayTime.checkpoint() : Promise.resolve(true)).then(function (ok) { if (ok) A.HowTo.first('stand').then(showReady); });
+  // instant-start-1209: the day opens on the first customer (no "Open the stand" tap). The Tip shop pane is reached from the top bar chip (?shop=1).
+  var shopChip = $('#shopChip');
+  if (shopChip) { if (STORY) shopChip.hidden = true; else shopChip.addEventListener('click', function () { A.Audio.sfx('tap'); V.stop(); try { A.Store.save(); } catch (e) {} location.href = 'index.html?shop=1'; }); }
+  (A.PlayTime ? A.PlayTime.checkpoint() : Promise.resolve(true)).then(function (ok) { if (!ok) return; if (qs.shop === '1' && !STORY) showReady(); else start(); });
   window.__stand = { payRender: function () { renderPay(); }, autoStir: autoStir, stirDone: stirDone, removePiece: removePiece, addBill: addBill, takeBack: takeBack, tipChoices: tipChoices, lvlOf: function (n) { return lvlOf(n); }, tintOf: function (n) { return tintOf(n); }, goal: function () { return goal(); }, drag: function () { return DR; }, walkOff: walkOff, undo: undo, tidy: tidy, G: G, P: function () { return P; }, S: S, next: nextCustomer, serve: serve, tapBin: function (id) { var b = A.$('#bins .bin[data-id="' + id + '"]'); if (b) tapBin(id, b); }, payAnswer: payAnswer, tipJar: tipJar, endDay: endDay, offerRush: offerRush, RUSH_MS: RUSH_MS, render: renderOrder, peek: peek, showReady: showReady, showShop: showShop, closeShop: closeShop, openDay: openDay, applyLooks: applyLooks, looks: looks };
 })(window.Arcade);

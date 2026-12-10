@@ -907,6 +907,11 @@ html.stage-on[data-stage="portrait"] #game .top, html.stage-on[data-stage="portr
 .cell .bl-half .bl-ol > * { fill: none; stroke: #6b4f9a; stroke-width: 3.5; stroke-linejoin: round; }
 /* library-1129: never split a word inside a library tile; fitCells() shrinks whole words instead (11px floor) */
 .cell.lib.wrap .lbl, .cell.lib.long.wrap .lbl, .cell.lib .lbl .ea-word, .cell.lib .lbl .picw { overflow-wrap: normal; word-break: normal; }
+/* munch-fixes-1209: no tile ever splits a word (endles/s, unhel/pful): words stay whole and fitCells() shrinks them to fit one line */
+#board .cell .lbl, #board .cell.wrap .lbl, #board .cell.long.wrap .lbl { overflow-wrap: normal; word-break: normal; hyphens: none; }
+#board .cell .lbl .ea-word, #board .cell .lbl .picw, #board .cell .lbl .tp-w { white-space: nowrap; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+/* munch-polish-1210: a multi-word phrase wraps at spaces (whole words only); fitCells() adds .phrase */
+#board .cell.phrase.wrap .lbl .ea-word { white-space: normal; }
 
 /* ---------- munchfix-1201: Free Play topic picker = one centered grid of same-size cards ---------- */
 #menu .mtiles.skills {
@@ -1072,3 +1077,40 @@ html.stage-on[data-short][data-stage="landscape"] body.two #game .top .more-wrap
 html.stage-on[data-short][data-stage="landscape"] body.two #game .top .rule { grid-column: 1 / -1; grid-row: 2; min-height: 0; max-height: 100%; align-self: stretch; }
 html.stage-on[data-short][data-stage="landscape"] body.two .rule .txt { font-size: 20px; }
 html.stage-on[data-short][data-stage="landscape"] body.two .prule .rt { max-height: none; overflow: visible; }
+
+/* ---------- munch-fixes-1209: a bigger board on laptops and iPads in landscape ----------
+   The 1024x640 landscape stage is height-limited: the 5x4 grid left ~260px of empty space on each side while the keyboard
+   hints row took a full row under the bottom bar. In a solo game the hints move into the empty left margin, so the board gets
+   that row and scales up (same 5x4 / 4x5 grid, same square tiles, only bigger). Two players and short phone landscape
+   (the side-by-side layout under 500px tall) are unchanged. */
+@media (min-height: 501px) {
+  html.stage-on[data-stage="landscape"] body:not(.two) #game.screen.on > #keys,
+  html.stage-on[data-stage="landscape"] body:not(.two) #game.screen.on > #touchHint {
+    position: absolute; left: 14px; bottom: 104px; width: 178px; margin: 0; z-index: 1;
+    flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 14px; min-height: 0; text-align: left;
+  }
+  html.stage-on[data-stage="landscape"] body:not(.two) #game.screen.on > #touchHint { font-size: 15px; line-height: 1.35; }
+  html.stage-on[data-stage="landscape"] body:not(.two) #game.screen.on > #keys .grp { gap: 10px; }
+  /* the hints step aside while the friend's demo / example card uses that margin */
+  html.stage-on[data-stage="landscape"] body:not(.two) #game.screen.on:has(#boardHint.on.side) > #keys,
+  html.stage-on[data-stage="landscape"] body:not(.two) #game.screen.on:has(#boardHint.on.side) > #touchHint { visibility: hidden; }
+}
+
+/* ---------- munch-fixes-1209: the end-of-round card (Time's up! / Hooray! / Snack break!) always fits, Next included ----------
+   The shared card sizes its title, friend, stars and button in vmin of the REAL window, then the 1024x640 stage scales the
+   whole card again, so on a big Mac window the card grew past the stage and its Next button was cut off. Inside the stage the
+   card uses stage pixels instead (it still scales with the screen), and munch.js fitEndCard() shrinks it a little more if a
+   tag or a long line still makes it too tall. */
+html.stage-on .overlay.celebrate .card, html.stage-on .overlay.tryagain .card { padding: 14px 24px 16px; overflow: hidden; }
+html.stage-on .overlay.celebrate .card::before { height: 44px !important; margin-bottom: 2px !important; }
+html.stage-on .overlay.celebrate .card .tag, html.stage-on .overlay.tryagain .card .tag { font-size: 14px; padding: 3px 12px; }
+html.stage-on .overlay.celebrate .card h2, html.stage-on .overlay.tryagain .card h2 { font-size: 46px !important; }
+html.stage-on .overlay.celebrate .card .art, html.stage-on .overlay.tryagain .card .art { width: 128px !important; height: 128px !important; margin: 4px auto !important; }
+html.stage-on .overlay.celebrate .card .munched { font-size: 24px !important; margin: 2px 0 !important; }
+html.stage-on .overlay.celebrate .card .stars { margin: 4px 0; }
+html.stage-on .overlay.celebrate .card .stars svg { width: 62px; height: 62px; }
+html.stage-on .overlay.celebrate.duo-card .card .stars svg { width: 40px; height: 40px; }
+html.stage-on .overlay.celebrate .card > p, html.stage-on .overlay.tryagain .card > p { font-size: 22px; margin: 4px 0 10px; }
+html.stage-on .overlay.celebrate .card .bigbtn, html.stage-on .overlay.tryagain .card .bigbtn { font-size: 34px; }
+html.stage-on .overlay.celebrate .card .kh, html.stage-on .overlay.tryagain .card .kh { margin-top: 8px; }
+html.stage-on[data-stage="portrait"] .overlay.celebrate .card h2, html.stage-on[data-stage="portrait"] .overlay.tryagain .card h2 { font-size: 40px !important; }

@@ -133,7 +133,8 @@
     $('#menuHi').textContent = 'Hi, ' + P1.name + '! Best: ' + (bb(P1).best || 0) + ' runs';
     function mus() { $('#menuMusic').classList.toggle('off', S.music === false); }
     function go(q) { SFX.pop(); V.say(['bb_play_ball']); setTimeout(function () { location.href = 'index.html?' + q; }, 420); }
-    function back() { SFX.tap(); if (step === 'partner') render('main'); else location.href = A.ROOT + 'index.html#games'; }
+    var entry = qs.menu === 'partner';   // instant-start-1209: opened on the friend pick from the in-game "2 Players" button
+    function back() { SFX.tap(); if (step === 'partner' && entry) location.href = 'index.html?mode=solo'; else if (step === 'partner') render('main'); else location.href = A.ROOT + 'index.html#games'; }
     function render(s) {
       step = s; var box = $('#menuTiles'), fns = {};
       if (s === 'main') {
@@ -177,7 +178,7 @@
     });
     UI.arrowNav(function () { return A.$$('#menu [data-nav]'); });
     UI.gear({ onClose: function () { mus(); M.apply(); render(step); } });
-    render('main'); mus(); V.say(['bb_title']); M.play('ballpark');
+    render(entry ? 'partner' : 'main'); mus(); V.say([entry ? 'hub_pick_friend' : 'bb_title']); M.play('ballpark');
     window.__bbMenu = { render: render, step: function () { return step; } };
   }
 
@@ -910,7 +911,7 @@
     for (var k = 0; k < sim.runs; k++) chain = chain.then(function () { RIV.runsBy[G.inning - 1]++; renderBoard(); SFX.tap(); popText('+1 Sprouts', HOME.x, HOME.y - 120, 'run riv'); B.anim(fielders[A.rnd(0, 2)].firstChild, 'hop', 400); return wait(420); });
     return chain.then(function () {
       var r = sim.runs;
-      rivalTag(RIV.icon + ' The ' + A.esc(RIV.name) + (r === 0 ? ' got no runs. Your turn!' : ' scored ' + r + (r === 1 ? ' run' : ' runs') + '. Your turn to bat!'));
+      rivalTag(RIV.icon + ' The ' + A.esc(RIV.name) + (r === 0 ? ' got no runs.' : ' scored ' + r + (r === 1 ? ' run' : ' runs') + '.'));
       return wait(1400);
     }).then(function () { G.top = false; });
   }
@@ -930,12 +931,12 @@
   function startHalf() {
     var pl = bat(); G.outs = 0; G.strikes = 0; G.pa = 0; G.halfRuns = 0; G.walkoffOn = false;
     var warm = !TWO && !STORYB && !G.warmed ? slugWarm(pl.P) : Promise.resolve(); G.warmed = true;
-    var pre = warm.then(function () { return RIVALON && G.half === 0 ? rivalHalf() : null; });
-    return pre.then(function () {
+    // instant-start-1209: the player's team bats first in every inning; the rival's half comes after it (see endHalf)
+    return warm.then(function () {
       var first = G.firstRound; G.firstRound = null;
       pl.round = STORYB ? { skill: C.byId[SC.skill], level: SC.level, story: true, review: false, tier: SC.tier || 0 } : first || C.pickRound(pl.P); pl.hr = 0; pl.hw = 0; pl.t0 = Date.now();
       if (pl.runsBy[G.inning - 1] == null) pl.runsBy[G.inning - 1] = 0;
-      G.walkoffOn = RIVALON && G.inning === INNINGS && totalRuns(PL[0]) <= totalRuns(RIV);
+      G.walkoffOn = false;   // the rival bats after the player now, so there is no walk-off
       renderTurn(); renderBoard();
       setPitcher();
       clearBases(); hideBall();
@@ -945,7 +946,9 @@
       var voice = last && !TWO ? ['bb_last_inning'] : ['bb_inning', G.inning];
       if (TWO || G.inning === 1) voice = voice.concat(['bb_batter_up', nameParts(pl.P)]);
       if (G.inning === 1 || TWO) M.charge();
-      return Promise.all([newBatter(true), sayWait(voice, 7000)]).then(function () { return wait(200); }).then(scoreQuestion).then(nextPitch);
+      // the very first inning of a solo game does not wait for the inning call-out: the first question comes straight up
+      var quick = !TWO && !STORYB && G.inning === 1;
+      return Promise.all([newBatter(true), quick ? Promise.resolve() : sayWait(voice, 7000)]).then(function () { return quick ? null : wait(200); }).then(scoreQuestion).then(nextPitch);
     });
   }
   function endHalf() {
@@ -963,6 +966,7 @@
     var chain = sayWait([line], 4000).then(function () { return wait(300); });
     if (!pl.P.guest && out.events.newSkill) chain = chain.then(function () { return A.Rewards.celebrate(pl.P, [{ kind: 'skill', id: out.events.newSkill }], TWO ? pl.name : null); });
     else if (out.events.levelUp) chain = chain.then(function () { UI.toast((TWO ? pl.name + ': ' : '') + 'Level up! The next ones are a little trickier.'); });
+    if (RIVALON && !TWO && !STORYB) chain = chain.then(function () { return rivalHalf(); });   // instant-start-1209: the rival bats after the player
     return chain.then(function () {
       if (lastHalf) return STORYB ? endStory() : endGame();
       if (TWO && G.half === 0) G.half = 1; else { G.half = 0; G.inning++; }
@@ -1075,6 +1079,9 @@
   function musicBtn() { var b = $('#musicBtn'); b.classList.toggle('off', S.music === false); b.setAttribute('aria-label', S.music === false ? 'Music is off (M)' : 'Music is on (M)'); }
   $('#musicBtn').addEventListener('click', function () { M.toggle(); musicBtn(); });
   $('#speakBtn').addEventListener('click', function () { if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); });
+  // instant-start-1209: solo opens straight on the field; 2 Players is one tap away here
+  var twoBtn = $('#twoBtn');
+  if (twoBtn) { if (TWO || STORYB) twoBtn.hidden = true; else twoBtn.addEventListener('click', function () { V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = 'index.html?menu=partner'; }); }
   $('#homeBtn').addEventListener('click', function () { V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = STORYB ? MAPURL : A.ROOT + 'index.html#games'; });
   UI.gear({ onClose: function () { musicBtn(); M.apply(); } });
   musicBtn();
@@ -1112,9 +1119,10 @@
       html: '<p class="howto"><b class="sgoalbig">' + IC('🎯') + ' ' + A.esc(SC.goalText) + '!</b><br>Answer the pitch to swing. Right answers are hits, misses are outs. ' + (SC.outs || R.outsFor(LITTLE)) + ' outs and the inning is over.</p><p class="small">' + A.esc(ssk.name) + ' · ' + A.esc(ssk.levels[SC.level]) + (SC.helper ? ' · a little easier' : '') + '</p>',
       sub: SC.innings === 1 ? 'One big inning' : SC.innings + ' short innings', btn: 'Play ball! ▶', voice: ['bb_title'], cls: 'bbintro bbstory', minMs: 500 }); }).then(startHalf);
   } else
-  wait(400).then(function () { return A.HowTo && A.HowTo.first ? A.HowTo.first('baseball') : Promise.resolve(); }).then(function () { return UI.card({ tag: TWO ? PL[0].name + ' vs ' + PL[1].name : 'Batter up!', title: A.TITLES.baseball, art: '<div class="dance">' + blobOf(PL[0]) + '</div>',
+  // instant-start-1209: solo goes straight to the first pitch (no "Play ball!" card); only 2 players keeps its who-is-up card
+  (TWO ? wait(400).then(function () { return A.HowTo && A.HowTo.first ? A.HowTo.first('baseball') : Promise.resolve(); }).then(function () { return UI.card({ tag: TWO ? PL[0].name + ' vs ' + PL[1].name : 'Batter up!', title: A.TITLES.baseball, art: '<div class="dance">' + blobOf(PL[0]) + '</div>',
     html: '<p class="howto">' + (RIVALON ? 'Beat the ' + RIV.icon + ' <b>' + A.esc(RIV.name) + '</b>! They bat first, then you.<br>' : '') + 'Answer the pitch to swing! Get it right and you hit it:<br><span class="zchip sg">' + IC('⚾') + ' single</span> <span class="zchip db">' + IC('⚾') + IC('⚾') + ' double</span> <span class="zchip tr">' + IC('🔥') + ' triple</span> <span class="zchip hr">' + IC('💥') + ' home run</span><br>Fast, tricky answers hit farther! A miss is an out.</p>' + (TWO && (A.Pad.seats()[0] || A.Pad.seats()[1]) ? '<p class="small">' + A.esc(PL[0].name) + ': ' + A.Pad.label(0, 'keyboard') + ' · ' + A.esc(PL[1].name) + ': ' + A.Pad.label(1, 'keyboard') + '</p>' : ''),
-    sub: INNINGS + ' innings · ' + R.outsFor(LITTLE) + ' outs (or ' + R.mercyFor(LITTLE) + ' runs) each inning', btn: 'Play ball! ▶', voice: ['bb_title'], cls: 'bbintro', minMs: 500 }); }).then(startHalf);
+    sub: INNINGS + ' innings · ' + R.outsFor(LITTLE) + ' outs (or ' + R.mercyFor(LITTLE) + ' runs) each inning', btn: 'Play ball! ▶', voice: ['bb_title'], cls: 'bbintro', minMs: 500 }); }) : Promise.resolve()).then(startHalf);
   // design1: keep the friend's speech bubble above the answer cards in landscape (baseball.css uses --bbCardsTop)
   (function () { var cs = document.getElementById('cards'); if (!cs) return;
     function upd() { var t = cs.getBoundingClientRect().top; if (t > 0) document.documentElement.style.setProperty('--bbCardsTop', Math.round(t) + 'px'); } fitCards();

@@ -112,6 +112,6 @@
   function start() { st.kinds = kindsFor(); st.i = 0; st.t0 = Date.now(); ask(); }
   A.HowTo.button('tiny', '#sayBtn');   // quality1 (C3)
   // play-time limit: check before the first prompt (never mid-round)
-  (A.PlayTime ? A.PlayTime.checkpoint() : Promise.resolve(true)).then(function (ok) { if (ok) { A.HowTo.first('tiny').then(function () { return V.say(['tp_hello']); }).then(function () { start(); }); } });
+  (A.PlayTime ? A.PlayTime.checkpoint() : Promise.resolve(true)).then(function (ok) { if (ok) { start();   /* instant-start-1209: no hello line to wait for; the first question comes straight up */ } });
   window.__tiny = { HOLD_MS: 0, st: st, P: function () { return P; }, ask: ask, start: start, finish: finish };
 })(window.Arcade);

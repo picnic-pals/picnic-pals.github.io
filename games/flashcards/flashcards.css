@@ -46,11 +46,16 @@ button { font-family: inherit; cursor: pointer; }
 .fc-card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3, .7, .3, 1); }
 .fc-card.flip { transform: rotateY(180deg); }
 .fc-card .face { position: absolute; inset: 0; box-sizing: border-box; border: 0; border-style: solid; border-width: 0; border-image: url('../../art/flashcards/flashcard_front.png') 70 fill / 28px stretch; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px 14px 10px; overflow: hidden; }
-.fc-card .face.back { transform: rotateY(180deg); border-image-source: url('../../art/flashcards/flashcard_back.png'); justify-content: flex-start; gap: 2px; }
+.fc-card .face.back { transform: rotateY(180deg); border-image-source: url('../../art/flashcards/flashcard_back.png'); justify-content: center; gap: 2px; }
 .eq { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 92px; white-space: nowrap; line-height: 1; color: #5b4d7a; }
 .eq.long { font-size: 78px; gap: 8px; } .eq.xlong { font-size: 66px; gap: 6px; } .eq .o { color: #e8665a; } .eq .n.r { color: #3aa86a; }
 .eq.big { font-size: 46px; gap: 8px; margin-top: 4px; }
-.yes { margin-top: 26px; font-size: 40px; color: #3aa86a; }
+.yes { margin-top: 2px; font-size: 32px; color: #3aa86a; }
+.cheer { width: 150px; height: auto; margin-top: 8px; overflow: visible; }
+.cheer .cstar { transform-origin: 50px 54px; animation: fcPop .35s ease-out; }
+.cheer .spk { transform-box: fill-box; transform-origin: center; animation: fcPop .4s ease-out both; }
+.fc-card.quick { transition-duration: .28s; }
+html[data-stage="landscape"] .cheer { width: 210px; }
 .look { font-size: 21px; color: #d6577a; }
 .hintvis { width: 100%; }
 .hv { width: 100%; max-width: 330px; height: auto; display: block; margin: 0 auto; }
@@ -140,7 +145,7 @@ html[data-stage="landscape"] .pfood .pf { top: 500px; left: calc(100px + var(--i
 html[data-stage="landscape"] .pbasket { left: 760px; top: 462px; width: 190px; }
 html[data-stage="landscape"] .ptext { top: 56px; } html[data-stage="landscape"] .fc-picnic .fc-go { top: 196px; }
 html[data-stage="landscape"] .pstk { top: 276px; }
-@media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } .pfr, .pop, .hv .dot, .fc-pick { animation: none; } .hv .hop { animation: none; stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } .pfr, .pop, .hv .dot, .fc-pick { animation: none; } .hv .hop { animation: none; stroke-dashoffset: 0; } .cheer .cstar, .cheer .spk { animation: none; } }
 
 .fc-sign { background: #e0a763; border: 4px solid #b97a3a; border-radius: 18px; padding: 8px 26px; font-size: 38px; color: #fffdf6; text-shadow: 0 3px 0 #9a6228; box-shadow: 0 5px 0 #b97a3a; position: relative; }
 .fc-sign::before, .fc-sign::after { content: ''; position: absolute; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: #8a5a2a; }

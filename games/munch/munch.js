@@ -19,7 +19,7 @@
 
   /* ---------- who is playing ---------- */
   var qs = {}; location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) qs[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
-  if (!qs.mode) { A.MunchMenu.show(P1); return; }          // no mode yet: the start menu (Story / Free Play / 2 Players)
+  if (!qs.mode) { A.MunchMenu.show(P1, qs.menu); return; }          // no mode yet: the start menu (Story / Free Play / 2 Players)
   var STORY = qs.mode === 'story', MODE = qs.mode === 'team' || qs.mode === 'versus' ? qs.mode : null, P2 = null;
   var GUEST = { easy: ['count10', 1], medium: ['add10', 1], hard: ['add20', 1] };
   function makeGuest(kind) {
@@ -170,6 +170,7 @@
       if (nOk > mine) nOk = mine;
       if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier, two: TWO, mine: mine, little: littleGrid() });
       if (!R) R = hard ? harderRule(pl.round.skill, pl.round.level) : (pl.round.tier && easierRule(pl.round.skill, pl.round.level, pl.round.tier)) || pl.round.skill.gen(pl.round.level);
+      if (R && A.MunchSteady && A.MunchSteady.band) R = A.MunchSteady.band(R, { skill: pl.round.skill && pl.round.skill.id });   // munch-polish-1210: one board, one size band (number sentences)
       if (R && R.maxOk != null && nOk > R.maxOk) nOk = Math.max(1, R.maxOk);
       if (R && R.lib && R.libCount) nOk = R.libCount(mine, littleGrid(), TWO, cpb);   // library-1129 caps (single 1-3; multi <=8 / 3-4 / 2P share)
       if (nOk > mine) nOk = mine;
@@ -236,7 +237,13 @@
       fitRulePic();
       reserveRuleCard(pl, parts, hintHtml);
       var chip = $('#levelChip'), s = pl.round.skill;
-      chip.textContent = pl.round.story ? ((ST.placeName && ST.placeName(pl.round.stop)) || pl.round.stop.area.name) + ' · Stop ' + pl.round.stop.n : pl.round.review ? 'Review: ' + s.name : pl.round.testOut ? 'Test-out: ' + s.name + ' · 5 to skip ahead' : s.name + (s.isStep ? '' : ' · Level ' + (pl.round.level + 1)) + (pl.round.boards > 1 ? ' · Board ' + pl.round.board + ' of ' + pl.round.boards : '');
+      // munch-fixes-1209: inside a skill lane, board 2+ can be another skill of the lane (a Homophones round's board 3 can be a
+      // "Big kid sight words" sentence). Name the skill and level the board really comes from, not the round's first skill.
+      var bs = s, bl = pl.round.level, lsk = pl.rule && pl.rule.laneSkill && C.byId && C.byId[pl.rule.laneSkill];
+      var dsk = !lsk && pl.rule && pl.rule.lane && pl.rule.dk && C.byId && C.byId[pl.rule.dk];   // a deck board of the lane (sight, sight2 ...)
+      if (lsk && !pl.round.review && !pl.round.testOut) { bs = lsk; if (pl.rule.laneLevel != null) bl = pl.rule.laneLevel; }
+      else if (dsk && dsk !== s && !pl.round.review && !pl.round.testOut) { bs = { name: dsk.name, isStep: true }; }
+      chip.textContent = pl.round.story ? ((ST.placeName && ST.placeName(pl.round.stop)) || pl.round.stop.area.name) + ' · Stop ' + pl.round.stop.n : pl.round.review ? 'Review: ' + s.name : pl.round.testOut ? 'Test-out: ' + s.name + ' · 5 to skip ahead' : bs.name + (bs.isStep ? '' : ' · Level ' + (bl + 1)) + (pl.round.boards > 1 ? ' · Board ' + pl.round.board + ' of ' + pl.round.boards : '');
       if (pl.rule && pl.rule.lib && pl.rule.libBoard && pl.rule.libBoard.label) chip.textContent = pl.rule.libBoard.label;   // library-1129: the board's own short label
       if (pl.round.story && SR && SR.cfg && SR.cfg.boss && A.Story2.PLACES[A.Story2.placeOfStop(SR.i)].art) chip.textContent = 'Mini boss: ' + SR.cfg.bossName;
       chip.classList.toggle('review', !!pl.round.review);
@@ -439,7 +446,7 @@
   }
   // Make every tile label fit inside its tile: first shrink on one line (a little), then wrap at spaces and shrink again,
   // never below MIN_FONT px for the label's text. Shrinking sets the label's own --cs, so pictures/frames scale with the text.
-  var MIN_FONT = 13, MIN_WORD = 20, LIB_MIN = 11;
+  var MIN_FONT = 13, MIN_WORD = 20, LIB_MIN = 11, WORD_FLOOR = 9;
   // a word wider than its line would overflow (scrollWidth) — or, once wrapping is allowed anywhere, split across lines
   // (a centered flex child that overflows on both sides does not show in scrollWidth, so measure the word spans themselves)
   function wordBroken(l) {
@@ -447,7 +454,10 @@
     for (i = 0; i < w.length; i++) if (w[i].scrollWidth > l.clientWidth + 1 || w[i].offsetWidth > l.clientWidth + 1) return true;
     return false;
   }
-  function over(l) { return l.scrollWidth > l.clientWidth || l.scrollHeight > l.clientHeight || (l.parentNode && l.parentNode.classList.contains('lib') && wordBroken(l)); }
+  // munch-fixes-1209: every tile (not only library tiles) checks its word spans, so a word is never split across lines
+  function over(l) { return l.scrollWidth > l.clientWidth || l.scrollHeight > l.clientHeight || wordBroken(l); }
+  // one word, no spaces (unhelpful, colorful): it is shrunk on one line and never wrapped
+  function oneWord(l) { var t = String(l.textContent || '').replace(/\u00a0/g, ' ').trim(); return !!t && !/\s/.test(t); }
   function textPx(l) { var t = l.querySelector('.ea-word,.ea-cap,.tp-w') || l; return parseFloat(getComputedStyle(t).fontSize) || 16; }
   function minFontFor(l) {
     var el = l.querySelector('.tp-w, .ea-word, .ea-cap') || l;
@@ -457,6 +467,9 @@
   function fitCell(d) {
     var l = d.querySelector('.lbl'); if (!l) return;
     l.style.removeProperty('--cs'); d.classList.remove('wrap', 'tight');
+    // munch-polish-1210: a multi-word label (a story answer, 'sat at the kitchen table') may wrap at its spaces; the nowrap rule that keeps a single
+    // word whole must not apply to the whole phrase, or it shrinks to one tiny line (9px) instead of wrapping to 2-3 readable lines
+    d.classList.toggle('phrase', !oneWord(l) && !l.querySelector('.st-eq, .st-ansnum, .cv-set, .ea-svg, .ea-emo, .pp-emoji, .picw'));
     l.style.maxWidth = Math.floor(d.clientWidth * (d.classList.contains('lib') ? .97 : .92)) + 'px'; l.style.letterSpacing = '';
     l.style.setProperty('max-height', d.clientHeight + 'px', 'important');   // full tile height (css max-height:100% can undershoot by a few px)
     if (l.querySelector('.st-ansnum')) {
@@ -497,6 +510,15 @@
     if (A.CountVisual && A.CountVisual.fit && l.querySelector('.cv-set')) A.CountVisual.fit(d);
     if (!over(l)) return;
     var k = 1, f0 = textPx(l), minF = minFontFor(l);
+    if (oneWord(l)) {   // munch-fixes-1209: a single word shrinks to fit the tile width on one line (no wrap, no hyphen, no mid-word break)
+      l.style.maxWidth = Math.floor(d.clientWidth * .94) + 'px';
+      while (over(l) && f0 * k * .94 >= WORD_FLOOR) { k *= .94; l.style.setProperty('--cs', (CS * k) + 'px'); }
+      if (over(l)) l.style.letterSpacing = '-0.04em';
+      if (over(l)) l.style.maxWidth = Math.max(0, d.clientWidth - 2) + 'px';
+      while (over(l) && f0 * k * .94 >= 6) { k *= .94; l.style.setProperty('--cs', (CS * k) + 'px'); }
+      if (over(l)) d.classList.add('tight');
+      return;
+    }
     while (over(l) && k > .72 && f0 * k * .92 >= minF) { k *= .92; l.style.setProperty('--cs', (CS * k) + 'px'); }
     if (!over(l)) return;
     d.classList.add('wrap'); k = 1; l.style.removeProperty('--cs');
@@ -510,14 +532,12 @@
       if (over(l)) l.style.letterSpacing = '-0.09em';
       if (over(l)) l.style.maxWidth = Math.max(0, d.clientWidth - 2) + 'px';   // last step: use the full tile width
     }
-    if (over(l)) {
-      d.classList.add('wrap');
-      l.style.overflowWrap = 'anywhere';
-    }
+    // munch-fixes-1209: never break inside a word (no overflow-wrap:anywhere); keep shrinking the whole label instead
     if (over(l) && minF > MIN_FONT) {
       minF = MIN_FONT;
       while (over(l) && f0 * k * .94 >= minF) { k *= .94; l.style.setProperty('--cs', (CS * k) + 'px'); }
     }
+    while (over(l) && f0 * k * .94 >= WORD_FLOOR) { k *= .94; l.style.setProperty('--cs', (CS * k) + 'px'); }
     if (over(l)) d.classList.add('tight');   // still too big at the minimum size (caller can test for .tight)
     // Subpixel / line-box can report 1–2px of scroll overflow even when the
     // phrase fits in the tile. Grow the label box (capped to the cell) so
@@ -1096,11 +1116,27 @@
       for (var s1 = 0; s1 < res[0].stars + res[1].stars; s1++) setTimeout(SFX.star, 300 + s1 * 300);
       card = UI.card({ tag: MODE === 'team' ? 'Team' : 'Race', title: title, html: html, sub: sub, btn: 'Next ▶', sfx: 'win', confetti: true, voice: voice, cls: 'celebrate duo-card', minMs: 900 });
     }
+    fitEndCard();
     card.then(function () {
       var chain = Promise.resolve();
       res.forEach(function (r, k) { chain = chain.then(function () { return A.Rewards.celebrate(r.pl.P, rewards[k], TWO ? r.pl.name : null); }); });
       return chain;
     }).then(ptGate).then(nextRound);
+  }
+  // munch-fixes-1209: the end card (logo, title, friend, "You munched N snacks!", stars, line, Next) must fit the screen with
+  // Next fully visible (short Mac windows such as 1280x700). munch.css sizes it in stage pixels; if a tag or a long line still
+  // makes it taller than the overlay, shrink the whole card evenly (never scroll, never clip the button).
+  function fitEndCard() {
+    function fit() {
+      var ov = document.querySelector('.overlay.on.celebrate, .overlay.on.tryagain'), card = ov && ov.querySelector('.card');
+      if (!card) return;
+      card.style.removeProperty('zoom'); card.style.removeProperty('max-height');
+      var cs = getComputedStyle(ov), avail = ov.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 4;
+      var need = card.scrollHeight;
+      if (need > avail && avail > 100) { card.style.maxHeight = 'none'; card.style.zoom = String(Math.max(.55, Math.floor(avail / need * 100) / 100)); }
+    }
+    requestAnimationFrame(fit); setTimeout(fit, 120); setTimeout(fit, 600);
+    if (!fitEndCard.armed) { fitEndCard.armed = true; window.addEventListener('resize', function () { setTimeout(fit, 60); }); }
   }
   // play-time limit / stretch break: only ever between rounds (never mid-question); a stopped game waits on the gentle stop screen
   function ptGate() { return A.PlayTime ? A.PlayTime.checkpoint().then(function (ok) { if (!ok) return new Promise(function () {}); }) : null; }
@@ -1110,8 +1146,8 @@
     foldBoards(pl);
     C.finishRound(P, pl.round, { correct: pl.correct, wrong: pl.wrong, ms: ms, gaveUp: true, boards: (pl.round && pl.round.board) || 1 });
     A.Store.addTime(P, 'munch', ms); A.Store.markPlayed(P); P.games.munch.streak = 0; A.Store.save();
-    UI.card({ title: 'Snack break!', art: '<div>' + A.Blobs.forProfile(P, { expr: 'idle' }) + '</div>', sub: "That's okay! Let's try again!", btn: 'Try again ▶', sfx: 'soft', voice: ['munch_snack'], cls: 'tryagain', minMs: 700 })
-      .then(ptGate).then(retryRound);
+    var sb = UI.card({ title: 'Snack break!', art: '<div>' + A.Blobs.forProfile(P, { expr: 'idle' }) + '</div>', sub: "That's okay! Let's try again!", btn: 'Try again ▶', sfx: 'soft', voice: ['munch_snack'], cls: 'tryagain', minMs: 700 });
+    fitEndCard(); sb.then(ptGate).then(retryRound);
   }
   // "Try again": the same round again, straight away (no level card)
   function retryRound() { if (!PL[0].round) return nextRound(); M.play('game'); startLevel();
@@ -1141,7 +1177,8 @@
         A.Store.save();
       });
     }
-    chain = chain.then(function () { var c2 = Promise.resolve(); intros.forEach(function (x) { c2 = c2.then(function () { return A.Rewards.celebrate(x.pl.P, [{ kind: 'skill', id: x.pl.round.skill.id }], TWO ? x.pl.name : null).then(function () { x.st.introduced = true; A.Store.save(); }); }); }); return c2; });
+    // instant-start-1209: no "New skill! Let's go!" card; the skill is marked as introduced and the first question comes up at once
+    chain = chain.then(function () { intros.forEach(function (x) { x.st.introduced = true; }); if (intros.length) A.Store.save(); });
     return chain.then(function () { return levelIntro(); }).then(startLevel);
   }
   function levelIntro() {
@@ -1152,7 +1189,7 @@
     if (!TWO) {
       setHost('happy');
       bubble(LEVELN === 1 ? 'Here we go!' : 'Next board!');
-      return new Promise(function (resolve) { setTimeout(resolve, 700); });
+      return new Promise(function (resolve) { setTimeout(resolve, LEVELN === 1 ? 0 : 700); });   // instant-start-1209: the first board is not delayed
     }
     return cutscene({ title: 'Round ' + LEVELN + '!', sub: MODE === 'team' ? 'Team munch' : 'Munch race',
       voice: ['lvl_ready'], heroes: blobs, starsFrom: from ? from[0] : null, starsTo: from ? PL[0].P.stars : null, ms: 1000 });
@@ -1196,6 +1233,7 @@
     if (!el || el.querySelector('.why')) return;
     var why = 'Not this one.';
     if (pl && pl.rule && pl.rule.lib) { /* library boards: the miss hint shows in the question card */ }
+    else if (pl && pl.rule && pl.rule.cloze) { /* munch-fixes-1209: sentence boards never print the answer on a wrong tile */ }
     else if (cell && cell.fact && cell.fact.length && V.text) {
       var t = V.text(cell.fact);
       if (t && !/undefined/i.test(t)) why = t;
@@ -1406,6 +1444,13 @@
   }
   function wireMore() {
     var more = $('#moreBtn'), howto = $('#moreHowto'), gear = $('#moreGear'), scores = $('#moreScores');
+    // instant-start-1209: the hub opens straight on a board; the skill pick and 2 Players live here instead of a start menu
+    var skillB = $('#moreSkill'), twoB = $('#moreTwo');
+    if (skillB && (STORY || TWO)) skillB.style.display = 'none';
+    if (twoB && (STORY || TWO)) twoB.style.display = 'none';
+    function toMenu(step) { return function (e) { e.stopPropagation(); toggleMore(false); try { A.Store.save(); } catch (er) {} A.Audio.sfx('tap'); location.href = 'index.html?menu=' + step; }; }
+    if (skillB) skillB.addEventListener('click', toMenu('skills'));
+    if (twoB) twoB.addEventListener('click', toMenu('partner'));
     if (howto && !STORY) howto.style.display = 'none';   // munchfix-1201: Munch free play has no how-to card
     if (more) more.addEventListener('click', function (e) { e.stopPropagation(); toggleMore(); });
     if (scores) scores.addEventListener('click', function (e) {
@@ -1836,9 +1881,7 @@
     M.play('game');
     PRE = C.pickRound(P1, { placement: true }); A.Store.save();
     var fs = PRE.skill, fl = PRE.level;
-    A.HowTo.first('munch').then(function () { return UI.card({ cls: 'ready', tag: fs.name + ' · Level ' + (fl + 1), title: A.TITLES.munch, art: '<div class="jump">' + A.Blobs.forProfile(P1, { expr: 'happy' }) + '</div>',
-      sub: A.isTouchOnly() ? 'Tap a square to walk. Tap your friend to munch!' : (A.Pad.inUse() ? 'D-pad to move. ' + A.Pad.name('a') + ' to munch!' : 'Arrow keys to move. Space to munch!') + (T.on ? ' Beat the clock!' : ''), btn: '▶ Play', voice: ['munch_title', A.isTouchOnly() ? 'munch_ready_touch' : 'munch_ready'] })
-      ; }).then(nextRound);
+    nextRound();   // instant-start-1209: straight to the board, no "Play" ready card
   } else {
     M.play('game');
     var art = '<div class="duo mini2"><div class="pcol p2"><div class="pa jump">' + A.Blobs.forProfile(P2, { expr: 'happy' }) + '</div><b class="pn">' + A.esc(P2.name) + '</b><span class="kk">' + A.Pad.label(1, 'W A S D + F') + '</span></div>' +

@@ -48,9 +48,11 @@
 <section class="screen hub scroll" id="players">
   <h1 class="logo picnic" aria-label="Picnic Pals"><img src="assets/picnic/logo/logo_a_wordmark_1000.png" srcset="assets/picnic/logo/logo_a_wordmark_500.webp 500w, assets/picnic/logo/logo_a_wordmark_1000.webp 1000w, assets/picnic/logo/logo_a_wordmark_1000.png 1000w" sizes="(max-width: 700px) 320px, 500px" alt="Picnic Pals" width="1000" height="593" id="ppLogo"></h1>
   <p class="sub">Who's playing today?</p>
-  <div class="contwrap" id="contWrap"></div>
-  <div class="who" id="who"></div>
-  <div class="whofoot"><button class="chipbtn" id="editKids" data-nav aria-pressed="false">✏️ Edit players</button><span class="hint-foot" id="whoHint"></span></div>
+  <div class="pickbody" id="pickBody">
+    <div class="pickhero" id="pickHero"></div>
+    <div class="who roster" id="who"></div>
+  </div>
+  <div class="whofoot"><button class="editbtn" id="editKids" data-nav aria-pressed="false">Edit players</button><span class="hint-foot" id="whoHint"></span></div>
 </section>
 
 <!-- NEW PLAYER -->
@@ -65,7 +67,7 @@
       <div class="nkl">3. Pick a backdrop color</div><div class="opts" id="nkColor"></div>
       <button type="button" class="chipbtn" id="nkGrownup">Grown-up options</button>
       <div id="nkGrownupPanel" hidden>
-        <div class="nkl small">Age (optional, for grown-ups: age 2 gets Tiny Picnic, a no-fail toddler game; under 5 get Gentle Munch, with no hearts and no timer)</div><div class="ages" id="nkAge"></div>
+        <div class="nkl small">Age (optional, for grown-ups: age 2 gets Tap &amp; Giggle, a no-fail toddler game; under 5 get Gentle Munch, with no hearts and no timer)</div><div class="ages" id="nkAge"></div>
         <div class="nkl small">Levels (optional, for grown-ups: where each subject starts; Auto = by age)</div><div class="nklv" id="nkLv"></div><div class="nkl small nkstart" id="nkStart" aria-live="polite"></div>
       </div>
       <button class="bigbtn mint" id="nkGo" data-nav>✓ Make my player</button>
@@ -96,6 +98,8 @@
     <div class="goal" id="goal"></div>
     <div class="nextgoal" id="nextGoal"></div>
   </div>
+  <!-- homescreen-1209 (locked): older-kid Free Play puts the star card and the three collection buttons in this left column (hub.js moves them in; toddler keeps the old spots) -->
+  <aside class="fpside" id="fpSide" hidden></aside>
   <div class="tiles" id="tiles"></div>
   <div class="actions">
     <button class="actbtn" id="stickBtn" data-nav><span class="ic" id="stickIc" style="background:#fff4dd"></span>Sticker Book</button>

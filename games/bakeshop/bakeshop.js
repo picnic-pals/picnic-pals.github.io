@@ -549,6 +549,5 @@
 
   /* first visit to a level: its lesson cards (skippable) before the first order */
   startOrder();
-  var first = G.toddler ? [] : unseenLessons(G.prek ? 0 : st.lv);
-  if (first.length) showLessons(first, speakOrder);
+  // instant-start-1209: the lesson cards no longer pop up by themselves; they stay behind the "Show me" button
 })(window.Arcade);

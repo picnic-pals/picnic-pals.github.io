@@ -7,7 +7,7 @@
   var P = A.Store && A.Store.active();
   if (!P) { location.replace(A.ROOT + 'index.html#players'); return; }
   var ST = F.load(P), CFG = F.CFG;
-  var S = { phase: 'title', resume: false, seq: [], idx: 0, card: null, t0: 0, seen: {}, tries: {}, right: 0, firstRight: 0, answered: 0, learned: [], pad: '', autoMs: 1250, locked: false, round: 0, day: F.dayNo(Date.now()), autoT: 0 };
+  var S = { phase: 'title', resume: false, seq: [], idx: 0, card: null, t0: 0, seen: {}, tries: {}, right: 0, firstRight: 0, answered: 0, learned: [], pad: '', autoMs: 1250, locked: false, round: 0, day: F.dayNo(Date.now()), autoT: 0, rightMs: 850 };
   var root = $('#fcStage'), lastSay = '';
   var BK = Art.BASKET, BW = 150;   // the basket in the strip is 150 wide; the foods sit at the locked picture's 6 fixed spots
 
@@ -119,23 +119,36 @@
     A.$$('.pk', root).forEach(function (b) { b.disabled = true; });
     var back = $('#fcBack');
     if (ok) {
-      back.innerHTML = '<div class="eq big">' + eqHtml(f, f.ans) + '</div><div class="yes">' + (['Yes!', 'You got it!', 'Nice!', 'That is right!'][S.answered % 4]) + '</div>';
+      back.innerHTML = '<div class="eq big">' + eqHtml(f, f.ans) + '</div>' + cheerSvg() + '<div class="yes">' + (['Yes!', 'You got it!', 'Nice!', 'That is right!'][S.answered % 4]) + '</div>';
+      A.Voice.stop();   // a right answer is celebrated with a picture and a sound, not spoken; cut any question still playing
       A.Audio.sfx('pop'); UI.sparkle && UI.sparkle(window.innerWidth / 2, window.innerHeight * 0.35, 6);
     } else {
       var h = F.hint(f);
       back.innerHTML = '<div class="eq big">' + eqHtml(f, f.ans) + '</div><div class="look">Let\u2019s look</div><div class="hintvis">' + hintSvg(h) + '</div><p class="hint">' + A.esc(h.text) + '</p><button type="button" class="fc-next" id="fcNext">Next</button>';
       A.Audio.sfx('soft');
     }
-    $('#fcCard').classList.add('flip'); S.phase = 'flipped';
+    $('#fcCard').classList.add('flip'); if (ok) $('#fcCard').classList.add('quick'); S.phase = 'flipped';
     if (!ok) UI.onTap($('#fcNext'), next);
     var after = function () {
       if (ok) {
-        if (pick) S.autoT = setTimeout(openPick, Math.min(900, S.autoMs));
-        else S.autoT = setTimeout(next, S.autoMs);
+        // Right answers use the shorter rightMs, unless a test changed autoMs away from the old 1250 ms default.
+        var wait = S.autoMs !== 1250 ? S.autoMs : S.rightMs;
+        if (pick) S.autoT = setTimeout(openPick, Math.min(700, wait));
+        else S.autoT = setTimeout(next, wait);
       }
     };
-    say(F.sayAnswer(f), 'tap').then(function () { if (!ok) { return say([{ text: F.hint(f).text }], 'tap'); } });
+    if (!ok) say(F.sayAnswer(f), 'tap').then(function () { return say([{ text: F.hint(f).text }], 'tap'); });   // only a miss is spoken (the answer, then the hint)
     after();
+  }
+  /* a hand-drawn smiling star with sparkles: the quick "you got it" picture (replaces speaking on a right answer) */
+  function cheerSvg() {
+    var pts = [], i, r, a;
+    for (i = 0; i < 10; i++) { r = i % 2 ? 21 : 43; a = -Math.PI / 2 + i * Math.PI / 5; pts.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (54 + r * Math.sin(a)).toFixed(1)); }
+    var sp = function (x, y, k, d) { return '<path class="spk" style="animation-delay:' + d + 'ms" d="M' + x + ' ' + (y - k) + ' Q' + x + ' ' + y + ' ' + (x + k) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + k) + ' Q' + x + ' ' + y + ' ' + (x - k) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - k) + 'Z" fill="#ffd23c" stroke="#3b2d55" stroke-width="2" stroke-linejoin="round"/>'; };
+    return '<svg class="cheer" viewBox="0 0 140 100" aria-hidden="true">' + sp(14, 26, 9, 60) + sp(128, 30, 8, 120) + sp(120, 82, 6, 180) + sp(22, 78, 6, 30) +
+      '<g transform="translate(20 0)"><polygon class="cstar" points="' + pts.join(' ') + '" fill="#ffd23c" stroke="#3b2d55" stroke-width="5" stroke-linejoin="round"/>' +
+      '<circle cx="40" cy="56" r="3.6" fill="#3b2d55"/><circle cx="60" cy="56" r="3.6" fill="#3b2d55"/><ellipse cx="33" cy="64" rx="5" ry="3.2" fill="#ff9fb5"/><ellipse cx="67" cy="64" rx="5" ry="3.2" fill="#ff9fb5"/>' +
+      '<path d="M43 64 Q50 72 57 64" fill="none" stroke="#3b2d55" stroke-width="3" stroke-linecap="round"/></g></svg>';
   }
   function next() { clearTimeout(S.autoT); if (S.phase !== 'flipped') return; S.idx++; nextCard(); }
 

@@ -633,7 +633,7 @@
       caps: ['Look at the order.', 'Tap pancakes onto the plate.', 'Check with syrup when the stack is right.'] },
     fixit: { title: 'Fix-It Shop', art: 'fixit',
       caps: ['Find the part that is broken.', 'Tap the right tool. The word says its name.', 'Fixed! Fix more to build a birdhouse.'] },
-    tiny: { e: '🧺', title: 'Tiny Picnic', lines: ['Listen for what to find.', 'Tap the picture. Every tap is OK!'] },
+    tiny: { e: '🧺', title: 'Tap & Giggle', lines: ['Listen for what to find.', 'Tap the picture. Every tap is OK!'] },
     /* munchfix-1201 r18: warmer copy in the Picnic Island story; art = the four Picnic Pals (Jammy, Crisp, Niblet, Bloop) around a star-snack, no map emoji, no hand */
     story: { e: '🗺️', title: 'Story', cast: ['strawberry', 'carrot', 'corn', 'blueberry'], lines: ['The wind scattered the star-snacks all over Picnic Island!', 'Help your Picnic Pals find them: follow the path and play each stop.'] }
   };
@@ -747,11 +747,9 @@
     },
     seen: function (g) { var P = A.Store && A.Store.active && A.Store.active(); return !!(P && P.howto && P.howto[g]); },
     // first play: the card once, then the game starts. Resolves right away when already seen (or under automation).
-    first: function (g) {
-      var P = A.Store && A.Store.active && A.Store.active(); if (!P || !HOWTO[g] || HowTo.seen(g) || !howtoAuto()) return Promise.resolve(false);
-      (P.howto || (P.howto = {}))[g] = Date.now(); try { A.Store.save(); } catch (e) {}
-      return HowTo.show(g).then(function () { return true; });
-    },
+    // instant-start-1209: a how-to card never pops up by itself any more. It stays one tap away behind the "?" button
+    // (HowTo.button). Games still call first() before they start; it resolves at once so play begins with the first question.
+    first: function (g) { return Promise.resolve(false); },
     // the "?" button: placed right after `after` (an element or selector) in the game's top bar
     button: function (g, after) {
       var a = typeof after === 'string' ? document.querySelector(after) : after; if (!a || !a.parentNode || document.getElementById('howtoBtn')) return null;

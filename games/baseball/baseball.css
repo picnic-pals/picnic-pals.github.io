@@ -806,3 +806,6 @@ html.stage-on[data-short] .sign .qpic .rdots { gap: 3px; max-width: none; }
 html.stage-on[data-short] .sign .qpic .sbpic { flex: none; height: auto; min-height: 0; align-self: center; justify-content: center; }
 html.stage-on[data-short] .sbpic .sbrow { flex: none; min-height: 0; }
 html.stage-on .sbpic .sbrow.me { min-width: 0 !important; min-height: 0 !important; }   /* stage.css gives .me (profile buttons) a 60px floor */
+
+/* instant-start-1209: the in-game 2 Players button (solo only) */
+#twoBtn { min-height: 44px; min-width: 0; padding: 4px 12px; font-size: 14px; flex: none; }

@@ -3,7 +3,7 @@
 (function (A) {
   'use strict';
   var $ = A.$, B = A.Blobs, V = A.Voice, SFX = A.Audio.SFX, UI = A.UI, C = A.Curriculum;
-  var P = null, step = 'main', partner = null, sec = null;
+  var P = null, step = 'main', partner = null, sec = null, entry = null;   // entry: opened straight on a step from the in-game More tray
   function nameParts(p, alt) { return A.Voice.name(p, alt); }
   function tile(id, title, sub, art, cls) {
     return '<button class="mtile ' + (cls || '') + '" data-nav data-id="' + id + '"><span class="ma">' + art + '</span><span class="mt">' + A.esc(title) + '</span>' + (sub ? '<span class="ms">' + sub + '</span>' : '') + '</button>';
@@ -38,7 +38,7 @@
     UI.arrowNav(function () { return A.$$('#menu [data-nav]'); });
   }
   function music() { var b = $('#menuMusic'); b.classList.toggle('off', A.Store.settings.music === false); }
-  function back() { SFX.tap(); if (step === 'mode') render('partner'); else if (step === 'partner' || step === 'skills') render('main'); else location.href = A.ROOT + 'index.html#games'; }
+  function back() { SFX.tap(); if (step === 'mode') render('partner'); else if ((step === 'partner' || step === 'skills') && entry) location.href = 'index.html?mode=free'; else if (step === 'partner' || step === 'skills') render('main'); else location.href = A.ROOT + 'index.html#games'; }
   function go(q) { SFX.pop(); V.say(['hub_lets_go'], { bubble: false }); setTimeout(function () { location.href = 'index.html?' + q; }, 380); }
   function render(s) {
     step = s; var box = $('#menuTiles'), q = $('#menuQ'), R = A.Story.run(P), st = A.Story.data(P);
@@ -123,12 +123,12 @@
     (read[b] || read.k).forEach(add);
     return out;
   }
-  function show(p) {
-    P = p; build(); A.Story.data(P);
+  function show(p, start) {
+    P = p; entry = start === 'skills' || start === 'partner' ? start : null; build(); A.Story.data(P);
     A.$$('.screen').forEach(function (s) { s.classList.toggle('on', s === sec); });
     $('#menuHi').textContent = 'Hi, ' + P.name + '!'; music();
     document.body.classList.add('menu');
-    render('main'); V.say(['hub_lets_go'], { bubble: false }); A.Music.play('hub');
+    render(entry || 'main'); V.say([entry === 'skills' ? 'menu_free' : entry === 'partner' ? 'hub_pick_friend' : 'hub_lets_go'], { bubble: false }); A.Music.play('hub');
     UI.gear({ onClose: function () { music(); A.Music.apply(); render(step); } });
     window.__munchMenu = { render: render, step: function () { return step; } };
   }

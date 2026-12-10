@@ -741,8 +741,7 @@
     startRaceTick();
   }
   function boot() {
-    var skip = window.__pancake && window.__pancake.skipHowTo;
-    if (!skip && !howToSeen()) { renderHowTo(); return; }
+    // instant-start-1209: no first-visit how-to card; it stays behind the "?" button
     startOrder();
   }
 

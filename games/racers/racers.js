@@ -906,11 +906,9 @@
     opt = opt || {};
     if (opt.skipIntro) return false;
     if (opt.forceIntro) return true;
-    try {
-      if (/\bnointro=1\b/.test(location.search || '')) return false;
-      if (navigator.webdriver) return false;
-    } catch (e) {}
-    return true;
+    // instant-start-1209: the "Go!" intro no longer plays by itself; the race opens on its first question (?intro=1 brings it back)
+    try { if (/\bintro=1\b/.test(location.search || '') && !navigator.webdriver) return true; } catch (e) {}
+    return false;
   }
   function introUrl(kind, land) {
     var o = land ? 'landscape' : 'portrait';
@@ -1393,7 +1391,9 @@
         '<p>' + A.esc(msg) + '</p>' +
         '<div class="sr-actions" style="width:100%">' +
           '<button class="sr-action" id="srAgain">Try again</button>' +
+          '<button class="sr-secondary" id="srToTracks">Change track</button>' +
           '<button class="sr-secondary" id="srToGarage">Build your racer</button>' +
+          '<button class="sr-secondary" id="srToMenu">Two players</button>' +
           '<button class="sr-secondary" id="srToHome">Home</button>' +
         '</div>' +
         chrome.bot +
@@ -1401,6 +1401,8 @@
     if (win) A.Audio.sfx('win');
     say(msg, 'chatter');
     $('#srAgain').onclick = function () { beginRace('race'); };
+    $('#srToTracks').onclick = function () { renderTrackPicker('race'); };
+    $('#srToMenu').onclick = renderTwoPicker;
     $('#srToGarage').onclick = renderGarage;
     $('#srToHome').onclick = home;
     coinsEl();
@@ -1456,6 +1458,7 @@
       else renderTwoPicker();
       return;
     }
-    renderMenu();
+    // instant-start-1209: straight into a race on the last track used (first track the first time); ?menu=1 opens the Racers home
+    if (params.get('menu') === '1') renderMenu(); else beginRace('race');
   });
 })(window.Arcade);

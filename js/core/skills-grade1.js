@@ -237,7 +237,7 @@
   };
   AGE_START.none = AGE_START.k;
   // short text for the new-player screen / grown-up area: what each age starts at
-  var AGE_TEXT = { 2: 'Tiny Picnic: numbers 1–5, big letters, colors', 3: 'numbers to 10, big & little letters, colors', 4: 'bigger & smaller, beginning sounds, shapes',
+  var AGE_TEXT = { 2: 'Tap & Giggle: numbers 1–5, big letters, colors', 3: 'numbers to 10, big & little letters, colors', 4: 'bigger & smaller, beginning sounds, shapes',
     5: 'adding to 10, first sight words', 6: 'adding to 20, short-vowel words', 7: 'story problems, homophones', 8: 'adding to 20, then even & odd after pairing practice, prefixes & suffixes' };
   AGE_TEXT.skip = AGE_TEXT[5];
   function byAge(p, subj) { return 'age:' + A.Age.band(p); }   // a pseudo-grade: startFor() looks it up in AGE_START
