@@ -1,0 +1,75 @@
+/* ===== WC4: jar-phase answer choices ($5/$7/$9) restyled as chunky tap buttons (loads after wc3.css) ===== */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn,
+  html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(3) {
+    box-sizing: border-box !important;
+    background: #fff8ec !important; background-image: none !important;
+    border: 4px solid #6b4423 !important; border-radius: 22px !important;
+    box-shadow: 0 7px 0 #6b4423, 0 11px 14px #3b1e0a40 !important;
+    filter: none !important; text-shadow: none !important;
+    color: #3b2d55 !important;
+    font: 800 44px/1 "Baloo 2", system-ui, sans-serif !important;
+    padding: 0 4px 6px !important;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:active {
+    transform: translateY(4px) !important;
+    box-shadow: 0 3px 0 #6b4423, 0 5px 8px #3b1e0a33 !important;
+  }
+  /* right answer: gold, like the game's .sbtn.yay */
+  html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn.yay { background: #ffd23c !important; }
+  @media (max-aspect-ratio: 1601/1000) {
+    html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn,
+    html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(3) {
+      border-width: 3px !important; border-radius: 18px !important;
+      box-shadow: 0 6px 0 #6b4423, 0 9px 12px #3b1e0a40 !important;
+      font-size: 32px !important;
+      /* iPad: the row is tall, so the buttons came out narrow and tall; make them squarer, sitting on the counter */
+      height: 80px !important; align-self: end !important;
+    }
+  }
+}
+
+/* ===== WC4b: jar phase — "How many dollars?" ticket sits just above the $5/$7/$9 buttons, centred over them; jar moves left; iPad jar un-shrunk and buttons wider ===== */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb {
+    left: calc(var(--awx) + 1062px) !important; top: 306px !important; width: 314px !important;
+    padding: 7px 12px 8px !important; transform: none !important;
+  }
+  html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb::before,
+  html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb::after { display: none !important; }
+  html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb .jarq { font-size: 28px !important; line-height: 1.1 !important; }
+  html.stage-on[data-wc] #stand .counter.jarmode .tray { left: calc(var(--awx) + var(--bdx) - 60px) !important; }
+
+  @media (max-aspect-ratio: 1601/1000) {
+    html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb {
+      left: calc(var(--awx) + 930px) !important; top: 306px !important; width: 262px !important;
+      padding: 8px 8px 8px !important; white-space: nowrap !important;
+    }
+    html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb .jarq { font-size: 28px !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray { left: calc(var(--awx) + var(--bdx) - 130px) !important; width: 280px !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar { transform: none !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar .jarglass { grid-template-columns: repeat(3, 76px) !important; gap: 6px !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar .jt { width: 76px !important; min-width: 0 !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar .jt .bill { width: 76px !important; height: auto !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode { --jkx: 930px; --jkw: 262px; }
+    html.stage-on[data-wc] #stand .counter.jarmode .acts { grid-template-columns: repeat(3, calc((var(--jkw) - 16px) / 3)); gap: 8px; }
+    html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn,
+    html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(3) { height: 96px !important; font-size: 38px !important; }
+  }
+}
+
+/* ===== WC4c: longer jar question "How many dollars are in the tip jar?" — two lines on the ticket above the buttons ===== */
+@media (min-aspect-ratio: 6/5) {
+  /* wide phones: ticket grows downward for the 2nd line; buttons a bit shorter (still >= 60px) so they start below it */
+  @media (min-aspect-ratio: 1601/1000) {
+    html.stage-on[data-wc] #stand .counter.jarmode .acts { --jsh: 100px; }
+    html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn,
+    html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(3) { height: 100px !important; }
+  }
+  @media (max-aspect-ratio: 1601/1000) {
+    /* iPad: let the question wrap onto two lines inside the ticket */
+    html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb { white-space: normal !important; padding: 6px 8px 7px !important; }
+    html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb .jarq { line-height: 1.08 !important; }
+  }
+}

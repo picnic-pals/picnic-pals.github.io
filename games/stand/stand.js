@@ -640,7 +640,7 @@
     var jc = $('#jarChip'); if (jc) jc.remove();   // batch1 (plan P1): the tip-jar chip showed the answer to "How many hearts?"
     $('#friend').innerHTML = '<img src="' + img(P.blob, 'happy') + '" alt="" draggable="false">';
     var n = G.res.tips, money = G.plan.money, counted = 0, firstTry = true, done = false;
-    bubble('<div class="jarq">' + (money ? 'How many dollars?' : 'How many hearts?') + '</div>', 'jarb');
+    bubble('<div class="jarq">' + (money ? 'How many dollars are in the tip jar?' : 'How many hearts?') + '</div>', 'jarb');
     var t = $('#tray'); $('#counter').classList.add('jarmode'); $('#counter').classList.remove('buildmode', 'pickmode', 'paying');
     var h = ''; for (var k = 0; k < n; k++) h += '<button type="button" class="jt" data-k="' + k + '" aria-label="Count">' + (money ? billSvg(1) : heart()) + '<sub></sub></button>';
     t.innerHTML = '<div class="jar' + (n > 12 ? ' many' : '') + '"><div class="jarlid"></div><div class="jarglass">' + h + '</div><span class="cnt" id="jarCnt">0</span></div>';

@@ -1,0 +1,216 @@
+/* ===== WC3: fix-only patch on top of KG's stand-wc.css (locked WC v2 look kept) ===== */
+@media (min-aspect-ratio: 6/5) {
+  /* 1) iPad 4:3 (1024x768): basket items were 58px wide. Use the wider basket (as on wide phones) so 4 and 5 items are >= 60px. */
+  @media (max-aspect-ratio: 1601/1000) and (max-aspect-ratio: 11/8) {
+    html.stage-on[data-wc] #stand { --iw: 62px; --igx: 0px; }
+  }
+
+  /* 3) pick mode: items stand inside the basket like the order phase */
+  html.stage-on[data-wc] #stand .counter.pickmode .bins { top: var(--igt); height: var(--igh); }
+  html.stage-on[data-wc] #stand .counter.pickmode .bins.n3 { grid-template-columns: repeat(3, var(--iw)); }
+
+  /* 2) jar phase: answers are wooden signs in one row on the counter right of the jar, no basket behind; the "0" chip sits on the jar lid */
+  html.stage-on[data-wc] #stand .counter.jarmode .bins { display: none !important; }
+  html.stage-on[data-wc] #stand .counter.jarmode { --jkx: 994px; --jkw: 450px; --jsh: 124px; }
+  html.stage-on[data-wc] #stand .counter.jarmode .acts { left: calc(var(--awx) + var(--jkx)); top: calc(var(--base) - var(--jsh)); width: var(--jkw); height: var(--jsh);
+    display: grid; grid-template-columns: repeat(3, calc((var(--jkw) - 20px) / 3)); grid-template-rows: var(--jsh); grid-auto-rows: var(--jsh); gap: 10px; }
+  html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn, html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(3) { grid-area: auto !important; width: 100% !important; height: var(--jsh) !important; justify-self: stretch; font-size: 46px; }
+  html.stage-on[data-wc] #stand .counter.jarmode #jarCnt { left: 50% !important; right: auto !important; top: -30px !important; bottom: auto !important; transform: translateX(-50%) !important; z-index: 3; }
+  @media (max-aspect-ratio: 1601/1000) {
+    /* 16:10 / iPad: move the question ticket and the jar left and shrink the jar a little so three >=60px signs fit to its right */
+    html.stage-on[data-wc] #stand .counter.jarmode ~ #bubble, html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble { left: calc(var(--awx) + var(--tkx) - 54px) !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray { left: calc(var(--awx) + var(--bdx) - 54px) !important; width: 280px !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar { transform: scale(.84); transform-origin: 0 100%; }
+    html.stage-on[data-wc] #stand .counter.jarmode { --jkx: 996px; --jkw: 194px; --jsh: 104px; }
+    html.stage-on[data-wc] #stand .counter.jarmode .acts { grid-template-columns: repeat(3, calc((var(--jkw) - 12px) / 3)); gap: 6px; }
+    html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn { font-size: 34px; }
+  }
+
+  /* spoon: only the wooden spoon shape catches taps, so taps on cup pieces beside it reach the pieces */
+  html.stage-on[data-wc] #stand .counter .spoon { clip-path: polygon(78.6% 0.0%, 67.0% 6.1%, 63.9% 12.2%, 61.6% 18.3%, 58.5% 24.5%, 56.2% 30.6%, 53.1% 36.7%, 50.0% 42.8%, 46.9% 48.9%, 43.8% 55.0%, 38.4% 61.2%, 26.0% 67.3%, 13.7% 73.4%, 6.7% 79.5%, 4.4% 85.6%, 7.5% 91.7%, 16.7% 97.8%, 27.6% 99.6%, 33.8% 99.6%, 46.9% 97.8%, 60.8% 91.7%, 66.2% 85.6%, 67.8% 79.5%, 65.5% 73.4%, 60.8% 67.3%, 60.1% 61.2%, 62.4% 55.0%, 66.2% 48.9%, 70.1% 42.8%, 74.0% 36.7%, 78.6% 30.6%, 82.5% 24.5%, 87.1% 18.3%, 91.0% 12.2%, 93.3% 6.1%, 85.6% 0.0%); }
+}
+@media (min-aspect-ratio: 6/5) { /* wiring fix: this spoon clip-path block was left outside the 6:5 query in the locked file and clipped the portrait spoon */
+  @media (max-aspect-ratio: 1601/1000) {
+    html.stage-on[data-wc] #stand .counter .spoon { clip-path: polygon(71.4% 0.0%, 62.7% 6.1%, 60.4% 12.2%, 58.7% 18.3%, 56.4% 24.5%, 54.6% 30.6%, 52.3% 36.7%, 50.0% 42.8%, 47.7% 48.9%, 45.4% 55.0%, 41.3% 61.2%, 32.0% 67.3%, 22.8% 73.4%, 17.6% 79.5%, 15.8% 85.6%, 18.1% 91.7%, 25.1% 97.8%, 33.2% 99.6%, 37.8% 99.6%, 47.7% 97.8%, 58.1% 91.7%, 62.2% 85.6%, 63.3% 79.5%, 61.6% 73.4%, 58.1% 67.3%, 57.5% 61.2%, 59.3% 55.0%, 62.2% 48.9%, 65.1% 42.8%, 68.0% 36.7%, 71.4% 30.6%, 74.3% 24.5%, 77.8% 18.3%, 80.7% 12.2%, 82.4% 6.1%, 76.6% 0.0%); }
+  
+  }
+}
+@media (min-aspect-ratio: 6/5) {
+  /* WC3 spoon/pieces: keep the locked spoon where it is; move the cup pieces into the part of the pitcher left of the spoon (slots by piece count) */
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)) .ti.fl { width: 23px !important; height: 23px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)) .ti.fl .emo { font-size: 20px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)) .ti.fl { width: 22px !important; height: 22px !important; }
+html.stage-on[data-wc] #stand .counter .pile .ti.fl { animation: none !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(1)):not(:has(.ti:nth-of-type(2))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(2)):not(:has(.ti:nth-of-type(3))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(2)):not(:has(.ti:nth-of-type(3))) .ti.fl:nth-of-type(2) { left: 1.6px !important; top: 24.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(3)):not(:has(.ti:nth-of-type(4))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(3)):not(:has(.ti:nth-of-type(4))) .ti.fl:nth-of-type(2) { left: 1.6px !important; top: 24.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(3)):not(:has(.ti:nth-of-type(4))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 55.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(2) { left: 1.6px !important; top: 24.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 55.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(4) { left: 1.6px !important; top: 86.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(2) { left: 26.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 20.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(4) { left: 26.6px !important; top: 20.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(5) { left: 1.6px !important; top: 47.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(2) { left: 24.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(4) { left: 24.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(5) { left: 1.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(6) { left: 24.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(2) { left: 24.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(4) { left: 24.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(5) { left: 1.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(6) { left: 24.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(7) { left: 1.6px !important; top: 62.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(2) { left: 22.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(3) { left: 43.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(4) { left: 1.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(5) { left: 22.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(6) { left: 43.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(7) { left: 1.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(8) { left: 22.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(2) { left: 19.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 13.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(4) { left: 19.6px !important; top: 13.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(5) { left: 1.6px !important; top: 33.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(6) { left: 19.6px !important; top: 33.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(7) { left: 1.6px !important; top: 53.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(8) { left: 19.6px !important; top: 53.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(9) { left: 1.6px !important; top: 73.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(2) { left: 17.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(4) { left: 17.6px !important; top: 16.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(5) { left: 1.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(6) { left: 17.6px !important; top: 39.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(7) { left: 1.6px !important; top: 62.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(8) { left: 17.6px !important; top: 62.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(9) { left: 1.6px !important; top: 85.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(10) { left: 17.6px !important; top: 85.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(2) { left: 18.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 13.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(4) { left: 18.6px !important; top: 13.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(5) { left: 1.6px !important; top: 33.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(6) { left: 18.6px !important; top: 33.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(7) { left: 1.6px !important; top: 53.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(8) { left: 18.6px !important; top: 53.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(9) { left: 1.6px !important; top: 73.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(10) { left: 18.6px !important; top: 73.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(11) { left: 1.6px !important; top: 93.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(1) { left: 1.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(2) { left: 18.6px !important; top: -6.2px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(3) { left: 1.6px !important; top: 13.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(4) { left: 18.6px !important; top: 13.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(5) { left: 1.6px !important; top: 33.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(6) { left: 18.6px !important; top: 33.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(7) { left: 1.6px !important; top: 53.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(8) { left: 18.6px !important; top: 53.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(9) { left: 1.6px !important; top: 73.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(10) { left: 18.6px !important; top: 73.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(11) { left: 1.6px !important; top: 93.8px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(12) { left: 18.6px !important; top: 93.8px !important; }
+  @media (max-aspect-ratio: 1601/1000) {
+    html.stage-on[data-wc] #stand .counter .pile .ti.fl, html.stage-on[data-wc] #stand .counter .pile.n3 .ti.fl { width: 17cqw !important; height: 17cqw !important; }
+    html.stage-on[data-wc] #stand .counter .pile .ti.fl .emo { font-size: 15cqw !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)) .ti.fl { width: 17px !important; height: 17px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)) .ti.fl .emo { font-size: 15px !important; }
+html.stage-on[data-wc] #stand .counter .pile .ti.fl { animation: none !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(1)):not(:has(.ti:nth-of-type(2))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(2)):not(:has(.ti:nth-of-type(3))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(2)):not(:has(.ti:nth-of-type(3))) .ti.fl:nth-of-type(2) { left: 0.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(3)):not(:has(.ti:nth-of-type(4))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(3)):not(:has(.ti:nth-of-type(4))) .ti.fl:nth-of-type(2) { left: 0.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(3)):not(:has(.ti:nth-of-type(4))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(2) { left: 0.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(4)):not(:has(.ti:nth-of-type(5))) .ti.fl:nth-of-type(4) { left: 0.9px !important; top: 64.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(2) { left: 23.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(4) { left: 23.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(5)):not(:has(.ti:nth-of-type(6))) .ti.fl:nth-of-type(5) { left: 0.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(2) { left: 21.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(4) { left: 21.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(5) { left: 0.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(6)):not(:has(.ti:nth-of-type(7))) .ti.fl:nth-of-type(6) { left: 21.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(2) { left: 21.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(4) { left: 21.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(5) { left: 0.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(6) { left: 21.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(7)):not(:has(.ti:nth-of-type(8))) .ti.fl:nth-of-type(7) { left: 0.9px !important; top: 64.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(2) { left: 21.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(4) { left: 21.9px !important; top: 18.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(5) { left: 0.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(6) { left: 21.9px !important; top: 41.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(7) { left: 0.9px !important; top: 64.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(8)):not(:has(.ti:nth-of-type(9))) .ti.fl:nth-of-type(8) { left: 21.9px !important; top: 64.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(2) { left: 21.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 13.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(4) { left: 21.9px !important; top: 13.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(5) { left: 0.9px !important; top: 31.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(6) { left: 21.9px !important; top: 31.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(7) { left: 0.9px !important; top: 49.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(8) { left: 21.9px !important; top: 49.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(9)):not(:has(.ti:nth-of-type(10))) .ti.fl:nth-of-type(9) { left: 0.9px !important; top: 67.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(2) { left: 21.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 13.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(4) { left: 21.9px !important; top: 13.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(5) { left: 0.9px !important; top: 31.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(6) { left: 21.9px !important; top: 31.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(7) { left: 0.9px !important; top: 49.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(8) { left: 21.9px !important; top: 49.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(9) { left: 0.9px !important; top: 67.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(10)):not(:has(.ti:nth-of-type(11))) .ti.fl:nth-of-type(10) { left: 21.9px !important; top: 67.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(2) { left: 16.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(3) { left: 32.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(4) { left: 0.9px !important; top: 12.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(5) { left: 16.9px !important; top: 12.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(6) { left: 32.9px !important; top: 12.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(7) { left: 0.9px !important; top: 29.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(8) { left: 16.9px !important; top: 29.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(9) { left: 32.9px !important; top: 29.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(10) { left: 0.9px !important; top: 46.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(11)):not(:has(.ti:nth-of-type(12))) .ti.fl:nth-of-type(11) { left: 16.9px !important; top: 46.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(1) { left: 0.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(2) { left: 17.9px !important; top: -4.4px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(3) { left: 0.9px !important; top: 10.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(4) { left: 17.9px !important; top: 10.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(5) { left: 0.9px !important; top: 25.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(6) { left: 17.9px !important; top: 25.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(7) { left: 0.9px !important; top: 40.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(8) { left: 17.9px !important; top: 40.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(9) { left: 0.9px !important; top: 55.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(10) { left: 17.9px !important; top: 55.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(11) { left: 0.9px !important; top: 70.6px !important; }
+html.stage-on[data-wc] #stand .counter .pile:has(.ti:nth-of-type(12)) .ti.fl:nth-of-type(12) { left: 17.9px !important; top: 70.6px !important; }
+  }
+
+  /* WC3 jar bills: the jar's right padding (84px) was room for the old "0" chip; the chip is on the lid now, so pad evenly and centre the bill grid */
+  html.stage-on[data-wc] #stand .counter.jarmode .tray .jar { padding-right: 14px !important; }
+  @media (max-aspect-ratio: 1601/1000) {
+    /* iPad: smaller bills so the 3-column grid sits inside the shrunk jar with even margins */
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar .jarglass { grid-template-columns: repeat(3, 64px) !important; gap: 6px !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar .jt { width: 64px !important; min-width: 0 !important; }
+    html.stage-on[data-wc] #stand .counter.jarmode .tray .jar .jt .bill { width: 64px !important; height: auto !important; }
+  }
+}
