@@ -119,9 +119,18 @@
     if (n * bs + (n - 1) * bg2 > avail) avail = cw - 2 * v(4, 8);
     if (n * bs + (n - 1) * bg2 > avail) { bg2 = Math.max(2, Math.min(bg2, v(4, 6))); bs = Math.max(24, Math.floor((avail - (n - 1) * bg2) / n)); }
     var picS = ph ? Math.min(cw * 0.62, v(250)) : Math.min(320 * W / 768, 330);
-    var spk = Math.max(60, v(76, 104)), fr = v(180, 232), trayH = 2 * ts + tg;
+    var spk = Math.max(60, v(76, 104)), fr = v(180, 232);
+    // tiles1211: more tiles on harder stages; more than 8 tiles use a third row. Then tiles shrink (never below 44px) so the rows fit.
+    var nT = G.letters.length, cols = 4, tRows = Math.max(2, Math.ceil(nT / cols));
+    var trayH = tRows * ts + (tRows - 1) * tg;
     function freeFor(ps) { return ch - (ps + (ph ? spk + v(10) : 0)) - bs - trayH; }
     var minGap = v(10, 16); if (freeFor(picS) / 4 < minGap) picS = Math.max(v(96, 140), picS - (minGap * 4 - freeFor(picS)));
+    if (tRows > 2) {
+      // vertical room for the tile rows once the picture is at its smallest and the gaps are small
+      var picMin = v(96, 140), room = ch - (picMin + (ph ? spk + v(10) : 0)) - bs - 4 * 4 - v(6, 10);
+      var tsFit = Math.floor((room - (tRows - 1) * tg) / tRows);
+      if (tsFit < ts) { ts = Math.max(44, tsFit); tg = Math.min(tg, Math.max(6, Math.round(ts * 0.14))); trayH = tRows * ts + (tRows - 1) * tg; }
+    }
     var blocks = [picS + (ph ? spk + v(10) : 0), bs, trayH], free = freeFor(picS), gp = Math.max(4, free / 4);
     var py = cy + gp, cxm = W / 2, spkX, spkY, frX, frY;
     var pic = I('pic', ICONS + W0.o.pic, 'sb-pic', cxm - picS / 2, py, picS, picS); pic.style.pointerEvents = 'auto';
@@ -138,9 +147,11 @@
     }
     // phones: the friend sits on the boxes' top edge; when smaller boxes (long words) move that edge up, lift the friend with it
     if (ph && fi) { var fr0 = fi.getBoundingClientRect(), lift = Math.max(0, fr0.top + fr0.height * (480 / 512) - G.boxEls[0].getBoundingClientRect().top);   /* the drawing ends at 480/512 of its image */ if (lift > 0) fi.style.top = (parseFloat(fi.style.top) - lift) + 'px'; }
-    var ty = by + bs + gp, tx0 = cxm - (4 * ts + 3 * tg) / 2;
+    var ty = by + bs + gp, tx0 = cxm - (cols * ts + (cols - 1) * tg) / 2;
+    if (tRows > 2) { var left = cy + ch - v(6, 12) - trayH; if (ty > left) ty = Math.max(by + bs + 4, left); }
     G.letters.forEach(function (l, ti) {
-      var x = tx0 + (ti % 4) * (ts + tg), y = ty + Math.floor(ti / 4) * (ts + tg);
+      var rowN = Math.min(cols, nT - Math.floor(ti / cols) * cols), rx0 = cxm - (rowN * ts + (rowN - 1) * tg) / 2;
+      var x = rx0 + (ti % cols) * (ts + tg), y = ty + Math.floor(ti / cols) * (ts + tg);
       E('', 'sb-sock', x, y, ts, ts);
       var t = E('tile', 'sb-tile', x, y, ts, ts, l, null, 'button'); t.style.fontSize = ts * 0.62 + 'px'; t.setAttribute('data-ti', ti); t.setAttribute('aria-label', 'Letter ' + l);
       bindTile(t, ti); G.tileEls.push(t);
@@ -482,7 +493,7 @@
     G.W = K.nextWord(P, R); return beginSpell();
   }
   function beginSpell() {
-    var W0 = G.W; G.letters = K.tiles(W0.w, 8); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
+    var W0 = G.W; G.letters = K.tiles(W0.w, null, W0.stage || (W0.o && W0.o.stage) || 1); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
     G.log.push({ ev: 'word', w: W0.w, hint: !!W0.hint, bonus: !!W0.bonus, stage: W0.stage, idx: G.R.idx });
     renderSpell();
     var pre = W0.bonus ? ['ch_title'] : W0.hint ? ['fb_practice_again'] : [];

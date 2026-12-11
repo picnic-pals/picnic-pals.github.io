@@ -137,11 +137,30 @@
 
   /* ---------- the tiles: the word's letters plus distractors (8 in all) ---------- */
   var CLOSE = { b: 'dp', d: 'bp', p: 'bq', m: 'nw', n: 'mu', u: 'nv', e: 'ai', a: 'eo', o: 'au', i: 'ea', c: 'ks', k: 'c', s: 'zc', t: 'fl', f: 't', g: 'qj', h: 'n', l: 'it', r: 'n', w: 'v', v: 'w', j: 'g', x: 'k', z: 's' };
-  function tiles(w, n) {
-    n = n || 8; var need = Math.max(n, w.length), have = w.split(''), extra = [], cand = [];
+  /* tiles1211: more letter choices on harder stages. Extra distractors per stage: 1-2: +3, 3-6: +4, 7-8: +6.
+     Total tiles are capped at 12 (3 rows of 4), and there is always at least 1 distractor. */
+  var EXTRA = { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 6, 8: 6 }, MAX_TILES = 12;
+  function tileCount(w, stage) { var x = EXTRA[stage] || 3; return Math.max(w.length + 1, Math.min(MAX_TILES, w.length + x)); }
+  // letters that spell the same sound a different way in this stage's patterns (pattern alternatives)
+  function patternAlts(w, stage) {
+    var a = [];
+    function add(x) { x.split('').forEach(function (c) { if (a.indexOf(c) < 0) a.push(c); }); }
+    if (stage === 3 || stage === 2) { if (/ck$/.test(w)) add('k'); if (/k$/.test(w) && !/ck$/.test(w)) add('c'); if (/sh|ch|th|wh/.test(w)) add('h'); }
+    if (stage === 4) add('e');
+    if (stage === 5) { if (/ai/.test(w)) add('y'); if (/ee|ea/.test(w)) add('ea'); if (/oa/.test(w)) add('ow'); }
+    if (stage === 6) { if (/ar/.test(w)) add('e'); if (/ir/.test(w)) add('eu'); if (/or/.test(w)) add('au'); }
+    if (stage === 7) { if (/ow|ou/.test(w)) add('owu'); if (/oo/.test(w)) add('uw'); }
+    if (stage === 8) add('aeiou');
+    return a;
+  }
+  function tiles(w, n, stage) {
+    if (n == null && stage != null) n = tileCount(w, stage);
+    n = n || 8; var need = Math.max(n, w.length), have = w.split(''), extra = [], cand = [], alt = [];
     have.forEach(function (l) { (CLOSE[l] || '').split('').forEach(function (c) { if (c && w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); }); });
     cand = shuffle(cand);
-    'aeiostnrdpmbclghfu'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
+    if (stage != null) { alt = shuffle(patternAlts(w, stage).filter(function (c) { return w.indexOf(c) < 0 && cand.indexOf(c) < 0; })); cand = alt.concat(cand); }
+    'aeiou'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
+    'tnrdpmbclghfs'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
     while (have.length + extra.length < need && cand.length) extra.push(cand.shift());
     return shuffle(have.concat(extra));
   }
@@ -179,7 +198,7 @@
 
   A.Hoops = { STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
     data: data, noteFirstTry: noteFirstTry, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
-    bonusEarned: bonusEarned, tiles: tiles, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
+    bonusEarned: bonusEarned, tiles: tiles, tileCount: tileCount, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
     wordPart: wordPart, letterPart: letterPart, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
     _rng: function (f) { RNG = f || Math.random; } };
 })(window.Arcade || (window.Arcade = {}));
