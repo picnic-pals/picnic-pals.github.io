@@ -45,7 +45,8 @@
       '<circle cx="50" cy="50" r="20" fill="#fff" stroke="#e6dccb" stroke-width="2"/><path d="M37 37 Q45 50 37 63 M63 37 Q55 50 63 63" stroke="#ff5a6e" stroke-width="2.2" fill="none"/>' + st5(50, 50, 7, '#ffd23c'),
     cloud: '<path d="M26 70 C10 70 10 48 26 46 C26 30 46 24 54 36 C60 22 84 26 82 46 C96 48 94 70 78 70Z" fill="#eee6ff" stroke="#c9b2ff" stroke-width="2.5"/>' + face(52) + '<path d="M70 20 L76 30 M80 16 L82 26" stroke="#9fd2ff" stroke-width="3" stroke-linecap="round"/>'
   };
-  var BG = { donut: '#fff0f6', star: '#fff8d6', rainbow: '#eaf6ff', rocket: '#f0eaff', trophy: '#fff6dd', planet: '#eef0ff', sun: '#fff4d6', icecream: '#ffeef4', cupcake: '#eef8ff',
+  ART.basketball = '<image href="' + (A.ROOT || '') + 'art/hoops/sticker_bball.webp" x="27" y="7" width="46" height="86"/>';   // hoops1211: the locked sticker art
+  var BG = { donut: '#fff0f6', basketball: '#fff4dd', star: '#fff8d6', rainbow: '#eaf6ff', rocket: '#f0eaff', trophy: '#fff6dd', planet: '#eef0ff', sun: '#fff4d6', icecream: '#ffeef4', cupcake: '#eef8ff',
     balloon: '#fff0f4', baseball: '#eaffef', homer: '#fff8d6', watermelon: '#effcf5', medal: '#fff8e6', flower: '#fff2f7', crown: '#fffbe6', ladybug: '#f2fff4', moon: '#eef0ff', strawberry: '#fff0f2', cloud: '#f4f0ff' };
   function stickerSVG(art, gray) {
     return '<svg class="sticker' + (gray ? ' gray' : '') + '" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff"/><circle cx="50" cy="50" r="43" fill="' + (BG[art] || '#fff') + '"/>' + (ART[art] || '') + '</svg>';
@@ -294,6 +295,8 @@
     { id: 'picnic_1', name: 'First Picnic', hint: 'Fill a picnic basket in Flash Cards', art: 'strawberry', test: function (p) { return ((p.games.flash || {}).picnics || 0) >= 1; } },
     { id: 'picnic_3', tier: 'rare', name: 'Picnic Party', hint: 'Fill 3 picnic baskets in Flash Cards', art: 'balloon', test: function (p) { return ((p.games.flash || {}).picnics || 0) >= 3; } },
     { id: 'facts_20', tier: 'rare', name: 'Fact Whiz', hint: 'Know 20 math facts really well in Flash Cards', art: 'medal', test: function (p) { var f = (p.games.flash || {}).facts || {}; return Object.keys(f).filter(function (k) { return f[k].b >= 4; }).length >= 20; } },
+    // Spelling Basketball (hoops1211): earned by finishing a round (win or miss), never by logging in
+    { id: 'hoops_1', tier: 'rare', name: 'Swish!', hint: 'Finish a round of Spelling Basketball', art: 'basketball', test: function (p) { return ((p.games.hoops || {}).rounds || 0) >= 1; } },
     { id: 'master_all', name: 'Math Champ', hint: 'Master every skill to 20', art: 'crown', test: function (p) { return mc().masteredAll(p) && mc().masteredCount(p) > 0; } }
   ];
   // tiers of the original stickers (new ones carry their own) and harder thresholds (ids kept, so old saves keep what they earned)

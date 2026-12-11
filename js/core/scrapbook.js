@@ -54,7 +54,7 @@
   PAGES.forEach(function (pg) { pg.groups.forEach(function (g) { g.page = pg.id; g.boss = !!pg.boss; BY[g.id] = g; PAGE_OF[g.id] = pg.id;
     (g.skills || []).forEach(function (s) { SKILL_G[s] = g.id; }); (g.gens || []).forEach(function (s) { GEN_G[s] = g.id; }); }); });
   var MIN_ANS = 5, MIN_ACC = .7;
-  var LEGACY_KEEP = /^tiny_/;   // the toddler's Tiny Picnic stickers are still earned (the toddler has no skills to show) and live on "First Stickers"
+  var LEGACY_KEEP = /^(tiny_|hoops_)/;   // the toddler's Tiny Picnic stickers are still earned (the toddler has no skills to show) and live on "First Stickers"; hoops1211: the Spelling Basketball round sticker (hoops_1) is earned the same way
 
   function today() { return A.today ? A.today() : new Date().toISOString().slice(0, 10); }
   function bk(p) { var b = p.book; if (!b || b.v !== 1) { b = p.book = { v: 1, got: {}, ev: {}, tmp: {}, unseen: {}, touch: {}, hint: {}, boot: 0 }; } ['got', 'ev', 'tmp', 'unseen', 'touch', 'hint'].forEach(function (k) { if (!b[k]) b[k] = {}; }); return b; }

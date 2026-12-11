@@ -809,3 +809,135 @@ html.stage-on .sbpic .sbrow.me { min-width: 0 !important; min-height: 0 !importa
 
 /* instant-start-1209: the in-game 2 Players button (solo only) */
 #twoBtn { min-height: 44px; min-width: 0; padding: 4px 12px; font-size: 14px; flex: none; }
+
+/* ===== slugger-wide-1210: wide-phone layout, Option A "full-bleed field + answer row" (owner-locked 12/10). Opt-in via <html data-stage-wide>, landscape stage only.
+   Source: _incoming/baseball/locked/src/mock-common.css + mockA.css, scoped (body.bbw/bbA -> html[data-stage-wide]). Portrait and every other page: untouched. ===== */
+html.stage-on[data-stage-wide][data-stage="landscape"] body { --t: max(calc(60px / var(--stage-scale, 1)), 56px); --bar: max(var(--t), 72px); --ans: max(calc(var(--t) * 1.1), 80px); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game.on { position: relative; display: block !important; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #padKeys { display: none !important; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game > .keys { display: none !important; }
+
+html.stage-on[data-stage-wide][data-stage="landscape"] #parkWrap { position: absolute; inset: 0; z-index: 0; height: auto !important; min-height: 0 !important; overflow: hidden; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #park { transform: none; aspect-ratio: auto; }
+
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top { position: absolute; left: 0; top: 0; z-index: 6; display: flex; flex-wrap: nowrap; align-items: center; gap: 10px;
+  height: calc(var(--bar) + 12px); min-height: 0; box-sizing: border-box; padding: 6px 8px 6px 14px; pointer-events: none; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top > * { pointer-events: auto; margin: 0; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #homeBtn, html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #howtoBtn, html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #musicBtn, html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #twoBtn {
+  order: 0; flex: none; width: var(--t) !important; height: var(--t) !important; min-width: var(--t) !important; min-height: var(--t) !important; box-sizing: border-box; padding: 0; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #homeBtn { order: 1; } html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #twoBtn { order: 2; } html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #howtoBtn { order: 3; } html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #musicBtn { order: 4; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #twoBtn { border-radius: 50%; font-size: calc(var(--t) * .22); line-height: 1.1; font-weight: 800; white-space: normal; word-spacing: 100vw; display: grid; place-items: center; text-align: center; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #howtoBtn { font-size: calc(var(--t) * .52); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #homeBtn svg, html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #homeBtn .pp-kit-home-art { transform: scale(1); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top #musicBtn img { width: 62%; height: 62%; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top .tally { order: 5; flex: none; flex-direction: row; gap: 5px; align-items: center; justify-content: center; height: var(--t); min-width: 0; box-sizing: border-box; padding: 0 14px; font-size: calc(var(--t) * .36); border-radius: calc(var(--t) * .3); background: #ffffffe6; box-shadow: 0 4px 0 #0000001a; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top .tally svg { width: calc(var(--t) * .4); height: calc(var(--t) * .4); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top .turn { order: 6; flex: none; height: var(--t); box-sizing: border-box; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .gear { width: var(--t) !important; height: var(--t) !important; min-width: var(--t) !important; min-height: var(--t) !important; top: 6px !important; right: 10px !important; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .gear svg { width: 46% !important; height: 46% !important; }
+
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top .sign { order: 10; flex: 1 1 0; min-width: 0; height: var(--bar); box-sizing: border-box; margin: 0; padding: 0 10px 0 18px; border-radius: 26px; justify-content: center; gap: 0; max-height: none !important; overflow: visible; background: #fff8ec; border: 4px solid #f1dfb2; box-shadow: 0 5px 0 #e7d7b0, 0 10px 22px #0000002a; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qrow { display: flex !important; flex-direction: row; align-items: center; gap: 14px; min-height: 0; height: 100%; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qtxt { flex: 1 1 0; min-width: 4.4em; font-size: var(--qfs, calc(var(--bar) * .38)) !important; line-height: 1.02; font-weight: 800; color: #3b2d55; white-space: normal; overflow: visible; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic.on { flex: none; width: auto; max-width: none; max-height: none; font-size: calc(var(--bar) * .3); align-items: center; display: flex; overflow: visible; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic .cv-set { --cv-d: calc((var(--bar) - 44px) / 2.3) !important; flex-wrap: nowrap; gap: 14px; align-items: center; justify-content: center; max-width: none !important; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic .cv-set .cv-framewrap { gap: 2px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .cv-flab, html.stage-on[data-stage-wide][data-stage="landscape"] .sign .cv-flab { font-size: calc(var(--bar) * .25) !important; font-weight: 800; color: #3b2d55; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic svg { max-height: calc(var(--bar) - 16px); width: auto; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .speak { flex: none; width: var(--t) !important; height: var(--t) !important; min-width: var(--t) !important; min-height: var(--t) !important; align-self: center; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .speak svg { width: 46%; height: 46%; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .shot { flex: none; font-size: calc(var(--bar) * .3); }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .swingtag, html.stage-on[data-stage-wide][data-stage="landscape"] .sign .swingtag.on { position: absolute !important; left: 50% !important; top: calc(100% + 10px) !important; bottom: auto !important; transform: translateX(-50%) !important; margin: 0 !important; width: max-content; max-width: 90%; font-size: calc(var(--bar) * .26) !important; line-height: 1.3 !important; padding: 2px 16px; z-index: 7; box-shadow: 0 4px 0 #0000001a; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .bb-hint { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); margin: 0; background: #fffdf6; border: 2px solid #f1dfb2; border-radius: 999px; padding: 2px 16px; font-size: calc(var(--bar) * .26) !important; white-space: nowrap; z-index: 7; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .bb-hint[hidden] { display: none; }
+
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards { position: absolute; z-index: 6; display: grid; padding: 0; min-height: 0 !important; max-height: none !important; box-sizing: border-box; flex-wrap: nowrap; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard { --ccd: #d9709a; position: relative; width: auto; height: 100%; min-width: 0; min-height: 0 !important; max-height: none !important; box-sizing: border-box; padding: 0 !important; margin: 0; flex: none; border-radius: 26px;
+  background: #fff; border: 6px solid var(--cc); box-shadow: 0 8px 0 var(--ccd), 0 14px 22px #00000026; font-size: calc(var(--ans) * .62); font-weight: 800; color: #3b2d55; display: grid; place-items: center; overflow: hidden; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.c0 { --ccd: #d9709a; } html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.c1 { --ccd: #3b86cf; } html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.c2 { --ccd: #2f9d5e; } html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.c3 { --ccd: #d9a010; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard::before { display: none; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard::after { right: 14px; bottom: auto; top: 50%; width: calc(var(--ans) * .36); height: calc(var(--ans) * .36); margin-top: calc(var(--ans) * -.18); opacity: .55; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard .kk { left: 12px; top: 50%; margin-top: calc(var(--ans) * -.17); width: calc(var(--ans) * .34); height: calc(var(--ans) * .34); border-radius: 50%; font-size: calc(var(--ans) * .22); font-weight: 800; background: var(--cc); color: #fff; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard:hover, html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard:active { transform: translateY(-3px); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.sel { border-color: #3b2d55; transform: translateY(-5px); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.right { border-color: #2fc07e; background: #e6fff2; box-shadow: 0 8px 0 #1f9a63, 0 14px 22px #00000026; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.wrong { border-color: #ff9fb8; background: #fff1f5; box-shadow: 0 8px 0 #e07a99; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard .cv { display: block; }
+
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard { position: absolute; z-index: 5; box-sizing: border-box; width: auto; left: auto; top: auto; margin: 0; padding: 8px 12px 6px; border-width: 4px; border-radius: 18px; font-size: calc(var(--t) * .29); box-shadow: 0 5px 0 #6d5230, 0 10px 18px #0000003a; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard .sbt { display: none; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard table { width: auto; border-collapse: separate; border-spacing: 5px 4px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard th { font-size: .62em; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard tr > :not(.nm):not(.tot):not(:last-child):not(:first-child) { display: none; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard th:first-child { display: table-cell; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard td { font-size: 1em; min-width: 1.5em; padding: 1px 5px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard td.nm { max-width: none; overflow: visible; font-size: .86em; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard .sbf { font-size: .72em; margin-top: 2px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard .sbf .lt i { width: 1em; height: 1em; margin-left: .3em; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard .sgoal { font-size: .7em; color: #ffe58a; }
+
+html.stage-on[data-stage-wide][data-stage="landscape"] #banner { top: 38%; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .friend-bubble { max-width: 340px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .friend-bubble .fb-friend { width: calc(var(--t) * .8); height: calc(var(--t) * .8); }
+html.stage-on[data-stage-wide][data-stage="landscape"] .friend-bubble .fb-say { font-size: calc(var(--t) * .26); }
+
+html.stage-on[data-stage-wide][data-stage="landscape"] .cards.n3, html.stage-on[data-stage-wide][data-stage="landscape"] #cards.n3 { grid-template-columns: repeat(3, 1fr); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.right .kk { background: #2fc07e; font-size: 0; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.right .kk::after { font-size: calc(var(--ans) * .24); color: #fff; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.wrong .kk { background: #ff8fb1; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top { right: 0; padding-right: calc(var(--t) + 26px); }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards { left: 14px; right: 14px; bottom: calc(10px + var(--kb, 0px)); height: var(--ans); grid-template-columns: repeat(4, 1fr); gap: 16px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sboard { left: 14px; bottom: calc(var(--bbw-cardsH, var(--ans)) + 34px + var(--kb, 0px)); }
+html.stage-on[data-stage-wide][data-stage="landscape"] .friend-bubble { left: auto !important; right: 14px !important; bottom: calc(var(--bbw-cardsH, var(--ans)) + 34px + var(--kb, 0px)) !important; flex-direction: row-reverse; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .friend-bubble .fb-say::before { left: auto; right: -10px; border-right-color: transparent; border-left: 10px solid #fff; border-right-width: 0; }
+
+/* ---- slugger-wide-1210 extras: the question types the mocks did not cover (all scoped to the wide landscape stage) ---- */
+html.bbw-on { --kb: 0px; }
+html.bbw-keys { --kb: 32px; }
+/* laptop: keyboard hint row sits under the answers */
+html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] #game > #keys { display: flex !important; position: absolute; left: 0; right: 0; bottom: 3px; z-index: 5; min-height: 0; padding: 0; gap: 14px; font-size: calc(14px / var(--stage-scale, 1)); line-height: 1; pointer-events: none; }
+html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] #game > #keys .grp { background: #ffffffd9; border-radius: 999px; padding: 4px 12px; color: #3b2d55; }
+html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] #game > #keys kbd { font-size: .92em; }
+/* long answers (phrases): wrap inside the card, badge on the left, no ball icon */
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.phrase { font-size: calc(var(--ans) * .3); line-height: 1.12; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.phrase::after { display: none; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.phrase .cv { width: calc(100% - var(--ans) * .34 - 34px); min-width: 0; max-width: none; justify-self: start; margin: 0 12px 0 calc(var(--ans) * .34 + 22px); box-sizing: border-box; padding: 2px 0; white-space: normal; text-align: center; overflow: visible; overflow-wrap: break-word; hyphens: manual; line-height: 1.12; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.phrase .kk { left: 10px; }
+/* two rows of two when four long answers will not fit in one row */
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards.grid2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: calc(var(--ans) * 1.9 + 12px); gap: 12px 16px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards.grid2 .bcard:nth-child(3):last-child { grid-column: 1 / -1; }
+/* a long question grows the card downward over the field (the field keeps its place) */
+html.stage-on[data-stage-wide][data-stage="landscape"] #game .top .sign.grow { height: auto !important; min-height: var(--bar); align-self: flex-start; padding-top: 6px; padding-bottom: 8px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign.grow .qtxt { line-height: 1.1; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign.grow .qrow { height: auto; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic .bbdiamond { width: calc(var(--bar) - 18px); height: calc(var(--bar) - 18px); }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign.grow .qpic .bbdiamond { width: calc(var(--bar) * 1.4); height: calc(var(--bar) * 1.4); max-height: none; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic .rdots { gap: 4px; max-width: none; }
+/* scoreboard-question picture: a readable chip under the card (the card keeps its one line); the status tag moves left to make room */
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic:has(.sbpic) { display: flex !important; position: absolute; right: 0; top: calc(100% + 10px); z-index: 7; width: auto; max-width: none; max-height: none; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic .sbpic { display: inline-flex !important; font-size: calc(15px / var(--stage-scale, 1)); padding: .3em .7em; gap: 2px; border-radius: .6em; box-shadow: inset 0 0 0 2px #f1dfb2, 0 4px 0 #0000001a, 0 8px 16px #0000002a; flex: none; height: auto; min-height: 0; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sbpic .sbn { min-width: 5.4em; font-size: .9em; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sbpic .sbd { flex-wrap: wrap; max-width: 8.6em; gap: 3px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sbpic .rdot { width: .8em; height: .8em; border-width: 1.5px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sbpic .sbv { font-size: 1.3em; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign:has(.sbpic) .swingtag, html.stage-on[data-stage-wide][data-stage="landscape"] .sign:has(.sbpic) .swingtag.on { left: 0 !important; transform: none !important; }
+/* reading passage: step 1 is a big panel under the top row (read it, then "I'm ready"); step 2 is the normal card with long answers */
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read #game .top { bottom: var(--kb, 0px); height: auto; align-items: flex-start; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read #game .top .sign { position: absolute !important; left: 14px; right: 14px; top: calc(var(--bar) + 22px); bottom: 14px; height: auto !important; max-height: none !important; flex: none; display: flex !important; flex-direction: column; align-items: stretch; padding: 10px 16px 12px 22px; border-radius: 28px; z-index: 5; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .sign .qrow { flex: 1 1 0; min-height: 0; height: auto; align-items: stretch; overflow: hidden; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .sign .qtxt { flex: 1 1 0; min-height: 0; align-self: stretch; max-height: none; overflow: auto; -webkit-overflow-scrolling: touch; font-size: var(--qfs, calc(19px / var(--stage-scale, 1))) !important; line-height: 1.3; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .qp-pass, html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .sign .qtxt .qp-pass { max-height: none; height: auto; overflow: visible; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .qp-pass .qp-title { font-size: 1.12em; margin-bottom: 4px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .qp-pass .qp-body { font-size: 1em; line-height: 1.35; margin: 0; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .sign .speak { align-self: flex-start; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .pass-actions { flex: none; display: flex; justify-content: center; padding: 8px 0 0; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .pass-ready { min-height: max(var(--t), calc(62px / var(--stage-scale, 1))); min-width: calc(var(--t) * 2.6); font-size: calc(var(--t) * .36); }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-ask .qp-q { margin: 0; font-size: inherit; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-ask .sign .qtxt { max-height: none; overflow: visible; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-ask .pass-again-inline { position: absolute; right: 8px; top: calc(100% + 10px); height: calc(var(--t) * .8); padding: 0 18px; border-radius: 999px; font-size: calc(var(--t) * .3); font-weight: 800; background: #fffdf6; border: 2px solid #f1dfb2; color: #3b2d55; box-shadow: 0 3px 0 #0000001a; z-index: 7; margin: 0; }
+html.stage-on[data-stage-wide][data-stage="landscape"] .sbpic .rdot { min-width: 0 !important; min-height: 0 !important; }   /* stage.css gives .me a 60px floor: it made the score dots giant */
+html.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read .sign .speak { margin-left: 8px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard:not(.phrase) .cv { width: calc(100% - var(--ans) * .76 - 36px); min-width: 0; max-width: none; justify-self: center; box-sizing: border-box; padding: 0; text-align: center; white-space: nowrap; }   /* words keep clear of the number badge and the ball */
+/* passage read: the keyboard hint row is hidden (as in the old layout) so the passage panel gets the full height */
+html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read #game > #keys { display: none !important; }
+html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read { --kb: 0px; }

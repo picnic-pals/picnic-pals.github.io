@@ -3,6 +3,7 @@
   'use strict';
   var PORTRAIT = { w: 400, h: 720 };
   var LANDSCAPE = { w: 1024, h: 640 };
+  var WIDE_MAX = 1600;
   var frame, stage, ro, armed = false, fitting = false;
 
   function viewport() {
@@ -14,7 +15,12 @@
   function design(vp) {
     /* A sideways-only game (Garden) sets <html data-stage-lock="landscape">; every other page is unchanged. */
     if (document.documentElement.getAttribute('data-stage-lock') === 'landscape') return LANDSCAPE;
-    return (vp.w <= vp.h) ? PORTRAIT : LANDSCAPE;
+    if (vp.w <= vp.h) return PORTRAIT;
+    /* data-stage-wide (baseball): on a phone wider than 16:10 the design stage grows sideways (same 640 height, up to WIDE_MAX wide)
+       instead of letterboxing, so scenery can bleed to the screen edges. Pages without the attribute are unchanged. */
+    if (document.documentElement.hasAttribute('data-stage-wide') && vp.w / vp.h > LANDSCAPE.w / LANDSCAPE.h)
+      return { w: Math.min(WIDE_MAX, Math.round(LANDSCAPE.h * vp.w / vp.h)), h: LANDSCAPE.h, wide: true };
+    return LANDSCAPE;
   }
   function fit() {
     if (!stage || !frame || fitting) return null;
@@ -40,7 +46,7 @@
     root.style.setProperty('--stage-oy', oy + 'px');
     // Keep tappable chrome at ~60px on the real screen after the stage scales down (phone landscape).
     // landscape1205: a short landscape phone (Pixel 915x412, 844x390) gets slim chrome, about 40 screen px, so the play field is the hero.
-    var short = (d === LANDSCAPE) && vp.h <= 500;
+    var short = (d !== PORTRAIT) && vp.h <= 500;
     var want = short ? 40 : 60;
     var tap = (scale > 0 && scale < 1) ? Math.ceil(want / scale) : want;
     if (tap > 100) tap = 100;

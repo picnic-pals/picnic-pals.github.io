@@ -1,0 +1,185 @@
+/* Picnic Pals - Spelling Basketball (hoops, 12/11): words, spelling levels, the round plan and the shot rules. No DOM here
+   (games/hoops/hoops.js draws it; _test/hoops-1211-test.js checks it).
+   - A round is 8 words. Every 2nd right word earns one free throw, taken right away (up to 4 shots).
+   - A missed word has no penalty: "Let's try that one later". It comes back later in the round with a hint (the next right tile
+     glows). The miss still uses up its spot in the round.
+   - 7 or 8 of the 8 right at the first try: a bonus challenge word (one step harder). Spelling it earns the gold bonus shot.
+   - Spelling stages: 1 short-vowel words (cat), 2 beginning blends (frog), 3 sh / ch / th (and ck) words (fish), 4 silent-e words (kite),
+     5 vowel teams (rain), 6 r-controlled vowels (car), 7 ou / ow / oo (cow), 8 two-syllable words (window). Leveling runs through stages 1-8.
+     Step up after 4 of the last 5 first tries are right; step down one stage after 2 first-try misses in a row.
+   - Shot: two taps. A marker bounces on the distance bar, a tap locks it; then a marker bounces on the aim bar, a tap locks it.
+     Both in green = a make. Both at least in the yellow band (one or both just outside green) = a near miss that rolls in about half
+     the time. Otherwise a miss. 2 missed shots in a row: slower (about 15%) and a wider green. 3 makes in a row: a little faster
+     (capped). Nothing earned is ever taken away.
+   Saved per player in p.games.hoops. */
+(function (A) {
+  'use strict';
+  var RNG = Math.random;
+  function pick(a) { return a[Math.floor(RNG() * a.length)]; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(RNG() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  /* ---------- words ----------
+     pic = the picture under art/icons/ (picture_words first; three come from the matching object/animal pictures).
+     No egg or egg foods (so no cake). The word clip is found at run time (pw_<word>, else c_<word>); a word without a clip is
+     said by the browser voice. */
+  var PW = 'picture_words/';
+  var STAGES = [null,
+    { id: 1, name: 'Short vowel words', words: [
+      ['cat', PW + 'rhymes/cat'], ['dog', PW + 'words/dog'], ['sun', PW + 'words/sun'], ['pig', PW + 'words/pig'], ['bus', PW + 'words/bus'],
+      ['map', PW + 'words/map'], ['fox', PW + 'words/fox'], ['bed', PW + 'words/bed'], ['hen', PW + 'words2/hen'], ['cup', PW + 'words2/cup'],
+      ['van', PW + 'words2/van'], ['bat', PW + 'rhymes/bat'], ['hat', PW + 'rhymes/hat'], ['fan', PW + 'words2/fan'], ['log', PW + 'words2/log'],
+      ['pan', PW + 'words2/pan'], ['net', PW + 'words2/net'], ['cap', PW + 'words2/cap'], ['jam', PW + 'words2/jam'], ['web', PW + 'words2/web'],
+      ['bag', PW + 'words2/bag'], ['pen', 'objects/pen'], ['pin', 'objects/pin'], ['box', 'objects/box']] },
+    { id: 2, name: 'Beginning blends', words: [
+      ['frog', PW + 'words2/frog'], ['star', PW + 'rhymes/star'], ['sled', PW + 'rhymes/sled'], ['drum', PW + 'words2/drum'], ['plum', PW + 'colors/plum'],
+      ['clock', PW + 'rhymes/clock'], ['spoon', PW + 'rhymes/spoon'],
+      ['tent', 'objects/tent'], ['milk', PW + 'words/milk']] },
+    { id: 3, name: 'sh, ch, th words', words: [
+      ['fish', PW + 'words/fish'], ['ship', 'objects/ship'], ['shell', PW + 'words/shell'], ['chick', 'animals/chick'], ['chain', PW + 'rhymes/chain'],
+      ['tooth', PW + 'words/tooth'], ['duck', PW + 'words/duck'], ['sock', PW + 'words/sock'],
+      ['sheep', 'animals/sheep'], ['shoe', 'objects/shoe'], ['shirt', 'objects/shirt'], ['whale', 'animals/whale'], ['rock', 'nature/rock'],
+      ['lock', 'objects/lock'], ['ring', 'objects/ring']] },
+    { id: 4, name: 'Silent e words', words: [
+      ['kite', PW + 'words/kite'], ['rose', PW + 'words/rose'], ['nose', PW + 'words/nose'], ['rake', PW + 'rhymes/rake'], ['bike', 'objects/bike'],
+      ['bone', 'body/bone'], ['plane', PW + 'rhymes/plane'], ['snake', PW + 'rhymes/snake'],
+      ['home', 'ui/home']] },
+    { id: 5, name: 'Vowel teams', words: [
+      ['rain', PW + 'rhymes/rain'], ['train', 'objects/train'], ['snail', 'animals/snail'], ['paint', 'gaps/paint'], ['tree', PW + 'rhymes/tree'],
+      ['bee', 'animals/bee'], ['leaf', 'nature/leaf'], ['seal', 'animals/seal'], ['goat', 'animals/goat'], ['boat', 'objects/boat'],
+      ['coat', 'objects/coat'], ['soap', 'objects/soap']] },
+    { id: 6, name: 'r-controlled vowels', words: [
+      ['car', 'objects/car'], ['shark', 'animals/shark'], ['bird', 'animals/bird'], ['corn', 'food/corn'], ['horse', 'animals/horse'],
+      ['fork', PW + 'words2/fork']] },
+    { id: 7, name: 'ou, ow, oo words', words: [
+      ['cow', 'animals/cow'], ['cloud', 'scenery/cloud'], ['house', 'objects/house'], ['mouse', 'animals/mouse'], ['book', 'objects/book'],
+      ['moon', PW + 'rhymes/moon']] },
+    { id: 8, name: 'Two-syllable words', words: [
+      ['window', 'objects/window'], ['pumpkin', 'gaps/pumpkin'], ['pencil', 'objects/pencil'], ['magnet', 'objects/magnet'], ['robot', 'objects/robot']] }];
+  var MAXST = 8, BY = {};
+  STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: 'art/icons/' + x[1] + '.png', stage: s.id }; BY[o.w] = o; return o; }); });
+  function clipFiles() { var M = window.ARCADE_TTS_MANIFEST; return (M && M.files) || {}; }
+  // the voice part for a word: its built-in clip id when there is one (your own recording of that id still wins), else plain text
+  function wordPart(w) {
+    var f = clipFiles(), id = f['pw_' + w] ? 'pw_' + w : f['c_' + w] ? 'c_' + w : null;
+    return id ? { id: id, text: w } : { text: w };
+  }
+  function letterPart(l) { return clipFiles()['lt_' + l] ? { id: 'lt_' + l, text: l } : { text: l }; }
+
+  /* ---------- saved state ---------- */
+  var SP0 = { T: 1.4, g: 0.32 };          // seconds per sweep, green share of the bar
+  var LIM = { Tmin: 1.0, Tmax: 2.1, gmin: 0.26, gmax: 0.48 };
+  function data(p) {
+    var g = p.games || (p.games = {}), d = g.hoops;
+    if (!d || d.v !== 1) d = g.hoops = { v: 1, stage: 1, last: [], missRun: 0, rounds: 0, words: 0, right: 0, shots: 0, makes: 0, bonusWords: 0, goldMakes: 0,
+      sp: { T: SP0.T, g: SP0.g }, shotRun: { make: 0, miss: 0 }, recent: [] };
+    if (!d.sp) d.sp = { T: SP0.T, g: SP0.g };
+    if (!d.shotRun) d.shotRun = { make: 0, miss: 0 };
+    if (!d.last) d.last = []; if (!d.recent) d.recent = [];
+    d.stage = Math.max(1, Math.min(MAXST, d.stage | 0 || 1));
+    return d;
+  }
+  /* a first try at the current stage: step up after 4 of the last 5, down one stage after 2 misses in a row */
+  function noteFirstTry(d, ok, stage) {
+    if (stage !== d.stage) return null;
+    d.last.push(!!ok); if (d.last.length > 5) d.last.shift();
+    d.missRun = ok ? 0 : (d.missRun || 0) + 1;
+    var good = d.last.filter(Boolean).length;
+    if (d.last.length >= 5 && good >= 4 && d.stage < MAXST) { d.stage++; d.last = []; d.missRun = 0; return 'up'; }
+    if (d.missRun >= 2 && d.stage > 1) { d.stage--; d.last = []; d.missRun = 0; return 'down'; }
+    return null;
+  }
+
+  /* ---------- the round ---------- */
+  var SLOTS = 8, PER_SHOT = 2, MAX_SHOTS = 4, BONUS_AT = 7;
+  function newRound(p) { return { idx: 0, slots: [], used: {}, retry: [], correct: 0, first: 0, shots: [], bonus: null, done: false }; }
+  function poolFor(d, stage, R) {
+    var all = STAGES[stage].words, fresh = all.filter(function (o) { return !R.used[o.w] && d.recent.indexOf(o.w) < 0; });
+    if (!fresh.length) fresh = all.filter(function (o) { return !R.used[o.w]; });
+    return fresh.length ? fresh : all;
+  }
+  // the next word for slot R.idx: a due retry first (with the hint), else a new word at the player's stage
+  function nextWord(p, R) {
+    var d = data(p);
+    for (var i = 0; i < R.retry.length; i++) if (R.retry[i].due <= R.idx) { var r = R.retry.splice(i, 1)[0]; return { w: r.w, o: BY[r.w], hint: true, stage: BY[r.w].stage }; }
+    var o = pick(poolFor(d, d.stage, R)); R.used[o.w] = 1;
+    d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
+    return { w: o.w, o: o, hint: false, stage: o.stage };
+  }
+  // one step harder than the player's stage. At the top stage (8) a harder word from the same stage: 7 letters (pumpkin), else 6,
+  // else the stage's longest words.
+  function bonusWord(p, R) {
+    var d = data(p), st = Math.min(MAXST, d.stage + 1), pool = STAGES[st].words.filter(function (o) { return !R.used[o.w]; });
+    if (d.stage >= MAXST) {
+      var hard = pool.filter(function (o) { return o.w.length >= 7; });
+      if (!hard.length) hard = pool.filter(function (o) { return o.w.length >= 6; });
+      if (!hard.length) { var m = Math.max.apply(null, pool.map(function (o) { return o.w.length; })); hard = pool.filter(function (o) { return o.w.length === m; }); }
+      if (hard.length) pool = hard;
+    }
+    if (!pool.length) pool = STAGES[st].words;
+    var o = pick(pool); R.used[o.w] = 1; return { w: o.w, o: o, hint: false, stage: o.stage, bonus: true };
+  }
+  /* record a finished word. Returns { shot: true } when this right word earns a free throw now. */
+  function wordDone(p, R, W, ok) {
+    var d = data(p);
+    if (W.bonus) { R.bonus = { w: W.w, ok: !!ok }; d.bonusWords++; return { shot: !!ok, gold: !!ok }; }
+    R.slots[R.idx] = { w: W.w, ok: !!ok, hint: !!W.hint };
+    d.words++;
+    var lvl = null;
+    if (!W.hint) { lvl = noteFirstTry(d, ok, W.stage); if (ok) R.first++; }
+    if (ok) { R.correct++; d.right++; }
+    else if (!W.hint && R.idx < SLOTS - 1) R.retry.push({ w: W.w, due: Math.min(SLOTS - 1, R.idx + 2) });
+    R.idx++;
+    var shot = !!ok && R.correct % PER_SHOT === 0 && R.shots.length < MAX_SHOTS;
+    return { shot: shot, level: lvl };
+  }
+  function roundOver(R) { return R.idx >= SLOTS; }
+  function bonusEarned(R) { return R.first >= BONUS_AT; }
+
+  /* ---------- the tiles: the word's letters plus distractors (8 in all) ---------- */
+  var CLOSE = { b: 'dp', d: 'bp', p: 'bq', m: 'nw', n: 'mu', u: 'nv', e: 'ai', a: 'eo', o: 'au', i: 'ea', c: 'ks', k: 'c', s: 'zc', t: 'fl', f: 't', g: 'qj', h: 'n', l: 'it', r: 'n', w: 'v', v: 'w', j: 'g', x: 'k', z: 's' };
+  function tiles(w, n) {
+    n = n || 8; var need = Math.max(n, w.length), have = w.split(''), extra = [], cand = [];
+    have.forEach(function (l) { (CLOSE[l] || '').split('').forEach(function (c) { if (c && w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); }); });
+    cand = shuffle(cand);
+    'aeiostnrdpmbclghfu'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
+    while (have.length + extra.length < need && cand.length) extra.push(cand.shift());
+    return shuffle(have.concat(extra));
+  }
+
+  /* ---------- the shot ---------- */
+  function shotParams(p, gold) {
+    var d = data(p), T = d.sp.T, g = d.sp.g;
+    if (gold) return { T: Math.max(0.8, T * 0.72), g: 0.14, y: 0.08, gold: true };
+    return { T: T, g: g, y: 0.11, gold: false };
+  }
+  // marker position 0..1 at time t (seconds) for a sweep time T: a bounce back and forth
+  function bounce(t, T, start) { var ph = ((t / T) + (start || 0)) % 2; if (ph < 0) ph += 2; return ph < 1 ? ph : 2 - ph; }
+  function zoneOf(x, sp) { var dd = Math.abs(x - 0.5); return dd <= sp.g / 2 ? 'green' : dd <= sp.g / 2 + sp.y ? 'yellow' : 'red'; }
+  function judge(v, a, sp) {
+    var zv = zoneOf(v, sp), za = zoneOf(a, sp);
+    if (zv === 'green' && za === 'green') return 'make';
+    if (zv !== 'red' && za !== 'red') return 'near';
+    return 'miss';
+  }
+  // after a shot: gentle speed and size changes (never below / above the caps); nothing is taken away
+  function shotDone(p, R, made, gold) {
+    var d = data(p); d.shots++; if (made) d.makes++; if (gold && made) d.goldMakes++;
+    if (!gold) R.shots.push(!!made);
+    var s = d.shotRun, sp = d.sp, ch = null;
+    if (gold) return null;
+    if (made) { s.make++; s.miss = 0; if (s.make >= 3) { sp.T = Math.max(LIM.Tmin, +(sp.T * 0.94).toFixed(3)); sp.g = Math.max(LIM.gmin, +(sp.g - 0.02).toFixed(3)); s.make = 0; ch = 'harder'; } }
+    else { s.miss++; s.make = 0; if (s.miss >= 2) { sp.T = Math.min(LIM.Tmax, +(sp.T * 1.15).toFixed(3)); sp.g = Math.min(LIM.gmax, +(sp.g + 0.04).toFixed(3)); s.miss = 0; ch = 'easier'; } }
+    return ch;
+  }
+  function finishRound(p, R) {
+    var d = data(p); d.rounds++; R.done = true;
+    var made = R.shots.filter(Boolean).length + (R.bonusShot ? 1 : 0);
+    return { stars: Math.min(3, 1 + (made >= 2 ? 1 : 0) + (R.bonusShot ? 1 : 0)), made: made };
+  }
+
+  A.Hoops = { STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
+    data: data, noteFirstTry: noteFirstTry, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
+    bonusEarned: bonusEarned, tiles: tiles, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
+    wordPart: wordPart, letterPart: letterPart, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
+    _rng: function (f) { RNG = f || Math.random; } };
+})(window.Arcade || (window.Arcade = {}));

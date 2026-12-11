@@ -35,6 +35,8 @@
     { id: 'pancake', name: A.TITLES.pancake, sub: 'Stack and race a friend', cls: 'pancake', href: 'games/pancake/index.html', ready: true, all: true, voice: [{ text: 'Pancake Stack Race' }], say: [{ text: 'Pancake Stack Race' }], tip: 'Race a friend to finish breakfast orders. Stack pancakes to make the number, then serve!' },
     { id: 'fixit', name: A.TITLES.fixit, sub: 'Fix things with tools', cls: 'fixit', href: 'games/fixit/index.html', ready: true, all: true, voice: [{ text: 'Fix-It Shop' }], say: [{ text: 'Fix-It Shop' }], tip: 'Friends bring broken things. Pick the right tool to fix them, and build a birdhouse!' },
     { id: 'garden', name: A.TITLES.garden, sub: 'Grow a new friend', cls: 'garden', href: 'games/garden/index.html', ready: true, all: true, voice: [{ text: A.TITLES.garden }], say: [{ text: A.TITLES.garden }], tip: 'Each right answer does a garden job. Watch a plant grow, then a new friend pops out and joins you!' },
+    // hoops1211: Spelling Basketball (spell words, every 2 right = a free throw). Older kids only (it is a reading game)
+    { id: 'hoops', name: A.TITLES.hoops, sub: 'Spell words, shoot hoops', cls: 'hoops', href: 'games/hoops/index.html', ready: true, voice: [{ text: 'Spelling Basketball' }], say: [{ text: 'Spelling Basketball' }], tip: 'Spell the word for the picture. Every 2 right words, take a free throw: tap, then tap again!' },
     { id: 'flash', name: A.TITLES.flash, sub: 'Learn your math facts', cls: 'flash', href: 'games/flashcards/index.html', ready: true, voice: [{ text: 'Flash Cards' }], say: [{ text: 'Flash Cards' }], tip: 'Practice math facts like 8 + 5. Right answers fill your picnic basket, and your friends come to the picnic!' },
     { id: 'bubble', name: A.TITLES.bubble, sub: 'Pop the right bubbles', cls: 'bubble', href: 'games/bubble/index.html', ready: true, all: true, voice: ['bp_title'], say: ['bp_title'], tip: 'Pop the bubbles your friend asks for: colors, animals, letters, numbers, words.' },
     // p4: Coloring (all ages; toddlers get Fill + Stickers). No stars, no right or wrong; pictures go to the kid's Gallery.
@@ -89,6 +91,9 @@
       return '<div class="fixsc" aria-hidden="true"><img class="fxt-b" src="' + FX + 'birdhouse/stage4_paint_sm.webp" alt="" draggable="false">' +
         '<img class="fxt-h" src="' + FX + 'toolbox/hammer.webp" alt="" draggable="false"><img class="fxt-s" src="' + FX + 'toolbox/screwdriver.webp" alt="" draggable="false"></div>' +
         '<div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
+    }
+    if (g.id === 'hoops') {   // hoops1211: the locked hoop and ball art (art/hoops/)
+      return '<div class="hoopsc" aria-hidden="true"><img class="hp-h" src="art/hoops/hoop.webp" alt="" draggable="false"><img class="hp-b" src="art/hoops/ball.webp" alt="" draggable="false"></div><div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
     }
     if (g.id === 'flash') {   // flash1202: a stack of cards with a fact, and a little basket
       return '<div class="flashsc" aria-hidden="true"><i class="fc3"></i><i class="fc2"></i><i class="fc1"><b>8+5</b></i></div><div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';

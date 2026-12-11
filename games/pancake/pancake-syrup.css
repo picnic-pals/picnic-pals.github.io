@@ -1,0 +1,13 @@
+/* Picnic Pals pancake game — syrup pour sweep override (mock, Dec 10 2026).
+   Injected at runtime. Hides the old single puddle + drip lines and draws the sweep syrup layer. */
+#pcPour.ps-fix > .pc-pour-coat > .pc-pour-puddle,
+#pcPour.ps-fix > .pc-pour-coat > .pc-pour-drips { display: none !important; }
+
+#pcPour .ps-syrup {
+  position: absolute; left: 0; top: 0; width: 0; height: 0;
+  overflow: visible; pointer-events: none; z-index: 3;
+}
+#pcPour .ps-reveal { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; }
+#pcPour .ps-puddle { position: absolute; height: auto; display: block; pointer-events: none; }
+#pcPour .ps-ribbon { position: absolute; overflow: hidden; pointer-events: none; border-radius: 0 0 40% 40%; }
+#pcPour .ps-ribbon img { position: absolute; height: auto; display: block; }

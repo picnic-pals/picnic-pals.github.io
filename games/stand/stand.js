@@ -53,12 +53,42 @@
   var SVG = {
     rasp: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 Q16 2 12 5 M20 6 Q24 2 28 5" stroke="#4caf50" stroke-width="3" fill="none" stroke-linecap="round"/>' + [[14, 14], [20, 13], [26, 14], [11, 20], [17, 20], [23, 20], [29, 20], [14, 26], [20, 26], [26, 26], [17, 32], [23, 32]].map(function (c) { return '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="4.6" fill="#e8457f" stroke="#c22e66" stroke-width="1"/>'; }).join('') + '</svg>',
     sugar: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14 L20 8 L32 14 L32 28 L20 34 L8 28 Z" fill="#fff" stroke="#c9bfe0" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 14 L20 20 L32 14 M20 20 L20 34" stroke="#c9bfe0" stroke-width="2.5" fill="none"/><circle cx="14" cy="22" r="1.4" fill="#d8d0ea"/><circle cx="26" cy="24" r="1.4" fill="#d8d0ea"/></svg>'
+    ,peach: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M31 6 C36 5 38 9 35 12 C32 14 29 12 28 10 Z" fill="#7cc35a" stroke="#4f8f36" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 11 C12 8 5 14 5 23 C5 32 12 37 20 37 C28 37 35 32 35 23 C35 14 28 8 20 11 Z" fill="#ffb27a" stroke="#c9703c" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 12 C18 18 18 26 20 35" stroke="#f08a62" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="19" rx="3" ry="4.5" fill="#ffd2b0" opacity=".8" transform="rotate(25 12 19)"/></svg>'
+    ,kiwi: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#a9743f" stroke="#7a4f26" stroke-width="2.2"/><circle cx="20" cy="20" r="12.5" fill="#a9d95e" stroke="#7fb33c" stroke-width="1.2"/><ellipse cx="20" cy="20" rx="3.2" ry="3.6" fill="#f4f7d0"/><ellipse cx="27.5" cy="20.0" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(0 27.5 20.0)"/><ellipse cx="25.3" cy="25.3" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(45 25.3 25.3)"/><ellipse cx="20.0" cy="27.5" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(90 20.0 27.5)"/><ellipse cx="14.7" cy="25.3" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(135 14.7 25.3)"/><ellipse cx="12.5" cy="20.0" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(180 12.5 20.0)"/><ellipse cx="14.7" cy="14.7" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(225 14.7 14.7)"/><ellipse cx="20.0" cy="12.5" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(270 20.0 12.5)"/><ellipse cx="25.3" cy="14.7" rx="1" ry="1.6" fill="#3b3a2a" transform="rotate(315 25.3 14.7)"/></svg>'
+    ,honey: '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="4" width="18" height="6" rx="2.5" fill="#c98a4b" stroke="#8a5a2b" stroke-width="1.8"/><path d="M9 12 C6 16 6 30 9 34 C12 37 28 37 31 34 C34 30 34 16 31 12 Z" fill="#ffc23c" stroke="#c98a1a" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 12 H31" stroke="#c98a1a" stroke-width="2"/><path d="M13 16 C12 20 12 26 13 30" stroke="#ffe39a" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="25" cy="27" r="2" fill="#ffd978"/></svg>'
+    ,pickle: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 5 C22 3 28 7 27 14 C26 20 29 24 27 31 C25 37 15 38 12 32 C10 27 13 22 12 16 C11 10 10 6 14 5 Z" fill="#7fbf4d" stroke="#4f8a2c" stroke-width="2.2" stroke-linejoin="round"/><circle cx="18" cy="12" r="1.3" fill="#5c9a33"/><circle cx="21" cy="20" r="1.3" fill="#5c9a33"/><circle cx="17" cy="27" r="1.3" fill="#5c9a33"/><circle cx="22" cy="31" r="1.3" fill="#5c9a33"/><path d="M15 9 C15 14 15 17 15 20" stroke="#b6e08a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'
   };
-  // lemon1122: every picture comes from the icon art (never an emoji glyph)
-  function ico(e, size) { return A.Icons && A.Icons.has(e) ? A.Icons.html(e, { size: size || 64, decorative: true, cls: 'pp-pic' }) : ''; }
-  function art(id) { var it = S.BY[id]; if (!it) return ''; return it.svg ? '<span class="emo svgi">' + SVG[it.svg] + '</span>' : '<span class="emo">' + (ico(it.e) || A.esc(it.name)) + '</span>'; }
+  // stand-emoji-1210: the shared icon set (art/icons/food, ui...) is emoji-style art, so the stand uses the hand-drawn kawaii
+  // picture-word / flashcard / sticker art instead. Items with no drawn file use a kawaii inline SVG (SVG.peach/kiwi/honey/pickle).
+  var DRAWN = {
+    lemon: 'art/icons/picture_words/words/lemon.png', strawberry: 'art/flashcards/food/strawberry.png', blueberry: 'art/coloring/stickers/blueberries_256.png',
+    ice: 'art/icons/picture_words/words2/ice_cube.png', mint: 'art/icons/picture_words/words/leaf.png', cherry: 'art/flashcards/food/cherries.png',
+    orange: 'art/flashcards/food/orange.png', melon: 'art/flashcards/food/watermelon.png', apple: 'art/flashcards/food/apple.png', cup: 'art/lemonade/props/cup.png'
+  };
+  var DRAWN_KEY = { lemon: 'lemonpic', star: 'starpic', heart: 'heartpic', eyes: 'eyepic', clock: 'clockpic', sun: 'sunpic', cloud: 'cloudpic' };
+  function keyName(e) {
+    e = String(e || '').replace(/\uFE0F/g, '');
+    return { '\u{1F34B}': 'lemon', '\u2B50': 'star', '\u{1F49B}': 'heart', '\u{1F440}': 'eyes', '\u23F1': 'clock', '\u2600': 'sun', '\u26C5': 'cloud' }[e];
+  }
+  var DRAWN_FILE = { lemonpic: 'art/icons/picture_words/words/lemon.png', starpic: 'art/icons/picture_words/rhymes/star.png', heartpic: 'art/icons/picture_words/words/heart.png',
+    eyepic: 'art/icons/picture_words/rhymes/eye.png', clockpic: 'art/icons/picture_words/rhymes/clock.png', sunpic: 'art/icons/picture_words/words/sun.png', cloudpic: 'art/coloring/stickers/cloud_256.png' };
+  // stand-emoji-1210: kawaii speaker (inline SVG) instead of the emoji-style speaker icon
+  var SPEAKER_SVG = '<svg class="spksvg pp-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 15 H12 L21 8 V32 L12 25 H6 Z" fill="#b9a6f2" stroke="#7d68c9" stroke-width="2.2" stroke-linejoin="round"/><path d="M26 14 Q30 20 26 26" stroke="#7d68c9" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M30 10 Q37 20 30 30" stroke="#7d68c9" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+  function drawnImg(path) { return '<img class="pp-icon pp-pic drawn" src="' + (A.ROOT || '') + path + '" alt="" draggable="false" aria-hidden="true">'; }
+  function ico(e, size) {
+    var k = DRAWN_KEY[keyName(e)];
+    if (k) return drawnImg(DRAWN_FILE[k]);
+    if (String(e || '').replace(/\uFE0F/g, '') === '\u{1F50A}') return SPEAKER_SVG;
+    return A.Icons && A.Icons.has(e) ? A.Icons.html(e, { size: size || 64, decorative: true, cls: 'pp-pic' }) : '';
+  }
+  function art(id) {
+    var it = S.BY[id]; if (!it) return '';
+    if (SVG[id]) return '<span class="emo svgi">' + SVG[id] + '</span>';
+    if (DRAWN[id]) return '<span class="emo">' + drawnImg(DRAWN[id]) + '</span>';
+    return it.svg ? '<span class="emo svgi">' + SVG[it.svg] + '</span>' : '<span class="emo">' + (ico(it.e) || A.esc(it.name)) + '</span>';
+  }
   function flv(id) { return S.FL[id] || S.FL.plain; }
-  function flIcon(id) { var f = flv(id); return f.e ? '<span class="emo">' + ico(f.e) + '</span>' : '<span class="emo svgi">' + SVG.rasp + '</span>'; }
+  function flIcon(id) { var f = flv(id); if (f.fruit && (DRAWN[f.fruit] || SVG[f.fruit])) return art(f.fruit); return f.e ? '<span class="emo">' + ico(f.e) + '</span>' : '<span class="emo svgi">' + SVG.rasp + '</span>'; }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   // a little glass pitcher; level 0-1, juice color
   function pitcherSvg(level, juice) { var lv = Math.max(0, Math.min(1, level)), y = 108 - 84 * lv, id = 'pbody' + (++svgUid);
@@ -583,7 +613,7 @@
     G.rush.asked = true; clear(); bubble(''); $('#friend').innerHTML = '';
     say(['ls_rush_ask']);
     return UI.confirm({ title: 'Rush hour!', sub: 'Three friends are in a hurry. Want to try a speedy round? No stress: there is a bonus if you beat the clock.', yes: "Let's rush!", no: 'No thanks', cls: 'rushask',
-      art: '<div class="rushart">' + (A.Icons ? A.Icons.html('⏱️', { size: 48, decorative: true, cls: 'pp-pic', slot: 'stand:rushart' }) : '⏱️') + ico('🍋', 48) + '</div>' }).then(function (yes) {
+      art: '<div class="rushart">' + ico('\u23F1') + ico('🍋', 48) + '</div>' }).then(function (yes) {
       if (yes) { G.rush.on = true; G.rush.left = 3; G.rush.ok = 0; G.res.rushTried = true; document.body.classList.add('rush'); say(['ls_rush_go']); }
       nextCustomer();
     });
@@ -657,6 +687,8 @@
   if (A.UI && A.UI.bindHome) A.UI.bindHome(hb, goHome);
   else hb.addEventListener('click', function () { A.Audio.sfx('tap'); goHome(); });
   function sayAgain() { if (G.phase === 'order' && G.o) say(G.o.ticket ? G.o.ticketSay : G.o.say, 'tap'); else if (G.phase === 'pay' && G.m) say(G.m.say, 'tap'); else if (G.phase === 'tip') say(['ls_jar_tap'], 'tap'); else if (G.phase === 'ready' || G.phase === 'shop') say(['ls_hello'], 'tap'); }
+  (function () { var rb = $('#rushBar b'); if (rb) rb.innerHTML = ico('\u23F1') + ' Rush hour!'; })();
+  $('#sayBtn').innerHTML = SPEAKER_SVG;   // stand-emoji-1210: drawn speaker (the shared icon swap runs before this script)
   $('#sayBtn').addEventListener('click', sayAgain);
   $('#bubble').addEventListener('click', function (e) { if (!e.target.closest('.ticket')) sayAgain(); });
   document.addEventListener('keydown', function (e) {

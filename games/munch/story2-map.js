@@ -199,8 +199,9 @@
     fitOverview(stg, board, lastOrient);
     // reached places: the island bbox is the hit target; the name sits on a small chip so the plate art stays visible
     R.forEach(function (k) {
-      var pl = S2.PLACES[k], pr = S2.progress(P, k), pct = A.StoryArt && A.StoryArt.regionPct(pl.id);
+      var pl = S2.PLACES[k], pr = S2.progress(P, k), pct = A.StoryArt && A.StoryArt.regionPct(pl.id, lastOrient);
       var style = pct ? ('left:' + pct.l + '%;top:' + pct.t + '%;width:' + pct.w + '%;height:' + pct.h + '%') : (LX(WXY[k][0]) + ';top:' + WXY[k][1] + '%');
+      if (pct && pct.w && pct.h) style += ';--px:' + ((pct.x - pct.l) / pct.w * 100) + '%;--py:' + ((pct.y - pct.t) / pct.h * 100) + '%';   // plate centre inside the place box (name pill anchor)
       var b = A.el('<button class="s2-place' + (k === cur ? ' cur' : '') + (S2.done(P, k) ? ' done' : '') + '" data-k="' + k + '" style="' + style + ';--a:' + pl.theme[0] + ';--b:' + pl.theme[1] + '">' +
         '<span class="nm">' + A.esc(pl.name) + '</span><span class="pr">' + Array(Math.min(pr.n, 6) + 1).join('<span class="s2-world-star">' + UI.STAR + '</span>') + '<i>' + pr.n + '/' + pr.of + '</i></span></button>');
       b.addEventListener('click', function () { if (!busy) openPlace(k); });
@@ -220,9 +221,19 @@
       board.appendChild(A.el('<div class="s2-fog" aria-hidden="true" style="' + style + '"><span class="s2-cloud"></span><span class="s2-cloud"></span><span class="s2-cloud"></span></div>'));
     });
     if (S2.waiting(P)) stg.appendChild(A.el('<div class="s2-note">A new path opens next time. Replay a place or pick a friend!</div>'));
-    var here = A.StoryArt && A.StoryArt.regionPct(S2.PLACES[cur].id);
-    var hx = here ? { x: here.x, y: here.y } : { x: WXY[cur][0], y: WXY[cur][1] };
-    board.appendChild(A.el('<img class="s2-me" alt="" src="' + img(S2.hero(P), 'happy') + '" style="left:' + hx.x + '%;top:' + hx.y + '%">'));
+    // Map marker, Option A (locked 12/10): the friend stands on a gold glow pad at the current place's painted plate;
+    // visited places get a small gold star. Every piece sits at the plate centre (regionPct x/y, % of the overview art).
+    var starURL = (A.ROOT || '../../') + 'art/story/overview/mm_star.webp';
+    R.forEach(function (k) {
+      var pct = A.StoryArt && A.StoryArt.regionPct(S2.PLACES[k].id, lastOrient);
+      if (!pct) return;
+      var isCur = k === cur, done = S2.done(P, k) && !isCur;
+      if (!isCur && !done) return;
+      var spot = A.el('<div class="mm-spot' + (isCur ? ' mm-cur' : ' mm-done') + '" data-k="' + k + '" style="left:' + pct.x + '%;top:' + pct.y + '%"></div>');
+      if (isCur) { spot.appendChild(A.el('<div class="mm-pad"></div>')); spot.appendChild(A.el('<img class="mm-hero" alt="" src="' + img(S2.hero(P), 'happy') + '">')); }
+      else spot.appendChild(A.el('<div class="mm-star"><img alt="" src="' + starURL + '"></div>'));
+      board.appendChild(spot);
+    });
     sel = Math.max(0, R.indexOf(cur)); focusSel();
   }
   function placeGuide(gd, nb, stg) {

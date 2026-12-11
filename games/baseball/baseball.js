@@ -498,6 +498,7 @@
     b.style.fontSize = best + 'px';
   }
   function fitCards() {
+    if (wideOn()) { wideFit(); return; }   // slugger-wide-1210: the wide layout fits its own answers and question
     A.$$('#cards .bcard').forEach(function (b) {
       if (b.classList.contains('phrase')) fitCard(b);
       else fitLabel(b);
@@ -531,7 +532,7 @@
     box.classList.toggle('phrases', !!phrases);
     // Only stack when every choice is a long phrase. "Home" must not force a full-width column.
     box.classList.toggle('stack', allPhrases && q.choices.length >= 3 && q.choices.length <= 4 && narrow);
-    if (opt.hideCards) { G.sel = -1; return; }
+    if (opt.hideCards) { G.sel = -1; if (wideOn()) wideFit(); return; }
     q.choices.forEach(function (c, i) {
       var phrase = isPhraseChoice(c);
       var b = A.el('<button class="bcard c' + i + (c.html ? ' rich' : '') + (phrase ? ' phrase' : '') + '" data-i="' + i + '" aria-label="Answer ' + (i + 1) + ': ' + A.esc(c.label) + '"><span class="kk">' + (i + 1) + '</span><span class="cv">' + (c.html || A.esc(c.label)) + '</span></button>');
@@ -1123,6 +1124,92 @@
   (TWO ? wait(400).then(function () { return A.HowTo && A.HowTo.first ? A.HowTo.first('baseball') : Promise.resolve(); }).then(function () { return UI.card({ tag: TWO ? PL[0].name + ' vs ' + PL[1].name : 'Batter up!', title: A.TITLES.baseball, art: '<div class="dance">' + blobOf(PL[0]) + '</div>',
     html: '<p class="howto">' + (RIVALON ? 'Beat the ' + RIV.icon + ' <b>' + A.esc(RIV.name) + '</b>! They bat first, then you.<br>' : '') + 'Answer the pitch to swing! Get it right and you hit it:<br><span class="zchip sg">' + IC('⚾') + ' single</span> <span class="zchip db">' + IC('⚾') + IC('⚾') + ' double</span> <span class="zchip tr">' + IC('🔥') + ' triple</span> <span class="zchip hr">' + IC('💥') + ' home run</span><br>Fast, tricky answers hit farther! A miss is an out.</p>' + (TWO && (A.Pad.seats()[0] || A.Pad.seats()[1]) ? '<p class="small">' + A.esc(PL[0].name) + ': ' + A.Pad.label(0, 'keyboard') + ' · ' + A.esc(PL[1].name) + ': ' + A.Pad.label(1, 'keyboard') + '</p>' : ''),
     sub: INNINGS + ' innings · ' + R.outsFor(LITTLE) + ' outs (or ' + R.mercyFor(LITTLE) + ' runs) each inning', btn: 'Play ball! ▶', voice: ['bb_title'], cls: 'bbintro', minMs: 500 }); }) : Promise.resolve()).then(startHalf);
+  // slugger-wide-1210: wide-phone layout (Option A "full-bleed field + answer row"). Only when <html data-stage-wide> is on the landscape stage:
+  // the field (#park) is sized from the free space between the top row and the answer row so the scenery bleeds edge to edge, the score
+  // plate (#sboard) lives on #game, long answers go 2x2, and a long question grows the card downward. Portrait / any other page: everything is
+  // put back exactly as the original markup (sboard inside #park, park unstyled, no inline sizes), so the old layout is unchanged.
+  var wGuard = false;
+  function wideOn() { return document.documentElement.hasAttribute('data-stage-wide') && document.documentElement.classList.contains('stage-on') && document.documentElement.dataset.stage === 'landscape'; }
+  function wideScale() { return parseFloat(document.documentElement.style.getPropertyValue('--stage-scale')) || 1; }
+  function wideOff() {
+    var park = $('#park'), sb = $('#sboard'), sign = $('#sign'), cards = $('#cards');
+    if (sb && park && sb.parentNode !== park) park.insertBefore(sb, park.firstChild);
+    if (park && park.style.width) { park.style.width = park.style.height = park.style.left = park.style.top = ''; }
+    if (sign) { sign.classList.remove('grow'); sign.style.removeProperty('--qfs'); }
+    if (cards) cards.classList.remove('grid2');
+    document.documentElement.classList.remove('bbw-on', 'bbw-keys'); document.documentElement.style.removeProperty('--bbw-cardsH');
+  }
+  function wideCards() {
+    var box = $('#cards'), list = A.$$('#cards .bcard'); if (!box || !list.length) return;
+    var sc = wideScale(), lo = Math.max(12, Math.ceil(17 / sc));
+    function fitAll() {
+      var ok = true;
+      list.forEach(function (b) {
+        var cv = b.querySelector('.cv'); if (!cv) return;
+        b.style.fontSize = '';
+        var hi = Math.round(parseFloat(window.getComputedStyle(b).fontSize) || 30), px, good = false;
+        var floor = b.classList.contains('phrase') ? lo : 12;
+        for (px = hi; px >= floor; px--) {
+          b.style.fontSize = px + 'px';
+          if (cv.scrollHeight <= b.clientHeight - 2 && cv.scrollWidth <= cv.clientWidth + 1) { good = true; break; }
+        }
+        if (!good) { ok = false; b.style.fontSize = floor + 'px'; }
+      });
+      return ok;
+    }
+    box.classList.remove('grid2');
+    if (!fitAll() && list.length >= 3) {   // long answers: two rows of two instead of four skinny cards
+      box.classList.add('grid2'); fitAll();
+      var again = false; list.forEach(function (b) { var cv = b.querySelector('.cv'); if (cv && cv.scrollHeight > b.clientHeight - 2) again = true; });
+      if (again) list.forEach(function (b) { var cv = b.querySelector('.cv'), px = parseFloat(b.style.fontSize) || lo; while (px > 12 && cv && cv.scrollHeight > b.clientHeight - 2) { px--; b.style.fontSize = px + 'px'; } });
+    }
+  }
+  function wideQuestion() {
+    var sign = $('#sign'), txt = $('#qTxt'); if (!sign || !txt) return;
+    sign.classList.remove('grow'); sign.style.removeProperty('--qfs');
+    if (document.body.classList.contains('passage-read')) {   // the passage panel: biggest comfortable size that fits without scrolling (never under 15 px on screen)
+      var sr = wideScale(), top = Math.round(19 / sr), bot = Math.max(12, Math.ceil(15 / sr)), q;
+      for (q = top; q >= bot; q--) { sign.style.setProperty('--qfs', q + 'px'); if (txt.scrollHeight <= txt.clientHeight + 1) break; }
+      return;
+    }
+    var sc = wideScale(), barPx = parseFloat(window.getComputedStyle(sign).height) || 72, hi = Math.round(barPx * .38), lo = Math.max(12, Math.ceil(17 / sc)), px;
+    function textH() {   // height of the words themselves (not the box, not the absolutely placed "Read again" chip)
+      var r = document.createRange(), a = 1e9, z = -1e9, w = document.createTreeWalker(txt, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return n.parentNode.closest && n.parentNode.closest('.pass-again-inline') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } }), rs, i;
+      while (w.nextNode()) { r.selectNodeContents(w.currentNode); rs = r.getClientRects(); for (i = 0; i < rs.length; i++) { a = Math.min(a, rs[i].top); z = Math.max(z, rs[i].bottom); } }
+      return z > a ? z - a : 0;
+    }
+    function fits() { return Math.max(textH(), txt.scrollHeight * 0) <= sign.getBoundingClientRect().height - 8 * sc - 6; }
+    for (px = hi; px >= lo; px--) { sign.style.setProperty('--qfs', px + 'px'); if (fits()) return; }
+    sign.classList.add('grow');   // still too long at the smallest readable size: the card grows downward over the field
+  }
+  function wideFit() {
+    if (wGuard) return; wGuard = true;
+    try {
+      var game = $('#game'), park = $('#park'), sb = $('#sboard');
+      if (!game || !park || !sb) return;
+      if (!wideOn()) { wideOff(); return; }
+      document.documentElement.classList.add('bbw-on');
+      if (sb.parentNode !== game) game.appendChild(sb);
+      var top = game.querySelector('.top'), cards = $('#cards'), keys = $('#keys');
+      // laptop: keep the keyboard hint row under the answers when the stage is tall enough to spare it
+      var keysOn = !!keys && window.innerHeight >= 680 && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      document.documentElement.classList.toggle('bbw-keys', keysOn);
+      wideCards(); wideQuestion();
+      var W = game.offsetWidth, H = game.offsetHeight; if (!W || !H) return;
+      var read = document.body.classList.contains('passage-read');
+      document.documentElement.style.setProperty('--bbw-cardsH', cards.offsetHeight + 'px');
+      var barB = parseFloat(window.getComputedStyle(top).height) || top.offsetHeight;
+      var y0 = barB - 4, y1 = H - (read ? 0 : cards.offsetHeight + 22) - (keysOn ? (keys.offsetHeight || 30) : 0);
+      // the scene band that must stay visible: x 360-1240 (fielders), y 292-735 (centre fielder's head to home plate)
+      var k = Math.min(W / 880, (y1 - y0) / 443); if (!(k > 0)) return;
+      var cy = (y0 + y1) / 2, s = park.style;
+      s.width = (1360 * k) + 'px'; s.height = (765 * k) + 'px';
+      s.left = (W / 2 - (800 - 120) * k) + 'px'; s.top = (cy - (513.5 - 66) * k) + 'px';
+    } finally { wGuard = false; }
+  }
+  window.__bbWideFit = wideFit;
+  window.addEventListener('resize', function () { wideFit(); setTimeout(wideFit, 60); });
+  wideFit(); setTimeout(wideFit, 300);
   // design1: keep the friend's speech bubble above the answer cards in landscape (baseball.css uses --bbCardsTop)
   (function () { var cs = document.getElementById('cards'); if (!cs) return;
     function upd() { var t = cs.getBoundingClientRect().top; if (t > 0) document.documentElement.style.setProperty('--bbCardsTop', Math.round(t) + 'px'); } fitCards();

@@ -1,0 +1,359 @@
+/* Lemonade Stand: "WC v2" (working counter) play screen, owner locked 2026-12-11. Replaces the A-wide v2 file. Loaded LAST in index.html, with stand-wc.js.
+   Built from the locked files common.css + A.css + WC.css + WC2.css in that order. common/A are wrapped in the same query WC uses
+   (aspect 6:5 and wider: 1024x768, 1280x800 and wide phones); portrait and near-square screens keep the old layout.
+   The page opts into the wide stage with <html data-stage-wide> (js/core/stage.js). Art: art/lemonade/scenes/wc/, art/lemonade/wc/ */
+/* ---- common.css ---- */
+@media (min-aspect-ratio: 6/5) {
+/* Lemonade Stand play-screen mocks: shared bits (A and B). Injected over arcade/games/stand/stand.css; nothing in arcade/ is edited.
+   Kit: Baloo 2, cream #fff8ec, brown #6b4423, ink #3b2d55. All sizes are stage px (1024x640). */
+html.stage-on #stand { --ink: #3b2d55; --cream: #fff8ec; --brown: #6b4423; }
+/* the play scene is the page background, scaled/placed exactly like the 1024x640 stage so the bands on a phone continue the scene */
+html.stage-on body {
+  background-color: #a9d9f7 !important;
+  background-image: var(--scene) !important;
+  background-repeat: no-repeat !important;
+  background-size: auto calc(var(--stage-h) * var(--stage-scale) * 1px) !important;
+  background-position: center var(--stage-oy) !important;
+}
+html.stage-on .stage-frame { background: inherit; }
+html.stage-on #stand .awning, html.stage-on #stand .sunny { display: none !important; }
+/* existing bug seen in the baseline too: core.css gives every ".plus" a fixed floating animation, so the "+" between two prices flew off the card */
+html.stage-on #stand .prices .plus { position: static !important; animation: none !important; font-size: 34px; text-shadow: none; }
+/* the Tip shop pane (?shop=1) keeps the old meadow backdrop; only the play screen gets the stand scene */
+html.stage-on body.stand-ready { background-image: url("../../art/backgrounds/stand_1920x1080_noawning.jpg") !important; background-size: cover !important; background-position: center !important; }
+
+}
+
+/* ---- A.css ---- */
+@media (min-aspect-ratio: 6/5) {
+/* ===== Option A: the A2 stand IS the play scene. Customer in front of the counter; pitcher + order on the counter; ingredients on the plank front. ===== */
+html.stage-on { --scene: url("../../art/lemonade/scenes/wc/sceneA.webp"); }
+html:has(#stand.up-awning-blue) { --scene: url("../../art/lemonade/scenes/wc/sceneA_blue.webp"); }
+html:has(#stand.up-awning-mint) { --scene: url("../../art/lemonade/scenes/wc/sceneA_mint.webp"); }
+html:has(#stand.up-awning-pink) { --scene: url("../../art/lemonade/scenes/wc/sceneA_pink.webp"); }
+html:has(#stand.up-awning-lilac) { --scene: url("../../art/lemonade/scenes/wc/sceneA_lilac.webp"); }
+
+/* the three old boxes dissolve; their children are placed straight on the scene */
+html.stage-on #stand .standrow, html.stage-on #stand .cust, html.stage-on #stand .counter { display: contents !important; }
+
+/* ---- customer: stands in front of the counter, feet on the grass ---- */
+html.stage-on #stand .friend { position: absolute !important; left: 104px; bottom: 16px; width: 230px; height: 226px !important; z-index: 3; display: flex; align-items: flex-end; justify-content: center; }
+html.stage-on #stand .friend img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+html.stage-on #stand .pat { position: absolute !important; left: 336px !important; top: 436px !important; bottom: auto !important; right: auto !important; transform: none !important; z-index: 4; }
+
+/* ---- order card: sits in the window, its tail drops onto the customer's head ---- */
+html.stage-on #stand .bubble { position: absolute !important; left: 112px; bottom: 244px; width: 336px; max-height: 214px; box-sizing: border-box; z-index: 5; padding: 8px 12px !important; gap: 4px !important; border-radius: 24px !important; }
+html.stage-on #stand .bubble::after { left: 96px !important; margin-left: 0 !important; bottom: -16px; border-width: 14px 12px 0 12px !important; }
+html.stage-on #stand .bubble .ask { font-size: 17px !important; line-height: 1.15; max-width: none; }
+html.stage-on #stand .bubble .line { font-size: 17px !important; }
+html.stage-on #stand .rhead { font-size: 15px !important; padding: 0 10px 0 4px; } html.stage-on #stand .rhead .emo { font-size: 20px; } html.stage-on #stand .rhead em { font-size: 13px; }
+html.stage-on #stand .ticket { min-width: 0 !important; padding: 4px 44px 4px 14px !important; max-width: 100%; box-sizing: border-box; }
+html.stage-on #stand .ticket p { font-size: 25px !important; margin: 0 !important; line-height: 1.12; }
+html.stage-on #stand .ticket.long p { font-size: 20px !important; line-height: 1.2; }
+html.stage-on #stand .ticket .spk { top: 6px; right: 8px; }
+html.stage-on #stand .want b { font-size: 34px !important; } html.stage-on #stand .want .emo { font-size: 42px !important; } html.stage-on #stand .want .drink svg { width: 52px; height: 56px; } html.stage-on #stand .swatch { width: 54px; height: 54px; }
+html.stage-on #stand .bubble.tk.long { width: 340px; }
+html.stage-on #stand .prices .tag { font-size: 30px !important; padding: 2px 12px !important; }
+
+/* ---- the counter top: pitcher / cash tray stand on the shelf (counter top edge is at y ~ 490) ---- */
+html.stage-on #stand .tray { position: absolute !important; left: 452px; top: 236px; width: 380px; height: 262px; display: block !important; min-height: 0 !important; height: 262px !important; flex: none !important; z-index: 4; }
+html.stage-on #stand .cupspot { position: absolute !important; inset: 0; padding: 0 !important; background: none !important; box-shadow: none !important; display: flex !important; align-items: flex-end; justify-content: flex-start; gap: 6px; container-type: normal; }
+html.stage-on #stand .cupspot .pitcher { width: 262px !important; height: 262px !important; flex: 0 0 auto; }
+html.stage-on #stand .cupspot:has(.precup) .pitcher { width: 200px !important; height: 200px !important; }
+html.stage-on #stand .cupspot .pile { min-width: 0; }
+html.stage-on #stand .precup { margin: 0 0 8px 0; transform: scale(.9); transform-origin: left bottom; }
+html.stage-on #stand .cupspot .cnt { position: absolute !important; left: 262px !important; right: auto !important; top: -6px !important; transform: none !important; min-width: 64px; height: 64px; font-size: 34px; }
+html.stage-on #stand .cupspot .cnt.multi { height: auto; font-size: 22px; }
+html.stage-on #stand .counter .spoon { position: absolute !important; left: 256px !important; right: auto !important; top: 64px !important; bottom: auto !important; width: 100px !important; height: 198px !important; }
+/* a soft shadow on the shelf under the pitcher */
+html.stage-on #stand .cupspot .pitcher::after { content: ''; position: absolute; left: 8%; right: 14%; bottom: 3%; height: 16px; border-radius: 50%; background: radial-gradient(ellipse at center, #5a361a55, transparent 70%); z-index: -1; }
+
+/* ---- ingredient tiles: a row on the plank front ---- */
+html.stage-on #stand .bins { position: absolute !important; left: 452px; top: 510px; width: auto; display: flex !important; flex-direction: row; flex-wrap: nowrap !important; gap: 12px !important; z-index: 4; justify-content: flex-start; align-content: flex-start; margin: 0 !important; }
+html.stage-on #stand .bins .bin { width: 104px !important; height: 104px !important; min-width: 0; min-height: 0; max-width: none; border-radius: 24px; flex: 0 0 auto; box-shadow: 0 5px 0 #b8782f, 0 0 0 3px #fff8ec; }
+html.stage-on #stand .bins.n5 .bin { width: 90px !important; }
+html.stage-on #stand .bins .bin .emo { font-size: 52px; } html.stage-on #stand .bins .bin small { font-size: 13px; color: #3b2d55; }
+html.stage-on #stand .counter.pickmode .bins .bin, html.stage-on #stand .bins.pick .bin { width: 136px !important; height: 128px !important; }
+html.stage-on #stand .counter.pickmode .bins { top: 488px; }
+html.stage-on #stand .counter.pickmode .tray { height: 244px !important; }
+html.stage-on #stand .counter.pickmode .cupspot .pitcher { width: 230px !important; height: 230px !important; }
+html.stage-on #stand .counter.pickmode .bin .emo { font-size: 74px; }
+
+/* ---- acts (pay answers, tip buttons) ---- */
+html.stage-on #stand .acts { position: absolute !important; left: 864px; top: 414px; width: 100px; display: flex !important; flex-direction: column; gap: 10px; z-index: 4; }
+html.stage-on #stand .acts .sbtn { width: 100%; min-width: 0 !important; min-height: 100px !important; padding: 0 6px; font-size: 22px; line-height: 1; border-radius: 22px; }
+html.stage-on #stand .counter.buildmode .acts { display: none !important; }
+
+/* ---- pay: cash tray on the counter, bills laid out on the plank ---- */
+html.stage-on #stand .counter.paying .tray { left: 452px; top: 250px; width: 488px; height: 150px !important; }
+html.stage-on #stand .counter.paying .tray .cashbox { position: absolute; inset: 0; height: auto !important; display: flex; flex-direction: column; justify-content: center; padding: 22px 8px 8px !important; border-radius: 22px; background: #fff8ec !important; box-shadow: inset 0 0 0 4px #f2e2c8, 0 6px 0 #b8782f; }
+html.stage-on #stand .counter.paying.take .cashbox .pile { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 8px; flex: 1 1 auto; min-height: 0 !important; overflow: hidden; }
+html.stage-on #stand .counter.paying.take .cashbox .pay-tally.box-tally { position: absolute; right: 10px; top: 8px; width: auto !important; min-width: 0 !important; font-size: 20px !important; padding: 0 12px !important; z-index: 2; }
+html.stage-on #stand .counter.paying.take .billbtn.in .bill, html.stage-on #stand .counter.paying.take .billstack .bill { width: 132px !important; min-width: 0 !important; }
+html.stage-on #stand .counter.paying.take .pile .billstack { width: 132px; }
+html.stage-on #stand .counter.paying.take .billbtn.in, html.stage-on #stand .counter.paying.take .billbtn.in.stack { min-width: 132px !important; }
+html.stage-on #stand .counter.paying.take .pile:has(> :nth-child(4)) .billbtn.in .bill, html.stage-on #stand .counter.paying.take .pile:has(> :nth-child(4)) .billstack .bill { width: 108px !important; } html.stage-on #stand .counter.paying.take .pile:has(> :nth-child(4)) .billbtn.in, html.stage-on #stand .counter.paying.take .pile:has(> :nth-child(4)) .billbtn.in.stack, html.stage-on #stand .counter.paying.take .pile:has(> :nth-child(4)) .billstack { min-width: 108px !important; width: 108px; }
+html.stage-on #stand .counter.paying.take .cashbox .lbl { top: 4px !important; left: 14px !important; font-size: 14px !important; }
+html.stage-on #stand .counter.paying.take .cashbox .sbtn.undo { min-height: 60px; }
+html.stage-on #stand .counter.paying .bins.wallet { left: 452px; top: 410px; width: 404px; display: grid !important; grid-template-columns: 196px 196px; grid-auto-rows: 98px; gap: 10px 12px !important; }
+html.stage-on #stand .counter.paying .bins.wallet .billbtn { width: 196px !important; height: 98px; min-height: 98px; padding: 0; display: block; max-width: none; }
+html.stage-on #stand .counter.paying .bins.wallet .billbtn .bill { width: 196px !important; max-width: none !important; height: 98px !important; }
+/* "enough?": the friend's bills lie on a bigger tray, answers sit on the plank */
+html.stage-on #stand .counter.paying.enough .tray { top: 268px; height: 204px !important; width: 470px; }
+html.stage-on #stand .counter.paying.enough .cashbox.wal .pile { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: center; }
+html.stage-on #stand .counter.paying.enough .cashbox.wal .billbtn .bill { width: 152px !important; height: 76px !important; }
+html.stage-on #stand .counter.paying.enough .cashbox.wal .billbtn { min-height: 71px; }
+html.stage-on #stand .counter.paying.enough .acts { left: 452px; top: 512px; width: 470px; flex-direction: row !important; flex-wrap: nowrap !important; gap: 14px; }
+html.stage-on #stand .counter.paying.enough .acts .sbtn { flex: 1 1 0; width: auto; min-height: 100px !important; font-size: 28px; }
+
+/* ---- sign upgrade: a little board on the counter's right end ---- */
+html.stage-on #stand .stand-sign { top: 522px !important; left: 342px !important; width: 104px !important; height: 82px !important; z-index: 3; }
+
+/* ---- end of day: the jar sits on the counter, number buttons down the right ---- */
+html.stage-on #stand .counter.jarmode .tray { left: 456px; top: 236px; width: 376px; height: 262px !important; }
+html.stage-on #stand .counter.jarmode .tray .jar { position: absolute; inset: 14px 0 0 0; margin: 0; }
+html.stage-on #stand .counter.jarmode .acts { left: 846px; top: 280px; width: 112px; }
+
+/* top bar: keep the Tip shop chip clear of the speaker button */
+html.stage-on #stand .shopchip { right: 190px !important; }
+/* the glass is pale: a soft outline keeps the pitcher readable against sky and bunting */
+html.stage-on #stand .cupspot .pitcher .psvg { filter: drop-shadow(0 0 1.5px #4d7a9c) drop-shadow(0 4px 5px #3b2d5528); }
+
+}
+
+/* ---- WC.css ---- */
+/* ===== WC "Working counter": the stand itself does the work. Loaded after common.css + A.css (and with stand-wide.css switched off).
+   Props are image art (art/wc/*.png): wooden crates, cutting board, wooden signs, chalk tag, clothespins, wooden spoon.
+   All sizes are stage px. x positions are art-canvas x (1600 wide, centred on the stage) + --awx, y positions are stage y.
+   Counter top surface y 478-497; plank front y 497-605. Posts (inner faces): wide 149 / 1456, 16:10 (A stand) 410 / 1195. ===== */
+@media (min-aspect-ratio: 6/5) {
+/* ---- scene: the wide stand art on wide screens, the A stand on 16:10 (the stage does not grow there) ---- */
+@media (min-aspect-ratio: 1601/1000) {
+  html[data-wc].stage-on:has(#stand) { --scene: url("../../art/lemonade/scenes/wc/sceneAW.webp"); }
+  html[data-wc]:has(#stand.up-awning-blue) { --scene: url("../../art/lemonade/scenes/wc/sceneAW_blue.webp"); }
+  html[data-wc]:has(#stand.up-awning-mint) { --scene: url("../../art/lemonade/scenes/wc/sceneAW_mint.webp"); }
+  html[data-wc]:has(#stand.up-awning-pink) { --scene: url("../../art/lemonade/scenes/wc/sceneAW_pink.webp"); }
+  html[data-wc]:has(#stand.up-awning-lilac) { --scene: url("../../art/lemonade/scenes/wc/sceneAW_lilac.webp"); }
+}
+
+/* ---- geometry (wide) ---- */
+html.stage-on[data-wc] #stand { --awx: calc((var(--stage-w) - 1600) * 0.5px);
+  --fx: 236px;                                   /* customer */
+  --tkx: 288px; --tkw: 316px; --tky: 266px;      /* paper ticket hung on the bunting string */
+  --mox: 548px; --moy: 514px;                    /* mood plank nailed to the plank front */
+  --bdx: 650px; --bdw: 250px; --pw: 176px;       /* cutting board + pitcher */
+  --cbx: 640px; --cbw: 410px;                    /* cash box */
+  --rkx: 1070px; --cw: 150px; --ch: 108px; --cg: 10px;   /* crate rack: 2x2 stacked on the counter, inside the right post */
+  --base: 490px;                                 /* things stand on the counter at this y */
+}
+@media (max-aspect-ratio: 1601/1000) {
+  html.stage-on[data-wc] #stand { --fx: 392px; --tkx: 474px; --tkw: 284px; --mox: 772px; --moy: 514px; --bdx: 766px; --bdw: 186px; --pw: 132px; --cbx: 764px; --cbw: 192px;
+      --rkx: 964px; --cw: 110px; --ch: 80px; --cg: 8px; }
+}
+html.stage-on[data-wc] #stand { --rkw: calc(var(--cw) * 2 + var(--cg)); --rkh: calc(var(--ch) * 2 + var(--cg)); --rky: calc(var(--base) - var(--rkh)); }
+
+/* ---- customer ---- */
+html.stage-on[data-wc] #stand .friend { left: calc(var(--awx) + var(--fx)); }
+
+/* ---- the order: a paper ticket clipped to the bunting string ---- */
+html.stage-on[data-wc] #stand .bubble { left: calc(var(--awx) + var(--tkx)); top: var(--tky); bottom: auto !important; width: var(--tkw) !important; max-height: none; transform: rotate(2.3deg); transform-origin: 0 0;
+  background: linear-gradient(180deg, #fffdf6, #fff6e2) !important; border: 0 !important; border-radius: 5px 5px 7px 7px !important; padding: 30px 12px 10px !important;
+  box-shadow: inset 0 0 0 2px #ecdcb6, 0 10px 14px -4px #4a2a0c66, 0 2px 0 #d9c28f !important; }
+html.stage-on[data-wc] #stand .bubble.tk.long { width: var(--tkw) !important; }
+html.stage-on[data-wc] #stand .bubble::before, html.stage-on[data-wc] #stand .bubble::after { content: ''; position: absolute !important; top: -26px; width: 16px; height: 54px; left: 44px !important; margin: 0 !important; bottom: auto !important; border: 0 !important; background: url("../../art/lemonade/wc/pin1_v.png") center / contain no-repeat; filter: drop-shadow(0 3px 2px #3b1e0a55); transform: none; z-index: 2; }
+html.stage-on[data-wc] #stand .bubble::after { left: auto !important; right: 44px !important; background-image: url("../../art/lemonade/wc/pin2_v.png"); }
+html.stage-on[data-wc] #stand .bubble .ask { font-size: 16px !important; }
+@media (max-aspect-ratio: 1601/1000) { html.stage-on[data-wc] #stand .bubble .ask { font-size: 14px !important; } html.stage-on[data-wc] #stand .bubble { padding-left: 8px !important; padding-right: 8px !important; } }
+
+/* ---- mood: a small wooden plank nailed to the plank front ---- */
+html.stage-on[data-wc] #stand .pat { left: calc(var(--awx) + var(--mox)) !important; top: var(--moy) !important; width: 124px; height: 40px; box-sizing: border-box; padding: 0 12px 2px 14px !important; display: flex; align-items: center; gap: 6px;
+  background: url("../../art/lemonade/wc/sign.png") center / 100% 100% no-repeat !important; border: 0 !important; box-shadow: none !important; filter: drop-shadow(0 3px 2px #3b1e0a66); z-index: 4; }
+
+/* ---- cutting board + pitcher with a wooden spoon in it ---- */
+html.stage-on[data-wc] #stand .tray { left: calc(var(--awx) + var(--bdx)); top: calc(var(--base) - 232px); width: var(--bdw); height: 232px !important; overflow: visible; z-index: 4; }
+html.stage-on[data-wc] #stand .tray::before { content: ''; position: absolute; left: -4px; right: -4px; bottom: 0; height: 52px; background: url("../../art/lemonade/wc/board_slab_60.png") center bottom / 100% 100% no-repeat; z-index: 0; }
+html.stage-on[data-wc] #stand .tray::after { content: ''; position: absolute; left: 2%; right: 2%; bottom: -9px; height: 16px; background: radial-gradient(ellipse at center, #4a2a0c88 0%, #4a2a0c33 55%, transparent 72%); z-index: -1; pointer-events: none; }
+html.stage-on[data-wc] #stand .cupspot { align-items: flex-end; padding: 0 0 20px calc((var(--bdw) - var(--pw)) / 2 - 12px) !important; box-sizing: border-box; }
+html.stage-on[data-wc] #stand .cupspot .pitcher { width: var(--pw) !important; height: var(--pw) !important; z-index: 1; }
+html.stage-on[data-wc] #stand .cupspot:has(.precup) .pitcher { width: calc(var(--pw) * .76) !important; height: calc(var(--pw) * .76) !important; }
+html.stage-on[data-wc] #stand .cupspot .pitcher::after { left: 6%; right: 10%; bottom: 2%; height: 12px; background: radial-gradient(ellipse at center, #4a2a0c77, transparent 70%); z-index: -1; }
+html.stage-on[data-wc] #stand .cupspot .pitcher .psvg { filter: drop-shadow(0 0 1.5px #4d7a9c) drop-shadow(0 3px 3px #3b2d5533); }
+html.stage-on[data-wc] #stand .counter .spoon { position: absolute !important; left: calc((var(--bdw) - var(--pw)) / 2 + var(--pw) * .30) !important; top: auto !important; bottom: 34px !important; width: calc(var(--pw) * .62) !important; height: calc(var(--pw) * 1.0) !important; min-width: 60px;
+  background: url("../../art/lemonade/wc/spoon_up.png") center bottom / contain no-repeat !important; border: 0 !important; box-shadow: none !important; z-index: 3; filter: drop-shadow(0 2px 2px #3b1e0a55); }
+html.stage-on[data-wc] #stand .counter .spoon .sp-art, html.stage-on[data-wc] #stand .counter .spoon .sp-lab { display: none !important; }
+/* the count: a small chalk tag hung on the pitcher handle */
+html.stage-on[data-wc] #stand .cupspot .cnt { position: absolute !important; left: calc((var(--bdw) - var(--pw)) / 2 + var(--pw) * .80) !important; top: auto !important; bottom: 26px !important; transform: none !important; width: 52px; min-width: 52px; height: 58px; padding: 18px 0 0 !important; box-sizing: border-box;
+  background: url("../../art/lemonade/wc/chalk.png") center / 100% 100% no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #fffbea !important; font: 800 25px/1 "Baloo 2", system-ui, sans-serif; text-shadow: 0 1px 0 #0003; display: flex; align-items: center; justify-content: center; z-index: 4; filter: drop-shadow(0 3px 2px #3b1e0a66); }
+html.stage-on[data-wc] #stand .cupspot .cnt.multi { width: auto; min-width: 64px; height: auto; min-height: 58px; padding: 22px 8px 8px !important; font-size: 18px; }
+
+/* ---- crate rack: 2x2 crates stacked on the counter, inside the posts ---- */
+html.stage-on[data-wc] #stand .bins { position: absolute !important; left: calc(var(--awx) + var(--rkx)); top: var(--rky); width: var(--rkw); height: var(--rkh); margin: 0 !important; display: grid !important; grid-template-columns: repeat(2, var(--cw)); grid-template-rows: repeat(2, var(--ch)); gap: var(--cg) !important; justify-content: start; align-content: start; z-index: 4; }
+html.stage-on[data-wc] #stand .bins::after { content: ''; position: absolute; left: -4px; right: -4px; bottom: -10px; height: 18px; background: radial-gradient(ellipse at center, #4a2a0c88 0%, #4a2a0c33 58%, transparent 74%); z-index: -1; pointer-events: none; }
+html.stage-on[data-wc] #stand .bins .bin, html.stage-on[data-wc] #stand .bins.n5 .bin, html.stage-on[data-wc] #stand .counter.pickmode .bins .bin, html.stage-on[data-wc] #stand .bins.pick .bin { position: relative; width: var(--cw) !important; height: var(--ch) !important; min-width: 0; min-height: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible; display: block; flex: none;
+  background: url("../../art/lemonade/wc/crate_body.png") center bottom / 100% 100% no-repeat !important; box-shadow: none !important; }
+html.stage-on[data-wc] #stand .bins .bin::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 71%; background: url("../../art/lemonade/wc/crate_body.png") 0 100% / 100% 140.8% no-repeat; pointer-events: none; z-index: 2; }
+html.stage-on[data-wc] #stand .bins .bin > .emo, html.stage-on[data-wc] #stand .bins .bin > svg, html.stage-on[data-wc] #stand .bins .bin > span:not(.cnt) { position: absolute; left: 50%; top: -9%; transform: translateX(-50%); z-index: 1; font-size: calc(var(--ch) * .52); line-height: 1; margin: 0; display: block; }
+html.stage-on[data-wc] #stand .bins .bin > .svgi { top: -18%; } html.stage-on[data-wc] #stand .bins .bin > .svgi svg { width: calc(var(--ch) * .66); height: calc(var(--ch) * .66); display: block; }
+html.stage-on[data-wc] #stand .bins .bin small { display: none !important; }
+html.stage-on[data-wc] #stand .bins .bin:active { transform: translateY(2px); }
+/* 3 answers: two crates below, one stacked on top in the middle */
+html.stage-on[data-wc] #stand .bins.n3 .bin:nth-child(1) { grid-area: 2 / 1; } html.stage-on[data-wc] #stand .bins.n3 .bin:nth-child(2) { grid-area: 2 / 2; }
+html.stage-on[data-wc] #stand .bins.n3 .bin:nth-child(3) { grid-area: 1 / 1 / 2 / 3; justify-self: center; }
+/* 5 answers: three below, two stacked on them (smaller crates, wider rack) */
+html.stage-on[data-wc] #stand .bins.n5 { --cw5: calc(var(--cw) * .86); width: calc(var(--cw5) * 3 + var(--cg) * 2); grid-template-columns: repeat(6, calc((var(--cw5) * 3 + var(--cg) * 2 - var(--cg) * 5) / 6)); left: calc(var(--awx) + var(--rkx) - var(--cw5) * .5); }
+html.stage-on[data-wc] #stand .bins.n5 .bin { width: var(--cw5) !important; justify-self: center; }
+html.stage-on[data-wc] #stand .bins.n5 .bin:nth-child(1) { grid-area: 1 / 2 / 2 / 4; } html.stage-on[data-wc] #stand .bins.n5 .bin:nth-child(2) { grid-area: 1 / 4 / 2 / 6; }
+html.stage-on[data-wc] #stand .bins.n5 .bin:nth-child(3) { grid-area: 2 / 1 / 3 / 3; } html.stage-on[data-wc] #stand .bins.n5 .bin:nth-child(4) { grid-area: 2 / 3 / 3 / 5; } html.stage-on[data-wc] #stand .bins.n5 .bin:nth-child(5) { grid-area: 2 / 5 / 3 / 7; }
+
+/* ---- pay: the cash box is a wooden box on the counter; the answers are wooden signs in the crate slots ---- */
+html.stage-on[data-wc] #stand .counter.paying .tray { left: calc(var(--awx) + var(--cbx)); top: calc(var(--base) - 150px); width: var(--cbw); height: 150px !important; }
+html.stage-on[data-wc] #stand .counter.paying.enough .tray { top: calc(var(--base) - 224px); width: var(--cbw); height: 224px !important; }
+html.stage-on[data-wc] #stand .counter.paying .tray::before { display: none; }
+html.stage-on[data-wc] #stand .counter.paying .tray .cashbox { border: 14px solid transparent; border-image: url("../../art/lemonade/wc/sign.png") 34 / 14px stretch; background: #fff8ec !important; border-radius: 0; box-shadow: none !important; padding: 8px 6px 6px !important; filter: drop-shadow(0 6px 0 #a85d1a) drop-shadow(0 12px 7px #3b1e0a66); }
+html.stage-on[data-wc] #stand .counter.paying .tray::after { display: none; }
+html.stage-on[data-wc] #stand .counter.paying .bins.wallet { left: calc(var(--awx) + var(--rkx)); top: var(--rky); width: var(--rkw); height: var(--rkh); grid-template-columns: repeat(2, var(--cw)); grid-template-rows: repeat(2, var(--ch)); grid-auto-rows: var(--ch); gap: var(--cg) !important; }
+html.stage-on[data-wc] #stand .counter.paying .bins.wallet .billbtn { position: relative; width: var(--cw) !important; height: var(--ch) !important; min-height: 0; max-width: none; padding: 0; display: block; background: url("../../art/lemonade/wc/crate_body.png") center bottom / 100% 100% no-repeat !important; border: 0; box-shadow: none; }
+html.stage-on[data-wc] #stand .counter.paying .bins.wallet .billbtn .bill { position: absolute; left: 50%; top: -3%; transform: translateX(-50%) rotate(-2deg); width: calc(var(--cw) * .68) !important; height: auto !important; max-width: none !important; z-index: 1; }
+html.stage-on[data-wc] #stand .counter.paying .bins.wallet .billbtn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 71%; background: url("../../art/lemonade/wc/crate_body.png") 0 100% / 100% 140.8% no-repeat; pointer-events: none; z-index: 2; }
+html.stage-on[data-wc] #stand .counter.paying.enough .cashbox.wal .billbtn .bill { width: calc(var(--cbw) * .34) !important; height: auto !important; }
+html.stage-on[data-wc] #stand .counter.paying.enough .cashbox.wal .billbtn { min-height: 86px; display: flex; align-items: center; justify-content: center; }
+html.stage-on[data-wc] #stand .counter.paying.enough .cashbox.wal .pile { padding-top: 12px; }
+
+@media (max-aspect-ratio: 1601/1000) {
+  html.stage-on[data-wc] #stand .counter.paying.take .tray { height: 176px !important; top: calc(var(--base) - 176px); }
+  html.stage-on[data-wc] #stand .counter.paying.take .billbtn.in .bill, html.stage-on[data-wc] #stand .counter.paying.take .billstack .bill, html.stage-on[data-wc] #stand .counter.paying.take .pile:has(> :nth-child(4)) .billbtn.in .bill, html.stage-on[data-wc] #stand .counter.paying.take .pile:has(> :nth-child(4)) .billstack .bill { width: 70px !important; }
+  html.stage-on[data-wc] #stand .counter.paying.take .billbtn.in, html.stage-on[data-wc] #stand .counter.paying.take .billbtn.in.stack, html.stage-on[data-wc] #stand .counter.paying.take .pile .billstack, html.stage-on[data-wc] #stand .counter.paying.take .pile:has(> :nth-child(4)) .billbtn.in, html.stage-on[data-wc] #stand .counter.paying.take .pile:has(> :nth-child(4)) .billstack { min-width: 70px !important; width: 70px; }
+  html.stage-on[data-wc] #stand .counter.paying.take .cashbox .pile { justify-content: center !important; gap: 6px; }
+  html.stage-on[data-wc] #stand .counter.paying.enough .cashbox.wal .pile { gap: 0 8px !important; align-content: center; }
+  html.stage-on[data-wc] #stand .counter.paying.enough .cashbox.wal .billbtn { min-height: 74px; }
+  html.stage-on[data-wc] #stand .counter.paying.take .cashbox .pay-tally.box-tally { top: auto !important; bottom: 4px; right: 8px !important; font-size: 15px !important; }
+}
+html.stage-on[data-wc] #stand .counter.paying.take .cashbox .billbtn.in { min-height: 100px !important; display: flex; align-items: center; justify-content: center; }
+/* signs: the answer buttons */
+html.stage-on[data-wc] #stand .acts { position: absolute !important; left: calc(var(--awx) + var(--rkx)); top: var(--rky); width: var(--rkw); display: grid !important; grid-template-columns: repeat(2, var(--cw)); grid-auto-rows: var(--ch); gap: var(--cg); margin: 0 !important; z-index: 4; }
+html.stage-on[data-wc] #stand .acts .sbtn { position: relative; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; padding: 0 8px 4px !important; border: 0 !important; border-radius: 0 !important; background: url("../../art/lemonade/wc/sign.png") center / 100% 100% no-repeat !important; box-shadow: none !important;
+  color: #fff8ec !important; font: 800 calc(var(--ch) * .26)/1.05 "Baloo 2", system-ui, sans-serif; text-shadow: 0 2px 0 #6b4423, 0 0 6px #6b442388; filter: drop-shadow(0 4px 2px #3b1e0a66); }
+html.stage-on[data-wc] #stand .counter.paying.enough .acts { grid-template-columns: var(--rkw); grid-template-rows: repeat(2, var(--ch)); left: calc(var(--awx) + var(--rkx)); top: var(--rky); width: var(--rkw); flex-direction: row; }
+html.stage-on[data-wc] #stand .counter.paying.enough .acts .sbtn { flex: none; font-size: calc(var(--ch) * .30); }
+html.stage-on[data-wc] #stand .counter.paying.enough .acts .sbtn::before { content: ''; position: absolute; left: 14%; top: 50%; width: calc(var(--ch) * .34); height: calc(var(--ch) * .34); margin-top: calc(var(--ch) * -.19); border-radius: 50%; background: #7fd9a8; box-shadow: inset 0 0 0 3px #fff8ec, 0 2px 0 #6b4423; }
+html.stage-on[data-wc] #stand .counter.paying.enough .acts .sbtn.no::before { background: #ff9ec0; }
+html.stage-on[data-wc] #stand .counter.paying.enough .acts .sbtn { padding-left: calc(var(--ch) * .5) !important; }
+/* take pay: Done is a matching sign nailed to the plank front under the crates */
+html.stage-on[data-wc] #stand .counter.paying.take .acts { top: 500px; height: 100px; grid-template-columns: var(--rkw); grid-auto-rows: 100px; width: var(--rkw); }
+html.stage-on[data-wc] #stand .counter.paying.take .acts .sbtn { font-size: 34px; }
+html.stage-on[data-wc] #stand .counter.jarmode .acts { left: calc(var(--awx) + var(--rkx)); top: var(--rky); width: var(--rkw); }
+/* end of day: number answers are signs in the same slots; the jar stands on the counter */
+html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn { font-size: calc(var(--ch) * .36); }
+html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(1) { grid-area: 2 / 1; } html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(2) { grid-area: 2 / 2; } html.stage-on[data-wc] #stand .counter.jarmode .acts .sbtn:nth-child(3) { grid-area: 1 / 1 / 2 / 3; justify-self: center; width: var(--cw) !important; }
+html.stage-on[data-wc] #stand .counter.jarmode .tray { left: calc(var(--awx) + var(--bdx)); top: calc(var(--base) - 262px); width: 330px; height: 262px !important; }
+html.stage-on[data-wc] #stand .counter.jarmode .tray::before, html.stage-on[data-wc] #stand .counter.jarmode .tray::after { display: none; }
+html.stage-on[data-wc] #stand .counter.jarmode .tray .jar { inset: 14px 0 0 0; }
+html.stage-on[data-wc] #stand .counter.buildmode .acts { display: none !important; }
+/* pick mode (A.css gives it bigger tiles): same crates */
+html.stage-on[data-wc] #stand .counter.pickmode .bins { top: var(--rky); }
+html.stage-on[data-wc] #stand .counter.pickmode .tray { height: 232px !important; }
+html.stage-on[data-wc] #stand .counter.pickmode .cupspot .pitcher { width: var(--pw) !important; height: var(--pw) !important; }
+html.stage-on[data-wc] #stand .counter.pickmode .bin .emo { font-size: calc(var(--ch) * .50); }
+}
+
+/* ---- WC2.css ---- */
+/* ===== WC v2: one big low basket on the counter holds all the choices; money is never in a basket. Loaded after WC.css. ===== */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand { --bkx: 950px; --bkw: 504px; --bkh: 97px; --iw: 180px; --ih: 104px; --igx: 12px; --igy: 4px; }
+  @media (max-aspect-ratio: 1601/1000) {
+    html.stage-on[data-wc] #stand { --bkx: 954px; --bkw: 240px; --bkh: 62px; --iw: 118px; --ih: 102px; --igx: 6px; --igy: 4px; }
+  }
+  html.stage-on[data-wc] #stand { --bktop: calc(var(--base) - var(--bkh)); --igw: calc(var(--iw) * 2 + var(--igx)); --igh: calc(var(--ih) * 2 + var(--igy));
+    --igx0: calc(var(--bkx) + (var(--bkw) - var(--igw)) / 2); --igt: calc(var(--bktop) + 30px - var(--igh)); }
+
+  /* the basket: sits on the counter, contact shadow under it */
+  html.stage-on[data-wc] #stand .bins::before { content: ''; position: absolute; left: calc(var(--bkx) - var(--igx0)); top: calc(var(--bktop) - var(--igt)); width: var(--bkw); height: var(--bkh);
+    background: url("../../art/lemonade/wc/basket.png") center / 100% 100% no-repeat; z-index: 0; pointer-events: none; }
+  html.stage-on[data-wc] #stand .bins::after { left: calc(var(--bkx) - var(--igx0) - 2px); width: calc(var(--bkw) + 4px); right: auto; bottom: auto; top: calc(var(--base) - var(--igt) - 8px); height: 18px; }
+
+  /* choices: 2x2 of big items standing in the basket, bottoms on its floor line, fully visible */
+  html.stage-on[data-wc] #stand .bins { left: calc(var(--awx) + var(--igx0)); top: var(--igt); width: var(--igw); height: var(--igh); grid-template-columns: repeat(2, var(--iw)); grid-template-rows: repeat(2, var(--ih)); gap: var(--igy) var(--igx) !important; }
+  html.stage-on[data-wc] #stand .bins .bin, html.stage-on[data-wc] #stand .bins.n5 .bin, html.stage-on[data-wc] #stand .counter.pickmode .bins .bin, html.stage-on[data-wc] #stand .bins.pick .bin { width: var(--iw) !important; height: var(--ih) !important; background: none !important; border-radius: 18px !important; }
+  html.stage-on[data-wc] #stand .bins .bin::after { display: none; }
+  html.stage-on[data-wc] #stand .bins .bin > .emo, html.stage-on[data-wc] #stand .bins .bin > svg, html.stage-on[data-wc] #stand .bins .bin > span:not(.cnt) { top: auto; bottom: 4px; transform: translateX(-50%); font-size: calc(var(--ih) * .86); filter: drop-shadow(0 4px 2px #3b1e0a55); }
+  html.stage-on[data-wc] #stand .bins .bin .emo img, html.stage-on[data-wc] #stand .bins .bin .emo svg { width: calc(var(--ih) * .88) !important; height: calc(var(--ih) * .88) !important; display: block; }
+  html.stage-on[data-wc] #stand .bins .bin > .svgi { top: auto; bottom: 4px; }
+  html.stage-on[data-wc] #stand .bins .bin > .svgi svg { width: calc(var(--ih) * .88); height: calc(var(--ih) * .88); }
+  html.stage-on[data-wc] #stand .counter.pickmode .bin .emo { font-size: calc(var(--ih) * .86); }
+  /* 3 answers: two below, one on top in the middle */
+  /* 5 answers: three below, two on top */
+  html.stage-on[data-wc] #stand .bins.n5 { --iw5: calc(var(--iw) * .66); width: calc(var(--iw5) * 3 + var(--igx) * 2); left: calc(var(--awx) + var(--bkx) + (var(--bkw) - var(--iw5) * 3 - var(--igx) * 2) / 2);
+    grid-template-columns: repeat(6, calc((var(--iw5) * 3 + var(--igx) * 2 - var(--igx) * 5) / 6)); }
+  html.stage-on[data-wc] #stand .bins.n5 .bin { width: var(--iw5) !important; }
+  html.stage-on[data-wc] #stand .bins.n5 .bin .emo img, html.stage-on[data-wc] #stand .bins.n5 .bin .emo svg, html.stage-on[data-wc] #stand .bins.n5 .bin > .svgi svg { width: calc(var(--ih) * .8) !important; height: calc(var(--ih) * .8) !important; }
+
+  /* ---- pay "enough?": the two wooden signs stand in front of the basket, stacked, filling the basket area ---- */
+  html.stage-on[data-wc] #stand .counter.paying.enough .bins::before, html.stage-on[data-wc] #stand .counter.paying.enough .bins::after { display: none; }
+  html.stage-on[data-wc] #stand .counter.paying.enough .acts { left: calc(var(--awx) + var(--bkx) + 12px); top: calc(var(--base) - 226px + 10px); width: calc(var(--bkw) - 24px); grid-template-columns: calc(var(--bkw) - 24px); grid-template-rows: 108px 108px; grid-auto-rows: 108px; gap: 10px; }
+  html.stage-on[data-wc] #stand .counter.paying.enough .acts .sbtn { font-size: 34px; }
+
+  /* ---- take pay: bills lie flat on a wooden tray on the counter; Done is a sign on the plank front under the tray ---- */
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet { left: calc(var(--awx) + var(--bkx)); top: calc(var(--base) - 222px); width: var(--bkw); height: 222px; grid-template-columns: repeat(2, calc((var(--bkw) - 36px) / 2)); grid-template-rows: repeat(2, 100px); grid-auto-rows: 100px; gap: 8px 12px !important; padding: 8px 12px 0; box-sizing: border-box; align-content: start; }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet::before { content: ''; position: absolute; left: 0; right: 0; top: auto; bottom: -12px; height: 40px; background: url("../../art/lemonade/wc/board_slab_60.png") center / 100% 100% no-repeat; z-index: 0; pointer-events: none; filter: drop-shadow(0 6px 3px #3b1e0a66); }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet::after { display: none; }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet .billbtn { width: 100% !important; height: 100px !important; min-height: 100px !important; background: none !important; display: flex; align-items: flex-end; justify-content: center; position: relative; z-index: 1; }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet .billbtn::after { display: none; }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet .billbtn .bill { position: static; transform: none; width: 100% !important; height: auto !important; max-width: none !important; filter: drop-shadow(0 3px 2px #3b1e0a55); }
+  html.stage-on[data-wc] #stand .counter.paying.take .acts { left: calc(var(--awx) + var(--bkx)); top: 500px; width: var(--bkw); grid-template-columns: var(--bkw); }
+}
+
+/* ---- v2b: ONE row of big items standing in the basket (2x2 left the back row floating above it) ---- */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand { --iw: 99px; --ih: 112px; --igx: 1px; }
+  @media (max-aspect-ratio: 1601/1000) { html.stage-on[data-wc] #stand { --iw: 58px; --ih: 104px; --igx: 1px; } }
+  html.stage-on[data-wc] #stand { --igw: calc(var(--iw) * 4 + var(--igx) * 3); --igh: var(--ih); --igt: calc(var(--bktop) + 34px - var(--ih)); }
+  html.stage-on[data-wc] #stand .bins { grid-template-columns: repeat(4, var(--iw)); grid-template-rows: var(--ih); gap: 0 var(--igx) !important; }
+  html.stage-on[data-wc] #stand .bins .bin .emo img, html.stage-on[data-wc] #stand .bins .bin .emo svg, html.stage-on[data-wc] #stand .bins .bin > .svgi svg { width: auto !important; height: calc(var(--ih) * .84) !important; max-width: calc(var(--iw) - 2px) !important; object-fit: contain; }
+  html.stage-on[data-wc] #stand .bins .bin > .emo, html.stage-on[data-wc] #stand .bins .bin > svg, html.stage-on[data-wc] #stand .bins .bin > span:not(.cnt) { display: flex; justify-content: center; align-items: flex-end; width: 100%; left: 0; transform: none; }
+  /* 3 answers: one row of three, centred */
+  html.stage-on[data-wc] #stand .bins.n3 { grid-template-columns: repeat(3, var(--iw)); width: calc(var(--iw) * 3 + var(--igx) * 2); left: calc(var(--awx) + var(--bkx) + (var(--bkw) - var(--iw) * 3 - var(--igx) * 2) / 2); }
+  html.stage-on[data-wc] #stand .bins.n3 .bin:nth-child(1) { grid-area: 1 / 1; } html.stage-on[data-wc] #stand .bins.n3 .bin:nth-child(2) { grid-area: 1 / 2; }
+  html.stage-on[data-wc] #stand .bins.n3 .bin:nth-child(3) { grid-area: 1 / 3; justify-self: center; }
+  /* 2 answers */
+  /* 5 answers: one row of five */
+  html.stage-on[data-wc] #stand .bins.n5 { --iw5: calc(var(--bkw) / 5); width: calc(var(--iw5) * 5); left: calc(var(--awx) + var(--bkx)); top: var(--igt); height: var(--ih);
+    grid-template-columns: repeat(5, var(--iw5)); grid-template-rows: var(--ih); grid-auto-rows: var(--ih); }
+  html.stage-on[data-wc] #stand .bins.n5 .bin { width: var(--iw5) !important; height: var(--ih) !important; grid-area: auto !important; justify-self: stretch; }
+  html.stage-on[data-wc] #stand .bins.n5 .bin:nth-child(n) { grid-area: auto !important; }
+  html.stage-on[data-wc] #stand .bins.n5 .bin .emo img, html.stage-on[data-wc] #stand .bins.n5 .bin .emo svg, html.stage-on[data-wc] #stand .bins.n5 .bin > .svgi svg { max-width: calc(var(--iw5) - 2px) !important; }
+  html.stage-on[data-wc] #stand .bins.n2 { grid-template-columns: repeat(2, var(--iw)); width: calc(var(--iw) * 2 + var(--igx)); left: calc(var(--awx) + var(--bkx) + (var(--bkw) - var(--iw) * 2 - var(--igx)) / 2); }
+}
+
+/* ---- pay: the cash box sits left of the answers, so the answer area keeps the WC v1 right-side spot ---- */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand .counter.paying { --bkx: 1050px; --bkw: 404px; }
+  @media (max-aspect-ratio: 1601/1000) { html.stage-on[data-wc] #stand .counter.paying { --bkx: 964px; --bkw: 228px; } }
+}
+
+/* ===== WC v2 lock fixes ===== */
+/* 1) take pay: both rows of bills sit on one tall wooden tray, no gap between the rows */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet { top: calc(var(--base) - 226px); height: 226px; grid-template-rows: repeat(2, 100px); grid-auto-rows: 100px; gap: 0 12px !important; padding: 12px 16px 0; grid-template-columns: repeat(2, calc((var(--bkw) - 44px) / 2)); }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet::before { top: 0; bottom: -8px; height: auto; background: url("../../art/lemonade/wc/tray_tall.png") center / 100% 100% no-repeat; }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet .billbtn:nth-child(-n+2) { align-items: flex-end; }
+  html.stage-on[data-wc] #stand .counter.paying.take .bins.wallet .billbtn:nth-child(n+3) { align-items: flex-start; }
+}
+
+/* 2) spoon: believable size, bowl inside the lemonade, leaning on the rim; a front-glass layer (.wc-front, added by WC.js) covers its lower part */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand .counter .spoon { left: calc((var(--bdw) - var(--pw)) / 2 + var(--pw) * .36) !important; bottom: calc(20px + var(--pw) * .10) !important;
+    width: max(calc(var(--pw) * .50), 100px) !important; height: calc(var(--pw) * 1.22) !important; z-index: 2 !important; transform-origin: 50% 85%; }
+  html.stage-on[data-wc] #stand .cupspot .pitcher { z-index: 1; }
+  html.stage-on[data-wc] #stand .wc-front { position: absolute; pointer-events: none; z-index: 3; }
+  html.stage-on[data-wc] #stand .wc-front svg { width: 100%; height: 100%; display: block; }
+  html.stage-on[data-wc] #stand .wc-front .juice, html.stage-on[data-wc] #stand .wc-front ellipse { opacity: .62; }
+  html.stage-on[data-wc] #stand .wc-front svg > path:nth-of-type(2) { opacity: .38; }
+}
+/* stir animation: keep the longer spoon inside the pitcher (small swirl around its resting spot, bowl stays in the lemonade) */
+@media (min-aspect-ratio: 6/5) {
+  html.stage-on[data-wc] #stand .counter .spoon.auto { animation-name: wcstir; }
+  @keyframes wcstir { 0% { transform: translate(0, 0); } 18% { transform: translate(-6px, -4px) rotate(-6deg); }
+    32% { transform: translate(5px, -7px) rotate(4deg); } 46% { transform: translate(-6px, -3px) rotate(-6deg); }
+    60% { transform: translate(6px, -6px) rotate(5deg); } 74% { transform: translate(-5px, -4px) rotate(-5deg); }
+    86% { transform: translate(4px, -6px) rotate(3deg); } 100% { transform: translate(0, 0); } }
+}

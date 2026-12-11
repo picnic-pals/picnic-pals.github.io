@@ -1311,3 +1311,11 @@ html.stage-on[data-stage="portrait"] #games.fpb .fpside .actbtn .ic { width: 52p
 html.stage-on[data-stage="portrait"] #games.fpb .fpside .hlab b { font-size: 18px; }
 html.stage-on[data-stage="portrait"] #games.fpb .fpside .hlab small { font-size: 12px; margin-top: 2px; white-space: normal; line-height: 1.1; }
 html.stage-on[data-stage="portrait"] #games.fpb .tiles { order: 1; }
+
+/* hoops1211: Spelling Basketball tile (locked art: art/hoops/hoop.webp + ball.webp) */
+.tile.hoops .scene { background: linear-gradient(#bfe3ff, #e3f4ff 62%, #f2c48d 62%, #e9a96b); }
+.tile.hoops .hoopsc { position: absolute; inset: 24% 3% 6% 42%; }
+.tile.hoops .hoopsc img { position: absolute; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.tile.hoops .hoopsc .hp-h { right: 0; top: 0; height: 100%; width: 56%; object-position: right bottom; }
+.tile.hoops .hoopsc .hp-b { left: 0; bottom: 4%; width: 36%; height: 40%; object-position: left bottom; }
+.tile.hoops .who2 { width: 40%; left: 4%; bottom: 2%; }
