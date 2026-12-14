@@ -382,9 +382,9 @@
       var ghost = { ring: { style: {} }, img: im }; place(ghost, pos); });
   }
   function startShot(gold) {
-    G.gold = !!gold; G.sp = K.shotParams(P, G.gold); G.lock = {}; G.step = 'v'; G.flying = false;
+    G.gold = !!gold; G.sp = K.shotParams(P, G.gold, G.R); G.lock = {}; G.step = 'v'; G.flying = false;
     G.start = [Math.random() * 0.5, Math.random() * 0.5]; G.t0 = performance.now(); G.tLock = G.t0;
-    G.log.push({ ev: 'shot', gold: G.gold, T: G.sp.T, g: G.sp.g });
+    G.log.push({ ev: 'shot', gold: G.gold, T: G.sp.T, g: G.sp.g, ramp: G.sp.ramp, level: G.sp.level });
     renderShot('aim', { pending: true });
     sfx(gold ? 'bonus' : 'boing');
     var d = K.data(P);
@@ -440,7 +440,7 @@
   }
   function finishShot(made) {
     if (G.gold) G.R.bonusShot = !!made;
-    var ch = K.shotDone(P, G.R, made, G.gold); if (ch) G.log.push({ ev: 'adapt', ch: ch, T: K.data(P).sp.T, g: K.data(P).sp.g }); A.Store.save();
+    var ch = K.shotDone(P, G.R, made, G.gold); if (ch) G.log.push({ ev: 'adapt', ch: ch, adapt: K.data(P).adapt }); A.Store.save();
   }
   // the ball flies from the tap ball to the hoop (a short arc)
   function flight(out) {

@@ -73,3 +73,26 @@
     html.stage-on[data-wc] #stand:has(.counter.jarmode) #bubble.jarb .jarq { line-height: 1.08 !important; }
   }
 }
+
+/* ===== 12/13: the day-done card fits the sideways stage with no scrolling ("Back home" always on screen) =====
+   The shared celebrate card is a tall column (about 700px); the stage is 640 tall, so the card scrolled. Here it is a compact two-column card:
+   friend on the left, stars + recap on the right, the button across the bottom. Same on every landscape size (the stage scales as one piece). */
+html.stage-on[data-stage="landscape"] .overlay.standdone { padding: 10px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card {
+  display: grid; grid-template-columns: 210px 1fr; grid-template-rows: auto auto auto 1fr auto auto auto auto; column-gap: 22px; row-gap: 0; align-items: center;
+  max-width: 760px; padding: 14px 26px 16px; overflow: visible; box-sizing: border-box;
+}
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .tag { grid-column: 1 / -1; grid-row: 2; justify-self: center; padding: 2px 12px; font-size: 14px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > h2 { grid-column: 1 / -1; grid-row: 3; font-size: 44px; margin: 2px 0 4px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .art { grid-column: 1; grid-row: 4 / span 2; width: 190px; height: 190px; margin: 0 auto; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .art .dance, html.stage-on[data-stage="landscape"] .overlay.standdone .card > .art .hero { width: 100%; height: auto; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .stars { grid-column: 2; grid-row: 4; margin: 0; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .stars span, html.stage-on[data-stage="landscape"] .overlay.standdone .card > .stars svg { height: 72px; width: 72px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .recap { grid-column: 2; grid-row: 5; margin: 4px 0 0; gap: 14px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .recap .rc { padding: 6px 12px; min-width: 120px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .recap .rc svg { width: 52px; height: 52px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .recap .rc b { font-size: 30px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .daysum { grid-column: 2; grid-row: 6; margin: 2px 0 0; font-size: 18px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .bigbtn { grid-column: 1 / -1; grid-row: 7; justify-self: center; margin-top: 10px; min-width: 300px; font-size: 38px; padding: 12px 36px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card > .kh { grid-column: 1 / -1; grid-row: 8; margin-top: 6px; }
+html.stage-on[data-stage="landscape"] .overlay.standdone .card::before { grid-column: 1 / -1; grid-row: 1; justify-self: center; height: 44px; width: 170px; margin: 0 0 2px; }

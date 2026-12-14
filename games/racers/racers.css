@@ -2873,3 +2873,41 @@ html.stage-on[data-stage="portrait"] .sr-t-back { position: relative; left: auto
 html.stage-on[data-short] .sr-home { --car: 430px; --race-h: 176px; }
 html.stage-on[data-short] .sr-h-side { gap: 26px; }
 html.stage-on[data-short] .sr-t-pic { aspect-ratio: 312 / 270; }
+
+/* ---------- review-1213 (#4): sideways one-player question card. The track was ~360-390 design px tall (mostly grass) and the counted
+   items were 14px; now the track is shorter and the card is a two-row grid: question text left, BIG counted items centre, speaker right,
+   answer buttons across the bottom. Design px for the 1024x640 landscape stage (the stage scales to every screen). The locked menu art is untouched. ---------- */
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-track {
+  flex: 0 0 268px; height: 268px; min-height: 0; --box: 268; --ts: calc(var(--box) / 280);
+}
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-qcard {
+  margin-top: -8px; padding: 6px 14px 8px; flex: 1 1 auto; min-height: 0; max-height: none; overflow: visible;
+  display: grid; grid-template-columns: 290px minmax(0, 1fr) var(--tap, 60px); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 14px; align-items: center;
+}
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-qwho { grid-column: 1; grid-row: 1; align-self: end; font-size: 16px; }
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-ask { grid-column: 1; grid-row: 2; align-self: start; font-size: 32px; line-height: 1.1; }
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics {
+  grid-column: 2; grid-row: 1 / span 2; justify-self: center; align-self: center; max-height: none; overflow: visible; margin: 0; height: auto;
+}
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics .cv-set,
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics .cv-frame { height: auto; transform: none; }
+/* the counted things: big (50 design px; the old 14), in a five-wide frame */
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics:not(.sr-fact):not(.sr-hintpic) .cv-set,
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics:not(.sr-fact):not(.sr-hintpic) .cv-set.cv-foods,
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-qcard .sr-pics:not(.sr-fact):not(.sr-hintpic) .cv-frame { --cv-d: 50px; }
+/* picture questions (a short row of pictures) */
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics:not(.sr-fact) > .pp-icon,
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics:not(.sr-fact) > .pp-emoji { width: 56px; height: 56px; }
+/* + / - / missing-number pictures (dots): bigger too, two frames still fit the middle column */
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-fact .cv-set,
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-fact .cv-frame,
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-hintpic .cv-set { --cv-d: 28px; }
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-fact .pb-op, html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-fact .sr-qmark { font-size: 36px; margin: 0 8px; }
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-qcard #srCardSpeak { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; width: var(--tap, 60px); height: var(--tap, 60px); min-width: var(--tap, 60px); min-height: var(--tap, 60px); }
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-choices {
+  position: static; grid-column: 1 / -1; grid-row: 3; margin: 6px 0 0; gap: 16px; flex-wrap: nowrap; justify-content: center;
+}
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-choice { min-width: max(110px, var(--tap-big, 110px)); min-height: max(84px, var(--tap-big, 84px)); font-size: 38px; padding: 4px 14px; }
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-qcard .sr-hint { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics .cv-dot.cv-item .pp-icon,
+html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics .cv-dot.cv-item .pp-emoji { width: 100%; height: 100%; }

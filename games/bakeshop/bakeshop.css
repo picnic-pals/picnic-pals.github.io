@@ -737,3 +737,12 @@ html[data-stage="landscape"] body.bs-read #bakeshop .bs-steps.read {
 }
 html[data-short][data-stage="landscape"] body.bs-read #bakeshop .bs-panel { width: 520px !important; height: 556px !important; }
 html[data-short][data-stage="landscape"] body.bs-toddler #bakeshop .bs-panel { height: 552px; }
+
+/* 12/13: orders are full sentences ("I would like to pick up muffins at ..."), so the ticket text line is longer; on a short sideways phone the pictures
+   get a little smaller and the lead line a little tighter so sentence + time still fit the 100px ticket. */
+html[data-short][data-stage="landscape"] #bakeshop .bs-tk-friend { width: 72px; height: 72px; }
+html[data-short][data-stage="landscape"] #bakeshop .bs-tk-treat { width: 64px; height: 64px; }
+html[data-short][data-stage="landscape"] #bakeshop .bs-tk-small { font-size: 16px; line-height: 1.08; }
+html[data-short][data-stage="landscape"] #bakeshop .bs-tk-big { font-size: 28px; line-height: 1.02; }
+html[data-short][data-stage="landscape"] #bakeshop .bs-tk-big em { font-size: 18px; }
+html[data-stage="portrait"] #bakeshop .bs-tk-small { line-height: 1.1; }

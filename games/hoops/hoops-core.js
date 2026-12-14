@@ -66,13 +66,36 @@
   function letterPart(l) { return clipFiles()['lt_' + l] ? { id: 'lt_' + l, text: l } : { text: l }; }
 
   /* ---------- saved state ---------- */
-  var SP0 = { T: 1.4, g: 0.32 };          // seconds per sweep, green share of the bar
-  var LIM = { Tmin: 1.0, Tmax: 2.1, gmin: 0.26, gmax: 0.48 };
+  /* ---------- the shot meter: how hard it is (12/13 review) ----------
+     Base speed (seconds per sweep, T) and green share of the bar (g) come from the player's LEVEL: the reading grade a grown-up set
+     (p.levels.reading: pk / k / 1 / 2 / 3+), else the age band. Younger = slower and a wider green; 1st / 2nd grade = faster and narrower.
+       - adapt (saved, -3..+4): 3 makes in a row = one step harder, 2 misses in a row = one step easier (same rhythm as before).
+       - within a round: every made shot speeds the bar up a little and shrinks the green a little (a miss takes one step back).
+       - a harder spelling stage shrinks the green a touch.
+     Every band has a floor (Tmin / gmin), so a 4-year-old is never asked to hit a bar faster than 1.5 s per sweep or a green under a third. */
+  var LEVELS = {
+    pk: { T: 1.9, g: 0.44, Tmin: 1.5, gmin: 0.34, y: 0.13, rampT: 0.03, rampG: 0.010, rampMax: 3, stageG: 0.004, goldT: 0.85, goldG: 0.22, goldTmin: 1.2 },
+    k:  { T: 1.65, g: 0.40, Tmin: 1.3, gmin: 0.30, y: 0.12, rampT: 0.035, rampG: 0.012, rampMax: 3, stageG: 0.005, goldT: 0.80, goldG: 0.18, goldTmin: 1.0 },
+    g1: { T: 1.25, g: 0.32, Tmin: 0.95, gmin: 0.22, y: 0.11, rampT: 0.04, rampG: 0.015, rampMax: 4, stageG: 0.007, goldT: 0.72, goldG: 0.14, goldTmin: 0.8 },
+    g2: { T: 1.10, g: 0.28, Tmin: 0.85, gmin: 0.19, y: 0.10, rampT: 0.04, rampG: 0.015, rampMax: 4, stageG: 0.007, goldT: 0.72, goldG: 0.12, goldTmin: 0.7 },
+    g3: { T: 1.00, g: 0.26, Tmin: 0.80, gmin: 0.17, y: 0.10, rampT: 0.04, rampG: 0.015, rampMax: 4, stageG: 0.007, goldT: 0.72, goldG: 0.12, goldTmin: 0.7 }
+  };
+  var ADAPT_MIN = -3, ADAPT_MAX = 4;
+  var SP0 = { T: LEVELS.g1.T, g: LEVELS.g1.g };          // (kept for old saves / tests) the first-grade start
+  var LIM = { Tmin: 0.8, Tmax: 2.9, gmin: 0.17, gmax: 0.56 };
+  // which band: an explicit reading grade wins, else the age band (3 and under, and 4, are "pk"; no age set = like 5)
+  function levelOf(p) {
+    var v = p && p.levels && p.levels.reading, b = null;
+    if (v && v !== 'auto') { b = { pk: 'pk', k: 'k', '1': 'g1', '2': 'g2' }[String(v)] || (+v >= 3 ? 'g3' : null); }
+    if (!b) { var ab = A.Age && A.Age.band ? A.Age.band(p || {}) : 'none'; b = { toddler: 'pk', pre: 'pk', pk: 'pk', k: 'k', g1: 'g1', g2: 'g2', g3: 'g3', none: 'k' }[ab] || 'k'; }
+    return b;
+  }
   function data(p) {
     var g = p.games || (p.games = {}), d = g.hoops;
     if (!d || d.v !== 1) d = g.hoops = { v: 1, stage: 1, last: [], missRun: 0, rounds: 0, words: 0, right: 0, shots: 0, makes: 0, bonusWords: 0, goldMakes: 0,
-      sp: { T: SP0.T, g: SP0.g }, shotRun: { make: 0, miss: 0 }, recent: [] };
+      sp: { T: SP0.T, g: SP0.g }, adapt: 0, shotRun: { make: 0, miss: 0 }, recent: [] };
     if (!d.sp) d.sp = { T: SP0.T, g: SP0.g };
+    if (d.adapt == null) d.adapt = 0;   // (d.sp is the old saved speed; the meter now starts from the player's level and uses adapt)
     if (!d.shotRun) d.shotRun = { make: 0, miss: 0 };
     if (!d.last) d.last = []; if (!d.recent) d.recent = [];
     d.stage = Math.max(1, Math.min(MAXST, d.stage | 0 || 1));
@@ -166,10 +189,19 @@
   }
 
   /* ---------- the shot ---------- */
-  function shotParams(p, gold) {
-    var d = data(p), T = d.sp.T, g = d.sp.g;
-    if (gold) return { T: Math.max(0.8, T * 0.72), g: 0.14, y: 0.08, gold: true };
-    return { T: T, g: g, y: 0.11, gold: false };
+  // R (the round) is optional: with it, each made shot so far speeds the bar up a little and shrinks the green a little
+  function rampOf(R, L) {
+    if (!R || !R.shots) return 0;
+    var made = R.shots.filter(Boolean).length, missed = R.shots.length - made;
+    return Math.max(0, Math.min(L.rampMax, made - missed));
+  }
+  function shotParams(p, gold, R) {
+    var d = data(p), L = LEVELS[levelOf(p)], ad = d.adapt, ramp = rampOf(R, L), st = d.stage;
+    var T = L.T * Math.pow(0.94, ad) * (1 - L.rampT * ramp);
+    var g = L.g - 0.02 * ad - L.rampG * ramp - L.stageG * (st - 1);
+    T = Math.max(L.Tmin, Math.min(L.T * 1.5, +T.toFixed(3))); g = Math.max(L.gmin, Math.min(L.g + 0.12, +g.toFixed(3)));
+    if (gold) return { T: Math.max(L.goldTmin, +(T * L.goldT).toFixed(3)), g: L.goldG, y: L.y - 0.03, gold: true, level: levelOf(p) };
+    return { T: T, g: g, y: L.y, gold: false, level: levelOf(p), ramp: ramp, adapt: ad };
   }
   // marker position 0..1 at time t (seconds) for a sweep time T: a bounce back and forth
   function bounce(t, T, start) { var ph = ((t / T) + (start || 0)) % 2; if (ph < 0) ph += 2; return ph < 1 ? ph : 2 - ph; }
@@ -184,10 +216,10 @@
   function shotDone(p, R, made, gold) {
     var d = data(p); d.shots++; if (made) d.makes++; if (gold && made) d.goldMakes++;
     if (!gold) R.shots.push(!!made);
-    var s = d.shotRun, sp = d.sp, ch = null;
+    var s = d.shotRun, ch = null;
     if (gold) return null;
-    if (made) { s.make++; s.miss = 0; if (s.make >= 3) { sp.T = Math.max(LIM.Tmin, +(sp.T * 0.94).toFixed(3)); sp.g = Math.max(LIM.gmin, +(sp.g - 0.02).toFixed(3)); s.make = 0; ch = 'harder'; } }
-    else { s.miss++; s.make = 0; if (s.miss >= 2) { sp.T = Math.min(LIM.Tmax, +(sp.T * 1.15).toFixed(3)); sp.g = Math.min(LIM.gmax, +(sp.g + 0.04).toFixed(3)); s.miss = 0; ch = 'easier'; } }
+    if (made) { s.make++; s.miss = 0; if (s.make >= 3) { if (d.adapt < ADAPT_MAX) { d.adapt++; ch = 'harder'; } s.make = 0; } }
+    else { s.miss++; s.make = 0; if (s.miss >= 2) { if (d.adapt > ADAPT_MIN) { d.adapt--; ch = 'easier'; } s.miss = 0; } }
     return ch;
   }
   function finishRound(p, R) {
@@ -196,7 +228,7 @@
     return { stars: Math.min(3, 1 + (made >= 2 ? 1 : 0) + (R.bonusShot ? 1 : 0)), made: made };
   }
 
-  A.Hoops = { STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
+  A.Hoops = { LEVELS: LEVELS, levelOf: levelOf, ADAPT_MIN: ADAPT_MIN, ADAPT_MAX: ADAPT_MAX, STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
     data: data, noteFirstTry: noteFirstTry, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
     bonusEarned: bonusEarned, tiles: tiles, tileCount: tileCount, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
     wordPart: wordPart, letterPart: letterPart, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },

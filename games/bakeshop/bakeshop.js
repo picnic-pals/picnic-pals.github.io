@@ -37,10 +37,10 @@
     var o = G.order; if (!o) return;
     var treatImg = '<img class="bs-tk-treat" src="' + Art.treatSrc(o.treat) + '" alt="' + esc(o.treatPlural) + '">';
     var who = '<img class="bs-tk-friend" src="' + friendImg(o.friend, pose) + '" alt="' + esc(fname(o.friend)) + '">';
-    var mid, Tn0 = o.treatPlural.charAt(0).toUpperCase() + o.treatPlural.slice(1);
+    var mid, lead = 'I would like to pick up ' + o.treatPlural + ' at';
     if (o.prek) {
       /* pre-K: a picture clock and a big number, no sentence to read */
-      mid = '<div class="bs-tk-text bs-tk-pk" role="img" aria-label="' + esc(Tn0 + ' at ' + o.target.h + " o'clock") + '">' +
+      mid = '<div class="bs-tk-text bs-tk-pk" role="img" aria-label="' + esc(lead + ' ' + o.target.h + " o'clock") + '">' +
         '<span class="bs-tk-clock bs-tk-pkclock">' + Art.bigClock(o.target, { cls: G.hint && G.hint.hand === 'hour' ? 'bs-pulse-hour' : '' }) + '</span>' +
         '<span class="bs-tk-num" aria-hidden="true">' + o.target.h + '</span></div>';
     } else if (o.kind === 'read') {
@@ -49,8 +49,8 @@
       mid = '<div class="bs-tk-text"><span class="bs-tk-small">' + esc(o.treatPlural.charAt(0).toUpperCase() + o.treatPlural.slice(1)) + ' at</span>' +
         '<span class="bs-tk-clock">' + Art.bigClock(o.target, { label: K.formatTime(o.target) }) + '</span></div>';
     } else {
-      var tp = K.ticketParts(o.target), Tn = o.treatPlural.charAt(0).toUpperCase() + o.treatPlural.slice(1);
-      mid = '<div class="bs-tk-text"><span class="bs-tk-small">' + esc(Tn) + ', please, at</span>' +
+      var tp = K.ticketParts(o.target);
+      mid = '<div class="bs-tk-text"><span class="bs-tk-small">' + esc(lead) + '</span>' +
         '<span class="bs-tk-big">' + esc(tp.big) + (tp.small ? ' <em>(' + esc(tp.small) + ')</em>' : '') + '</span></div>';
     }
     $('#bsTicket').innerHTML = who + mid + treatImg;

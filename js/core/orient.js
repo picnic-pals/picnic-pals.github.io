@@ -6,10 +6,10 @@
      iPad / iPhone Safari have no lock, so the overlay is the way there.
    - Never forced: desktop (no touch), a connected game controller, a small/split-screen window, a text box in use,
      or when a grown-up turns on "Let screens turn freely" (settings.orientFree), or with ?noorient=1.
-   - Pages: foodfight + packer want upright, racers + baseball + garden want sideways (PAGE below); Munch 2-player asks for sideways itself. Everything else is 'any'. */
+   - Pages: foodfight + packer want upright, racers + baseball + garden + room + stand (Lemonade Stand, 12/13) want sideways (PAGE below); Munch 2-player asks for sideways itself. Everything else is 'any'. */
 (function (A) {
   'use strict';
-  var PAGE = { foodfight: 'upright', packer: 'upright', racers: 'sideways', baseball: 'sideways', garden: 'sideways', room: 'sideways' };
+  var PAGE = { foodfight: 'upright', packer: 'upright', racers: 'sideways', baseball: 'sideways', garden: 'sideways', room: 'sideways', stand: 'sideways' };
   /* Pages whose turn screen is drawn in code (planter + live-text wood sign) instead of the shared PNG with baked-in text. */
   var CODE_ART = { garden: 'Turn sideways', room: 'Turn sideways' };
   var SETTLE = 200;                       // wait this long before showing or hiding, so a turn never flickers

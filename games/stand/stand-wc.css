@@ -341,7 +341,7 @@ html.stage-on[data-wc] #stand .counter.pickmode .bin .emo { font-size: calc(var(
 
 /* 2) spoon: believable size, bowl inside the lemonade, leaning on the rim; a front-glass layer (.wc-front, added by WC.js) covers its lower part */
 @media (min-aspect-ratio: 6/5) {
-  html.stage-on[data-wc] #stand .counter .spoon { left: calc((var(--bdw) - var(--pw)) / 2 + var(--pw) * .36) !important; bottom: calc(20px + var(--pw) * .10) !important;
+  html.stage-on[data-wc] #stand .counter .spoon { left: calc((var(--bdw) - var(--pw)) / 2 - 12px + var(--pw) * .296 - (max(calc(var(--pw) * .50), 100px) - var(--pw) * .50) / 2) !important; /* 12/13: bowl centred in the glass (was hanging off its right side) */ bottom: calc(20px + var(--pw) * .10) !important;
     width: max(calc(var(--pw) * .50), 100px) !important; height: calc(var(--pw) * 1.22) !important; z-index: 2 !important; transform-origin: 50% 85%; }
   html.stage-on[data-wc] #stand .cupspot .pitcher { z-index: 1; }
   html.stage-on[data-wc] #stand .wc-front { position: absolute; pointer-events: none; z-index: 3; }

@@ -267,6 +267,8 @@
     if (order && order.target && sameTime(t, order.target)) t = stepHour(t, 3);
     return t;
   }
+  /* 12/13: every order is a full sentence a friend would say: "I would like to pick up muffins at 4 o'clock." (the time part is added by the caller) */
+  function pickUp(treat) { return 'I would like to pick up ' + treat.plural; }
   /* opt.kind: 'set' (default), 'read' (grade 1: show a clock, pick the time), 'match' / 'copy' (pre-K). Toddlers always 'match' (2). */
   function makeOrder(p, opt) {
     opt = opt || {};
@@ -282,7 +284,7 @@
     if (toddler || prek) lv = 0;
     var L = LEVELS[lv] || LEVELS[0];
     var target, kind = opt.kind || 'set', choices = null, answer = -1, r;
-    var Tn = treat.plural.charAt(0).toUpperCase() + treat.plural.slice(1), text, say;
+    var text, say;
     if (toddler) {
       kind = 'match';
       target = { h: pick(rng, EASY_HOURS), m: 0 };
@@ -297,11 +299,11 @@
         var far = farHours(rng, target.h, 2).map(function (h) { return { h: h, m: 0 }; });
         choices = shuffle(rng, [target].concat(far));
         answer = choices.indexOf(target);
-        text = Tn + ' at ' + target.h + " o'clock.";
-        say = Tn + ' at ' + target.h + " o'clock! Tap the clock that says " + target.h + " o'clock.";
+        text = pickUp(treat) + ' at ' + target.h + " o'clock.";
+        say = pickUp(treat) + ' at ' + target.h + " o'clock! Tap the clock that says " + target.h + " o'clock.";
       } else {
-        text = Tn + ' at ' + target.h + " o'clock.";
-        say = Tn + ' at ' + target.h + " o'clock! Make the shop clock look like the ticket. Move the short hand to " + target.h + '.';
+        text = pickUp(treat) + ' at ' + target.h + " o'clock.";
+        say = pickUp(treat) + ' at ' + target.h + " o'clock! Make the shop clock look like the ticket. Move the short hand to " + target.h + '.';
       }
     } else if (kind === 'read') {
       target = opt.target || targetFor(lv, rng, opt.recent);
@@ -311,7 +313,7 @@
     } else {
       kind = 'set';
       target = opt.target || targetFor(lv, rng, opt.recent);
-      text = say = Tn + ', please, at ' + formatTime(target) + '.';
+      text = say = pickUp(treat) + ' at ' + formatTime(target) + '.';
     }
     if (hasBlockedName(text)) text = scrubBlockedNames(text);
     if (hasBlockedName(say)) say = scrubBlockedNames(say);
