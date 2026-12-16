@@ -2,7 +2,7 @@
 (function (A) {
   'use strict';
   A.makeTenTile = function () {
-    var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Six number games</span></button>');
+    var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
     tile.addEventListener('click', () => openLesson());
     return tile;
@@ -109,6 +109,95 @@
       }
       topic('Make Ten','7 + 5',start);
       lessons.forEach(l=>topic(l.name,l.icon,()=>practice(l,0,true)));
+      topic('Multiply','3 × 4',()=>baskets(0,0,false));
+      topic('Share equally','12 ÷ 3',()=>baskets(1,0,false));
+      topic('Make groups','12 ÷ 4',()=>baskets(2,0,false));
+    }
+    // Reuse the same picture for three different unknowns. The follow-up
+    // changes the numbers and asks what the answer represents.
+    function baskets(mode, round, solo) {
+      const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6]];
+      const [groups,size]=examples[round];
+      const total=groups*size;
+      const sharing=mode===1, packing=mode===2;
+      const target=[total,size,groups][mode];
+      const unit=['Apples in all','Apples in each basket','Number of baskets'][mode];
+      const title=['Multiply','Share equally','Make groups'][mode];
+      const question=[
+        groups+' baskets hold '+size+' apples each. How many apples in all?',
+        'Share '+total+' apples equally among '+groups+' baskets. How many apples in each basket?',
+        'Pack '+total+' apples, '+size+' in each basket. How many baskets do you need?'
+      ][mode];
+      const clue=[
+        'Add '+size+' once for every basket. Count every apple.',
+        'Give each basket one apple at a time. Count the apples in just one full basket.',
+        'Make groups of '+size+'. Count the baskets, not the apples.'
+      ][mode];
+      const expression=mode===0 ? groups+' × '+size : total+' ÷ '+(sharing?groups:size);
+      const steps=sharing?size:groups;
+      let progress=0;
+      clearLesson(title);
+      equation(expression+' = ?');
+      function draw() {
+        const shown=sharing?groups:packing?progress:groups;
+        const used=progress*(sharing?groups:size);
+        let html='<div class="basketGrid">';
+        for(let j=0;j<shown;j++) {
+          const count=sharing?progress:j<progress?size:0;
+          html+='<div class="appleBasket">'+ '<i></i>'.repeat(count)+'</div>';
+        }
+        html+='</div>';
+        const caption=mode===0
+          ? (progress?Array(progress).fill(size).join(' + '):'Fill each basket')
+          : (total-used)+' apples left to pack';
+        model.innerHTML=html+'<div class="basketCaption">'+caption+'</div>';
+        model.setAttribute('role','img');
+        model.setAttribute('aria-label',(sharing?groups+' baskets with '+progress+' apples each':progress+' baskets filled with '+size+' apples each')+'. '+caption);
+      }
+      function finish() {
+        actions.replaceChildren();
+        equation(expression+' = '+target);
+        prompt([groups+' groups of '+size+' make '+total+' apples in all.',
+          total+' apples shared across '+groups+' baskets gives '+size+' apples in each basket.',
+          total+' apples packed in groups of '+size+' fill '+groups+' baskets.'][mode]);
+        if (!solo) button('Try on my own',()=>baskets(mode,(round+1)%examples.length,true),'primary');
+        else {
+          button(['Share equally','Make groups','Multiply'][mode],()=>baskets((mode+1)%3,0,false),'primary');
+          button('Another problem',()=>baskets(mode,(round+1)%examples.length,true));
+        }
+      }
+      function meaning() {
+        actions.replaceChildren();
+        equation(expression+' = '+target);
+        prompt('What does '+target+' tell us in this problem?');
+        A.shuffle(['Apples in all','Apples in each basket','Number of baskets']).forEach(label=>{
+          button(label,()=>{
+            if(label===unit) finish();
+            else prompt(question+' Think about what we counted.');
+          });
+        });
+      }
+      function ask() {
+        actions.replaceChildren();
+        prompt(question);
+        const distractor=mode===0?groups+size:sharing?groups:size;
+        const options=[target,target+1,distractor===target || distractor===target+1?target-1:distractor];
+        A.shuffle(options).forEach(value=>button(value,()=>{
+          if(value===target) meaning();
+          else prompt(clue[mode]);
+        },'choice'));
+        if(solo) button('Help me',()=>baskets(mode,round,false));
+      }
+      function step() {
+        progress++;
+        draw();
+        if(progress===steps) {clearInterval(timer);ask();}
+      }
+      if(solo) return ask();
+      draw();
+      prompt(question);
+      button(sharing?'Give one to each':'Fill one basket',step,'primary');
+      button('Show me',()=>{actions.replaceChildren();timer=setInterval(step,950);});
     }
     function practice(l,index,guided) {
       clearLesson(l.name);

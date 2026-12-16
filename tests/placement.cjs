@@ -17,6 +17,8 @@ const assert=require('node:assert/strict');
       const tap=name=>p.locator('#startQuiz').getByRole('button',{name,exact:true}).tap();
       const begin=async()=>{ await p.tap('#findStart'); await tap('Start'); };
       const level=s=>p.locator('[data-nklv="'+s+'"]');
+      assert.match(await level("math").locator('option[value="3"]').textContent(),/fallback/);
+      assert.doesNotMatch(await level("reading").locator('option[value="3"]').textContent(),/fallback/);
       await begin();
       await tap('4');
       await tap('Cancel');

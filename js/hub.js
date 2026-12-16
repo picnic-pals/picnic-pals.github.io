@@ -313,7 +313,7 @@
     var lv = $('#nkLv'); if (lv && A.Levels) { lv.innerHTML = '';   // per-subject start levels (Auto = by age)
       [['math', 'Math'], ['reading', 'Reading'], ['concepts', 'Early Concepts']].forEach(function (x) {
         if (!A.Curriculum.list(x[0]).length) return;
-        var cur = nk.levels[x[0]] || 'auto', opts = [['auto', 'Auto: ' + A.Levels.autoName({ age: nk.age }, x[0])]].concat(A.Levels.GRADES).concat(x[0] === 'concepts' ? [['off', 'Off']] : []);
+        var cur = nk.levels[x[0]] || 'auto', opts = [['auto', 'Auto: ' + A.Levels.autoName({ age: nk.age }, x[0])]].concat(A.Levels.gradeOptions(x[0])).concat(x[0] === 'concepts' ? [['off', 'Off']] : []);
         var sel = A.el('<label class="lvsel">' + x[1] + ' <select data-nav data-nklv="' + x[0] + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>');
         A.UI.tip(sel.querySelector('select'), { math: 'Where Math starts. Auto picks by age.', reading: 'Where Reading starts. Auto picks by age.', concepts: 'Colors and shapes. Auto picks by age, or turn them off.' }[x[0]], { name: x[1] + ' level' });
         sel.querySelector('select').addEventListener('change', function (e) { nk.levels[x[0]] = e.target.value; A.Audio.sfx('tap'); });

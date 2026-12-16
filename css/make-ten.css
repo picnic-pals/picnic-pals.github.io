@@ -25,3 +25,9 @@
 #makeTen header button {padding:8px;min-width:44px}
 #makeTen header button[hidden] {display:none}
 #makeTen .pool i {width:min(7vw,32px)}
+#makeTen .basketGrid {display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:6px 0}
+#makeTen .appleBasket {width:76px;min-height:50px;display:grid;grid-template-columns:repeat(3,18px);align-content:end;justify-content:center;gap:6px 3px;padding:8px 2px;border-bottom:10px solid #b56227;border-radius:14px 14px 22px 22px;background:#ffe0ac;box-sizing:content-box}
+#makeTen .appleBasket i {position:relative;background:radial-gradient(circle at 30% 30%,#ffbcab 9%,transparent 13%),#d43c49;box-shadow:inset 0 -3px #aa273c}
+#makeTen .appleBasket i:before {content:'';position:absolute;top:-4px;left:9px;width:8px;height:5px;background:#18724f;border-radius:8px 1px;transform:rotate(-15deg)}
+#makeTen .basketCaption {font-size:20px;font-weight:bold;margin-top:8px}
+#makeTen .topics button:last-child:nth-child(odd) {grid-column:1 / -1}

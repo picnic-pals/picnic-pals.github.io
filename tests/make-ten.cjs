@@ -49,6 +49,28 @@ const assert=require('node:assert/strict');
      await tap('Lessons');
      console.log(width,name,'passed');
    }
+   for(const [name,steps,n,meaning,wrong] of [
+    ['Multiply',3,'12','Apples in all','Number of baskets'],
+    ['Share equally',4,'4','Apples in each basket','Number of baskets'],
+    ['Make groups',3,'3','Number of baskets','Apples in each basket']
+   ]) {
+     await tap(name);
+     for(let i=0;i<steps;i++) await tap(name==='Share equally'?'Give one to each':'Fill one basket');
+     assert.equal(await p.locator('.appleBasket').count(),3);
+     assert.equal(await p.locator('.appleBasket i').count(),12);
+     if(name==='Multiply') await tap('7');
+     await tap(n);
+     await tap(wrong);
+     await tap(meaning);
+     await tap('Try on my own');
+     assert.equal(await p.locator('.appleBasket').count(),0);
+     if(name!=='Multiply') assert.equal(await p.innerText('#makeTen .sum'),'20 ÷ 5 = ?');
+     await tap(name==='Multiply'?'20':'4');
+     await tap(meaning);
+     assert.ok((await p.innerText('#makeTen .sum')).endsWith(name==='Multiply'?'= 20':'= 4'));
+     await tap('Lessons');
+     console.log(width,name,'passed');
+   }
    await tap('Close');
    await p.waitForSelector('#makeTen',{state:'detached'});
    assert.equal(await p.locator('#makeTen').count(),0);
