@@ -1,0 +1,113 @@
+/* My Stars bubble (progress-1213). Opens from the star card / star chip on the home screens (js/hub.js openStars).
+   Sizes are in viewport units with floors, so every tap target stays at least 44px and text stays readable on a phone,
+   an iPad and a wide screen. Soft cream card, gold edge, the arcade's purple ink; the star and gift are the hand-drawn sticker art. */
+.starchip.sb-open { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.starchip.sb-open:active { transform: translateY(2px); }
+.starchip.sb-open:focus-visible { outline: 4px solid #ffc93c; outline-offset: 3px; }
+
+.overlay.starbub { z-index: 80; padding: max(10px, 2vmin); }
+.starbub .sb-card { position: relative; width: min(94vw, 640px); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; gap: clamp(10px, 1.8vmin, 18px);
+  background: #fffdf6; border: 6px solid #ffd35c; border-radius: 36px; padding: clamp(16px, 3vmin, 30px) clamp(16px, 3vmin, 32px) clamp(14px, 2.4vmin, 24px);
+  box-shadow: 0 12px 0 #4a3b6b26; text-align: left; overflow: visible; animation: sbPop .28s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes sbPop { from { transform: scale(.82); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .starbub .sb-card { animation: none; } }
+.starbub .sb-x { position: absolute; right: -14px; top: -14px; width: 60px; height: 60px; border-radius: 50%; background: #ff8f8f; border: 5px solid #fff;
+  box-shadow: 0 4px 0 #4a3b6b33; display: flex; align-items: center; justify-content: center; z-index: 2; }
+.starbub .sb-x svg { width: 30px; height: 30px; }
+.starbub .sb-head { display: flex; flex-direction: column; gap: clamp(10px, 1.8vmin, 18px); }
+.starbub .sb-top { display: flex; align-items: center; gap: clamp(10px, 2vmin, 18px); padding-right: 40px; }
+.starbub .sb-star { width: clamp(64px, 12vmin, 110px); height: auto; flex: none; filter: drop-shadow(0 3px 0 #e8a40055); }
+.starbub .sb-num { display: flex; flex-direction: column; line-height: 1; min-width: 0; }
+.starbub .sb-num b { font-size: clamp(46px, 9vmin, 84px); font-weight: 700; color: #e8a000; letter-spacing: .5px; }
+.starbub .sb-num small { font-size: clamp(20px, 3.4vmin, 32px); color: #7a5a00; margin-top: 4px; font-weight: 600; }
+.starbub .sb-say { margin-left: auto; width: clamp(56px, 9vmin, 80px); height: clamp(56px, 9vmin, 80px); flex: none; border-radius: 50%; background: #7cc6f0;
+  box-shadow: 0 5px 0 #4f9fcb; display: flex; align-items: center; justify-content: center; }
+.starbub .sb-say svg { width: 58%; height: 58%; }
+.starbub .sb-say:active, .starbub .sb-row:active, .starbub .sb-next:active { transform: translateY(2px); }
+.starbub .sb-next { display: flex; align-items: center; gap: clamp(12px, 2vmin, 18px); width: 100%; min-height: 64px; background: #fff4d6; border-radius: 26px;
+  padding: clamp(10px, 1.6vmin, 16px) clamp(12px, 2vmin, 20px); text-align: left; box-shadow: 0 4px 0 #f2d58a; }
+.starbub .sb-gift { position: relative; flex: none; width: clamp(62px, 10vmin, 92px); height: clamp(62px, 10vmin, 92px); }
+.starbub .sb-gift img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.starbub .sb-gift b { position: absolute; right: -8px; top: -8px; width: clamp(30px, 4.6vmin, 40px); height: clamp(30px, 4.6vmin, 40px); border-radius: 50%; background: #ff8fb1;
+  color: #fff; border: 3px solid #fff; font-size: clamp(20px, 3.2vmin, 28px); font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 #4a3b6b33; }
+.starbub .sb-gift.wig { animation: sbWig .5s ease-in-out; }
+@keyframes sbWig { 25% { transform: rotate(-9deg); } 50% { transform: rotate(8deg); } 75% { transform: rotate(-5deg); } }
+.starbub .sb-nx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.starbub .sb-nt { font-size: clamp(18px, 2.8vmin, 26px); color: #6b4b00; font-weight: 600; line-height: 1.2; }
+.starbub .sb-bar { display: block; height: 18px; border-radius: 12px; background: #f0e8f8; border: 3px solid #e3d6f5; overflow: hidden; }
+.starbub .sb-bar.big { height: clamp(22px, 3.4vmin, 34px); background: #ffe7a8; border-color: #f2c14e; }
+.starbub .sb-bar i { display: block; height: 100%; border-radius: 12px; background: linear-gradient(#a8e89a, #6fcf63); }
+.starbub .sb-bar.big i { background: linear-gradient(#ffd95e, #f5b400); }
+.starbub .sb-body { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.starbub .sb-body h3 { margin: 0 0 8px; font-size: clamp(20px, 3.2vmin, 30px); color: #4a3b6b; font-weight: 700; }
+.starbub .sb-rows { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; min-height: 0; padding: 2px 4px 6px 2px; }
+.starbub .sb-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "nm lb" "viz viz"; align-items: center; column-gap: 10px; row-gap: 6px;
+  width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 20px; background: #fff; border: 3px solid #f1e9fb; text-align: left; flex: none; }
+.starbub .sb-nm { grid-area: nm; font-size: clamp(18px, 2.7vmin, 25px); font-weight: 700; color: #4a3b6b; line-height: 1.15; }
+.starbub .sb-lb { grid-area: lb; font-size: clamp(15px, 2.2vmin, 21px); color: #7a6a99; font-weight: 600; text-align: right; }
+.starbub .sb-dots, .starbub .sb-row .sb-bar { grid-area: viz; }
+.starbub .sb-dots { display: flex; gap: clamp(6px, 1.2vmin, 10px); flex-wrap: nowrap; }
+.starbub .sb-dot { width: clamp(20px, 3.4vmin, 30px); height: clamp(20px, 3.4vmin, 30px); border-radius: 50%; background: #ece6da; border: 3px solid #d8cdb6; flex: none; }
+.starbub .sb-dot.on { background: #8fd18a; border-color: #5fb35a; }
+.starbub .sb-dot.cur { background: #ffd35c; border-color: #e0a800; box-shadow: 0 0 0 4px #ffd35c55; }
+.starbub .sb-empty { font-size: clamp(18px, 2.8vmin, 24px); color: #7a6a99; margin: 4px 0; }
+.starbub button:focus-visible { outline: 4px solid #7cc6f0; outline-offset: 2px; }
+
+/* short landscape screens (a phone on its side): star and gift on the left, the trail on the right */
+@media (orientation: landscape) and (max-height: 560px) {
+  .starbub .sb-card { width: min(96vw, 860px); flex-direction: row; align-items: stretch; border-radius: 28px; padding: 14px 18px; }
+  .starbub .sb-head { flex: 0 0 44%; justify-content: center; }
+  .starbub .sb-top { padding-right: 0; }
+  .starbub .sb-body { flex: 1 1 auto; padding-right: 30px; }
+  .starbub .sb-x { width: 52px; height: 52px; right: -12px; top: -12px; }
+  .starbub .sb-num b { font-size: 46px; } .starbub .sb-num small { font-size: 18px; }
+  .starbub .sb-star { width: 64px; }
+  .starbub .sb-say { width: 52px; height: 52px; }
+  .starbub .sb-gift { width: 56px; height: 56px; }
+  .starbub .sb-nt { font-size: 17px; }
+  .starbub .sb-body h3 { font-size: 19px; margin-bottom: 6px; }
+  .starbub .sb-row { min-height: 48px; padding: 6px 12px; row-gap: 4px; }
+  .starbub .sb-nm { font-size: 17px; } .starbub .sb-lb { font-size: 15px; }
+  .starbub .sb-dot { width: 18px; height: 18px; border-width: 2px; }
+}
+/* toddler version: just the star and the gift, extra big */
+.starbub.sb-tod .sb-card { width: min(92vw, 560px); }
+
+/* ---------- inside the scaled design stage (js/core/stage.js: portrait 400x720, landscape 1024x640) ----------
+   The overlay lives in the stage, so viewport units do not match it: sizes here are design px with a floor in real screen px
+   (calc(N / --stage-scale)), so a 44px+ tap target and readable text survive a phone on its side (scale about 0.6). */
+html.stage-on .overlay.starbub { padding: 12px; }
+html.stage-on .starbub .sb-card { max-height: calc(100% - 8px); animation-duration: .24s; }
+html.stage-on .starbub .sb-x { width: max(56px, calc(48px / var(--stage-scale, 1))); height: max(56px, calc(48px / var(--stage-scale, 1))); right: -12px; top: -12px; }
+html.stage-on .starbub .sb-x svg { width: 52%; height: 52%; }
+html.stage-on .starbub .sb-say { width: max(62px, calc(48px / var(--stage-scale, 1))); height: max(62px, calc(48px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-next { min-height: max(64px, calc(48px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-row { min-height: max(56px, calc(48px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-nm { font-size: max(19px, calc(17px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-lb { font-size: max(16px, calc(15px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-nt { font-size: max(19px, calc(17px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-body h3 { font-size: max(22px, calc(18px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-num small { font-size: max(21px, calc(17px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-num b { font-size: max(60px, calc(36px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-star { width: max(78px, calc(52px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-gift { width: max(66px, calc(46px / var(--stage-scale, 1))); height: max(66px, calc(46px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-gift b { width: max(30px, calc(24px / var(--stage-scale, 1))); height: max(30px, calc(24px / var(--stage-scale, 1))); font-size: max(20px, calc(16px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-dot { width: max(22px, calc(16px / var(--stage-scale, 1))); height: max(22px, calc(16px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-dots { gap: max(7px, calc(5px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-bar.big { height: max(24px, calc(16px / var(--stage-scale, 1))); }
+html.stage-on .starbub .sb-empty { font-size: max(19px, calc(17px / var(--stage-scale, 1))); }
+/* portrait design stage (phones and iPads held upright): one column, the trail scrolls */
+html.stage-on[data-stage="portrait"] .starbub .sb-card { width: 376px; padding: 18px 16px 14px; gap: 12px; border-width: 5px; border-radius: 30px; }
+html.stage-on[data-stage="portrait"] .starbub .sb-top { padding-right: 34px; gap: 10px; }
+/* landscape design stage (iPad sideways, phones sideways): star and gift on the left, the trail on the right */
+html.stage-on[data-stage="landscape"] .starbub .sb-card { width: 940px; flex-direction: row; align-items: stretch; gap: 22px; padding: 22px 24px 18px; }
+html.stage-on[data-stage="landscape"] .starbub .sb-head { flex: 0 0 42%; justify-content: center; gap: 18px; }
+html.stage-on[data-stage="landscape"] .starbub .sb-top { padding-right: 0; }
+html.stage-on[data-stage="landscape"] .starbub .sb-body { flex: 1 1 auto; padding-right: 34px; min-width: 0; }
+html.stage-on[data-stage="landscape"] .starbub.sb-tod .sb-card { width: 560px; flex-direction: column; }
+html.stage-on[data-stage="landscape"] .starbub.sb-tod .sb-head { flex: none; }
+
+html.stage-on .starbub .sb-card { max-width: calc(100% - 16px); }
+html.stage-on[data-stage="landscape"] .starbub .sb-head { flex-basis: 38%; }
+html.stage-on .starbub .sb-dots { flex-wrap: wrap; }
+html.stage-on[data-stage="landscape"] .starbub.sb-tod .sb-top { padding-right: 56px; }

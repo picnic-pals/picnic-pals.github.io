@@ -155,12 +155,41 @@
     rungs(subj).forEach(function (x) { if (!x.sub && x.skill === sid && x.d <= s.th) r = x; });
     return r;
   }
+  /* progress-1213: the break warm-up (same thresholds as js/core/progress.js). When a free-play session starts after a break:
+     3-6 days = the first 2 questions (1 round for round games) one rung easier; 7+ days = the first 5 questions (2 rounds) one rung
+     easier with a review of an older skill 1 time in 3. The rating is not touched: the warm-up items are rated at their own
+     difficulty, so a good warm-up climbs straight back and a hard one settles lower by itself. Story stops never warm up. */
+  var WARM = { short: 3, long: 7, qShort: 2, qLong: 5, rShort: 1, rLong: 2, every: 3 };
+  function lastSeen(p, subj) {
+    var t = 0, lg = p && p.coach && p.coach.log; if (!lg) return 0;
+    try { C.list(subj).forEach(function (k) { var a = lg[k.id]; if (a && a.length) t = Math.max(t, a[a.length - 1].t || 0); }); } catch (e) {}
+    return t;
+  }
+  function warmUp(p, subj, s, o) {
+    if (o.story || o.noReview) return null;
+    if (s.lastT == null) s.lastT = lastSeen(p, subj) || 0;   // old saves: the last answer time from the coach's log
+    if (!s.warm && s.lastT) {
+      var PC = A.Progress && A.Progress.CFG, sd = PC ? PC.shortDays : WARM.short, ld = PC ? PC.longDays : WARM.long, days = (now() - s.lastT) / 864e5;
+      if (days >= sd) { var lng = days >= ld; s.warm = { kind: lng ? 'long' : 'short', left: o.round ? (lng ? WARM.rLong : WARM.rShort) : (lng ? WARM.qLong : WARM.qShort), q: 0 }; move(s, 'warm', s.cur, s.cur, lng ? 'a long break, so a short warm-up with some review' : 'a few days off, so 2 easier questions to warm up'); }
+      s.lastT = now();   // checked once per session
+    }
+    var w = s.warm; if (!w) return null;
+    if (o.mc && (s.hint || s.guided)) return null;   // the hint / helper question after misses comes first
+    var q = w.q++; w.left--; if (w.left <= 0) s.warm = null;
+    return { review: w.kind === 'long' && q % WARM.every === WARM.every - 1 };
+  }
   function serve(s, r, sk, kind, extra) { var o = { skill: sk.skill, level: sk.level, d: kind === 'stretch' ? r.d : null, i: r.i, kind: kind, tier: sk.tier || 0, tierHint: (sk.tier || 0) >= 3 }; for (var k in extra || {}) o[k] = extra[k]; s.srv = o; s.by[sk.skill] = { level: sk.level, d: o.d }; return o; }
   /* the next thing to ask. o: {target, round: true (a whole round: Munch / a baseball half), mc: true (one multiple-choice question),
      story: true (no review / switch), untaughtOk: true (the caller plays the skill intro itself, e.g. Munch)} */
   function pick(p, subj, o) {
     o = o || {}; var s = st(p, subj), R = rungs(subj), P = o.target || CFG.target;
     if (o.round) s.rounds++; else s.q++;
+    // a break warm-up comes first; its own reviews (1 in 3 after a long break) stand in for the regular review
+    var W = warmUp(p, subj, s, o);
+    if (W) {
+      if (W.review) { var rw = reviewPick(p, subj, s, o.near); if (rw) { s.lastRev = rw.skill; var xw = serve(s, rw, { skill: rw.skill, level: rw.level }, 'review', { review: true, warm: true }); xw.d = rw.d; s.by[rw.skill].d = rw.d; return xw; } }
+      var rb = R[Math.max(bounds(p, subj).lo, s.cur - 1)], skb = resolve(p, rb), xb = serve(s, rb, skb, 'warm', { warm: true, hint: !!s.hint }); xb.d = dOfServed(subj, rb, skb); s.by[skb.skill].d = xb.d; return xb;
+    }
     // a review never takes the place of the hinted / guided question that follows misses
     var revDue = !o.story && !o.noReview && !(o.mc && (s.hint || s.guided)) && (o.round ? s.rounds % CFG.reviewRoundEvery === 0 : s.q % CFG.reviewEvery === 0);
     if (revDue) { var rv = reviewPick(p, subj, s, o.near); if (rv) { s.lastRev = rv.skill; var x = serve(s, rv, { skill: rv.skill, level: rv.level }, 'review', { review: true }); x.d = rv.d; s.by[rv.skill].d = rv.d; return x; } }
@@ -206,6 +235,7 @@
   /* one answer (called from C.recordAnswer). o: {hint, review, guided, choices} */
   function answer(p, subj, sid, ok, o) {
     o = o || {}; var s = st(p, subj), R = rungs(subj), dd = dOfAnswer(subj, s, sid); if (!dd) return null;
+    s.lastT = now();   // progress-1213: for the break warm-up
     var srv = dd.srv || {}, review = !!(o.review || srv.review), guided = !!(o.guided || srv.guided), hint = !!(o.hint || guided);
     var g = gOf(p, guided ? 2 : o.choices), w = review ? .3 : (hint ? .5 : (ok && hot(s) ? 1.5 : 1)), pr = pHat(s.th, dd.d, g), delta = K_(s) * w * ((ok ? 1 : 0) - pr);
     if (hint && delta < 0) delta = 0;   // hinted / guided: half credit up, never down
@@ -413,5 +443,5 @@
 
   var L = A.Ladder = { CFG: CFG, DEFAULT: DEFAULT, LOOKALIKE: LOOKALIKE, on: on, setOn: setOn, eligible: eligible, rungs: rungs, fineD: fineD, rungOf: rungOf, topRung: topRung,
     state: st, rateBoard: rateBoard, seed: seed, pick: pick, peek: peek, stretch: stretch, easier: easier, answer: answer, quit: quit, reseedAt: reseedAt, reset: reset, meter: meter,
-    line: line, info: info, pHat: pHat, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, lookalike: lookalike, _clear: function () { cache = {}; } };
+    line: line, info: info, pHat: pHat, warmUp: warmUp, WARM: WARM, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, lookalike: lookalike, _clear: function () { cache = {}; } };
 })(window.Arcade);

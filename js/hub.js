@@ -38,6 +38,8 @@
     // hoops1211: Spelling Basketball (spell words, every 2 right = a free throw). Older kids only (it is a reading game)
     { id: 'hoops', name: A.TITLES.hoops, sub: 'Spell words, shoot hoops', cls: 'hoops', href: 'games/hoops/index.html', ready: true, voice: [{ text: 'Spelling Basketball' }], say: [{ text: 'Spelling Basketball' }], tip: 'Spell the word for the picture. Every 2 right words, take a free throw: tap, then tap again!' },
     { id: 'flash', name: A.TITLES.flash, sub: 'Learn your math facts', cls: 'flash', href: 'games/flashcards/index.html', ready: true, voice: [{ text: 'Flash Cards' }], say: [{ text: 'Flash Cards' }], tip: 'Practice math facts like 8 + 5. Right answers fill your picnic basket, and your friends come to the picnic!' },
+    // moon-1215: Moon Picnic (fuel the rocket with right answers, fly to a picnic on the Moon). All ages: toddlers tap a big star
+    { id: 'moon', name: A.TITLES.moon, sub: 'Fuel the rocket, picnic in space', cls: 'moon', href: 'games/moon/index.html', ready: true, all: true, voice: [{ text: 'Moon Picnic' }], say: [{ text: 'Moon Picnic' }], tip: 'Answer space questions to fill the rocket with fuel. Then blast off for a picnic on the Moon!' },
     { id: 'bubble', name: A.TITLES.bubble, sub: 'Pop the right bubbles', cls: 'bubble', href: 'games/bubble/index.html', ready: true, all: true, voice: ['bp_title'], say: ['bp_title'], tip: 'Pop the bubbles your friend asks for: colors, animals, letters, numbers, words.' },
     // p4: Coloring (all ages; toddlers get Fill + Stickers). No stars, no right or wrong; pictures go to the kid's Gallery.
     { id: 'color', name: A.TITLES.color, sub: 'Color, stickers & gallery', cls: 'color', href: 'games/color/index.html', ready: true, all: true, voice: ['cl_title'], say: ['cl_title'], tip: 'Color pictures of your friends and places. Tap to fill, draw with a brush, add stickers, and save to your gallery.' },
@@ -91,6 +93,9 @@
       return '<div class="fixsc" aria-hidden="true"><img class="fxt-b" src="' + FX + 'birdhouse/stage4_paint_sm.webp" alt="" draggable="false">' +
         '<img class="fxt-h" src="' + FX + 'toolbox/hammer.webp" alt="" draggable="false"><img class="fxt-s" src="' + FX + 'toolbox/screwdriver.webp" alt="" draggable="false"></div>' +
         '<div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
+    }
+    if (g.id === 'moon') {   // moon-1215: the locked game icon (art/moon/icon/)
+      return '<img class="moonart" src="art/moon/icon/icon_512.webp" width="512" height="512" alt="" draggable="false">';
     }
     if (g.id === 'hoops') {   // hoops1211: the locked hoop and ball art (art/hoops/)
       return '<div class="hoopsc" aria-hidden="true"><img class="hp-h" src="art/hoops/hoop.webp" alt="" draggable="false"><img class="hp-b" src="art/hoops/ball.webp" alt="" draggable="false"></div><div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
@@ -375,14 +380,15 @@
       if (sc.parentNode !== top) top.insertBefore(sc, $('#goal'));
       if (acts.parentNode !== g || acts.previousElementSibling !== tiles) g.insertBefore(acts, tiles.nextSibling);
       side.hidden = true;
-      sc.innerHTML = STAR_SVG + '<span id="meStars">' + me.stars + '</span>'; sc.setAttribute('aria-label', 'Stars');
+      sc.innerHTML = STAR_SVG + '<span id="meStars">' + me.stars + '</span>'; sc.setAttribute('aria-label', me.stars + (me.stars === 1 ? ' star' : ' stars') + '. Tap to see how far you have come');
     } else {
       if (sc.parentNode !== side) side.appendChild(sc);
       if (acts.parentNode !== side) side.appendChild(acts);
       side.hidden = false;
       sc.innerHTML = '<img class="hstar" src="art/coloring/toolbar/star_256.png" alt="" draggable="false"><span class="hst"><b id="meStars">' + me.stars + '</b><small>My stars</small></span>';
-      sc.setAttribute('aria-label', me.stars + (me.stars === 1 ? ' star' : ' stars'));
+      sc.setAttribute('aria-label', me.stars + (me.stars === 1 ? ' star' : ' stars') + '. Tap to see how far you have come');
     }
+    wireStars();
     Object.keys(HOME_BTN).forEach(function (id) {
       var b = $('#' + id), L = HOME_BTN[id], ic = b.querySelector('.ic'), dot = b.querySelector('.bkdot');
       b.textContent = ''; b.appendChild(ic); ic.setAttribute('style', 'background:' + L.bg);
@@ -401,6 +407,63 @@
       $('#friendsIc').innerHTML = friendTrio(me);
     }
   }
+  /* ---------- My Stars bubble (progress-1213, design: _plans/progress-memory-design.md, approved by the owner) ----------
+     Tapping the star card (or the star chip) opens a bubble: the star total, a wrapped gift with a "?" and a bar filling toward the
+     next friend (the friend is never named or shown), and "How far you've come": one row per game the player has played, with the
+     best step reached (it never goes backward). Tapping a row or the gift says it out loud; the speaker button reads the whole bubble.
+     Nothing is earned or changed by opening it. Close: the X, a tap outside, or Esc. Reads aloud on open. */
+  var SB_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg>';
+  var SB_SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2v5.6h3.8l4.8 4V5.2l-4.8 4z" fill="#fff"/><path d="M15.6 8.6a4.6 4.6 0 010 6.8M18.2 6a8.3 8.3 0 010 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+  function sbViz(r) {
+    if (r.dots) { var h = ''; for (var i = 0; i < r.dots; i++) h += '<i class="sb-dot' + (i < r.at && i !== r.cur ? ' on' : '') + (i === r.cur ? ' cur' : '') + '"></i>'; return '<span class="sb-dots" aria-hidden="true">' + h + '</span>'; }
+    if (r.bar != null) return '<span class="sb-bar" aria-hidden="true"><i style="width:' + Math.max(6, Math.min(100, Math.round(r.bar * 100))) + '%"></i></span>';
+    return '';
+  }
+  function sbRowSay(r) { return r.name + (r.label ? ': ' + r.label + '.' : '.'); }
+  function openStars() {
+    var p = A.Store.active(); if (!p || document.querySelector('.overlay.starbub')) return;
+    var P = A.Progress, tod = !!(A.toddler && A.toddler(p)), rows = P ? P.summary(p) : [], nf = P ? P.nextFriend(p) : null, n = p.stars || 0;
+    var starTxt = n === 1 ? 'You have 1 star!' : 'You have ' + n + ' stars!';
+    var giftTxt = nf ? nf.hint : 'You met every friend!';
+    var html = '<div class="overlay on starbub' + (tod ? ' sb-tod' : '') + '" role="dialog" aria-modal="true" aria-label="My stars"><div class="card sb-card">' +
+      '<button class="sb-x" data-sbx aria-label="Close">' + SB_X + '</button>' +
+      '<div class="sb-head"><div class="sb-top"><img class="sb-star" src="art/coloring/toolbar/star_256.png" alt="" draggable="false"><div class="sb-num"><b>' + n + '</b><small>' + (n === 1 ? 'star earned' : 'stars earned') + '</small></div>' +
+      '<button class="sb-say" data-sbsay aria-label="Read it to me">' + SB_SPK + '</button></div>' +
+      '<button class="sb-next" data-sbgift aria-label="' + A.esc(giftTxt) + '"><span class="sb-gift"><img src="art/coloring/stickers/gift_box_256.png" alt="" draggable="false"><b aria-hidden="true">?</b></span>' +
+      '<span class="sb-nx"><span class="sb-nt">' + A.esc(giftTxt) + '</span>' + (nf ? '<span class="sb-bar big" aria-hidden="true"><i style="width:' + Math.max(6, nf.pct) + '%"></i></span>' : '') + '</span></button></div>';
+    if (!tod || rows.length) {
+      html += '<div class="sb-body"><h3>How far you&rsquo;ve come</h3>';
+      if (rows.length) html += '<div class="sb-rows">' + rows.map(function (r, i) { return '<button class="sb-row" data-sbrow="' + i + '" aria-label="' + A.esc(sbRowSay(r)) + '"><span class="sb-nm">' + A.esc(r.name) + '</span><span class="sb-lb">' + A.esc(r.label || '') + '</span>' + sbViz(r) + '</button>'; }).join('') + '</div>';
+      else html += '<p class="sb-empty">Play a game to start your trail!</p>';
+      html += '</div>';
+    }
+    html += '</div></div>';
+    var ov = A.el(html); document.body.appendChild(ov); A.UI.cardOpen = true; var t0 = Date.now();
+    var say = function (parts, tapped) { try { A.Voice.say(parts, tapped ? { picked: true, bubble: false } : { kind: 'prompt', bubble: false }); } catch (e) {} };
+    function close() { if (Date.now() - t0 < 250 || !ov.parentNode) return; document.removeEventListener('keydown', onKey, true); try { A.Voice.stop(); } catch (e) {} ov.remove(); A.UI.cardOpen = !!document.querySelector('.overlay.on'); A.Audio.sfx('tap'); var sc = $('.screen.on .starchip'); if (sc) try { sc.focus({ preventScroll: true }); } catch (e) {} }
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    // a tap outside the card closes it: on the dimmed overlay, or on the letterbox around the scaled stage (js/core/stage.js)
+    function onOut(e) { if (!ov.parentNode) { document.removeEventListener('click', onOut, true); return; } if (Date.now() - t0 < 250) return; if (e.target.closest && e.target.closest('.sb-card')) return; e.stopPropagation(); e.preventDefault(); close(); if (!ov.parentNode) document.removeEventListener('click', onOut, true); }
+    document.addEventListener('click', onOut, true);
+    A.UI.onTap(ov.querySelector('[data-sbx]'), close);
+    A.UI.onTap(ov.querySelector('[data-sbsay]'), function () { A.Audio.sfx('pop'); say([{ text: starTxt }, { text: giftTxt }].concat(rows.map(function (r) { return { text: sbRowSay(r) }; })), true); });
+    A.UI.onTap(ov.querySelector('[data-sbgift]'), function () { var g = ov.querySelector('.sb-gift'); g.classList.remove('wig'); void g.offsetWidth; g.classList.add('wig'); say([{ text: giftTxt }], true); });
+    A.$$('[data-sbrow]', ov).forEach(function (b) { A.UI.onTap(b, function () { var r = rows[+b.getAttribute('data-sbrow')]; if (r) say([{ text: sbRowSay(r) }], true); }); });
+    A.Audio.sfx('pop');
+    say([{ text: starTxt }, { text: giftTxt }], false);
+    setTimeout(function () { try { ov.querySelector('[data-sbx]').focus({ preventScroll: true }); } catch (e) {} }, 30);
+    return ov;
+  }
+  function wireStars() {
+    A.$$('.starchip').forEach(function (sc) {
+      if (sc._sbWired) return; sc._sbWired = true;
+      sc.setAttribute('role', 'button'); sc.setAttribute('tabindex', '0'); sc.setAttribute('data-nav', ''); sc.classList.add('sb-open');
+      A.UI.onTap(sc, function () { openStars(); });
+      sc.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); openStars(); } });
+    });
+  }
+  A.StarsBubble = { open: openStars, wire: wireStars };
   function renderGames() {
     me = A.Store.active(); if (!me) return go('players');
     $('#meAv').innerHTML = B.forProfile(me); $('#meAv').setAttribute('style', B.backdrop(me.color)); $('#meAv').classList.add('bd'); setHi($('#meHi'), me.name); $('#meStars').textContent = me.stars;
@@ -537,7 +600,7 @@
   function renderMode() {
     me = A.Store.active(); if (!me) return go('players');
     if (!wantsMode(me)) return go('games');
-    $('#modeAv').innerHTML = B.forProfile(me); $('#modeAv').setAttribute('style', B.backdrop(me.color)); $('#modeAv').classList.add('bd'); setHi($('#modeHi'), me.name); $('#modeStars').textContent = me.stars;
+    $('#modeAv').innerHTML = B.forProfile(me); $('#modeAv').setAttribute('style', B.backdrop(me.color)); $('#modeAv').classList.add('bd'); setHi($('#modeHi'), me.name); $('#modeStars').textContent = me.stars; wireStars();
     var ST = A.Story, R = ST.run(me), sd = ST.data(me), sub = $('#modeStorySub');
     sub.textContent = sd.finished ? 'You finished it! Play again' : (R.stop ? 'Stop ' + (Math.min(R.stop, ST.mainCount() - 1) + 1) + ' on ' + ST.WORLD : ST.WORLD + ' adventure');
   }

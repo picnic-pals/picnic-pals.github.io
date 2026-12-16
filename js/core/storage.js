@@ -2,7 +2,7 @@
 (function (A) {
   'use strict';
   var KEY = 'blobArcade.data';
-  var SCHEMA = 4;
+  var SCHEMA = 5;
   // everyone starts with these food friends; the others are met by mastering skills (js/core/rewards.js CONFIG.characters)
   var STARTER_BLOBS = (A.FoodData && A.FoodData.starters) || ['strawberry', 'apple', 'corn', 'blueberry'];
   // Picnic Pals: old blob ids → food friend ids (art/foods/README.md). Friends that are unlockables are granted, so nobody loses a buddy.
@@ -49,6 +49,7 @@
       math: { current: null, pin: false, rounds: 0, returnTo: null, timeBoost: {} }, // timeBoost: skillId -> extra-time factor (slow but accurate kids get more time)
       story: { path: null, stops: {}, run: null, bestRun: 0, bestRunAt: 0, bestRunStops: 0, runs: 0, finished: 0, seen: {}, challenges: {}, introSeen: 0, bookMode: null }, // Munch story mode (see story.js); introSeen: the intro picture book was shown (js/core/storybook.js), bookMode: 'read' | 'self' | null (default by reading level)
       sight: { words: {} },           // reserved for the Sight Words game
+      prog: { v: 1, games: {} },      // progress-1213: shared step rule + break warm-up per game (js/core/progress.js); filled from old saves on load
       flags: {}
     };
   }
@@ -89,6 +90,12 @@
     3: function (d) {
       (d.profiles || []).forEach(migrateBlobs);
       d.schema = 4;
+    },
+    // v4 -> v5 (progress-1213): each player gets p.prog (progress memory). Nothing else changes; levels the games already saved
+    // (Spelling Basketball stage, Snack Racers / Pancake tiers) are copied in by A.Progress.ensure on load, and the old fields stay.
+    4: function (d) {
+      (d.profiles || []).forEach(function (p) { if (A.Progress) A.Progress.ensure(p); });
+      d.schema = 5;
     }
   };
 
@@ -103,6 +110,7 @@
     D = d;
     if (!D.seeded) seed();
     if (A.Curriculum) D.profiles.forEach(function (p) { A.Curriculum.ensure(p); });
+    if (A.Progress) D.profiles.forEach(function (p) { A.Progress.ensure(p); });
     return D;
   }
   // No preset players: a fresh visitor makes their own player in the hub (name, age, blob).
@@ -176,7 +184,7 @@
         // compact codes from before Picnic Pals left out the old blob defaults (blob 'mochi', starters mochi + poppy): put them back before migrating
         if (o.schema < 4) { if (!p.blob) p.blob = 'mochi'; p.unlocks = p.unlocks || {}; var ob = p.unlocks.blobs = p.unlocks.blobs || {}; if (o.schema >= 3) { ob.mochi = ob.mochi || 1; ob.poppy = ob.poppy || 1; } }
         if (o.schema < SCHEMA) { var tmp = { schema: o.schema, profiles: [p] }; while (tmp.schema < SCHEMA && MIGRATE[tmp.schema]) MIGRATE[tmp.schema](tmp); }
-        fill(p, blankProfile(p.name, p.blob)); if (['auto', 'full', 'prompts', 'tap', 'off'].indexOf(p.talk) < 0) p.talk = 'auto'; if (A.Curriculum) A.Curriculum.ensure(p);
+        fill(p, blankProfile(p.name, p.blob)); if (['auto', 'full', 'prompts', 'tap', 'off'].indexOf(p.talk) < 0) p.talk = 'auto'; if (A.Curriculum) A.Curriculum.ensure(p); if (A.Progress) A.Progress.ensure(p);
         return { ok: true, player: p };
       } catch (e) { return { ok: false, error: 'That code could not be read. Copy all of it and try again.' }; }
     },

@@ -19,7 +19,9 @@
     { id: 'cherry', name: 'cherry', plural: 'cherries' },
     { id: 'sprout', name: 'sprout', plural: 'sprouts' }
   ];
-  var SIGHT = ['the', 'and', 'see', 'a', 'to', 'is', 'you', 'me', 'we', 'go', 'can', 'look', 'up', 'in', 'on', 'my', 'it', 'at'];
+  var SIGHT = ['the', 'and', 'see', 'a', 'to', 'is', 'you', 'me', 'we', 'go', 'can', 'look', 'up', 'in', 'on', 'my', 'it', 'at',
+    // 12/14: more pre-primer sight words (device speech reads each one)
+    'away', 'big', 'blue', 'come', 'down', 'find', 'for', 'funny', 'help', 'here', 'jump', 'little', 'make', 'not', 'one', 'play', 'red', 'run', 'said', 'three', 'two', 'where', 'yellow'];
 
   function ids() { return (A.GardenFriends && A.GardenFriends.ids) || ['peapod', 'potato', 'tomato', 'cherries', 'pumpkin']; }
   function nameOf(id) { return (A.GardenFriends && A.GardenFriends.nameOf) ? A.GardenFriends.nameOf(id) : 'friend'; }
@@ -342,7 +344,16 @@
     return q;
   }
 
-  function gardenMath(p, band, rng) {
+  /* progress-1213: a saved step inside the age band (js/core/progress.js shared rule). 1 = the garden's usual numbers (where everyone
+     starts), 0 = smaller numbers, 2 = bigger numbers. Only the garden's own questions use it (curriculum questions adapt by themselves). */
+  function gardenStep(p) {
+    if (A.Progress && p && !p.guest) return Math.max(0, Math.min(2, A.Progress.ask(p, 'garden').lvl));
+    return 1;
+  }
+  function gardenMath(p, band, rng, step) { var q = gardenMath0(p, band, rng, step); if (q) q.gstep = LAST_STEP; return q; }
+  var LAST_STEP = 1;
+  function gardenMath0(p, band, rng, step) {
+    var gs = step == null ? gardenStep(p) : Math.max(0, Math.min(2, step)), s = gs - 1; LAST_STEP = gs;
     var food = pickFood(rng), nChoices = band.id === 'g2' ? 4 : 3, T, a, b, rows, cols, kind;
     var hi = band.id === 'g2' ? 20 : (band.id === 'g1' ? 12 : 10);
     kind = pick(rng, band.id === 'pre' || band.id === 'k'
@@ -350,9 +361,9 @@
       : ['rows', 'addseeds', 'pick', 'count']);
     if (band.id === 'g2' && rng() < 0.35) kind = 'rows';
     if (kind === 'rows') {
-      rows = num(rng, 2, band.id === 'g2' ? 5 : 4);
-      cols = num(rng, 2, band.id === 'g2' ? 5 : 4);
-      if (rows * cols > (band.id === 'g2' ? 20 : 16)) { rows = 3; cols = 4; }
+      rows = num(rng, 2, Math.max(2, (band.id === 'g2' ? 5 : 4) + s));
+      cols = num(rng, 2, Math.max(2, (band.id === 'g2' ? 5 : 4) + s));
+      if (rows * cols > (band.id === 'g2' ? 20 : 16) + 4 * s) { rows = s < 0 ? 2 : 3; cols = s < 0 ? 3 : 4; }
       T = rows * cols;
       return numQ(
         rows + ' rows of ' + cols + ' ' + food.plural + '. How many ' + food.plural + '?',
@@ -364,8 +375,8 @@
       );
     }
     if (kind === 'addseeds') {
-      a = num(rng, 1, band.id === 'pre' ? 5 : (band.id === 'g2' ? 12 : 8));
-      b = num(rng, 1, band.id === 'pre' ? 5 : (band.id === 'g2' ? 8 : 6));
+      a = num(rng, 1, Math.max(2, (band.id === 'pre' ? 5 : (band.id === 'g2' ? 12 : 8)) + s * (band.id === 'pre' ? 2 : 3)));
+      b = num(rng, 1, Math.max(2, (band.id === 'pre' ? 5 : (band.id === 'g2' ? 8 : 6)) + s * 2));
       T = a + b;
       return numQ(
         'You planted ' + a + ' ' + (a === 1 ? food.name : food.plural) + ', then ' + b + ' more. How many ' + food.plural + ' now?',
@@ -379,7 +390,7 @@
     }
     if (kind === 'pick') {
       // lc1115b: 6–7yo (g1, and age 7 which Age.band maps to g2) should not get 4-pick-1
-      a = num(rng, band.id === 'g2' ? 6 : (band.id === 'g1' ? 8 : 4), band.id === 'g2' ? 18 : (band.id === 'g1' ? 12 : 10));
+      a = num(rng, Math.max(3, (band.id === 'g2' ? 6 : (band.id === 'g1' ? 8 : 4)) + (s < 0 ? -2 : 0)), Math.max(5, (band.id === 'g2' ? 18 : (band.id === 'g1' ? 12 : 10)) + s * 3));
       b = num(rng, (band.id === 'g1' || band.id === 'g2') ? 2 : 1, Math.min(band.id === 'g1' ? 5 : 6, a - (band.id === 'g1' ? 3 : 1)));
       T = a - b;
       return numQ(
@@ -391,11 +402,11 @@
         { pic: countPic(food, a), a: a, b: b, food: food, hint: 'Start at ' + a + ' and take away ' + b + '.' }
       );
     }
-    T = num(rng, 1, band.id === 'pre' ? 6 : 10);
+    T = num(rng, 1, (band.id === 'pre' ? 6 : 10) + s * (band.id === 'pre' ? 2 : 3));
     return numQ(
       'How many ' + (T === 1 ? food.name : food.plural) + '?',
       'How many ' + (T === 1 ? food.name : food.plural) + '?',
-      T, shuffle(rng, near(T, nChoices, 1, 12, rng)),
+      T, shuffle(rng, near(T, nChoices, 1, Math.max(12, T + 3), rng)),
       'There are ' + T + '.',
       'count10',
       { pic: countPic(food, T), food: food, count: T, hint: 'Count each one, one at a time.' }
@@ -529,9 +540,15 @@
     return 'Let us look again.';
   }
 
+  /* a first try on one of the garden's own questions (q.gstep set): the shared step rule. Returns the rule's result or null. */
+  function noteAnswer(p, q, ok) {
+    if (!q || q.gstep == null || !A.Progress || !p || p.guest) return null;
+    return A.Progress.answer(p, 'garden', !!ok);
+  }
   function newSession(p) {
     var st = loadState(p);
     var band = bandFor(p);
+    if (A.Progress && p && !p.guest && !band.toddler) A.Progress.start(p, 'garden');   // progress-1213: break warm-up
     return {
       phase: 'play',
       band: band,
@@ -631,7 +648,7 @@
     emptyPlots: emptyPlots, packetOpen: packetOpen, packetsOpen: packetsOpen,
     canPlant: canPlant, plantAt: plantAt, selectPlot: selectPlot, selectedPlot: selectedPlot,
     clearPlot: clearPlot, finishPop: finishPop, growingOn: growingOn, emptyPlotIndexes: emptyPlotIndexes,
-    makeQuestion: makeQuestion, qKey: qKey, revealsAnswer: revealsAnswer, hintFor: hintFor, hasFoodArt: hasFoodArt, iconIdFor: iconIdFor, newSession: newSession,
+    makeQuestion: makeQuestion, gardenMath: gardenMath, gardenStep: gardenStep, noteAnswer: noteAnswer, qKey: qKey, revealsAnswer: revealsAnswer, hintFor: hintFor, hasFoodArt: hasFoodArt, iconIdFor: iconIdFor, newSession: newSession,
     applyCorrect: applyCorrect, snapshot: snapshot
   };
 })(window.Arcade = window.Arcade || {});

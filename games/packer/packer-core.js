@@ -350,20 +350,29 @@
 
   function newSession(p, rng) {
     var saved = (p && p.games && p.games.packer && p.games.packer.scene) || [];
-    return {
+    /* progress-1213: the tier is saved now and follows the shared step rule (js/core/progress.js), so a new visit carries on
+       where the player left off (a warm-up after a break of 3+ days). Before, every visit started at tier 0. */
+    var PR = A.Progress, rule = !!(PR && p && !p.guest), tier0 = 0;
+    if (rule) { PR.start(p, 'packer'); tier0 = PR.level(p, 'packer'); }
+    var G0 = {
+      rule: rule,
       band: bandFor(p), rng: rngOf(rng), i: 0, nFriend: 4, phase: 'ready',
-      streak: 0, firstTry: true, nudged: false, misses: 0, tier: 0,
+      streak: 0, firstTry: true, nudged: false, misses: 0, tier: tier0,
       order: null, basket: [], scene: saved.slice(), friend: null, recent: [],
       done: false, placedThis: null, timerOn: !!(p && p.games && p.games.packer && p.games.packer.timer)
     };
+    if (rule) Object.defineProperty(G0, 'prof', { value: p, enumerable: false, writable: true });   // not saved, not copied
+    return G0;
   }
+  function ruleOn(g) { return !!(g && g.rule && g.prof && A.Progress); }
 
   function nextOrder(g, p, opt) {
     opt = opt || {};
     if (g.done) return null;
     var boss = g.i >= g.nFriend;
+    var tierQ = g.tier; if (ruleOn(g)) tierQ = A.Progress.ask(g.prof, 'packer').lvl;
     var o = makeOrder(p, {
-      boss: boss, streak: g.streak, tier: g.tier, recent: g.recent,
+      boss: boss, streak: g.streak, tier: tierQ, recent: g.recent,
       rng: opt.rng || g.rng, band: g.band, friend: opt.friend, deco: opt.deco || nextDeco(g)
     });
     g.order = o; g.basket = fillPre(o.pre); g.phase = 'order'; g.friend = o.friend;
@@ -374,7 +383,8 @@
 
   function complete(g) {
     if (g.phase !== 'order' || !g.order || !matches(g.basket, g.order.want)) return false;
-    if (g.firstTry && !g.nudged) { g.streak++; if (g.streak >= 2 && g.tier < 2) { g.tier++; g.streak = 0; } }
+    if (ruleOn(g)) { if (g.firstTry && !g.nudged) { g.streak++; A.Progress.answer(g.prof, 'packer', true); } else g.streak = 0; g.tier = A.Progress.level(g.prof, 'packer'); }
+    else if (g.firstTry && !g.nudged) { g.streak++; if (g.streak >= 2 && g.tier < 2) { g.tier++; g.streak = 0; } }
     else { g.streak = 0; }
     if (g.order.boss) g.done = true;
     autoPlace(g);
@@ -384,7 +394,9 @@
 
   function failNudge(g) {
     if (g.phase !== 'order') return;
+    var first = g.firstTry && !g.nudged;
     g.nudged = true; g.firstTry = false; g.misses++;
+    if (ruleOn(g)) { if (first) { A.Progress.answer(g.prof, 'packer', false); g.tier = A.Progress.level(g.prof, 'packer'); } return; }   // progress-1213: only the first miss of an order counts
     if (g.misses >= 2 && g.tier > 0) { g.tier--; g.misses = 0; }
   }
 
@@ -392,6 +404,7 @@
     if (!p) return null;
     var st = p.games.packer = p.games.packer || { sessions: 0, orders: 0, timer: false };
     st.timer = !!g.timerOn;
+    if (ruleOn(g)) st.tier = A.Progress.level(g.prof, 'packer');   // progress-1213: a copy for old readers
     st.scene = (g.scene || []).map(function (d) { return { id: d.id, slot: d.slot, x: d.x, y: d.y }; });
     return st;
   }

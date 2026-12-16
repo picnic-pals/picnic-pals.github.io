@@ -355,7 +355,12 @@
     if (tier < 0) tier = 0;
     var band = bandFor(p);
     if (!band.place) tier = saved.tier || 0;
-    return {
+    /* progress-1213: on place-value bands the tier follows the shared step rule (js/core/progress.js), with a warm-up after a
+       break of 3+ days. The saved tier stays the main copy. Other bands keep tier 0, as before. */
+    var PR = A.Progress, rule = !!(PR && p && !p.guest && band.place);
+    if (rule) { PR.sync(p, 'pancake', tier); PR.start(p, 'pancake'); tier = PR.level(p, 'pancake'); }
+    var G0 = {
+      rule: rule,
       band: band, rng: rngOf(rng), i: 0, nOrders: N_ORDERS, phase: 'ready',
       streak: 0, firstTry: true, nudged: false, misses: 0, tier: band.place ? tier : 0,
       count20: ready20(p, saved), count10Wins: saved.count10Wins || 0,
@@ -365,13 +370,17 @@
       playerDone: 0, friendDone: 0, firstTries: 0,
       race: raceParams(band)
     };
+    if (rule) Object.defineProperty(G0, 'prof', { value: p, enumerable: false, writable: true });   // not saved, not copied
+    return G0;
   }
+  function ruleOn(g) { return !!(g && g.rule && g.prof && A.Progress); }
   function nextOrder(g, p, opt) {
     opt = opt || {};
     if (g.done) return null;
     var boss = g.i >= g.nOrders - 1;
+    var tierQ = g.tier; if (ruleOn(g)) { A.Progress.sync(g.prof, 'pancake', g.tier); tierQ = A.Progress.ask(g.prof, 'pancake').lvl; }
     var o = makeOrder(p, {
-      boss: boss, streak: g.streak, tier: g.tier, i: g.i + 1, recent: g.recent,
+      boss: boss, streak: g.streak, tier: tierQ, i: g.i + 1, recent: g.recent,
       rng: opt.rng || g.rng, band: g.band, friend: opt.friend || g.friend,
       deco: opt.deco || nextDeco(g), count20: g.count20
     });
@@ -393,7 +402,8 @@
     if (first) {
       g.streak++;
       var need = g.band && g.band.g2 ? 1 : promoteAfter();
-      if (g.band && g.band.place && g.streak >= need && g.tier < 3) { g.tier++; g.streak = 0; }
+      if (ruleOn(g)) { A.Progress.sync(g.prof, 'pancake', g.tier); A.Progress.answer(g.prof, 'pancake', true); g.tier = A.Progress.level(g.prof, 'pancake'); }
+      else if (g.band && g.band.place && g.streak >= need && g.tier < 3) { g.tier++; g.streak = 0; }
       if (g.order.kind === 'count' && g.order.n <= 10) {
         g.count10Wins = (g.count10Wins || 0) + 1;
         if (g.count10Wins >= 4) g.count20 = true;
@@ -405,7 +415,9 @@
     return true;
   }
   function failNudge(g) {
+    var first = g.firstTry && !g.nudged;
     g.nudged = true; g.firstTry = false; g.misses++;
+    if (ruleOn(g)) { if (first) { A.Progress.sync(g.prof, 'pancake', g.tier); A.Progress.answer(g.prof, 'pancake', false); g.tier = A.Progress.level(g.prof, 'pancake'); } return; }   // progress-1213: only the first miss of an order counts
     if (g.misses >= 2 && g.tier > 0) { g.tier--; g.misses = 0; }
   }
   function saveState(p, g) {

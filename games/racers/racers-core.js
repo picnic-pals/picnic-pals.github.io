@@ -29,7 +29,18 @@
     { id: 'tangerine', name: 'orange', plural: 'oranges', icon: '🍊' },
     { id: 'cupcake', name: 'cupcake', plural: 'cupcakes', icon: '🧁' },
     { id: 'pizza', name: 'pizza', plural: 'pizzas', icon: '🍕' },
-    { id: 'candy', name: 'candy', plural: 'candies', icon: '🍬' }
+    { id: 'candy', name: 'candy', plural: 'candies', icon: '🍬' },
+    /* questions-1214: more foods to count (art keys, all egg free) so the same picture comes back far less often */
+    { id: 'pear', name: 'pear', plural: 'pears', icon: 'food.pear' },
+    { id: 'pineapple', name: 'pineapple', plural: 'pineapples', icon: 'food.pineapple' },
+    { id: 'watermelon', name: 'watermelon', plural: 'watermelons', icon: 'food.watermelon' },
+    { id: 'kiwi', name: 'kiwi', plural: 'kiwis', icon: 'food.kiwi' },
+    { id: 'cherries', name: 'cherry', plural: 'cherries', icon: 'food.cherries' },
+    { id: 'corn', name: 'corn', plural: 'ears of corn', icon: 'food.corn' },
+    { id: 'cucumber', name: 'cucumber', plural: 'cucumbers', icon: 'food.cucumber' },
+    { id: 'potato', name: 'potato', plural: 'potatoes', icon: 'food.potato' },
+    { id: 'broccoli', name: 'broccoli', plural: 'pieces of broccoli', icon: 'food.broccoli' },
+    { id: 'popcorn', name: 'popcorn', plural: 'boxes of popcorn', icon: 'food.popcorn' }
   ];
   var BY = {};
   FOODS.forEach(function (f) { BY[f.id] = f; });
@@ -221,6 +232,20 @@
         choices: foods.map(function (f) { return { id: f.id, label: f.name, icon: f.icon }; }),
         answer: foods.findIndex(function (f) { return f.id === food.id; })
       };
+    } else if ((band.id === 'pre' && rng() < 0.3) || (band.id === 'k' && rng() < 0.15)) {
+      /* questions-1214: a "which one is the ...?" picture question mixed in for pre-K and K */
+      food = pick(rng, FOODS);
+      foods = shuffle(rng, FOODS.filter(function (f) { return f.id !== food.id; })).slice(0, 2);
+      foods.push(food);
+      foods = shuffle(rng, foods);
+      q = {
+        kind: 'picture',
+        text: 'Which one is the ' + food.name + '?',
+        say: 'Which one is the ' + food.name + '?',
+        pic: null, food: food.id,
+        choices: foods.map(function (f) { return { id: f.id, label: f.name, icon: f.icon }; }),
+        answer: foods.findIndex(function (f) { return f.id === food.id; })
+      };
     } else if (band.id === 'pre' || band.id === 'k') {
       if (band.id === 'pre') {
         n = tier >= 2 ? num(rng, 3, 8) : (tier >= 1 ? num(rng, 2, 6) : num(rng, 1, 5));
@@ -256,27 +281,57 @@
     } else {
       var hard = band.id === 'g2';
       kind = (tier <= 0 ? (rng() < 0.7 ? 'add' : 'sub') : (tier === 1 ? (rng() < 0.5 ? 'add' : 'sub') : (hard ? (rng() < 0.35 ? 'add' : (rng() < 0.65 ? 'sub' : 'missing')) : (rng() < 0.45 ? 'add' : (rng() < 0.7 ? 'sub' : 'missing')))));
+      /* questions-1214: the number ranges widen with the band and the race tier, and each question mixes in a stretch of the
+         next size up now and then, so a strong 1st or 2nd grader sees far more different questions:
+         1st grade: to 12 at first, then to 20 (across ten, doubles, near ten);  2nd grade: to 20 across ten, then tens and
+         ones (34 + 5, 40 + 20, 52 - 7, 30 + ? = 50) and, on the later tiers, two-digit with two-digit up to 99. */
+      var lvl = hard ? (tier <= 0 ? 1 : (tier === 1 ? 2 : 3)) : (tier <= 0 ? 0 : (tier === 1 ? 1 : 2));
+      if (rng() < 0.3 && lvl < (hard ? 3 : 2)) lvl++;   /* a stretch question */
+      if (rng() < 0.12 && lvl > (hard ? 1 : 0)) lvl--;  /* and a warm-up one */
       if (kind === 'add') {
-        a = (hard || tier >= 2) ? num(rng, 4, 9) : num(rng, 2, 6);
-        b = (hard || tier >= 2) ? num(rng, 3, 9) : num(rng, 1, 5);
-        if (a + b > 12 && tier < 2 && !hard) b = num(rng, 1, 4);
+        if (!hard) {
+          if (lvl <= 0) { a = num(rng, 2, 6); b = num(rng, 1, 5); }
+          else if (lvl === 1) { a = num(rng, 3, 9); b = num(rng, 2, 7); if (a + b > 14) b = num(rng, 1, 14 - a); }
+          else { a = num(rng, 5, 12); b = num(rng, 3, 9); if (a + b > 20) b = 20 - a; if (b < 2) { a = 9; b = 8; } }
+        } else if (lvl <= 1) { a = num(rng, 4, 12); b = num(rng, 3, 9); }
+        else if (lvl === 2) {
+          if (rng() < 0.5) { a = num(rng, 3, 9) * 10; b = num(rng, 1, 5) * 10 }
+          else { a = num(rng, 11, 49); b = num(rng, 2, 9); }
+        } else {
+          if (rng() < 0.5) { a = num(rng, 11, 48); b = num(rng, 11, 49); if (a + b > 99) b = 99 - a; }
+          else { a = num(rng, 20, 70); b = num(rng, 2, 9); }
+        }
         T = a + b;
         q = { kind: 'add', text: "What's " + a + ' + ' + b + '?', say: "What's " + a + ' plus ' + b + '?', a: a, b: b };
       } else if (kind === 'sub') {
-        a = (hard || tier >= 2) ? num(rng, 6, 12) : num(rng, 4, 10);
-        b = (hard || tier >= 2) ? num(rng, 2, Math.min(8, a - 1)) : num(rng, 1, Math.min(5, a - 1));
+        if (!hard) {
+          if (lvl <= 0) { a = num(rng, 4, 10); b = num(rng, 1, Math.min(5, a - 1)); }
+          else if (lvl === 1) { a = num(rng, 8, 14); b = num(rng, 2, Math.min(8, a - 1)); }
+          else { a = num(rng, 11, 20); b = num(rng, 3, Math.min(12, a - 1)); }
+        } else if (lvl <= 1) { a = num(rng, 11, 20); b = num(rng, 3, 9); }
+        else if (lvl === 2) {
+          if (rng() < 0.5) { a = num(rng, 4, 9) * 10; b = num(rng, 1, a / 10 - 1) * 10 }
+          else { a = num(rng, 21, 60); b = num(rng, 2, 9); }
+        } else { a = num(rng, 41, 99); b = num(rng, 11, Math.min(60, a - 5)); }
         T = a - b;
-        q = { kind: 'sub', text: "What's " + a + ' − ' + b + '?', say: "What's " + a + ' take away ' + b + '?', a: a, b: b };
+        q = { kind: 'sub', text: "What's " + a + ' \u2212 ' + b + '?', say: "What's " + a + ' take away ' + b + '?', a: a, b: b };
       } else {
-        a = hard ? num(rng, 3, 9) : num(rng, 2, 8);
-        T = hard ? num(rng, 2, 8) : num(rng, 1, 6);
+        if (!hard) {
+          if (lvl <= 0) { a = num(rng, 2, 8); T = num(rng, 1, 6); }
+          else if (lvl === 1) { a = num(rng, 3, 10); T = num(rng, 2, 8); }
+          else { a = num(rng, 4, 12); T = num(rng, 3, 8); if (a + T > 20) T = 20 - a; if (T < 2) { a = 9; T = 7; } }
+        } else if (lvl <= 1) { a = num(rng, 3, 9); T = num(rng, 2, 8); }
+        else if (lvl === 2) {
+          if (rng() < 0.5) { a = num(rng, 1, 5) * 10; T = num(rng, 1, 4) * 10 }
+          else { a = num(rng, 11, 48); T = 10 - (a % 10); if (T === 10) T = 5; }   /* up to the next ten */
+        } else { a = num(rng, 15, 60); T = num(rng, 11, Math.min(39, 99 - a)); }
         b = a + T;
         q = { kind: 'missing', text: a + ' + ? = ' + b, say: a + ' plus what makes ' + b + '?', a: a, b: b };
       }
       vals = [T];
       var guard = 0, bump = 1;
       while (vals.length < 3 && guard++ < 40) {
-        wrong = T + num(rng, -3, 3);
+        wrong = (T >= 20 && rng() < 0.4) ? T + (rng() < 0.5 ? -10 : 10) : T + num(rng, -3, 3);
         if (wrong >= 0 && wrong !== T && vals.indexOf(wrong) < 0) vals.push(wrong);
       }
       while (vals.length < 3) {
@@ -489,6 +544,10 @@
       if (two) return two;
       mode = 'friend';
     }
+    /* progress-1213: solo races follow the shared step rule (js/core/progress.js); the saved tier stays the main copy.
+       A break of 3+ days makes the first questions a warm-up (a tier easier). Two-player races keep each player's tier as it is. */
+    var tiers = null, PR = A.Progress;
+    if (PR && p && !p.guest && opt.tier == null) { PR.sync(p, 'racers', tier); PR.start(p, 'racers'); tier = PR.level(p, 'racers'); tiers = PR.plan(p, 'racers', NQ); }
     var qs = [], i, used = {}, recent = [];
     function factKey(q) {
       if (!q) return '';
@@ -498,7 +557,7 @@
     }
     for (i = 0; i < NQ; i++) {
       var q, g = 0, key;
-      do { q = makeQuestion(p, { band: band, tier: tier, rng: rng }); key = factKey(q); } while (recent.indexOf(key) >= 0 && g++ < 24);
+      do { q = makeQuestion(p, { band: band, tier: tiers ? tiers[i] : tier, rng: rng }); key = factKey(q); } while (recent.indexOf(key) >= 0 && g++ < 24);
       qs.push(q);
       recent.push(key);
       if (recent.length > 3) recent.shift();
@@ -512,7 +571,7 @@
     var race = {
       mode: mode, track: trackId, boss: mode === 'boss',
       friend: pickOpponent(p, opt.friend),
-      band: band, tier: tier,
+      band: band, tier: tier, tierRule: !!tiers,
       i: 0, n: NQ, items: qs,
       answers: [],
       playerDist: 0, oppDist: 0,
@@ -558,6 +617,7 @@
     if (correct && !race._streak) race._streak = 0;
     if (correct) { race._streak = (race._streak || 0) + 1; race._misses = 0; }
     else { race._streak = 0; race._misses = (race._misses || 0) + 1; }
+    if (A.Progress && p && !p.guest && race.tierRule) { var pr = A.Progress.answer(p, 'racers', correct); race.tierNow = pr.lvl; if (pr.change) race.tierChange = pr.change; }
     race.i++;
     if (race.i >= race.n || race.playerDist >= TRACK_LEN) return finishRace(race, family, p, opt);
     race.phase = 'drive';
@@ -664,8 +724,11 @@
         st.best[race.track] = { time: race.time, pace: pace };
         race.newBest = true;
       }
-      if (race._streak >= 2 && (st.tier || 0) < 2) { st.tier = (st.tier || 0) + 1; }
-      if ((race._misses || 0) >= 2 && (st.tier || 0) > 0) { st.tier = st.tier - 1; }
+      if (A.Progress && !p.guest && race.tierRule) { st.tier = A.Progress.level(p, 'racers'); A.Progress.endRound(p, 'racers'); }   // progress-1213: the shared step rule
+      else {
+        if (race._streak >= 2 && (st.tier || 0) < 2) { st.tier = (st.tier || 0) + 1; }
+        if ((race._misses || 0) >= 2 && (st.tier || 0) > 0) { st.tier = st.tier - 1; }
+      }
       race.tierNext = st.tier || 0;
     }
     return { correct: race.answers[race.answers.length - 1].correct, race: race, done: true };

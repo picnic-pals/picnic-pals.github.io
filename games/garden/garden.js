@@ -928,6 +928,7 @@
       if (q.skill && A.Curriculum && A.Curriculum.recordAnswer && !P.guest) {
         A.Curriculum.recordAnswer(P, q.skill, true, { hint: q.misses > 0 });
       }
+      if (!q.misses && K.noteAnswer) K.noteAnswer(P, q, true);   // progress-1213: first try right (shared step rule)
       var res = K.applyCorrect(P, G);
       if (res.needPlant) {
         G.pendingGrowth = true;
@@ -942,6 +943,7 @@
       if (q.skill && A.Curriculum && A.Curriculum.recordAnswer && !P.guest && q.misses === 1) {
         A.Curriculum.recordAnswer(P, q.skill, false, {});
       }
+      if (q.misses === 1 && K.noteAnswer) K.noteAnswer(P, q, false);   // progress-1213: first try missed
       G.nudge = K.hintFor(q);
       if (K.revealsAnswer && K.revealsAnswer(q, G.nudge)) G.nudge = '';
       if (el) { el.classList.add('wrong'); setTimeout(function () { el.classList.remove('wrong'); }, 400); }

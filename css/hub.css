@@ -1319,3 +1319,7 @@ html.stage-on[data-stage="portrait"] #games.fpb .tiles { order: 1; }
 .tile.hoops .hoopsc .hp-h { right: 0; top: 0; height: 100%; width: 56%; object-position: right bottom; }
 .tile.hoops .hoopsc .hp-b { left: 0; bottom: 4%; width: 36%; height: 40%; object-position: left bottom; }
 .tile.hoops .who2 { width: 40%; left: 4%; bottom: 2%; }
+
+/* moon-1215: Moon Picnic tile (the locked game icon, art/moon/icon/icon_512.webp, on a matching night sky) */
+.tile.moon .scene { background: linear-gradient(#2a1c73, #3a2190 55%, #44289f); }
+.tile.moon .scene .moonart { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }

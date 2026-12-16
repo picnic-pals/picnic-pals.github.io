@@ -563,6 +563,7 @@
     return null;
   }
   function racerFactHint(q, lvl) {
+    if (q && (q.a > 20 || q.b > 20)) return '';   /* questions-1214: tens-and-ones questions use the words hint, not a ten-frame picture */
     var f = racerFact(q);
     if (f && A.Steps.factHint) return A.Steps.factHint(f, lvl, q.kind === 'sub' ? 's_mix' : 'a_mix');
     return '';
@@ -577,7 +578,7 @@
       pics = '<div class="sr-pics">' + q.pic.map(function (id) {
         var f = K.BY[id]; return icon(f ? f.icon : id, 44, 'pic');
       }).join('') + '</div>';
-    } else if ((q.kind === 'add' || q.kind === 'sub' || q.kind === 'missing') && A.CountVisual && q.a != null) {
+    } else if ((q.kind === 'add' || q.kind === 'sub' || q.kind === 'missing') && A.CountVisual && q.a != null && q.a <= 20 && q.b <= 20) {
       var cvOpt = { noun: 'dots' }, factPic;
       if (q.kind === 'sub') factPic = A.CountVisual.html(q.a, cvOpt) + '<i class="pb-op">-</i>' + A.CountVisual.html(q.b, cvOpt);
       else if (q.kind === 'missing') factPic = A.CountVisual.html(q.a, cvOpt) + '<i class="pb-op">+</i><b class="sr-qmark">?</b>';
@@ -1156,7 +1157,7 @@
         pics = '<div class="sr-pics" id="srPics">' + q.pic.map(function (id) {
           var f = K.BY[id]; return icon(f ? f.icon : id, 56, 'pic');
         }).join('') + '</div>';
-      } else if ((q.kind === 'add' || q.kind === 'sub' || q.kind === 'missing') && A.CountVisual && q.a != null) {
+      } else if ((q.kind === 'add' || q.kind === 'sub' || q.kind === 'missing') && A.CountVisual && q.a != null && q.a <= 20 && q.b <= 20) {
         var cvOpt = { noun: 'dots' };
         var factPic;
         if (q.kind === 'sub') factPic = A.CountVisual.html(q.a, cvOpt) + '<i class="pb-op">−</i>' + A.CountVisual.html(q.b, cvOpt);

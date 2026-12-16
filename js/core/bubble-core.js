@@ -46,13 +46,20 @@
     // with sound on still prefer the allowlist
     return pick(clear.length ? clear : BEGIN);
   }
-  var RHYMES = [['cat', 'hat', 'bat', 'mat', 'rat', 'sat'], ['dog', 'log', 'frog', 'hog', 'fog'], ['sun', 'run', 'fun', 'bun'], ['pig', 'big', 'dig', 'wig'], ['hen', 'ten', 'pen', 'men'], ['top', 'hop', 'mop', 'pop']];
+  var RHYMES = [['cat', 'hat', 'bat', 'mat', 'rat', 'sat'], ['dog', 'log', 'frog', 'hog', 'fog'], ['sun', 'run', 'fun', 'bun'], ['pig', 'big', 'dig', 'wig'], ['hen', 'ten', 'pen', 'men'], ['top', 'hop', 'mop', 'pop'],
+    // 12/14: more rhyme families (every family is one sound; no word of one family rhymes with a word of another)
+    ['can', 'fan', 'man', 'pan', 'van', 'ran'], ['bug', 'hug', 'mug', 'rug', 'jug'], ['bed', 'red', 'fed', 'led'], ['pit', 'sit', 'hit', 'bit', 'fit'], ['bell', 'well', 'shell', 'tell'],
+    ['lake', 'make', 'bake', 'rake', 'snake'], ['ball', 'tall', 'wall', 'fall'], ['night', 'light', 'kite', 'bite'], ['rain', 'train', 'chain', 'main', 'pain'], ['boat', 'coat', 'goat'],
+    ['bee', 'tree', 'knee', 'see'], ['sock', 'clock', 'rock', 'lock', 'block'], ['car', 'star', 'jar', 'far'], ['moon', 'spoon', 'soon', 'noon'], ['ring', 'sing', 'king', 'wing', 'swing'],
+    ['ship', 'chip', 'lip', 'tip', 'zip'], ['jump', 'bump', 'pump', 'lump', 'dump']];
   var CVC = ['cat', 'dog', 'sun', 'pig', 'hen', 'bus', 'cup', 'map', 'bed', 'fox', 'jam', 'net', 'hat', 'top', 'rug', 'lip', 'van', 'web'];
-  var SPELL = ['cat', 'dog', 'sun', 'pig', 'hen', 'cup', 'map', 'bed', 'fox', 'frog', 'fish', 'duck', 'milk', 'star', 'jump', 'cake'];
+  // 12/14: extra short words for the missing-letter kind; used only when the voice is on (they have no picture)
+  var CVC_EXTRA = ['bag', 'bat', 'bit', 'box', 'cab', 'dig', 'dug', 'fig', 'fin', 'gum', 'hop', 'hug', 'jet', 'kit', 'leg', 'log', 'mad', 'mop', 'mud', 'nap', 'pan', 'pen', 'pot', 'rib', 'sad', 'sit', 'tag', 'tub', 'wig', 'zip'];
+  var SPELL = ['cat', 'dog', 'sun', 'pig', 'hen', 'cup', 'map', 'bed', 'fox', 'frog', 'fish', 'duck', 'milk', 'star', 'jump', 'bus', 'van', 'web', 'bird', 'ship'];   // 12/14: +bus van web bird ship (pictures that name one clear word)
   var NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   // pictures for the missing-letter words (so the word is clear with the sound off) and a small word list for the "makes another word" guard
   var PIC = { cat: '🐱', dog: '🐶', sun: '☀️', pig: '🐷', hen: '🐔', bus: '🚌', cup: '🥤', map: '🗺️', bed: '🛏️', fox: '🦊', jam: '🍓', net: '🥅', hat: '🎩', top: '🪀', rug: '🧶', lip: '👄', van: '🚐', web: '🕸️',
-    frog: '🐸', fish: '🐟', duck: '🦆', milk: '🥛', star: '⭐', jump: '🦘', cake: '🎂', bird: '🐦', tree: '🌳', ship: '🚢' };
+    frog: '🐸', fish: '🐟', duck: '🦆', milk: '🥛', star: '⭐', jump: '🦘', bird: '🐦', tree: '🌳', ship: '🚢' };
   var WORDS3 = ('bat bad bag ban bed beg bet bib bid big bin bit bog bop bud bug bum bun bus but cab can cap cat cob cod cog cot cub cud cup cut dab dad dam den dig dim din dip dog dot dub dug fan fat fed fib fig fin fit fix fog fox fun fur gap gas gem get gum gun gut had ham has hat hem hen hid him hip his hit hog hop hot hub hug hum hut jab jam jet jig job jog jot jug kid kin kit lab lad lap led leg let lid lip lit log lot lug mad man map mat men met mid mix mob mom mop mud mug nab nag nap net nod not nut pad pal pan pat peg pen pet pig pin pit pod pop pot pub pug pun pup put rag ram ran rap rat red rib rid rig rim rip rob rod rot rub rug run rut sad sag sap sat set sip sit sob sod son sub sum sun tab tag tan tap ten tin tip top tot tub tug van vat vet wag web wed wet wig win wit yak yam yes yet zip ' +
     'frog from fish dish wish duck deck dock luck milk mild silk star stir scar spar jump bump dump hump lump pump camp cake bake lake make rake take wake bird tree free ship shop chip whip slip drip trip flip frig').split(' ');
   var WSET = {}; WORDS3.forEach(function (w) { WSET[w] = 1; });
@@ -94,7 +101,7 @@
       var n = rnd(2, 4), b = pick(['duck', 'frog', 'cow', 'cat']); return { say: ['bp_pop_n', n, 'bp_ans_' + b], show: { text: n + ' ×', e: AN[b].e }, need: n, exact: true, good: [cAn(b)], bad: others(ANIMALS.map(function (x) { return x.id; }), [b], 3).map(function (x) { return cAn(x); }), countAloud: true }; } }
   ];
   var E_STEPS = [
-    { id: 'e_sight', name: 'Sight words', band: 'E', sub: 2, gen: function (cx) { var L = sight(), pool = cx.sub === 2 ? L.slice(40) : cx.sub ? L : L.slice(0, 40), w = pick(pool);
+    { id: 'e_sight', name: 'Sight words', band: 'E', sub: 2, gen: function (cx) { var L = sight(), pool = cx.sub === 2 ? L.slice(40).concat((A.Grade1Words && A.Grade1Words.DOLCH1) || []) : cx.sub ? L : L.slice(0, 40), w = pick(pool);
       if (A.SightWords && A.SightWords.quiet && A.SightWords.quiet()) { var cz = clozeT(pool); if (cz) return cz; }   // no voice: a fill-in sentence instead of "the word you hear"
       return { say: ['bp_find_word', tx(w)], listen: true, ask: 'Pop the word you hear!', show: {}, need: 1, good: [cWord(w)], bad: others(pool.filter(function (x) { return x[0] === w[0] || x.length === w.length; }).concat(shuffle(pool).slice(0, 6)), [w], 3).map(cWord) }; } },
     { id: 'e_numword', name: 'Number words', band: 'E', sub: 2, gen: function (cx) { var top = cx.sub ? 20 : 10, v = cx.sub === 2 ? rnd(11, 20) : rnd(1, top), b = others(Array.from({ length: top }, function (_, i) { return i + 1; }), [v], 3); return { say: ['bp_pop_the', tx(NUMW[v])], show: { text: NUMW[v] }, need: 1, good: [cNum(v)], bad: b.map(cNum) }; } },
@@ -110,12 +117,12 @@
       function cRh(word) { var c = cWord(word); if (mute && PIC[word]) { c.e = PIC[word]; c.cls = 'word pic'; } return c; }
       return { say: ['bp_rhyme', tx(w)], show: (mute && PIC[w]) ? { e: PIC[w], text: w } : { text: w }, need: cx.sub ? 3 : 2, good: g.map(cRh), bad: shuffle(b).slice(0, cx.sub === 2 ? 7 : 5).map(cRh) };
     } },
-    { id: 'e_missing', name: 'The missing letter', band: 'E', sub: 2, gen: function (cx) { var w = cx.sub === 2 ? pick(['frog', 'fish', 'duck', 'milk', 'star', 'jump', 'cake', 'bird', 'tree', 'ship']) : pick(CVC), k = cx.sub ? rnd(0, w.length - 1) : 1, l = w[k], gap = w.slice(0, k) + '_' + w.slice(k + 1), pool = ('aeiou'.indexOf(l) >= 0 ? ['a', 'e', 'i', 'o', 'u'] : 'bcdfghjklmnprstw'.split('')).filter(function (x) { return !realWord(gap.replace('_', x)); });   // quality1: a wrong letter never makes another real word (s_n: not "sin")
+    { id: 'e_missing', name: 'The missing letter', band: 'E', sub: 2, gen: function (cx) { var w = cx.sub === 2 ? pick(['frog', 'fish', 'duck', 'milk', 'star', 'jump', 'bird', 'tree', 'ship']) : pick(quietNow() ? CVC : CVC.concat(CVC_EXTRA)), k = cx.sub ? rnd(0, w.length - 1) : 1, l = w[k], gap = w.slice(0, k) + '_' + w.slice(k + 1), pool = ('aeiou'.indexOf(l) >= 0 ? ['a', 'e', 'i', 'o', 'u'] : 'bcdfghjklmnprstw'.split('')).filter(function (x) { return !realWord(gap.replace('_', x)); });   // quality1: a wrong letter never makes another real word (s_n: not "sin")
       return { say: ['bp_missing', tx(w)], ask: 'Which letter is missing? Pop it!', show: { text: gap, e: PIC[w] }, need: 1, good: [cLet(l)], bad: others(pool, [l], 3).map(function (x) { return cLet(x); }), lower: true }; } },
     { id: 'e_make10', name: 'Ways to make 10', band: 'E', sub: 2, gen: function (cx) { var M = cx.sub === 2 ? pick([12, 14, 15]) : cx.sub ? pick([5, 8, 10]) : 10, g = [], b = []; for (var a = 1; a < M; a++) { if (a > 9 || M - a > 9) continue; g.push(cSum(a, M - a)); var d = rnd(1, 9); if (a + d !== M) b.push(cSum(a, d)); } return { say: M === 10 ? ['bp_make10'] : ['bp_make', M], show: { text: '= ' + M }, need: 3, good: shuffle(g).slice(0, 6), bad: shuffle(b).slice(0, 5) }; } },
     { id: 'e_skip', name: 'Skip-counting', band: 'E', sub: 2, gen: function (cx) { var by = cx.sub === 2 ? pick([3, 4]) : cx.sub ? pick([5, 10]) : 2, seq = []; for (var i = 1; i <= 5; i++) seq.push(cNum(by * i)); return { say: ['bp_skip', by], show: { text: by + ', ' + by * 2 + ', …' }, need: 5, seq: seq, good: [], bad: [cNum(by * 2 + 1), cNum(by * 3 - 1)] }; } },
     { id: 'e_spell', name: 'Spell the word', band: 'E', sub: 2, gen: function (cx) { var pool = SPELL.filter(function (w) { return (cx.sub ? w.length >= 4 : w.length === 3) && new Set(w).size === w.length; }), w = pick(pool), seq = w.split('').map(function (l) { return cLet(l); });
-      return { say: ['bp_spell', tx(w)], ask: 'Spell the word for the picture!', show: { e: { cat: '🐱', dog: '🐶', sun: '☀️', pig: '🐷', hen: '🐔', cup: '🥤', map: '🗺️', bed: '🛏️', fox: '🦊', frog: '🐸', fish: '🐟', duck: '🦆', milk: '🥛', star: '⭐', jump: '🦘', cake: '🎂' }[w] || '🔤' }, need: w.length, seq: seq, good: [], bad: others('abdeghlmnoprstu'.split('').filter(function (x) { return w.indexOf(x) < 0; }), [], 3).map(cLet), word: w, lower: true }; } }
+      return { say: ['bp_spell', tx(w)], ask: 'Spell the word for the picture!', show: { e: PIC[w] || '🔤' }, need: w.length, seq: seq, good: [], bad: others('abdeghlmnoprstu'.split('').filter(function (x) { return w.indexOf(x) < 0; }), [], 3).map(cLet), word: w, lower: true }; } }
 ,
     /* quality1: four more 1st-3rd grade kinds so a 7-8-year-old always has in-band bubbles (never below her floor) */
     { id: 'e_tens', name: 'Tens and ones', band: 'E', sub: 2, gen: function (cx) {

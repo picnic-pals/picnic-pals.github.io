@@ -254,9 +254,12 @@
     var raw = q && q.pic;
     var pic = (typeof raw === 'string' && raw) ? raw : '';
     if (pic && text && text.indexOf(pic) !== -1) {
-      text = text.split(pic).join('');
+      if (/</.test(pic)) text = text.split(pic).join('');
+      else text = text.split(/(<[^>]*>)/).map(function (part) { return part.charAt(0) === '<' ? part : part.split(pic).join(''); }).join('');   // moon-1215: never strip inside tags (a words2 picture word such as "bag" is also in src/data-icon)
       text = text.replace(/<span class="st-pic">\s*<\/span>/gi, '');
     }
+    // moon-1215: 12/14 picture words (G.PIC_CTX) set pic to the plain word; when the prompt already shows that picture, do not also print the word (it gave the answer away)
+    if (pic && !/</.test(pic) && /^[a-z][a-z '\-]*$/i.test(pic) && /<img\b/.test(String((q && q.text) || ''))) pic = '';
     return { text: text, pic: pic };
   }
   function cvCountFilled(root) {

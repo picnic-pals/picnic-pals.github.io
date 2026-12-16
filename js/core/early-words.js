@@ -69,7 +69,10 @@
   // reuse the bonus-question answer clips that are just the bare word ("c_apple" says "Apple."), else a new pw_<word> line
   var ANS = {}; if (A.BonusQ) A.BonusQ.QS.forEach(function (q) { if (q.d > 2) return; q.choices.forEach(function (c) { ANS[c.line] = 1; }); });   // quality1: only the original (recorded) d1/d2 bank; the new d3/d4 answers have no clips yet
   function slug(w) { return String(w).toLowerCase().replace(/[^a-z0-9]+/g, '_'); }
-  function lineFor(w) { var c = 'c_' + slug(w); return ANS[c] ? c : 'pw_' + slug(w); }
+  // moon-1215: the 12/14 bonus questions added n_* answers at d1/d2 whose c_<word> lines have no clip. Reuse a c_ line only
+  // when its clip exists; otherwise the pw_<word> line, which is then registered below and keeps its existing clip playable.
+  var CLIP = (window.ARCADE_TTS_MANIFEST && window.ARCADE_TTS_MANIFEST.files) || {};
+  function lineFor(w) { var c = 'c_' + slug(w); return ANS[c] && CLIP[c] ? c : 'pw_' + slug(w); }
   E.PICS = PICS; E.lineFor = lineFor;
   E.pic = function (w) { return { word: w, emoji: PICS[w], line: lineFor(w), pl: !!PLURAL[w] }; };
 
@@ -111,7 +114,7 @@
 
   /* ---------- rhymes ---------- sets of pictures that rhyme; no word in one set rhymes with a word in another set */
   E.RHYMES = {
-    at: words('cat bat hat rat mat'), ee: words('bee tree key knee three'), ar: words('car star guitar jar'), ake: words('cake snake snowflake rake'),
+    at: words('cat bat hat rat mat'), ee: words('bee tree key knee three'), ar: words('car star guitar jar'), ake: words('snake snowflake rake'),
     oon: words('moon spoon balloon raccoon'), oat: words('boat goat coat'), air: words('bear chair pear hair'),
     ock: words('sock clock lock rock'), ed: words('bed sled bread red head'), ie: words('pie tie eye fly'), ain: words('train rain chain plane')
   };

@@ -898,6 +898,10 @@ html.bbw-keys { --kb: 32px; }
 html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] #game > #keys { display: flex !important; position: absolute; left: 0; right: 0; bottom: 3px; z-index: 5; min-height: 0; padding: 0; gap: 14px; font-size: calc(14px / var(--stage-scale, 1)); line-height: 1; pointer-events: none; }
 html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] #game > #keys .grp { background: #ffffffd9; border-radius: 999px; padding: 4px 12px; color: #3b2d55; }
 html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] #game > #keys kbd { font-size: .92em; }
+/* moon-1215: with a controller in use the laptop hint row shows the controller hints (#padKeys) in place of the keyboard hints */
+html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] body.pad #padKeys { display: flex !important; position: absolute; left: 0; right: 0; bottom: 3px; z-index: 5; justify-content: center; min-height: 0; padding: 0; gap: 14px; font-size: calc(14px / var(--stage-scale, 1)); line-height: 1; pointer-events: none; }
+html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] body.pad #padKeys .grp { background: #ffffffd9; border-radius: 999px; padding: 4px 12px; color: #3b2d55; }
+html.stage-on[data-stage-wide][data-stage="landscape"] body.pad #game > #keys { display: none !important; }
 /* long answers (phrases): wrap inside the card, badge on the left, no ball icon */
 html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.phrase { font-size: calc(var(--ans) * .3); line-height: 1.12; }
 html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard.phrase::after { display: none; }

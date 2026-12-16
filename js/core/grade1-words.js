@@ -15,24 +15,31 @@
   if (E.clearList) E.PIC_CLEAR = E.clearList();
 
   /* ---------- CVC words (short vowels) ---------- pictured words (word -> picture) + extra real CVC words used as look-alikes */
-  G.CVC = { a: words('cat bat hat map van can'), e: words('bed pen ten leg'), i: words('pig pin six'), o: words('dog fox box log'), u: words('sun bus bug cup') };
+  G.CVC = { a: words('cat bat hat map van can rat mat jam pan fan bag'), e: words('bed pen ten leg web net'), i: words('pig pin six'), o: words('dog fox box log pot'), u: words('sun bus bug cup') };
+  // 12/14: pictures for the newer words are looked up by word in a named art set (E.PICS is not touched, so other games' picture pools do not change)
+  G.PIC_CTX = { rat: 'rhymes', mat: 'rhymes', jam: 'words2', pan: 'words2', fan: 'words2', bag: 'words2', web: 'words2', net: 'words2', pot: 'words2',
+    shorts: 'quiz', cheetah: 'quiz', chicken: 'quiz', cow: 'quiz', horse: 'quiz', corn: 'quiz', snail: 'quiz' };
   G.CVC_PICS = [].concat(G.CVC.a, G.CVC.e, G.CVC.i, G.CVC.o, G.CVC.u);
   // look-alike words (one letter different, often the vowel): written-word distractors
   G.CVC_LIKE = { cat: 'cot cut cap', bat: 'bit but bag', hat: 'hot hit ham', map: 'mop mat man', van: 'vet fan ran', can: 'cap con cab',
     bed: 'bad bid red', pen: 'pan pin ten', ten: 'tan tin pen', leg: 'log lag beg', pig: 'peg big dig', pin: 'pan pen pit', six: 'sax fix sit',
-    dog: 'dig dug log', fox: 'fix box fog', box: 'bax fox bog', log: 'leg lag dog', sun: 'son sum bun', bus: 'bun but gus', bug: 'big bag rug', cup: 'cap pup cut' };
+    dog: 'dig dug log', fox: 'fix box fog', box: 'bax fox bog', log: 'leg lag dog', sun: 'son sum bun', bus: 'bun but gus', bug: 'big bag rug', cup: 'cap pup cut',
+    rat: 'rot rut rag', mat: 'met mad mop', jam: 'ham jab jog', pan: 'pin pen pat', fan: 'fin fun fat', bag: 'big bug beg', web: 'wet wig wed', net: 'nut nap not', pot: 'pat pit pop' };
   // keep only real, kid-safe words as look-alikes
-  var REAL = words('cot cut cap bit but bag hot hit ham mop mat man vet fan ran bad bid red pan tan tin lag beg peg big dig pit sit fix fog dug sum bun rug pup mud hop');
+  var REAL = words('cot cut cap bit but bag hot hit ham mop mat man vet fan ran bad bid red pan tan tin lag beg peg big dig pit sit fix fog dug sum bun rug pup mud hop ' +
+    // 12/14: more real short-vowel words (none of them can name a picture in these skills)
+    'nap lap gap zap cab jab tab pad lad dad sad mad pat sat fat wag rag tag nag rot rut jog and act ask pin pen fin fun hum rub tub gum nut bud tug hug cub run ' +
+    'men jet met set let get fed led wed hem wet kid lid rip zip tip hid win pit him dim sip hip lip nip cob job mob rob sob nod pod rod cod cot dot got lot not top pop jog tot hog bog');
   Object.keys(G.CVC_LIKE).forEach(function (w) { G.CVC_LIKE[w] = words(G.CVC_LIKE[w]).filter(function (x) { return REAL.indexOf(x) >= 0 || G.CVC_PICS.indexOf(x) >= 0; }); });
-  G.CVC_WORDS = G.CVC_PICS.concat(REAL.filter(function (x) { return G.CVC_PICS.indexOf(x) < 0; }));
+  G.CVC_WORDS = G.CVC_PICS.concat(REAL.filter(function (x, i) { return G.CVC_PICS.indexOf(x) < 0 && REAL.indexOf(x) === i; }));
 
   /* ---------- digraphs sh / ch / th ---------- */
   G.DIG = ['sh', 'ch', 'th'];
-  G.DIG_PICS = { sh: words('shell ship shoe sheep shark shirt'), ch: words('chick chair cheese cherries chain chocolate'), th: words('thumb three thread thermometer') };
-  G.DIG_WORDS = { sh: words('ship shop shed shell shin shut'), ch: words('chip chin chop chat chick chest'), th: words('thin thick this that them then') };
+  G.DIG_PICS = { sh: words('shell ship shoe sheep shark shirt shorts'), ch: words('chick chair cheese cherries chain chocolate cheetah chicken'), th: words('thumb three thread thermometer') };
+  G.DIG_WORDS = { sh: words('ship shop shed shell shin shut shot shelf sheet shade shape sharp shine shout'), ch: words('chip chin chop chat chick chest check chill chase cheer chew chimp chunk'), th: words('thin thick this that them then than thing think thank thud thorn thump') };
   // pictures / words that start with s, c, h or t but NOT sh / ch / th (the tricky look-alikes)
-  G.DIG_BAD_PICS = words('sun sock soap seal salad sandwich cat car cake tiger tent taco tooth turtle tomato hat house hippo hammer dog moon fish bus');
-  G.DIG_BAD_WORDS = words('sip sit hip hop cap cop cat tin tip tap top hat ten sad sock tick hen hot cot sun six');
+  G.DIG_BAD_PICS = words('sun sock soap seal salad sandwich cat car tiger tent taco tooth turtle tomato hat house hippo hammer dog moon fish bus sled snake star spoon carrot cookie heart tree train cow horse corn snail');
+  G.DIG_BAD_WORDS = words('sip sit hip hop cap cop cat tin tip tap top hat ten sad sock tick hen hot cot sun six sack sand sink slip step stop swim snap skip cub cut cup cab cob hug him hid hum hut tub tug tab tan tag');
   G.DIG_ANCHOR = { sh: ['ship', 'shoe'], ch: ['chair', 'cheese'], th: ['thumb', 'three'] };
 
   /* ---------- Dolch sight words ---------- level 1 = Primer (52), level 2 = First grade (41) */
@@ -43,11 +50,19 @@
   G.OPP_PICS = [['hot', '🔥', 'cold', '🧊'], ['day', '☀️', 'night', '🌙'], ['up', '⬆️', 'down', '⬇️'], ['happy', '😀', 'sad', '😢'], ['fast', '🏎️', 'slow', '🐌'],
     ['big', '🐘', 'small', '🐭'], ['open', '🔓', 'closed', '🔒'], ['stop', '🛑', 'go', '🟢'], ['loud', '📢', 'quiet', '🤫'], ['yes', '✅', 'no', '❌']];
   G.OPP_WORDS = [['old', 'new'], ['in', 'out'], ['on', 'off'], ['top', 'bottom'], ['left', 'right'], ['push', 'pull'], ['wet', 'dry'], ['full', 'empty'],
-    ['long', 'short'], ['hard', 'soft'], ['first', 'last'], ['give', 'take']];
+    ['long', 'short'], ['hard', 'soft'], ['first', 'last'], ['give', 'take'],
+    // 12/14: more word pairs (every one has a single clear opposite; look-alike answers are listed in OPP_ALSO)
+    ['near', 'far'], ['early', 'late'], ['before', 'after'], ['front', 'back'], ['inside', 'outside'], ['clean', 'dirty'], ['thick', 'thin'], ['strong', 'weak'], ['buy', 'sell'],
+    ['awake', 'asleep'], ['win', 'lose'], ['found', 'lost'], ['always', 'never'], ['whisper', 'shout'], ['deep', 'shallow'], ['wide', 'narrow'], ['tight', 'loose'], ['wild', 'tame'],
+    ['safe', 'dangerous'], ['sweet', 'sour'], ['bright', 'dark'], ['rich', 'poor'], ['float', 'sink'], ['many', 'few'], ['more', 'less']];
   // quality1: a word that is ALSO an opposite of the target (old: young) is never a wrong choice (exactly one right answer)
   G.OPP_ALSO = { old: ['young', 'new'], new: ['old', 'used'], short: ['long', 'tall'], long: ['short'], hard: ['soft', 'easy'], soft: ['hard', 'loud'], right: ['left', 'wrong'], left: ['right'],
     top: ['bottom', 'down'], up: ['down', 'bottom'], down: ['up', 'top'], bottom: ['top', 'up'], small: ['big', 'tall', 'long'], big: ['small', 'little'], quiet: ['loud', 'noisy'], loud: ['quiet', 'soft'],
-    go: ['stop', 'come'], stop: ['go', 'start'], first: ['last'], last: ['first'], open: ['closed', 'shut'], closed: ['open'], on: ['off'], off: ['on'], in: ['out'], out: ['in'] };
+    go: ['stop', 'come'], stop: ['go', 'start'], first: ['last'], last: ['first'], open: ['closed', 'shut'], closed: ['open'], on: ['off'], off: ['on'], in: ['out', 'outside'], out: ['in', 'inside'] };
+  [['inside', 'outside', 'out', 'in'], ['thin', 'thick', 'wide', 'narrow'], ['win', 'lose', 'lost', 'found'], ['early', 'late', 'last', 'first'], ['bright', 'dark', 'day', 'night'],
+   ['buy', 'sell', 'give', 'take'], ['whisper', 'shout', 'quiet', 'loud'], ['many', 'few', 'more', 'less']].forEach(function (g) {
+    g.forEach(function (w) { G.OPP_ALSO[w] = (G.OPP_ALSO[w] || []).concat(g.filter(function (x) { return x !== w && (G.OPP_ALSO[w] || []).indexOf(x) < 0; })); });
+  });
   G.OPP = {}; G.OPP_EMO = {};
   G.OPP_PICS.forEach(function (p) { G.OPP[p[0]] = p[2]; G.OPP[p[2]] = p[0]; G.OPP_EMO[p[0]] = p[1]; G.OPP_EMO[p[2]] = p[3]; });
   G.OPP_WORDS.forEach(function (p) { if (!G.OPP[p[0]]) G.OPP[p[0]] = p[1]; if (!G.OPP[p[1]]) G.OPP[p[1]] = p[0]; });
@@ -55,14 +70,19 @@
 
   /* ---------- action words (verbs) vs naming words (nouns) ---------- words that are clearly one or the other for a 6-year-old */
   G.VERBS = { run: '🏃', swim: '🏊', sing: '🎤', eat: '🍽️', sleep: '😴', clap: '👏', jump: '🦘', write: '✍️', read: '📖', dig: '⛏️' };
-  G.NOUNS = { cat: '🐱', dog: '🐶', ball: '⚽', apple: '🍎', tree: '🌳', car: '🚗', hat: '🎩', duck: '🦆', cake: '🎂', shoe: '👟', book: '📕', moon: '🌙' };
-  G.VERBS2 = words('sit hop kiss walk cry laugh throw catch climb bake');
-  G.NOUNS2 = words('cup bed sock pig bus egg chair door rock frog');
+  G.NOUNS = { cat: '🐱', dog: '🐶', ball: '⚽', apple: '🍎', tree: '🌳', car: '🚗', hat: '🎩', duck: '🦆', shoe: '👟', book: '📕', moon: '🌙' };
+  G.VERBS2 = words('sit hop kiss walk cry laugh throw catch climb bake dance skip spin kick cook yell wink build chew spill stir');
+  G.NOUNS2 = words('cup bed sock pig bus chair door rock frog lamp table spoon nose bird window pencil basket carrot flower rabbit ladder river bridge');
 
   /* ---------- voice lines ---------- */
   var V = E.VOICE, have = {}; V.forEach(function (l) { have[l[0]] = 1; });
   function add(id, text, note) { if (!have[id]) { have[id] = 1; V.push(note ? [id, text, note] : [id, text]); } }
-  function wl(w) { var l = E.lineFor(w); add(l, w); return l; }   // the bare word ("pw_cot" says "Cot.")
+  function wl(w) { var l = E.lineFor(w); add(l, w);
+    // moon-1215: a bare-word line with no built-in clip (12/14 words such as "jam", "web") is passed with its text, so the
+    // device voice says the word; lines that have a clip stay plain ids and play the clip.
+    var TF = window.ARCADE_TTS_MANIFEST && window.ARCADE_TTS_MANIFEST.files, RF = window.ARCADE_VOICE_MANIFEST && window.ARCADE_VOICE_MANIFEST.files;
+    if (TF && !TF[l] && !(RF && RF[l])) { var o = new String(l); o.id = l; o.text = String(w); return o; }
+    return l; }   // the bare word ("pw_cot" says "Cot.")
   G.wordLine = wl;
   add('skill_cvc', 'Short vowel words! Cat, dog, sun. Say each sound, then read the word.');
   add('skill_digraph', 'Two letters, one sound! S H says shh, C H says ch, and T H says th.');
@@ -91,19 +111,25 @@
   /* ================= 2nd-3rd grade ================= */
   // silent e (L1) and vowel teams (L2): target word + real look-alikes (never a homophone of the target)
   G.LONG = [
-    { cape: 'cap cope tape', tape: 'tap type cape', made: 'mad mud make', cane: 'can cone cake', hope: 'hop hose home', note: 'not nose net', robe: 'rob rope ride',
+    { cape: 'cap cope tape', tape: 'tap type cape', made: 'mad mud make', cane: 'can cone cap', hope: 'hop hose home', note: 'not nose net', robe: 'rob rope ride',
       cube: 'cub cute tube', tube: 'tub tub tune', cute: 'cut cub kite', kite: 'kit bite kick', pine: 'pin pane line', ride: 'rid rode hide', hide: 'hid ride side',
-      fine: 'fin five fan', bike: 'bake bite like', plane: 'plan plate planet', slide: 'slid side smile', home: 'hum hole hope', bone: 'bon cone bore' },
+      fine: 'fin five fan', bike: 'bake bite like', plane: 'plan plate planet', slide: 'slid side smile', home: 'hum hole hope', bone: 'bon cone bore',
+      // 12/14 more silent-e words (each has a clear picture, found by word)
+      snake: 'snack snap sneak', nose: 'not note rose', plate: 'plan plane flat', globe: 'glove glow gold' },
     { rain: 'ran rail main', paint: 'pant print pain', train: 'rain trail tray', wait: 'wit what wet', tree: 'free three try', feet: 'fat fit feel', green: 'grin grain greet',
       sleep: 'slip sheep slap', boat: 'bat beat bolt', coat: 'cot cat cost', soap: 'soup snap step', goat: 'got gate goal', seat: 'set sat sent', team: 'tame them tea',
-      beach: 'bench bench each', leaf: 'loaf lean deaf', float: 'flat flat flute', street: 'stretch strut sweet' }
+      beach: 'bench bench each', leaf: 'loaf lean deaf', float: 'flat flat flute', street: 'stretch strut sweet',
+      // 12/14 more vowel-team words (each has a clear picture, found by word)
+      snail: 'snack small nail', peach: 'pitch each peak', cheese: 'chess cheer chest', sheep: 'ship shop shed' }
   ];
-  var REAL2 = words('cap cope tape tap type mad mud make can cone cake hop hose home not nose net rob rope ride cub cute tube tub tune cut kite kit bite kick pin pane line rid rode hide hid side fin five fan bake like plan plate planet slid smile hum hole bore ' +
-    'ran rail main pant print pain trail tray wit what wet free three try fat fit feel grin grain greet slip sheep slap bat beat bolt cot cat cost step soup snap got gate goal set sat sent tame them tea bench each loaf lean deaf flat flute stretch strut sweet');
+  var REAL2 = words('cap cope tape tap type mad mud make can cone hop hose home not nose net rob rope ride cub cute tube tub tune cut kite kit bite kick pin pane line rid rode hide hid side fin five fan bake like plan plate planet slid smile hum hole bore ' +
+    'ran rail main pant print pain trail tray wit what wet free three try fat fit feel grin grain greet slip sheep slap bat beat bolt cot cat cost step soup snap got gate goal set sat sent tame them tea bench each loaf lean deaf flat flute stretch strut sweet ' +
+    'snack sneak not note rose plan plane flat glove glow gold small nail pitch each peak chess cheer chest ship shop shed');
   G.LONG.forEach(function (lv) { Object.keys(lv).forEach(function (w) { lv[w] = words(lv[w]).filter(function (x, i, a) { return x !== w && REAL2.indexOf(x) >= 0 && a.indexOf(x) === i; }); }); });
   // quality1 polish: pictures for the long-vowel mute fallback (one clear picture per word) and words that must never be a
   // wrong choice next to that picture because they could name it too (a boat floats; a tree is green)
   G.LONG_PIC = { kite: '🪁', bike: '🚲', plane: '✈️', slide: '🛝', bone: '🦴', cube: '🧊', home: '🏠',
+    snake: 'snake', nose: 'nose', plate: 'plate', globe: 'globe', snail: 'snail', peach: 'peach', cheese: 'cheese', sheep: 'sheep',
     rain: '🌧️', paint: '🎨', train: '🚆', tree: '🌳', feet: '👣', sleep: '😴', boat: '⛵', coat: '🧥', soap: '🧼', goat: '🐐', seat: '💺', beach: '🏖️', leaf: '🍃' };
   G.LONG_PIC_NOT = { boat: ['float'], tree: ['green', 'leaf'], leaf: ['green', 'tree'], plane: ['float'], bike: ['ride'], train: ['ride'], slide: ['ride'], beach: ['float'],
     rain: ['wait'], sleep: ['home'], home: ['sleep'], feet: ['street'], seat: ['wait'] };
@@ -114,7 +140,9 @@
   // homophones: [sentence with ___, answer, group]. The wrong choices are ONLY the real-word homophone partners that don't fit
   // the sentence (their / there / they're, to / too / two ...), never made-up misspellings. Pairs give 2 choices, trios 3.
   G.HOMO_GROUPS = { to: words('to two too'), there: words("there their they're"), sea: words('see sea'), ate: words('ate eight'), right: words('right write'), blue: words('blue blew'),
-    one: words('one won'), four: words('for four'), buy: words('buy by bye'), here: words('here hear'), know: words('know no'), meet: words('meet meat'), sun: words('sun son') };
+    one: words('one won'), four: words('for four'), buy: words('buy by bye'), here: words('here hear'), know: words('know no'), meet: words('meet meat'), sun: words('sun son'),
+    wood: words('would wood'), road: words('road rode'), new: words('new knew'), flour: words('flower flour'), bear: words('bear bare'), pair: words('pair pear'), tail: words('tail tale'),
+    sail: words('sail sale'), whole: words('whole hole'), night: words('night knight'), piece: words('piece peace'), break: words('break brake') };
   // indices 0-23 are unchanged (their clips hom_0 .. hom_23 stay valid); new sentences are appended
   G.HOMO = [['I have ___ dogs.', 'two', 'to'], ['We walk ___ school.', 'to', 'to'], ['Can I come ___?', 'too', 'to'], ['The cat is over ___.', 'there', 'there'],
     ['They lost ___ ball.', 'their', 'there'], ["I think ___ late.", "they're", 'there'], ['Fish swim in the ___.', 'sea', 'sea'], ['I can ___ the moon.', 'see', 'sea'],
@@ -123,19 +151,41 @@
     ['This gift is ___ you.', 'for', 'four'], ['A dog has ___ legs.', 'four', 'four'], ['Dad will ___ some milk.', 'buy', 'buy'], ['Come ___ and sit.', 'here', 'here'],
     ['I can ___ the bird sing.', 'hear', 'here'], ['I ___ the answer.', 'know', 'know'], ['Nice to ___ you.', 'meet', 'meet'], ['We had ___ for dinner.', 'meat', 'meet'],
     ['Wave and say ___ to Grandma.', 'bye', 'buy'], ['The bus went ___ my house.', 'by', 'buy'], ['I said ___, thank you.', 'no', 'know'], ['The ___ is hot today.', 'sun', 'sun'],
-    ['Mom and her ___ went to the park.', 'son', 'sun']];
+    ['Mom and her ___ went to the park.', 'son', 'sun'],
+    // 12/14 more sentences (appended: earlier numbers keep their clips)
+    ['Give the ball ___ me.', 'to', 'to'], ['She has ___ cats.', 'two', 'to'], ['I like pizza, ___!', 'too', 'to'], ['Look over ___!', 'there', 'there'], ['The twins put on ___ coats.', 'their', 'there'],
+    ['I think ___ coming now.', "they're", 'there'], ['The ___ is wide and blue.', 'sea', 'sea'], ['We ___ lunch at noon.', 'ate', 'ate'], ['I have ___ crayons.', 'eight', 'ate'], ['Raise your ___ hand.', 'right', 'right'],
+    ['Please ___ your name here.', 'write', 'right'], ['The wind ___ my hat off.', 'blew', 'blue'], ['The ___ whale is huge.', 'blue', 'blue'], ['We ___ the race.', 'won', 'one'], ['I can have just ___.', 'one', 'one'],
+    ['I have a gift ___ my friend.', 'for', 'four'], ['I have ___ socks.', 'four', 'four'], ['I will ___ a hat.', 'buy', 'buy'], ['Sit ___ me.', 'by', 'buy'], ['Come ___, please.', 'here', 'here'],
+    ['Did you ___ that bell?', 'hear', 'here'], ['Do you ___ my name?', 'know', 'know'], ['I have ___ more candy.', 'no', 'know'], ['I will ___ you at the gate.', 'meet', 'meet'], ['I like ___ and rice.', 'meat', 'meet'],
+    ['The ___ is shining.', 'sun', 'sun'], ['His ___ is five years old.', 'son', 'sun'],
+    ['The table is made of ___.', 'wood', 'wood'], ['I ___ like a cookie.', 'would', 'wood'], ['We ___ our bikes to the park.', 'rode', 'road'], ['The ___ is long and wide.', 'road', 'road'],
+    ['I got a ___ hat.', 'new', 'new'], ['She ___ the answer.', 'knew', 'new'], ['Mom used ___ to bake bread.', 'flour', 'flour'], ['The ___ is pink.', 'flower', 'flour'],
+    ['The ___ ate fish.', 'bear', 'bear'], ['I walked in the sand in ___ feet.', 'bare', 'bear'], ['I ate a juicy ___.', 'pear', 'pair'], ['I have a ___ of socks.', 'pair', 'pair'],
+    ['The dog wagged its ___.', 'tail', 'tail'], ['Please read me a ___.', 'tale', 'tail'], ['The boat has a ___.', 'sail', 'sail'], ['The shoes are on ___ today.', 'sale', 'sail'],
+    ['I dug a ___ in the sand.', 'hole', 'whole'], ['I ate the ___ pie.', 'whole', 'whole'], ['The moon comes out at ___.', 'night', 'night'], ['The ___ rode a horse.', 'knight', 'night'],
+    ['I want a ___ of pie.', 'piece', 'piece'], ['We want ___ and quiet.', 'peace', 'piece'], ['Do not ___ the glass.', 'break', 'break'], ['Press the ___ to stop the bike.', 'brake', 'break']];
   // words that sound the same (for audio-only sight-word prompts: never offer a sound-alike as a wrong choice)
   G.SOUND_ALIKE = Object.keys(G.HOMO_GROUPS).map(function (k) { return G.HOMO_GROUPS[k]; }).concat([words('red read'), words("its it's"), words('new knew'), words('be bee'), words('I eye'), words('so sew'), words('road rode'), words('would wood')]);
   G.soundsAlike = function (a, b) { a = String(a).toLowerCase(); b = String(b).toLowerCase(); return a === b || G.SOUND_ALIKE.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); };
   // prefixes / suffixes: [word, meaning, root]; level 1 = un- / re-, level 2 = -ful / -less
   G.AFFIX = [
     [['unhappy', 'not happy', 'happy'], ['unkind', 'not kind', 'kind'], ['unfair', 'not fair', 'fair'], ['unlock', 'to open a lock', 'lock'], ['unsafe', 'not safe', 'safe'],
-     ['redo', 'do again', 'do'], ['reread', 'read again', 'read'], ['refill', 'fill again', 'fill'], ['replay', 'play again', 'play'], ['rebuild', 'build again', 'build']],
+     ['redo', 'do again', 'do'], ['reread', 'read again', 'read'], ['refill', 'fill again', 'fill'], ['replay', 'play again', 'play'], ['rebuild', 'build again', 'build'],
+     ['unclean', 'not clean', 'clean'], ['unlucky', 'not lucky', 'lucky'], ['unequal', 'not equal', 'equal'], ['unwell', 'not well', 'well'], ['unpack', 'to take out of a bag', 'pack'], ['untie', 'to open a knot', 'tie'],
+     ['unzip', 'to open a zipper', 'zip'], ['retell', 'tell again', 'tell'], ['rewrite', 'write again', 'write'], ['repaint', 'paint again', 'paint'], ['rewind', 'wind again', 'wind'], ['reheat', 'heat again', 'heat'], ['rewash', 'wash again', 'wash']],
     [['helpful', 'full of help', 'help'], ['helpless', 'without help', 'help'], ['careful', 'full of care', 'care'], ['careless', 'without care', 'care'], ['joyful', 'full of joy', 'joy'],
-     ['colorful', 'full of color', 'color'], ['fearless', 'without fear', 'fear'], ['endless', 'without an end', 'end'], ['painless', 'without pain', 'pain'], ['playful', 'full of play', 'play']]];
+     ['colorful', 'full of color', 'color'], ['fearless', 'without fear', 'fear'], ['endless', 'without an end', 'end'], ['painless', 'without pain', 'pain'], ['playful', 'full of play', 'play'],
+     ['hopeful', 'full of hope', 'hope'], ['hopeless', 'without hope', 'hope'], ['thankful', 'full of thanks', 'thank'], ['useful', 'full of use', 'use'], ['useless', 'without use', 'use'], ['harmful', 'full of harm', 'harm'],
+     ['harmless', 'without harm', 'harm'], ['restful', 'full of rest', 'rest'], ['wonderful', 'full of wonder', 'wonder'], ['powerful', 'full of power', 'power'], ['powerless', 'without power', 'power'],
+     ['cheerful', 'full of cheer', 'cheer'], ['thoughtful', 'full of thought', 'thought'], ['sleepless', 'without sleep', 'sleep'], ['cloudless', 'without clouds', 'cloud'], ['spotless', 'without spots', 'spot']]];
   G.AFFIX_TRAPS = { unhappy: 'happy happily', unkind: 'kind kindly', unfair: 'fair fairly', unlock: 'lock locked', unsafe: 'safe safely', redo: 'do undo', reread: 'read reader', refill: 'fill filled',
     replay: 'play player', rebuild: 'build builder', helpful: 'helpless unhelpful', helpless: 'helpful help', careful: 'careless caring', careless: 'careful caring', joyful: 'joyless enjoy',
-    colorful: 'colorless color', fearless: 'fearful fear', endless: 'ending end', painless: 'painful pain', playful: 'player replay' };
+    colorful: 'colorless color', fearless: 'fearful fear', endless: 'ending end', painless: 'painful pain', playful: 'player replay',
+    unclean: 'clean cleaner', unlucky: 'lucky luckily', unequal: 'equal equally', unwell: 'well wells', unpack: 'pack repack', untie: 'tie retie', unzip: 'zip zipper', retell: 'tell teller', rewrite: 'write writer', repaint: 'paint painter',
+    rewind: 'wind windy', reheat: 'heat heater', rewash: 'wash washer', hopeful: 'hopeless hope', hopeless: 'hopeful hope', thankful: 'thankless thank', useful: 'useless use', useless: 'useful use', harmful: 'harmless harm',
+    harmless: 'harmful harm', restful: 'restless rest', wonderful: 'wonder wondering', powerful: 'powerless power', powerless: 'powerful power', cheerful: 'cheerless cheer', thoughtful: 'thoughtless thought',
+    sleepless: 'sleepy sleep', cloudless: 'cloudy cloud', spotless: 'spotty spot' };
   // reading comprehension: [passage, question, answer, wrong choices (|-separated; every one uses words from the passage, so the
   // right answer is never "the only choice that is in the story"), kind: 'lit' (look back) or 'inf' (inference: feel / why / next)]
   G.RC = [
@@ -146,7 +196,23 @@
      ['Dora was sleepy, but Crunch was not. His kite got stuck in a tall tree. He frowned and kicked a rock.', 'How did Crunch feel?', 'upset', 'sleepy|tall|stuck', 'inf'],
      ['Gray clouds filled the sky. Niblet put on his boots and took his umbrella.', 'What will happen next?', 'it will rain', 'Niblet will take off his boots|the sky will turn bright and sunny|Niblet will go swimming', 'inf'],
      ['The cat hid under the bed when it heard the loud thunder.', 'Why did the cat hide?', 'it was scared', 'it wanted the bed|it liked the thunder|it was loud', 'inf'],
-     ['Dora and Jammy baked a cake for the picnic. They put on pink frosting.', 'What did they bake?', 'cake', 'picnic|pink|frosting', 'lit']],
+     ['Dora and Jammy baked a cake for the picnic. They put on pink frosting.', 'What did they bake?', 'cake', 'picnic|pink|frosting', 'lit'],
+     // 12/14: more short stories (new numbers are appended so earlier clips keep their numbers)
+     ['Niblet has a red hat. He wears it in the snow.', 'Where does Niblet wear the hat?', 'in the snow', 'red|hat|Niblet', 'lit'],
+     ['Petey has two fish in a tank. One fish is gold. One fish is blue.', 'How many fish does Petey have?', 'two', 'gold|blue|one', 'lit'],
+     ['Dora put on her coat and her boots. She went out to play in the snow.', 'What did Dora wear on her feet?', 'boots', 'snow|play|out', 'lit'],
+     ['Crisp has a pot and a pan. He cooks soup in the pot.', 'What does Crisp cook in the pot?', 'soup', 'pan|pot|Crisp', 'lit'],
+     ['Bloop lost her hat. She looked in the bed. She looked in the box. It was on her head!', 'Where was the hat?', 'on her head', 'in the bed|in the box|lost', 'lit'],
+     ['Jammy sat in the sun and got hot. He drank cold water.', 'What did Jammy drink?', 'water', 'sun|hot|sat', 'lit'],
+     ['Peel dropped her ice cream on the ground. Her lip shook and a tear fell.', 'Why did a tear fall?', 'she dropped her ice cream', 'her lip was cold|the ground was wet|her cream was hot', 'inf'],
+     ['Crunch ran and ran. His face was red and he took big breaths.', 'Why did Crunch take big breaths?', 'he ran and ran', 'his face was cold|he took a nap|he was red and sad', 'inf'],
+     ['Dora got a gift in a big box. She tore off the paper and jumped up and down.', 'How did Dora feel?', 'happy', 'sad about the box|angry at the paper|scared of the gift', 'inf'],
+     ['Niblet put on a hat and mittens. It was very cold outside.', 'Why did Niblet put on mittens?', 'it was cold', 'it was hot|he was sleepy|it was a party', 'inf'],
+     ['Bloop filled the tub with water and soap. She got her rubber duck.', 'What will Bloop do next?', 'take a bath', 'drink the water|eat the soap|ride her duck', 'inf'],
+     ['Petey rode a bike to the park. He met Jammy by the slide.', 'Who did Petey meet?', 'Jammy', 'slide|park|bike', 'lit'],
+     ['The sun came up. A bird sang in the tree. It was a new day.', 'Where did the bird sing?', 'in the tree', 'sun|day|new', 'lit'],
+     ['Crisp put on his pajamas and brushed his teeth. Then he got into bed.', 'What will Crisp do next?', 'fall asleep', 'brush his teeth again|put on his pajamas again|get out of bed', 'inf'],
+     ['A frog sat on a log. It saw a bug and jumped.', 'What did the frog sit on?', 'a log', 'a bug|a frog|a bug that jumped', 'lit']],
     [['The wind was strong, so Bloop held her hat with both hands. She walked home slowly.', 'Why did Bloop hold her hat?', 'the wind was strong', 'she walked home slowly|her hands were cold|her hat was new', 'inf'],
      ['Petey found a shiny shell on the sand. He put it in his pocket to show his friends.', 'Where did Petey put the shell?', 'pocket', 'sand|friends|shell', 'lit'],
      ['After school, Peel fed the fish. Then she did her homework at the kitchen table.', 'What did Peel do first?', 'fed the fish', 'did her homework|sat at the kitchen table|went to school', 'lit'],
@@ -155,8 +221,27 @@
      ['First Crisp mixed the flour. Next he cracked two eggs. Last he put the pan in the oven.', 'What did Crisp do after mixing the flour?', 'cracked the eggs', 'put the pan in the oven|mixed the flour|washed the dishes', 'lit'],
      ["Dora's plant was brown and dry. She gave it water every day. Soon it had green leaves.", 'Why did the plant get green leaves?', 'she gave it water', 'it was brown|it was dry|she put it in a box', 'inf'],
      ['Jammy heard a knock at the door. Jammy opened it and saw Grandma holding a big gift with a bow. \u201cThis is for you!\u201d said Grandma.', 'What will Jammy do next?', 'open the gift', 'knock on the door|hide behind the door|wash the dishes', 'inf'],
-     ['The class went to the zoo. A lion was sleeping on a rock, but the monkeys were swinging and playing.', 'Who was sleeping on the rock?', 'the lion', 'the monkeys|the class|the zoo', 'lit']]];
+     ['The class went to the zoo. A lion was sleeping on a rock, but the monkeys were swinging and playing.', 'Who was sleeping on the rock?', 'the lion', 'the monkeys|the class|the zoo', 'lit'],
+     // 12/14: more longer stories
+     ['Peel planted a seed in a pot. She watered it each day and set it by the window. In a week a tiny green sprout came up.', 'Where did Peel put the pot?', 'by the window', 'each day|in a week|a tiny sprout', 'lit'],
+     ['Jammy could not find his left shoe. He looked under the couch and behind the door. At last his puppy came out with the shoe in its mouth.', 'Who had the shoe?', 'the puppy', 'the couch|the door|Jammy', 'lit'],
+     ['The lights went out and the room was dark. Dora got a flashlight from the drawer.', 'Why did Dora get a flashlight?', 'the room was dark', 'the drawer was dark|the lights came on|she lost the flashlight', 'inf'],
+     ['Before bed, Niblet takes a bath. Then he puts on his pajamas. Last, he reads a story.', 'What does Niblet do first?', 'takes a bath', 'puts on pajamas|reads a story|goes to bed', 'lit'],
+     ['Bloop practiced the piano every day, even when she was tired. At the recital she played every note right.', 'Why did Bloop play so well?', 'she practiced a lot', 'she was tired|the piano was big|it was a recital', 'inf'],
+     ['Crunch built a tall tower of blocks. Just as he put on the last block, it all fell down. He took a deep breath and began again.', 'What kind of person is Crunch?', 'someone who keeps trying', 'someone who puts the blocks down and quits|someone who knocks over his tower on purpose|someone who builds a short tower', 'inf'],
+     ['The pond was frozen, so Petey put on his skates. He glided across the ice while his sister waved from the bank.', 'Why did Petey put on skates?', 'the pond was frozen', 'his sister waved|he was tired|it was snowing', 'inf'],
+     ['Crisp mixed flour, milk and butter in a bowl. Next he poured the batter into a hot pan. The pancakes puffed up and turned golden.', 'What did Crisp do after he mixed the batter?', 'poured it into a pan', 'mixed the flour|turned golden|washed the bowl', 'lit'],
+     ['Dark clouds covered the sky and the wind began to blow. Jammy ran inside and closed all the windows.', 'What was coming?', 'a storm', 'a clear sky|a quiet wind|a parade of clouds', 'inf'],
+     ['A snail slid across the leaf. It left a shiny trail behind. It moved very slowly.', 'What did the snail leave behind?', 'a shiny trail', 'the leaf|a slow snail|a shiny leaf', 'lit'],
+     ["Petey's team was losing by one point. In the last minute he passed to Dora and she scored. Everyone cheered and Petey gave her a high five.", 'How did Petey feel at the end?', 'proud and glad', 'sad and mad|bored and tired|scared and shy', 'inf'],
+     ['Bees fly from flower to flower. They collect nectar and carry it back to the hive. There it turns into honey.', 'Where do the bees take the nectar?', 'the hive', 'a flower|the honey|the sky', 'lit'],
+     ['Niblet pulled the wagon up the hill. At the top he sat inside and pushed off with his feet.', 'What will happen next?', 'the wagon will roll down the hill', 'the wagon will fly away|Niblet will walk home|the hill will move', 'inf'],
+     ['On Monday it rained. On Tuesday it was cloudy. On Wednesday the sun came out, and Bloop rode her bike.', 'When did Bloop ride her bike?', 'Wednesday', 'Monday|Tuesday|rained', 'lit'],
+     ['Crisp told Dora a secret and made her promise not to tell. The next day Dora kept it to herself, even when others asked.', 'What does this show about Dora?', 'she can keep a promise', 'she told the secret to others|she forgot the secret|she likes to tell secrets', 'inf']]];
   G.rcWrong = function (r) { return r[3].split('|'); };
+  // 12/14: two older stories mention a cake / eggs; their recorded clips stay (numbers are kept) but the stories are no longer picked
+  G.RC_RETIRED = { 0: [7], 1: [5] };
+  G.rcPick = function (L) { var n = G.RC[L].length, i, g = 0, bad = G.RC_RETIRED[L] || []; do { i = A.rnd(0, n - 1); } while (bad.indexOf(i) >= 0 && g++ < 50); return i; };
 
   add('skill_longvowel', 'Long vowels! A silent e at the end makes the vowel say its name: cap, cape. Two vowels can team up too: rain, tree, boat.');
   add('skill_sight3', 'Big kid sight words! Second and third grade words.');

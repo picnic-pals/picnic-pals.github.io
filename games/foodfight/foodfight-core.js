@@ -36,10 +36,17 @@
       supported: !(floor > 4 || (explicit && +explicit > 2)) };
   }
   function num(g, lo, hi) { return lo + Math.floor(g.rng() * (hi - lo + 1)); }
+  /* progress-1213: a saved step (js/core/progress.js shared rule) on top of the in-match streak. 1 = the usual match (where everyone
+     starts), 0 = wider gaps for longer, 2 = closer numbers (and "less" rounds) sooner. Toddlers have no step (every pick is happy). */
+  function ruleOn(g) { return !!(g && g.prof && A.Progress && !g.band.toddler); }
+  function effStreak(g) { var st = g.stepQ == null ? 1 : g.stepQ; return Math.max(0, (g.streak || 0) + 2 * (st - 1)); }
   function newMatch(p, rng) {
     var g = { band: bandFor(p), rng: rng || Math.random, flips: 0, score: [0, 0], judged: 0, correctN: 0, streak: 0, wildUsed: 0, wild: false, phase: 'ready', cards: [], rule: 'more', pot: 2, recent: [],
       splats: 0, splatTotal: 0, parties: 0, giant: false };
-    g.wildAt = g.rng() < .25 ? num(g, 3, 8) : -1; return g;
+    g.wildAt = g.rng() < .25 ? num(g, 3, 8) : -1;
+    g.step = 1; g.stepQ = 1;
+    if (A.Progress && p && !p.guest && !g.band.toddler) { Object.defineProperty(g, 'prof', { value: p, enumerable: false, writable: true }); A.Progress.start(p, 'foodfight'); g.step = g.stepQ = A.Progress.level(p, 'foodfight'); }
+    return g;
   }
   function card(v, suit, label) { return { value: v, suit: suit, label: label || String(v) }; }
   function solveCard(g) {
@@ -56,7 +63,7 @@
     return card(v, 'strawberry', label);
   }
   function pair(g, allowTie) {
-    var b = g.band, gap = b.toddler ? num(g, 3, 4) : b.id === 'pk' ? (g.streak >= 3 ? 1 : num(g, 2, 4)) : num(g, 1, Math.max(2, 12 - g.streak * 2));
+    var b = g.band, es = effStreak(g), gap = b.toddler ? num(g, 3, 4) : b.id === 'pk' ? (es >= 3 ? 1 : num(g, 2, 4)) : num(g, 1, Math.max(2, 12 - es * 2));
     var a = num(g, b.min, b.max - gap), c = a + gap, left = card(a, 'lemon'), right = card(c, 'strawberry');
     if (!b.toddler && b.id !== 'pk' && g.rng() < .35) {
       right = solveCard(g); left = card(Math.max(b.min, Math.min(b.max, right.value + (g.rng() < .5 ? gap : -gap))), 'lemon');
@@ -72,7 +79,8 @@
   function deal(g) {
     if (!g.band.supported || (g.phase !== 'ready' && g.phase !== 'feedback') || g.flips >= 10) return false;
     g.flips++; g.pot = 2; g.result = null;
-    g.rule = !g.band.toddler && (g.band.id !== 'pk' || g.streak >= 4) && g.rng() < (g.band.id === 'pk' ? .2 : .3) ? 'less' : 'more';
+    if (ruleOn(g)) g.stepQ = A.Progress.ask(g.prof, 'foodfight').lvl;
+    g.rule = !g.band.toddler && (g.band.id !== 'pk' || effStreak(g) >= 4) && g.rng() < (g.band.id === 'pk' ? .2 : .3) ? 'less' : 'more';
     var cards, key;
     for (var i = 0; i < 12; i++) { cards = pair(g, true); key = g.rule + ':' + cards.map(function (c) { return c.label; }).join(':'); if (g.recent.indexOf(key) < 0) break; }
     g.cards = cards; g.recent.push(key); if (g.recent.length > 20) g.recent.shift();
@@ -118,6 +126,7 @@
       g.streak = 0;
     }
     g.giant = false;
+    if (ruleOn(g)) { var pr = A.Progress.answer(g.prof, 'foodfight', ok); g.step = pr.lvl; }   // progress-1213: every pick is a first try
     var a = g.cards[w].value, b = g.cards[1 - w].value;
     var message = g.band.toddler ? (ok ? (wasGiant ? 'Double splat! What a picnic!' : 'Splat! What a picnic!') : 'Splat! What a picnic!')
       : a + ' is ' + g.rule + ' than ' + b + (ok ? '!' : '. Take a look!') + (ok && wasGiant ? ' Double splat!' : '');

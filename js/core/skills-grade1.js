@@ -9,10 +9,21 @@
   var askFrom = ES.askFrom, wl = G.wordLine;
   function em(t) { return '<b class="hl">' + t + '</b>'; }
   function others(arr, x) { return arr.filter(function (v) { return v !== x; }); }
+  // moon-1215: a 12/14 line (homophone sentence, affix, reading story) with no built-in clip is passed with its catalog text,
+  // so the device voice reads it; lines with a clip stay plain ids and play the clip.
+  function vl(id) {
+    var TF = window.ARCADE_TTS_MANIFEST && window.ARCADE_TTS_MANIFEST.files, RF = window.ARCADE_VOICE_MANIFEST && window.ARCADE_VOICE_MANIFEST.files;
+    var l = A.VoiceLines && A.VoiceLines.byId[id];
+    if (TF && !TF[id] && !(RF && RF[id]) && l && String(l.text || '').trim()) { var o = new String(id); o.id = id; o.text = l.text; return o; }   // String object: text-backed for speech, still looks up by id
+    return id;
+  }
+  // 12/14: words in G.PIC_CTX have no emoji; their picture is found by word in a named art set
+  function picOf(w) { return E.PICS[w] || (G.PIC_CTX && G.PIC_CTX[w] ? w : undefined); }
   function emo(ch, word) {
     if (A.Icons) {
       var opt = { size: 64, decorative: true, context: 'quiz', cls: 'ea-emo pp-pic' };
       if (word) opt.word = word;
+      if (word && G.PIC_CTX && G.PIC_CTX[word]) { opt.context = G.PIC_CTX[word]; ch = undefined; }
       if (word === 'home' && A.Icons.has('object.house')) return A.Icons.html('object.house', opt);
       return A.Icons.html(ch, opt);
     }
@@ -34,16 +45,16 @@
       if (!L) {
         var like = G.CVC_LIKE[T] || [];
         var mkW = function (w) { return { label: w, html: wordHtml(w), fact: w === T ? ['w_thats', wl(w)] : ['rule_cvc_word', tl], name: [], k: w }; };
-        return { text: 'Munch the word for ' + emo(E.PICS[T], T), noPrint: true, hint: 'Say the picture’s name slowly. Which vowel do you hear in the middle?', say: ['rule_cvc_word', tl], target: T, pic: E.PICS[T],
+        return { text: 'Munch the word for ' + emo(picOf(T), T), noPrint: true, hint: 'Say the picture’s name slowly. Which vowel do you hear in the middle?', say: ['rule_cvc_word', tl], target: T, pic: picOf(T),
           good: function () { return mkW(T); }, bad: function () { return mkW(like.length && Math.random() < .6 ? pick(like) : pick(others(G.CVC_WORDS, T))); } };
       }
       var vow = T.charAt(1);
-      var mkP = function (w) { return { label: w, html: emo(E.PICS[w], w), fact: [wl(w)], name: [wl(w)], k: w }; };
+      var mkP = function (w) { return { label: w, html: emo(picOf(w), w), fact: [wl(w)], name: [wl(w)], k: w }; };
       return { text: 'Read it, then munch its picture: ' + em(T), hint: 'Say each sound, then blend them.', say: ['rule_cvc_pic'], target: T,
         good: function () { return mkP(T); },
         bad: function () { var same = others(G.CVC[vow], T); return mkP(same.length && Math.random() < .45 ? pick(same) : pick(others(G.CVC_PICS, T))); } };
     } });
-  SK[0].ask = askFrom(SK[0].gen, function (r) { return r.pic ? { text: 'Which word goes with ' + emo(r.pic) + '?', say: ['q_cvc_word'] } : { text: 'Which picture is ' + em(r.target) + '?', say: ['q_cvc_pic'] }; });
+  SK[0].ask = askFrom(SK[0].gen, function (r) { return r.pic ? { text: 'Which word goes with ' + emo(r.pic, G.PIC_CTX && G.PIC_CTX[r.target] ? r.target : undefined) + '?', say: ['q_cvc_word'] } : { text: 'Which picture is ' + em(r.target) + '?', say: ['q_cvc_pic'] }; });
 
   /* ----- Digraphs sh / ch / th ----- L1: pictures; L2: written words. Wrong ones start with s, c, h or t (the look-alikes) */
   SK.push({ id: 'digraph', name: 'sh, ch, th', short: 'Two letters, one sound: sh, ch, th', strand: 'Phonics', std: '1.RF.3a', grade: '1', subject: 'reading', sayFact: true, secs: [11, 12],
@@ -51,7 +62,7 @@
     intro: { line: 'skill_digraph', example: emo(E.PICS.ship, 'ship') + ' <b>sh</b> · ' + emo(E.PICS.chair, 'chair') + ' <b>ch</b> · ' + emo(E.PICS.thumb, 'thumb') + ' <b>th</b>' },
     gen: function (L) {
       var T = pick(G.DIG), anc = G.DIG_ANCHOR[T][0], al = wl(anc);
-      function mk(w, ok) { var l = wl(w); return { label: w, html: L ? wordHtml(w) : emo(E.PICS[w], w), fact: [l, ok ? 'w_starts_like' : 'w_not_like', al], name: L ? [] : [l], k: ok ? T : 'x' + w.charAt(0) }; }
+      function mk(w, ok) { var l = wl(w); return { label: w, html: L ? wordHtml(w) : emo(picOf(w), w), fact: [l, ok ? 'w_starts_like' : 'w_not_like', al], name: L ? [] : [l], k: ok ? T : 'x' + w.charAt(0) }; }
       var goodPool = L ? G.DIG_WORDS[T] : G.DIG_PICS[T], otherDig = [];
       G.DIG.forEach(function (d) { if (d !== T) otherDig = otherDig.concat(L ? G.DIG_WORDS[d] : G.DIG_PICS[d]); });
       var badPool = (L ? G.DIG_BAD_WORDS : G.DIG_BAD_PICS);
@@ -131,7 +142,7 @@
       if (pics.length) {
         var P = pick(pics), not = G.LONG_PIC_NOT[P] || [], plike = bank[P].filter(function (w) { return !alike(w, P) && not.indexOf(w) < 0 && !G.LONG_PIC[w]; });
         var ppool = pool.concat(T).filter(function (w, i, a) { return a.indexOf(w) === i && w !== P && !alike(w, P) && not.indexOf(w) < 0 && !G.LONG_PIC[w]; });
-        return { text: '<span class="lvpic">Which word is this? ' + (A.Icons ? A.Icons.html(P === 'home' && A.Icons.has('object.house') ? 'object.house' : G.LONG_PIC[P], { size: 64, word: P, decorative: true, cls: 'emo pp-pic', context: 'quiz' }) : '<span class="emo" aria-hidden="true">' + G.LONG_PIC[P] + '</span>') + '</span>', plainText: 'Which word is this?', listen: false, pic: true,
+        return { text: '<span class="lvpic">Which word is this? ' + (A.Icons ? A.Icons.html(P === 'home' && A.Icons.has('object.house') ? 'object.house' : (G.LONG_PIC[P] === P ? undefined : G.LONG_PIC[P]), { size: 64, word: P, decorative: true, cls: 'emo pp-pic', context: 'quiz' }) : '<span class="emo" aria-hidden="true">' + G.LONG_PIC[P] + '</span>') + '</span>', plainText: 'Which word is this?', listen: false, pic: true,
           hint: L ? 'Look at the picture. Find the word with two vowels teaming up, like ai, ee, oa or ea.' : 'Look at the picture. Find the word with the magic e.', say: [{ id: 'lv_which_word', text: 'Which word is this?' }], target: P,
           good: function () { return wordCell(P, ['w_thats', wl(P)]); }, bad: function () { var w = plike.length && Math.random() < .65 ? pick(plike) : pick(ppool); return wordCell(w, ['rule_find_word', wl(P)]); } };
       }
@@ -161,10 +172,10 @@
     gen: function (L) {
       var n = L ? G.HOMO.length : 12, i = A.rnd(0, n - 1), h = G.HOMO[i], T = h[1], grp = G.HOMO_GROUPS[h[2]];
       // wrong choices: only the real-word homophone partners (their / there / they're ...), never made-up spellings
-      return { text: h[0].replace('___', '<span class="ea-blank">____</span>'), hint: 'They all sound the same. Think about what the sentence means, then pick the spelling with that meaning.', say: ['hom_' + i], target: T, hom: i,
-        good: function () { return wordCell(T, ['hom_' + i]); }, bad: function () { return wordCell(pick(others(grp, T)), ['hom_' + i]); } };
+      return { text: h[0].replace('___', '<span class="ea-blank">____</span>'), hint: 'They all sound the same. Think about what the sentence means, then pick the spelling with that meaning.', say: [vl('hom_' + i)], target: T, hom: i,
+        good: function () { return wordCell(T, [vl('hom_' + i)]); }, bad: function () { return wordCell(pick(others(grp, T)), [vl('hom_' + i)]); } };
     } });
-  SK[SK.length - 1].ask = silentAsk(SK[SK.length - 1].gen, function (r) { return { text: 'Which word fits? ' + r.text, say: ['hom_' + r.hom] }; });
+  SK[SK.length - 1].ask = silentAsk(SK[SK.length - 1].gen, function (r) { return { text: 'Which word fits? ' + r.text, say: [vl('hom_' + r.hom)] }; });
 
   /* ----- Prefixes & suffixes: un- / re-, then -ful / -less ----- */
   SK.push({ id: 'affixes', name: 'Prefixes & suffixes', short: 'un-, re-, -ful, -less', strand: 'Word parts', std: '2.L.4b / 3.L.4b', grade: '2–3', subject: 'reading', sayFact: false, secs: [13, 14],
@@ -172,28 +183,28 @@
     intro: { line: 'skill_affixes', example: wordHtml('un+happy') + ' ' + wordHtml('re+do') + ' ' + wordHtml('help+ful') },
     gen: function (L) {
       var bank = G.AFFIX[L], a = pick(bank), T = a[0], traps = words2(G.AFFIX_TRAPS[T]), rest = bank.map(function (b) { return b[0]; }).filter(function (w) { return w !== T; });
-      return { text: 'Munch the word that means ' + em(a[1]), hint: L ? '-ful = full of · -less = without' : 'un- = not · re- = again', say: ['aff_' + T], target: T,
-        good: function () { return wordCell(T, ['aff_' + T]); }, bad: function () { return wordCell(Math.random() < .55 ? pick(traps) : pick(rest), ['aff_' + T]); } };
+      return { text: 'Munch the word that means ' + em(a[1]), hint: L ? '-ful = full of · -less = without' : 'un- = not · re- = again', say: [vl('aff_' + T)], target: T,
+        good: function () { return wordCell(T, [vl('aff_' + T)]); }, bad: function () { return wordCell(Math.random() < .55 ? pick(traps) : pick(rest), [vl('aff_' + T)]); } };
     } });
   function words2(s) { return String(s || '').split(/\s+/).filter(Boolean); }
-  SK[SK.length - 1].ask = silentAsk(SK[SK.length - 1].gen, function (r) { return { text: 'Which word means ' + em(r.text.replace(/^.*means /, '').replace(/<[^>]+>/g, '')) + '?', say: ['aff_' + r.target] }; });
+  SK[SK.length - 1].ask = silentAsk(SK[SK.length - 1].gen, function (r) { return { text: 'Which word means ' + em(r.text.replace(/^.*means /, '').replace(/<[^>]+>/g, '')) + '?', say: [vl('aff_' + r.target)] }; });
 
   /* ----- Reading comprehension: read a 1-2 sentence story, answer who / what / where ----- */
   SK.push({ id: 'comprehension', name: 'Reading stories', short: 'Read a short story: who / what, how did they feel, why, what next', strand: 'Comprehension', std: '1.RL.1 / 2.RL.1 / 3.RL.1', grade: '1–3', subject: 'reading', sayFact: false, secs: [16, 17], wideCells: true,
     levels: ['Short stories (what, who, how did they feel)', 'Longer stories (why, what first, what next)'],
     intro: { line: 'skill_comprehension', example: '<span class="ea-story">Jammy has a red kite.</span>' },
     gen: function (L) {
-      var fx = /^rc_(\d)_(\d+)$/.exec(window.__forceRC || ''), i = fx && +fx[1] === L && G.RC[L][+fx[2]] ? +fx[2] : A.rnd(0, G.RC[L].length - 1), r = G.RC[L][i], T = r[2], wrong = G.rcWrong(r), id = 'rc_' + L + '_' + i;
+      var fx = /^rc_(\d)_(\d+)$/.exec(window.__forceRC || ''), i = fx && +fx[1] === L && G.RC[L][+fx[2]] ? +fx[2] : G.rcPick(L), r = G.RC[L][i], T = r[2], wrong = G.rcWrong(r), id = 'rc_' + L + '_' + i;
       // say = passage + question (the speaker button); sayAuto = question only, used when "Read stories aloud" is off for this player
       return { text: '<span class="ea-story">' + r[0] + '</span> ' + em(r[1]), hint: r[4] === 'inf' ? 'The story doesn’t say it. Use the clues in the story and think!' : 'Look back at the story. Find the sentence that tells you.',
-        say: [id], sayAuto: ['rcq_' + L + '_' + i], story: true, kind: r[4], target: T, rc: id, q: r[1],
-        good: function () { return wordCell(T, [id]); }, bad: function () { return wordCell(pick(wrong), [id]); } };
+        say: [vl(id)], sayAuto: [vl('rcq_' + L + '_' + i)], story: true, kind: r[4], target: T, rc: id, q: r[1],
+        good: function () { return wordCell(T, [vl(id)]); }, bad: function () { return wordCell(pick(wrong), [vl(id)]); } };
     } });
   (function (sk) {
     sk.ask = function (L, n) {
       var r = sk.gen(L), wrong = A.shuffle(G.rcWrong(G.RC[L][+r.rc.split('_')[2]])).slice(0, n - 1), cells = [r.good()].concat(wrong.map(function (w) { return wordCell(w, [r.rc]); }));
       var arr = A.shuffle(cells.slice());
-      return { text: r.text, say: [r.rc], sayAuto: r.sayAuto, story: true, kind: r.kind, fact: cells[0].fact, answer: arr.indexOf(cells[0]), target: r.target,
+      return { text: r.text, say: [vl(r.rc)], sayAuto: r.sayAuto, story: true, kind: r.kind, fact: cells[0].fact, answer: arr.indexOf(cells[0]), target: r.target,
         choices: arr.map(function (c) { return { label: c.label, html: c.html, say: [], k: c.k, long: String(c.label || '').length > 3 }; }) };
     };
   })(SK[SK.length - 1]);
