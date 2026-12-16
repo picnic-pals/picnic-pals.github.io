@@ -16,3 +16,4 @@ node tests/learning.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs
 node tests/placement.cjs
+node tests/phonics.cjs

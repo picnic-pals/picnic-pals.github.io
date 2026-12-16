@@ -492,6 +492,7 @@
     });
     if (A.Book) { A.Book.check(me); A.Store.save(); }
     if (!tod && A.makeTenTile) tiles.appendChild(A.makeTenTile());
+    if (!tod && A.wordTile) tiles.appendChild(A.wordTile());
     homeLayout(tod);
     if (A.BookUI) A.BookUI.updateDot();
     // play-time limit / stretch break: the hub is always a safe stopping point (between rounds)
