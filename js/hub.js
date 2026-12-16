@@ -281,6 +281,7 @@
   var nk = { blob: 'mochi', color: 'classic', age: null, levels: {} };
   var START_COLORS = ['classic', 'berry', 'mint', 'sunny', 'sky', 'grape', 'cocoa']; // a new player picks one starting color for free
   function openNew() {
+    $("#nkGrownupPanel").hidden = true; $("#nkGrownup").hidden = false;
     nk = { blob: A.pick(A.Store.STARTER_BLOBS), color: 'classic', age: null, levels: {} };
     $('#nkName').value = ''; renderNew(); show('newkid');
     function fx() { if (A.$('#newkid').classList.contains('on') && !A.Parent.isOpen()) $('#nkName').focus(); }
@@ -319,6 +320,7 @@
         lv.appendChild(sel);
       });
       var st = $('#nkStart'); if (st && A.Levels.ageText) st.textContent = 'Auto (by age): ' + (nk.age == null ? 'no age picked starts like age 5' : 'age ' + (nk.age >= 8 ? '8+' : nk.age) + ' starts at') + ' ' + A.Levels.ageText(nk.age) + '. A quick 5-question check fine-tunes it.'; }
+    $("#findStart").disabled = nk.age != null && nk.age < 4;
     var ag = $('#nkAge'); ag.innerHTML = '';
     [null, 2, 3, 4, 5, 6, 7, 8].forEach(function (a) {
       var b = A.el('<button class="agechip' + (nk.age === a ? ' sel' : '') + '" data-nav>' + (a == null ? 'Skip' : a === 8 ? '8+' : a) + '</button>');
@@ -678,6 +680,12 @@
   else go('players');
   window.__hub = { go: go, goHome: goHome, openNew: openNew, saveInfo: saveInfo };
 
+  $("#findStart").addEventListener("click", function () {
+    A.startingSkills(nk.levels, function (changes) {
+      Object.assign(nk.levels, changes);
+      renderNew();
+    });
+  });
   var nkGrown = document.getElementById('nkGrownup');
   if (nkGrown) {
     nkGrown.addEventListener('click', function () {
