@@ -1,0 +1,19 @@
+#tenTile .scene {background:linear-gradient(145deg,#fef1c3,#ffcfaa);display:grid;place-items:center}
+#tenTile strong {font-size:36px;color:#493467;background:white;padding:.15em .45em;border-radius:22px;transform:rotate(-7deg)}
+#makeTen {box-sizing:border-box;width:min(94vw,460px);max-height:94dvh;border:none;border-radius:28px;background:#fff9ec;color:#392859;padding:20px;text-align:center;overflow:auto;box-shadow:0 10px 0 #d8b9ed}
+#makeTen::backdrop {background:#29184ebd}
+#makeTen header,#makeTen footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#makeTen h2 {margin:0;font-size:24px}
+#makeTen button {font:inherit;font-size:18px;font-weight:bold;background:#eee6ff;color:#412c63;border:0;border-radius:18px;padding:10px 14px;min-height:48px;cursor:pointer;box-shadow:0 3px #d1bbed}
+#makeTen button:focus-visible {outline:3px solid #3254d0;outline-offset:3px}
+#makeTen button.primary {background:#15775f;color:white;box-shadow:0 4px #0d5444}
+#makeTen .sum {font-size:36px;margin:12px auto;font-weight:bold}
+#makeTen p {font-size:20px;line-height:1.25;margin:14px auto}
+#makeTen .frame {display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:white;border-radius:20px;padding:10px;max-width:280px;margin:auto}
+#makeTen i {display:block;aspect-ratio:1;border-radius:50%;background:#eee8fa;box-shadow:inset 0 0 0 2px #cebee7}
+#makeTen .green,#makeTen .orange {background:radial-gradient(circle at 33% 28%,#fff9 8%,transparent 11%),#1ca888;box-shadow:inset 0 -4px #0002}
+#makeTen .orange {background-color:#ff852a}
+#makeTen .pool {display:flex;justify-content:center;gap:4px;margin:14px auto}
+#makeTen .pool i {width:min(8vw,32px)}
+#makeTen footer {justify-content:center;flex-wrap:wrap}
+#makeTen .choice {font-size:26px;min-width:58px}
