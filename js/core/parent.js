@@ -144,6 +144,7 @@
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
     h += familySummary(p);
+    if (A.Third) h += A.Third.report(p);
     h += '<div class="mixbox exportbox"><b>Progress snapshot</b> <button class="sbtn pri" data-exp="copy">📋 Copy progress summary</button> <button class="sbtn" data-exp="json">⬇ Download .json</button>' +
       ' <label class="anon"><input type="checkbox" data-anon' + (st.anon ? ' checked' : '') + '> Use “Player 1” instead of the name</label>' +
       '<small class="muted">Plain-text summary (status, accuracy, items seen, last practiced, next review, most-missed items, mistakes we spotted, weekly goal, time played). For a teacher or tutor.</small><pre class="exp-out" hidden></pre></div>';
