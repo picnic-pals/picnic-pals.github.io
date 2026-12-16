@@ -41,6 +41,66 @@
   }
 
   /* ================= PROGRESS ================= */
+  // Read the selected profile without seeding or updating its adaptive state.
+  function familySummary(p) {
+    function idea(subject, skill) {
+      var key = (skill.id + ' ' + skill.name).toLowerCase();
+      if (subject === 'reading') {
+        if (/letter|alphabet/.test(key)) return 'Write M and m on separate cards. Find both shapes on a cereal box. Repeat with another letter.';
+        if (/sound|begsound/.test(key)) return 'Say “sun, sock, moon.” Ask which two start with the same sound. Stretch the first sound together.';
+        if (/rhyme/.test(key)) return 'Say “cat, hat, sun.” Ask which two rhyme. Think of another word that ends like cat.';
+        if (/digraph|ch_sh/.test(key)) return 'Write ship and shop. Underline sh together. Read each word and ask which sound changed.';
+        if (/cvc|short vowel|blend/.test(key)) return 'Write sat. Slide a finger under each sound, then blend them. Swap s for m and ask your child to read the new word.';
+        if (/long vowel|longvowel/.test(key)) return 'Write cap. Add e to make cape. Read both and ask what happened to the sound of a.';
+        if (/passage|comprehension|stor(y|ies)/.test(key)) return 'Read a short story together. Ask what happened first and which words helped your child figure that out.';
+        return 'Pick a word from today’s reading. Ask your child to read it, explain it and use it in a new sentence.';
+      }
+      if (/subtract|take away|take-away|^sub|^s_/.test(key)) return 'Start with eight spoons. Hide three. Ask how many are left, then put them back to check.';
+      if (/double|^a_dbl/.test(key)) return 'Make two rows of four buttons. Ask how many altogether. Add one to each row and ask what changed.';
+      if (/place value|^pv_|tens and ones/.test(key)) return 'Bundle ten sticks and leave four loose. Ask how many you have and what each digit in 14 means.';
+      if (/compare|more or less|bigger/.test(key)) return 'Make groups of five and seven spoons. Pair them up. Ask which group has more and how many more.';
+      if (skill.id === 'add10') return 'Put four spoons beside three more. Start at four and count on three. Ask how many there are altogether.';
+      if (/add|^a_|make ten/.test(key)) return 'Put seven buttons beside five more. Ask how many to move to make ten, then count what is left over.';
+      if (/count/.test(key)) return 'Count six spoons, touching each once. Spread them out and ask if the total changed. Count again to check.';
+      return 'Ask your child to show one problem from this skill on paper, then explain how they checked the answer.';
+    }
+    function card(subject, title) {
+      var list = C().list(subject);
+      var track = subject === 'math' ? p.math : (p.tracks || {})[subject];
+      var current = list.find(function (k) { return k.id === (track || {}).current; });
+      var rate = A.Ladder && A.Ladder.on(p) && p.learn && p.learn.rate && p.learn.rate[subject];
+      var log = rate && rate.v === 1 ? (rate.log || '').slice(-20) : '';
+      var reviews = rate && rate.v === 1 ? rate.mast || {} : {};
+      var today = A.Ladder ? A.Ladder.dayN() : 0;
+      var earned = [], tested = [], due = [], support = [];
+      list.forEach(function (skill) {
+        var k = p.skills[skill.id] || {}, m = reviews[skill.id];
+        if (k.status === 'mastered' && !k.placed) (k.testedOut ? tested : earned).push(skill);
+        if (m && !k.placed && m.due <= today) due.push(skill);
+        if (k.needsPractice && !k.placed) support.push(skill);
+      });
+      due.sort(function (a,b) { return reviews[a.id].due - reviews[b.id].due; });
+      var focus = support[0] || due[0] || current;
+      var html = '<article data-family="'+subject+'"><h4>'+title+'</h4><div>Current skill · <b>'+
+        (current ? A.esc(current.name) : 'No starting skill yet')+'</b></div>';
+      if (log) {
+        var independent = (log.match(/1/g)||[]).length, helped = (log.match(/h/g)||[]).length;
+        html += '<div class="famRecent">Latest '+log.length+' adaptive practice '+(log.length===1?'answer':'answers')+'</div>';
+        [['Correct, no hint recorded', independent],['Correct with a hint', helped],['Incorrect',log.length-independent-helped]].forEach(function (item) {
+          html += '<div class="famLine"><span>'+item[0]+'</span><span aria-hidden="true"><i style="width:'+100*item[1]/log.length+'%"></i></span><b>'+item[1]+'</b></div>';
+        });
+      } else html += '<p>No recent adaptive answers recorded for this subject.</p>';
+      html += '<div class="famRecent">Skills mastered in play · '+earned.length+'</div>';
+      if (earned.length) html += '<details><summary>See mastered skills</summary>'+earned.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
+      if (tested.length) html += '<details><summary>Tested out · '+tested.length+'</summary>'+tested.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
+      if (focus) html += '<div class="famIdea"><b>'+(support.length?'Needs practice':due.length?'Due for review':'Try together')+' · '+
+        A.esc(focus.name)+'</b><p>'+idea(subject,focus)+'</p></div>';
+      return html+'</article>';
+    }
+    return '<div class="familyView"><h3>Learning at a glance · '+A.esc(p.name)+'</h3><div class="famGrid">'+
+      card('math','Math')+card('reading','Reading')+'</div><small>Each subject shows up to 20 recent adaptive practice answers, including retries. Review questions and unscored activities are excluded. Starting placements do not count as earned mastery.</small></div>';
+  }
+
   function renderProgress(b) {
     var kids = A.Store.profiles(), p = A.Store.get(st.kid) || kids[0];
     if (!p) { b.innerHTML = '<p class="muted">No players yet. Add one in the Players tab.</p>'; return; }
@@ -55,6 +115,7 @@
       '<div><b>' + nStk + ' / ' + A.Rewards.STICKERS.length + '</b><span>stickers</span></div>' +
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
+    h += familySummary(p);
     h += '<div class="mixbox exportbox"><b>Progress snapshot</b> <button class="sbtn pri" data-exp="copy">📋 Copy progress summary</button> <button class="sbtn" data-exp="json">⬇ Download .json</button>' +
       ' <label class="anon"><input type="checkbox" data-anon' + (st.anon ? ' checked' : '') + '> Use “Player 1” instead of the name</label>' +
       '<small class="muted">Plain-text summary (status, accuracy, items seen, last practiced, next review, most-missed items, mistakes we spotted, weekly goal, time played). For a teacher or tutor.</small><pre class="exp-out" hidden></pre></div>';

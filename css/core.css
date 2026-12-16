@@ -947,3 +947,20 @@ html.stage-on[data-stage="portrait"] .overlay .card .art:not(.ptart):not(:has(.h
 .booktoast:not(:has(img)) { padding-left: 18px; }
 .booktoast.out { opacity: 0; transition: opacity .5s; }
 .booktoast img { width: 44px; height: 44px; flex: 0 0 auto; }
+
+/* Grown-up Progress overview */
+.familyView {margin:16px 0;color:#382954;line-height:1.4;text-align:left}
+.familyView h3,.familyView h4 {margin:0 0 8px;font-size:20px}
+.familyView .famGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:12px}
+.familyView article {border:2px solid #dccef3;border-radius:20px;padding:15px;background:#fff;font-size:16px;overflow-wrap:anywhere}
+.familyView .famRecent {font-weight:bold;margin:12px 0 6px}
+.familyView .famLine {display:grid;grid-template-columns:minmax(0,1.8fr) 1fr 24px;align-items:center;gap:8px;font-size:15px;margin:4px 0}
+.familyView .famLine b {text-align:right}
+.familyView .famLine span:nth-child(2),.familyView .famLine i {display:block;height:9px;border-radius:10px;background:#eee9f7}
+.familyView .famLine i {background:#15806b}
+.familyView .famLine+.famLine i {background:#7954b1}
+.familyView .famLine+.famLine+.famLine i {background:#bc641f}
+.familyView .famIdea {background:#ebf8f2;border-radius:14px;padding:12px;margin-top:12px;color:#1f5148}
+.familyView .famIdea p {margin:4px 0 0}
+.familyView summary {cursor:pointer;padding:5px 0;color:#543687}
+.familyView small {display:block;margin:8px 0;font-size:14px}
