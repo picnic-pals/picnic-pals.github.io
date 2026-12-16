@@ -17,3 +17,11 @@
 #makeTen .pool i {width:min(8vw,32px)}
 #makeTen footer {justify-content:center;flex-wrap:wrap}
 #makeTen .choice {font-size:26px;min-width:58px}
+#makeTen .topics {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#makeTen .topics button {padding:14px 3px;font-size:clamp(15px,4vw,18px)}
+#makeTen .topics strong {display:block;font-size:24px;margin-bottom:5px}
+#makeTen .topics button:nth-child(3n+2) {background:#d5f6e9;box-shadow:0 3px #91d9c3}
+#makeTen .topics button:nth-child(3n) {background:#ffe5bc;box-shadow:0 3px #efbd88}
+#makeTen header button {padding:8px;min-width:44px}
+#makeTen header button[hidden] {display:none}
+#makeTen .pool i {width:min(7vw,32px)}

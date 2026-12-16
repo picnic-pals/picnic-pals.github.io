@@ -15,6 +15,7 @@ const assert=require('node:assert/strict');
    await p.click('#modeFree');
    await p.tap('#tenTile');
    const tap=name=>p.getByRole('button',{name,exact:true}).tap();
+   await tap('Make Ten');
    for(let i=0;i<3;i++) await tap('Move one');
    assert.equal(await p.locator('.frame .orange').count(),3);
    await tap('11');
@@ -29,6 +30,27 @@ const assert=require('node:assert/strict');
    await tap('Show me');
    if(width===390) await tap('Close'); else await p.keyboard.press('Escape');
    await p.waitForTimeout(1500);
+   await p.tap('#tenTile');
+   for(const [name,verb,count,answer,solo] of [
+     ['Counting','Count one',4,4,6],
+     ['Number bonds','Fill one',3,3,4],
+     ['Subtraction','Take one',3,5,4],
+     ['Doubles','Match one',4,8,10],
+     ['Place value','Add one',4,14,16]
+   ]) {
+     await tap(name);
+     for(let i=0;i<count;i++) await tap(verb);
+     assert.equal(await p.locator('#makeTen i.green,#makeTen i.orange').count(),name==='Number bonds'?10:answer);
+     await tap(String(answer-1));
+     await tap(String(answer));
+     await tap('Try on my own');
+     await tap(String(solo));
+     await tap('Play again');
+     await tap('Lessons');
+     console.log(width,name,'passed');
+   }
+   await tap('Close');
+   await p.waitForSelector('#makeTen',{state:'detached'});
    assert.equal(await p.locator('#makeTen').count(),0);
    assert.deepEqual(errors,[]);
    console.log(width,'passed');

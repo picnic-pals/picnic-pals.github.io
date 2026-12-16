@@ -2,8 +2,8 @@
 (function (A) {
   'use strict';
   A.makeTenTile = function () {
-    var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Make Ten</span><span class="tsub">Move the dots</span></button>');
-    tile._say = [{text:'Make ten'}];
+    var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Six number games</span></button>');
+    tile._say = [{text:'Math Picnic'}];
     tile.addEventListener('click', openLesson);
     return tile;
   };
@@ -15,11 +15,134 @@
     var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8]], round = 0, a, b, moved, timer;
     document.getElementById('games').appendChild(dialog);
     dialog.querySelector('button').onclick = function () { dialog.close(); };
-    dialog.onclose = function () { clearInterval(timer); A.Voice.stop(); dialog.remove(); };
+    function closeOnEscape(e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); dialog.close(); }
+    }
+    window.addEventListener("keydown",closeOnEscape,true);
+    dialog.onclose = function () {
+      window.removeEventListener("keydown",closeOnEscape,true);
+      clearInterval(timer); A.Voice.stop(); dialog.remove();
+    };
     dialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    const back=A.el('<button aria-label="Lessons">‹</button>');
+    back.onclick=menu;
+    dialog.querySelector('header').prepend(back);
     dialog.showModal();
-    start();
 
+
+    const lessons = [
+      {name:'Counting', icon:'1 2 3', values:[4,6,8,5,7,9], verb:'Count one',
+       question:n=>'How many dots?', answer:n=>n, steps:n=>n,
+       intro:'Count each dot once. Turn it green as you count.',
+       hint:'Start on the left. Count the top row, then the bottom row.',
+       explain:n=>'The last number you say is the total. There are '+n+' dots.',
+       picture:(n,k)=>frame(k,n-k,0), alt:(n,k)=>k+' counted and '+(n-k)+' still to count.'},
+      {name:'Number bonds', icon:'? + 3', values:[7,6,8,4,5,9], verb:'Fill one',
+       question:n=>n+' + ? = 10', answer:n=>10-n, steps:n=>10-n,
+       intro:'Fill the empty spaces. How many dots do you need to make ten?',
+       hint:'Count only the spaces you need to fill.',
+       explain:n=>n+' and '+(10-n)+' are partners that make ten.',
+       picture:(n,k)=>frame(n,k,10-n-k), alt:(n,k)=>n+' to start, '+k+' added, '+(10-n-k)+' empty.'},
+      {name:'Subtraction', icon:'8 − 3', values:[8,7,9,6,5,10], verb:'Take one',
+       question:n=>n+' − 3 = ?', answer:n=>n-3, steps:()=>3,
+       intro:'Take away three dots. How many will be left?',
+       hint:'Count back three steps from the starting number.',
+       explain:n=>'Taking three away from '+n+' leaves '+(n-3)+'.',
+       picture:(n,k)=>frame(n-k,0,k), alt:(n,k)=>k+' taken away, '+(n-k)+' left.'},
+      {name:'Doubles', icon:'4 + 4', values:[4,5,3,2,6,7], verb:'Match one',
+       question:n=>n+' + '+n+' = ?', answer:n=>2*n, steps:n=>n,
+       intro:'Build a matching row. How many dots in both rows?',
+       hint:'Make two equal groups. Count both groups together.',
+       explain:n=>'Two groups of '+n+' make '+2*n+'.',
+       picture:(n,k)=>row(n,0,0)+row(0,k,n-k), alt:(n,k)=>n+' on top and '+k+' below.'},
+      {name:'Place value', icon:'10 + 4', values:[4,6,2,8,3,7], verb:'Add one',
+       question:n=>'1 ten + '+n+' ones', answer:n=>10+n, steps:n=>n,
+       intro:'The full frame is one ten. Add the extra ones below it.',
+       hint:'Start at ten and count on once for each extra one.',
+       explain:n=>'One ten and '+n+' ones make '+(10+n)+'.',
+       picture:(n,k)=>frame(10,0,0)+row(0,k,n-k), alt:(n,k)=>'One ten and '+k+' ones.'}
+    ];
+    function dots(g,o,e) {
+      return '<i class="green"></i>'.repeat(g)+'<i class="orange"></i>'.repeat(o)+'<i></i>'.repeat(e);
+    }
+    function frame(g,o,e) { return '<div class="frame">'+dots(g,o,e)+'</div>'; }
+    function row(g,o,e) { return '<div class="pool">'+dots(g,o,e)+'</div>'; }
+    function clearLesson(title) {
+      clearInterval(timer);
+      dialog.querySelector('h2').textContent=title;
+      actions.replaceChildren();
+      model.replaceChildren();
+      model.removeAttribute('role');
+      model.removeAttribute('aria-label');
+      equation('');
+    }
+    function menu() {
+      clearLesson('Math Picnic');
+      back.hidden=true;
+      actions.className='topics';
+      prompt('Pick a way to play with numbers.');
+      function topic(name,icon,begin) {
+        button(name,function () {
+          clearLesson(name);
+          back.hidden=false;
+          actions.className='';
+          begin();
+        });
+        const badge=document.createElement('strong');
+        badge.setAttribute('aria-hidden','true');
+        badge.textContent=icon;
+        actions.lastChild.prepend(badge);
+      }
+      topic('Make Ten','7 + 5',start);
+      lessons.forEach(l=>topic(l.name,l.icon,()=>practice(l,0,true)));
+    }
+    function practice(l,index,guided) {
+      clearLesson(l.name);
+      const n=l.values[index], answer=l.answer(n);
+      let k=0;
+      equation(l.question(n));
+      function draw() {
+        model.innerHTML=l.picture(n,k);
+        model.setAttribute('role','img');
+        model.setAttribute('aria-label',l.alt(n,k));
+      }
+      function ask() {
+        actions.replaceChildren();
+        if (guided) {
+          prompt(l.name==='Number bonds'?'How many orange dots did you add?':
+            l.name==='Subtraction'?'How many green dots are left?':'How many dots altogether?');
+        } else {
+          if (l.name==='Counting') draw();
+          prompt('Your turn. '+l.question(n).replace('−','minus').replace('+','plus').replace('= ?', 'equals what').replace('? =','what makes'));
+        }
+        A.shuffle([answer-1,answer,answer+1]).forEach(value=>button(value,function () {
+          if (value!==answer) {
+            prompt(guided && l.name==='Number bonds'?'Count just the orange dots.':l.hint);
+            return;
+          }
+          equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
+          prompt(l.explain(n));
+          actions.replaceChildren();
+          button(guided?'Try on my own':'Play again',()=>practice(l,(index+1)%l.values.length,!guided),'primary');
+        },'choice'));
+        if (!guided) button('Help me',()=>practice(l,index,true));
+      }
+      function step() {
+        k++;
+        draw();
+        if (k===l.steps(n)) { clearInterval(timer); ask(); }
+        else prompt(l.name==='Subtraction'?k+' taken away':l.name==='Place value'?String(10+k):String(k));
+      }
+      if (!guided) return ask();
+      draw();
+      prompt(l.intro);
+      button(l.verb,step,'primary');
+      button('Show me',function () {
+        actions.replaceChildren();
+        timer=setInterval(step,850);
+      });
+    }
+    menu();
     function prompt(text) {
       dialog.querySelector('p').textContent = text;
       A.Voice.say([{text:text}]);
