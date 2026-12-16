@@ -244,16 +244,20 @@
     if (review) {
       var m = s.mast[sid], today = dayN();
       if (m) {
-        if (ok) { var pst = p.skills[sid]; if ((!m.done && (m.since == null || today > m.since)) || (pst && pst.status === 'mastered' && pst.placed)) { m.done = 1; if (pst && (pst.status !== 'mastered' || pst.placed)) { pst.status = 'mastered'; pst.placed = false; pst.earnedBy = 'ladder'; pst.pending = false; ev.mastered = sid; (s.newMast = s.newMast || []).push(sid); } }
+        if (hint) { m.due = today + 1; } // Recheck independently tomorrow without extending the interval.
+        else if (ok) { var pst = p.skills[sid]; if ((!m.done && (m.since == null || today > m.since)) || (pst && pst.status === 'mastered' && pst.placed)) { m.done = 1; if (pst && (pst.status !== 'mastered' || pst.placed)) { pst.status = 'mastered'; pst.placed = false; pst.earnedBy = 'ladder'; pst.pending = false; ev.mastered = sid; (s.newMast = s.newMast || []).push(sid); } }
           m.h = Math.min(64, (m.h || 1) * 2); m.due = today + m.h; }
         else { m.h = Math.max(1, (m.h || 1) / 2); m.due = today + 1; }
       }
       s.srv = null; return ev;
     }
     s.n++; s.log = (s.log + (ok ? (hint ? 'h' : '1') : '0')).slice(-20); s.cnt[sid] = (s.cnt[sid] || 0) + 1;
-    // mastery: pending once she is well above the skill's top rung with enough answers; mastered after a right review on a later day
+    // Legacy counts mix supported and independent practice. Preserve prior awards and
+    // pending reviews, but collect fresh evidence for skills still in progress.
+    var independent = s.independent || (s.independent = {});
+    if (ok && !hint) independent[sid] = (independent[sid] || 0) + 1;
     var t = topRung(subj, sid), pst2 = p.skills[sid];
-    if (t && !s.mast[sid] && s.cnt[sid] >= CFG.mastMin && s.th >= t.d + CFG.mastPlus && !(pst2 && pst2.status === 'mastered' && !pst2.placed)) { var td = dayN(); s.mast[sid] = { since: td, h: 1, due: td + 1, done: 0 }; ev.pending = sid; }
+    if (ok && !hint && t && !s.mast[sid] && independent[sid] >= CFG.mastMin && s.th >= t.d + CFG.mastPlus && !(pst2 && pst2.status === 'mastered' && !pst2.placed)) { var td = dayN(); s.mast[sid] = { since: td, h: 1, due: td + 1, done: 0 }; ev.pending = sid; }
     // guards
     if (ok) { s.missRun = 0; s.hint = false; s.guided = false; }
     else {
