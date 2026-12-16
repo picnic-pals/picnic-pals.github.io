@@ -4,16 +4,29 @@
   A.makeTenTile = function () {
     var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Six number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
-    tile.addEventListener('click', openLesson);
+    tile.addEventListener('click', () => openLesson());
     return tile;
   };
 
-  function openLesson() {
+  // Only offer a model when the expression and keyed answer agree.
+  A.picnicFact = function (q) {
+    if (!q || q.bonus || q.passage || q.listen || !q.choices) return null;
+    const text = String(q.text).replace(/<[^>]*>/g,' ').trim();
+    const match = /^(?:what[’']s\s+)?(\d+)\s*([+−-])\s*(\d+)\s*(?:=\s*)?\??$/i.exec(text);
+    if (!match) return null;
+    const x = Number(match[1]), y = Number(match[3]), plus = match[2]==='+';
+    const total = plus ? x+y : x-y;
+    const choice = q.choices[q.answer];
+    if (x<1 || x>10 || y<1 || y>10 || total<0 || String(choice?.label ?? choice)!==String(total)) return null;
+    return {x,y,plus,total};
+  };
+  A.picnicRetry = function (fact,resume) { openLesson({fact,resume}); };
+  function openLesson(retry) {
     if (document.getElementById('makeTen')) return;
     var dialog = A.el('<dialog id="makeTen" aria-labelledby="tenTitle"><header><h2 id="tenTitle">Make Ten</h2><button>Close</button></header><div class="sum"></div><div class="model"></div><p aria-live="polite"></p><footer></footer></dialog>');
     var model = dialog.querySelector('.model'), actions = dialog.querySelector('footer');
     var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8]], round = 0, a, b, moved, timer;
-    document.getElementById('games').appendChild(dialog);
+    document.getElementById(retry?'game':'games').appendChild(dialog);
     dialog.querySelector('button').onclick = function () { dialog.close(); };
     function closeOnEscape(e) {
       if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); dialog.close(); }
@@ -22,6 +35,7 @@
     dialog.onclose = function () {
       window.removeEventListener("keydown",closeOnEscape,true);
       clearInterval(timer); A.Voice.stop(); dialog.remove();
+      if (retry) retry.resume();
     };
     dialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
     const back=A.el('<button aria-label="Lessons">‹</button>');
@@ -142,7 +156,41 @@
         timer=setInterval(step,850);
       });
     }
-    menu();
+    if (retry) {
+      const {x,y,plus,total}=retry.fact;
+      const expression=x+(plus?' + ':' − ')+y;
+      clearLesson('Math Picnic');
+      back.hidden=true;
+      equation(expression+' = ?');
+      prompt('Want to see '+x+(plus?' plus ':' minus ')+y+' with dots?');
+      button('Show me',demonstrate,'primary');
+      button('Try again',()=>dialog.close());
+      function demonstrate() {
+        let k=0;
+        const bridge=plus && total>10 && x<10;
+        const steps=bridge ? 10-x : y;
+        actions.replaceChildren();
+        function paint() {
+          const count=plus?x+k:x-k;
+          if (plus) {
+            const first=Math.min(10,count);
+            model.innerHTML=frame(x,first-x,10-first)+row(0,bridge?y-k:count-first,0);
+          } else model.innerHTML=frame(count,0,k);
+          model.setAttribute('role','img');
+          model.setAttribute('aria-label',bridge?count+' in the frame and '+(y-k)+' below':count+' dots, '+k+(plus?' added':' removed'));
+          if (k===steps) {
+            equation(expression+' = '+total);
+            prompt(bridge?'Ten and '+(total-10)+' more make '+total+'.':
+              plus?x+' and '+y+' make '+total+'.':x+' take away '+y+' leaves '+total+'.');
+            actions.replaceChildren();
+            button('Back to the pitch',()=>dialog.close(),'primary');
+          } else if (k) prompt(bridge ? (10-count)+' more to make ten.' : String(count));
+          else prompt(bridge?'Move dots up to make ten.':plus?'Add '+y+' dots, one at a time.':'Take away '+y+' dots, one at a time.');
+        }
+        paint();
+        button(bridge?'Move one':plus?'Add one':'Take one',()=>{ k++; paint(); },'primary');
+      }
+    } else menu();
     function prompt(text) {
       dialog.querySelector('p').textContent = text;
       A.Voice.say([{text:text}]);

@@ -512,7 +512,7 @@
     var parts = (A.CountVisual && A.CountVisual.display) ? A.CountVisual.display({ text: txt, pic: q.pic || '' }) : { text: txt, pic: q.pic || '' };
     txt = parts.text;
     $('#qTxt').innerHTML = txt;
-    var hintRaw = (q.retry || q.ladderHint || q.tierShow) ? (q.hint || q.hintHtml || '') : '';
+    var hintRaw = (q.retry || q.ladderHint || q.tierShow) ? (q.hintHtml || q.hint || '') : '';
     if (hintRaw && /cv-set|cv-frame|cv-dice|st-pic|qcoin/.test(String(hintRaw))) hintRaw = (!/cv-set|cv-frame|cv-dice|st-pic/.test(String(q.hint || ''))) ? (q.hint || 'Count the dots.') : 'Count the dots.';
     var hintText = String(hintRaw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     var hintEl = $('#qHint');
@@ -668,6 +668,16 @@
     clearPassageMode();
     G.phase = 'pitch';
     var q = G.q = newQuestion(); G.pitchN++;
+    var fact = q.retry && A.picnicFact && A.picnicFact(q);
+    if (fact && A.picnicRetry && !$('#makeTen')) {
+      G.accept = false; G.busy = true; clearInterval(G.timer);
+      return A.picnicRetry(fact, function () {
+        if (!G.over && G.q === q) showPitch(q);
+      });
+    }
+    showPitch(q);
+  }
+  function showPitch(q) {
     if (!G.keepTag) { $('#swingTag').innerHTML = q.stretch ? '<small>' + E('🔥 Tricky pitch!') + '</small>' : ''; $('#swingTag').className = 'swingtag' + (q.stretch ? ' on tricky' : ''); }
     renderBoard(); if (batEl) setBat(-118);
     $('#sign').classList.remove('done'); B.anim($('#sign'), 'signpop', 400);
@@ -697,7 +707,7 @@
     // v2p2b: answer time (from when the question finished being read) feeds the step fast-skip; a retry after a hint is hinted
     pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), ms: G.voiceDone ? Math.round(e * 1000) : null, hint: !!(q.retry || q.ladderHint), guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
-    if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if (q.hint && (q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
+    if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if ((A.picnicFact && A.picnicFact(q)) || q.hint && (q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
     if (ok) G.missRun = 0;
     if (q.atLevel) { if (ok) pl.hr++; else pl.hw++; }
     if (!q.stretch) { G.recentAt.push(ok); if (G.recentAt.length > 10) G.recentAt.shift(); }
