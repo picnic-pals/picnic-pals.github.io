@@ -232,11 +232,36 @@
     return best ? { d: best.d, srv: null } : null;
   }
   function flag(s, sid, why) { s.flags[sid] = { why: why, t: now() }; }
+  // Store one observation per gap band. Never infer a gap from old totals or
+  // scheduled dates. A new attempt restarts the clock, including assisted work.
+  function observeRecall(skill, ok, helped, today) {
+    if (!skill) return;
+    var match = /\/games\/(baseball|munch|garden|bakeshop)\//.exec(location.pathname);
+    var game = match ? match[1] : '';
+    var r = skill.recall || (skill.recall = { bands: {} });
+    var gap = today - r.day;
+    if (gap < 0) return;
+    var delayed = gap >= 7 && r.success;
+    if (delayed) {
+      var band = gap >= 30 ? 30 : gap >= 14 ? 14 : 7;
+      var result = helped ? 'help' : ok ? 'right' : 'miss';
+      r.bands[band] = { day: today, gap: gap, result: result, from: r.game, to: game };
+      r.revisit = result !== 'right';
+    }
+    // Later unaided success can resolve a concern, never rewrite the observation.
+    if (gap >= 1 && ok && !helped) r.revisit = false;
+    if (today !== r.day) { r.day = today; r.success = false; r.game = ''; }
+    if (ok && !helped) { r.success = true; r.game = game; }
+    return delayed && r.revisit;
+  }
   /* one answer (called from C.recordAnswer). o: {hint, review, guided, choices} */
   function answer(p, subj, sid, ok, o) {
     o = o || {}; var s = st(p, subj), R = rungs(subj), dd = dOfAnswer(subj, s, sid); if (!dd) return null;
     s.lastT = now();   // progress-1213: for the break warm-up
-    var srv = dd.srv || {}, review = !!(o.review || srv.review), guided = !!(o.guided || srv.guided), hint = !!(o.hint || guided);
+    var srv = dd.srv || {}, review = !!(o.review || srv.review), guided = !!(o.guided || srv.guided), hint = !!(o.hint || o.tierHint || guided);
+    var recheck = !o.untouched && observeRecall(p.skills[sid], ok, hint, dayN());
+    // A regular practice question can expose a gap before the next scheduled review.
+    if (recheck && !review && s.mast[sid]) s.mast[sid].due = dayN() + 1;
     var g = gOf(p, guided ? 2 : o.choices), w = review ? .3 : (hint ? .5 : (ok && hot(s) ? 1.5 : 1)), pr = pHat(s.th, dd.d, g), delta = K_(s) * w * ((ok ? 1 : 0) - pr);
     if (hint && delta < 0) delta = 0;   // hinted / guided: half credit up, never down
     s.th = +(s.th + delta).toFixed(4);

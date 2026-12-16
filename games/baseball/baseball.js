@@ -705,7 +705,7 @@
     G.accept = false; G.busy = true; clearInterval(G.timer);
     var q = G.q, pl = bat(), ok = i === q.answer, e = elapsed();
     // v2p2b: answer time (from when the question finished being read) feeds the step fast-skip; a retry after a hint is hinted
-    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), ms: G.voiceDone ? Math.round(e * 1000) : null, hint: !!(q.retry || q.ladderHint), guided: !!q.guided, choices: q.choices ? q.choices.length : null });
+    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), ms: G.voiceDone ? Math.round(e * 1000) : null, hint: !!(q.retry || q.ladderHint), tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
     if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if ((A.picnicFact && A.picnicFact(q)) || q.hint && (q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
     if (ok) G.missRun = 0;

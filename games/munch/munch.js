@@ -1066,7 +1066,7 @@
     if (TWO && MODE === 'versus' && G.winner == null) { var f0 = PL[0].nOk ? PL[0].correct / PL[0].nOk : 0, f1 = PL[1].nOk ? PL[1].correct / PL[1].nOk : 0; G.winner = f0 > f1 ? 0 : f1 > f0 ? 1 : null; }
     var res = PL.map(function (pl) {
       var P = pl.P, fin = pl.done, frac = pl.nOk ? pl.correct / pl.nOk : 0, m = P.games.munch;
-      G.cells.forEach(function (c) { if (c.again && !c.tried && !c.eaten && (!TWO || c.owner === pl.i)) C.recordAnswer(P, pl.round.skill.id, true, { key: itemKey(pl, c), hint: true }); });
+      G.cells.forEach(function (c) { if (c.again && !c.tried && !c.eaten && (!TWO || c.owner === pl.i)) C.recordAnswer(P, pl.round.skill.id, true, { key: itemKey(pl, c), hint: true, untouched: true }); });
       var out = C.finishRound(P, pl.round, { correct: pl.correct, wrong: pl.wrong, ms: ms, timedOut: !fin, frac: frac, hinted: pl.wrong > 0 || !!pl.workedShown || !!(pl.round.tot && pl.round.tot.hinted), first10: first10(pl), boards: pl.round.board || 1 });
       // adapt the clock: slow-but-accurate gets more time next round; very fast finishes slowly give some back
       var sid = pl.round.skill.id, tb = P.math.timeBoost || (P.math.timeBoost = {}), acc = pl.correct + pl.wrong ? pl.correct / (pl.correct + pl.wrong) : 1;

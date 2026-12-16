@@ -64,6 +64,33 @@
       if (/count/.test(key)) return 'Count six spoons, touching each once. Spread them out and ask if the total changed. Count again to check.';
       return 'Ask your child to show one problem from this skill on paper, then explain how they checked the answer.';
     }
+    function delayed(list) {
+      var rows = [];
+      list.forEach(function (skill) {
+        var r = (p.skills[skill.id] || {}).recall;
+        if (!r || !r.bands) return;
+        [7,14,30].forEach(function (band) {
+          var obs = r.bands[band];
+          if (obs) rows.push({ skill: skill, band: band, obs: obs });
+        });
+      });
+      if (!rows.length) return '<p>Recall over time · Waiting for a return after at least 7 days.</p>';
+      rows.sort(function (a,b) { return b.obs.day-a.obs.day; });
+      var html = '<details class="famRecall"><summary>Recall over time</summary><small>First answer after a break in recorded practice, following a correct answer with no hint recorded. Each skill shows its latest result per interval. A single answer is only a clue.</small>';
+      [[7,'7–13 days'],[14,'14–29 days'],[30,'30+ days']].forEach(function (group) {
+        var entries = rows.filter(function (row) { return row.band === group[0]; });
+        html += '<div class="famRecent">'+group[1]+'</div>';
+        if (!entries.length) html += '<small>No checks yet</small>';
+        entries.forEach(function (row) {
+          var o = row.obs;
+          var label = o.result === 'help' ? 'Help recorded' : o.result === 'right' ? 'Correct, no hint recorded' : 'Incorrect';
+          var game = o.from && o.to && o.from !== o.to && A.TITLES[o.from] && A.TITLES[o.to]
+            ? ' · '+A.TITLES[o.from]+' → '+A.TITLES[o.to] : '';
+          html += '<p><b>'+A.esc(row.skill.name)+'</b> · '+A.esc(String(o.gap))+' days<br>'+label+A.esc(game)+'</p>';
+        });
+      });
+      return html+'</details>';
+    }
     function card(subject, title) {
       var list = C().list(subject);
       var track = subject === 'math' ? p.math : (p.tracks || {})[subject];
@@ -77,7 +104,7 @@
         var k = p.skills[skill.id] || {}, m = reviews[skill.id];
         if (k.status === 'mastered' && !k.placed) (k.testedOut ? tested : earned).push(skill);
         if (m && !k.placed && m.due <= today) due.push(skill);
-        if (k.needsPractice && !k.placed) support.push(skill);
+        if ((k.needsPractice || (k.recall && k.recall.revisit)) && !k.placed) support.push(skill);
       });
       due.sort(function (a,b) { return reviews[a.id].due - reviews[b.id].due; });
       var focus = support[0] || due[0] || current;
@@ -93,6 +120,7 @@
       html += '<div class="famRecent">Skills mastered in play · '+earned.length+'</div>';
       if (earned.length) html += '<details><summary>See mastered skills</summary>'+earned.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
       if (tested.length) html += '<details><summary>Tested out · '+tested.length+'</summary>'+tested.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
+      if (rate) html += delayed(list);
       if (focus) html += '<div class="famIdea"><b>'+(support.length?'Needs practice':due.length?'Due for review':'Try together')+' · '+
         A.esc(focus.name)+'</b><p>'+idea(subject,focus)+'</p></div>';
       return html+'</article>';
