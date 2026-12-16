@@ -281,6 +281,7 @@
   var nk = { blob: 'mochi', color: 'classic', age: null, levels: {} };
   var START_COLORS = ['classic', 'berry', 'mint', 'sunny', 'sky', 'grape', 'cocoa']; // a new player picks one starting color for free
   function openNew() {
+    $("#nkGrownupPanel").hidden = true; $("#nkGrownup").hidden = false;
     nk = { blob: A.pick(A.Store.STARTER_BLOBS), color: 'classic', age: null, levels: {} };
     $('#nkName').value = ''; renderNew(); show('newkid');
     function fx() { if (A.$('#newkid').classList.contains('on') && !A.Parent.isOpen()) $('#nkName').focus(); }
@@ -312,13 +313,14 @@
     var lv = $('#nkLv'); if (lv && A.Levels) { lv.innerHTML = '';   // per-subject start levels (Auto = by age)
       [['math', 'Math'], ['reading', 'Reading'], ['concepts', 'Early Concepts']].forEach(function (x) {
         if (!A.Curriculum.list(x[0]).length) return;
-        var cur = nk.levels[x[0]] || 'auto', opts = [['auto', 'Auto: ' + A.Levels.autoName({ age: nk.age }, x[0])]].concat(A.Levels.GRADES).concat(x[0] === 'concepts' ? [['off', 'Off']] : []);
+        var cur = nk.levels[x[0]] || 'auto', opts = [['auto', 'Auto: ' + A.Levels.autoName({ age: nk.age }, x[0])]].concat(A.Levels.gradeOptions(x[0])).concat(x[0] === 'concepts' ? [['off', 'Off']] : []);
         var sel = A.el('<label class="lvsel">' + x[1] + ' <select data-nav data-nklv="' + x[0] + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>');
         A.UI.tip(sel.querySelector('select'), { math: 'Where Math starts. Auto picks by age.', reading: 'Where Reading starts. Auto picks by age.', concepts: 'Colors and shapes. Auto picks by age, or turn them off.' }[x[0]], { name: x[1] + ' level' });
         sel.querySelector('select').addEventListener('change', function (e) { nk.levels[x[0]] = e.target.value; A.Audio.sfx('tap'); });
         lv.appendChild(sel);
       });
       var st = $('#nkStart'); if (st && A.Levels.ageText) st.textContent = 'Auto (by age): ' + (nk.age == null ? 'no age picked starts like age 5' : 'age ' + (nk.age >= 8 ? '8+' : nk.age) + ' starts at') + ' ' + A.Levels.ageText(nk.age) + '. A quick 5-question check fine-tunes it.'; }
+    $("#findStart").disabled = nk.age != null && nk.age < 4;
     var ag = $('#nkAge'); ag.innerHTML = '';
     [null, 2, 3, 4, 5, 6, 7, 8].forEach(function (a) {
       var b = A.el('<button class="agechip' + (nk.age === a ? ' sel' : '') + '" data-nav>' + (a == null ? 'Skip' : a === 8 ? '8+' : a) + '</button>');
@@ -489,6 +491,8 @@
       tiles.appendChild(t);
     });
     if (A.Book) { A.Book.check(me); A.Store.save(); }
+    if (!tod && A.makeTenTile) tiles.appendChild(A.makeTenTile());
+    if (!tod && A.wordTile) tiles.appendChild(A.wordTile());
     homeLayout(tod);
     if (A.BookUI) A.BookUI.updateDot();
     // play-time limit / stretch break: the hub is always a safe stopping point (between rounds)
@@ -677,6 +681,12 @@
   else go('players');
   window.__hub = { go: go, goHome: goHome, openNew: openNew, saveInfo: saveInfo };
 
+  $("#findStart").addEventListener("click", function () {
+    A.startingSkills(nk.levels, function (changes) {
+      Object.assign(nk.levels, changes);
+      renderNew();
+    });
+  });
   var nkGrown = document.getElementById('nkGrownup');
   if (nkGrown) {
     nkGrown.addEventListener('click', function () {

@@ -1,0 +1,11 @@
+#startQuiz {box-sizing:border-box;width:min(94vw,470px);max-height:92dvh;overflow:auto;border:none;border-radius:26px;background:#fffaf0;padding:22px;color:#392859;text-align:center;font:inherit}
+#startQuiz::backdrop {background:#241740bd}
+#startQuiz h2 {font-size:24px;margin:0 0 12px}
+#startQuiz p {font-size:19px;line-height:1.35;margin:12px auto}
+#startQuiz .sample {font-size:32px;color:#116554;font-weight:bold}
+#startQuiz button {font:inherit;font-size:18px;font-weight:bold;min-height:48px;min-width:54px;margin:6px;padding:10px 14px;border:0;border-radius:16px;background:#eae1fc;color:#392859;box-shadow:0 3px #cbbbe6;cursor:pointer}
+#startQuiz .answers button {background:#15765e;color:white;box-shadow:0 3px #10503f;font-size:23px}
+#startQuiz button:focus-visible {outline:3px solid royalblue;outline-offset:3px}
+#startQuiz .dots {display:grid;grid-template-columns:repeat(5,24px);gap:7px;justify-content:center}
+#startQuiz .dots i {height:24px;border-radius:50%;background:#15866f}
+#findStart:disabled {opacity:.55}

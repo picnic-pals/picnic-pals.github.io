@@ -294,7 +294,13 @@
   function set(p, subj, v) { p.levels = p.levels || {}; p.levels[subj] = v; return v === 'off' ? null : apply(p, subj); }
   function autoName(p, subj) { var s = startFor(subj, byAge(p, subj)); if (!s) return ''; var sk = C.byId[s.id]; return sk.name + (s.soon ? ' (top)' : sk.levels.length > 1 ? ' · level ' + (s.level + 1) : ''); }
   function ageText(age) { return AGE_TEXT[age == null ? 'skip' : Math.min(Math.max(age, 2), 8)]; }
-  A.Levels = { autoName: autoName, ageText: ageText, GRADES: GRADES, START: START, AGE_START: AGE_START, AGE_TEXT: AGE_TEXT, reAge: reAge, byAge: byAge, grade: grade, startFor: startFor, apply: apply, applyAll: applyAll, set: set,
+  function gradeOptions(subject) {
+    return GRADES.map(function (pair) {
+      var skill = startFor(subject, pair[0]);
+      return skill && skill.soon ? [pair[0], pair[1] + ' · fallback to ' + C.byId[skill.id].name] : pair;
+    });
+  }
+  A.Levels = { gradeOptions: gradeOptions, autoName: autoName, ageText: ageText, GRADES: GRADES, START: START, AGE_START: AGE_START, AGE_TEXT: AGE_TEXT, reAge: reAge, byAge: byAge, grade: grade, startFor: startFor, apply: apply, applyAll: applyAll, set: set,
     soon: function (p, subj) { var g = grade(p, subj); return g !== 'off' && !!(startFor(subj, g) || {}).soon; },
     off: function (p, subj) { return !!(p.levels && p.levels[subj] === 'off'); } };
 
