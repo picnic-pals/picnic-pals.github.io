@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+export TEST_URL=http://127.0.0.1:8056/
+python3 -m http.server 8056 --bind 127.0.0.1 >/dev/null 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true' EXIT
+for attempt in {1..50}; do
+  kill -0 "$server"
+  if curl -fs "$TEST_URL" >/dev/null; then break; fi
+  sleep 0.1
+done
+kill -0 "$server"
+curl -fsS "$TEST_URL" >/dev/null
+node tests/learning.cjs
+node tests/make-ten.cjs

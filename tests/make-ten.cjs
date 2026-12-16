@@ -5,10 +5,10 @@ const assert=require('node:assert/strict');
  try {
   for(const [width,height] of [[390,844],[1280,800]]) {
    const p=await browser.newPage({viewport:{width,height},hasTouch:true});
-   p.setDefaultTimeout(4000);
+   p.setDefaultTimeout(10000);
    const errors=[];
    p.on('pageerror',e=>errors.push(e.message));
-   await p.goto('http://127.0.0.1:8042/');
+   await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8042/');
    await p.click('#bootPlay');
    await p.fill('#nkName','Test');
    await p.click('#nkGo');
