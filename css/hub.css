@@ -1323,3 +1323,26 @@ html.stage-on[data-stage="portrait"] #games.fpb .tiles { order: 1; }
 /* moon-1215: Moon Picnic tile (the locked game icon, art/moon/icon/icon_512.webp, on a matching night sky) */
 .tile.moon .scene { background: linear-gradient(#2a1c73, #3a2190 55%, #44289f); }
 .tile.moon .scene .moonart { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+
+/* Let the art yield space to complete names as the arcade gains rows. */
+html.stage-on[data-stage="landscape"] #games.fpb #tiles {
+  grid-template-rows:none !important;
+  grid-auto-rows:minmax(108px,1fr) !important;
+  overflow:auto !important;
+  padding:4px 5px 8px !important;
+  box-sizing:border-box;
+}
+html.stage-on[data-stage="landscape"] #games.fpb #tiles .tile .scene {height:auto;flex:1 1 0}
+html.stage-on[data-stage="landscape"] #games.fpb #tiles .tile .tn {flex:0 0 auto;min-height:2.16em}
+#games #tiles .tile .tn {white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#games #tiles .tile .scene.palScene {
+  background:linear-gradient(transparent 69%,#98d578 69%),radial-gradient(ellipse at 15% 25%,white 0 10%,transparent 11%),linear-gradient(#92dafa,#fff5cc);
+}
+#games .palScene .host {position:absolute;left:1%;bottom:1%;width:55%;height:94%}
+#games #tiles .palScene strong {position:absolute;right:5%;bottom:9%;font-size:16px;padding:3px 6px;border-radius:8px;background:#fff8dd;color:#46305d;box-shadow:0 3px #d19256}
+.host svg,.host img {width:100%;height:100%}
+dialog .host {display:inline-block;width:42px;height:42px;vertical-align:middle;margin-right:5px}
+@media(prefers-reduced-motion:no-preference){
+  .palScene:hover .host,dialog .host.cheering {animation:picnicHop .45s ease-out}
+  @keyframes picnicHop {50%{transform:translateY(-7px) rotate(-9deg)}}
+}

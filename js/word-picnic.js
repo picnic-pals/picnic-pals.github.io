@@ -20,6 +20,7 @@
   function open() {
     if (document.getElementById('wordPicnic')) return;
     const d=A.el('<dialog id="wordPicnic" aria-label="Word Picnic"><header>Word Picnic<button>Close</button></header><p aria-live="polite"></p><section></section><footer></footer><small></small></dialog>');
+    d.querySelector('header').firstChild.replaceWith(A.el('<span><span class="host" aria-hidden="true">'+A.Blobs.svg({blob:'apple',expr:'happy'})+'</span>Word Picnic</span>'));
     const parts=d.querySelector('section'), controls=d.querySelector('footer');
     const note=d.querySelector('small'), message=d.querySelector('p');
     let index=0, generation=0, source, delay;
@@ -69,7 +70,7 @@
         else visualPrompt();
         return;
       }
-      if (!parts.classList.contains('parts') && word!==rounds[index][0]) note.textContent='';
+
       const ctx=A.Audio.context();
       const file=word==='sun'?'c_sun':'pw_'+word;
       function fallback() {
@@ -114,7 +115,7 @@
     }
     function lesson() {
       const [word]=rounds[index];
-      reset('Tap the first sound, then the ending. Blend them together.',true);
+      reset('Help Crisp read the picnic clues. Tap both parts, then Blend.',true);
       button(parts,word[0],()=>play(word,[0])).focus();
       button(parts,word.slice(1),()=>play(word,[1]));
       button(controls,'Blend',()=>play(word,[0,1,2]));
@@ -138,6 +139,18 @@
             return;
           }
           reset(word+' → '+target+'. You changed the '+place+' letter!',false);
+          note.textContent=index===5?'All six clues! Crisp found the picnic!':'Crisp found clue '+(index+1)+' of 6!';
+          const trail=A.el('<div class="clueTrail" aria-hidden="true"></div>');
+          for(let n=0;n<6;n++){
+            const stop=document.createElement('span');
+            if(n===index){
+              stop.className='host cheering';
+              stop.innerHTML=A.Blobs.svg({blob:'apple',expr:'cheer'});
+            }else stop.className=n<index?'visited':'ahead';
+            trail.appendChild(stop);
+          }
+          trail.insertAdjacentHTML('beforeend',A.Icons.html('object.basket',{size:36,decorative:true}));
+          note.prepend(trail);
           button(parts,target,()=>play(target,[2]));
           button(controls,'Next word',()=>{index=(index+1)%rounds.length;lesson();}).focus();
           play(target,[2]);
