@@ -149,7 +149,10 @@
       const key='math:compare:'+missing, player=A.Store.active();
       let help=false,retry=false;
       const story=A.el('<div class="compareStory"></div>');
-      story.textContent=q.text;
+      const replay=A.el('<button type="button" class="compareListen" aria-label="Read the question aloud">Listen</button>');
+      const read=kind=>A.Voice.say(A.Voice.lessonParts(q.text),{kind,bubble:false});
+      replay.onclick=()=>read('tap');
+      story.append(replay,document.createTextNode(q.text));
       model.appendChild(story);
       function showBars(reveal){
         model.querySelector('.pairedBars')?.remove();
@@ -167,7 +170,7 @@
       }
       const advice=A.PracticeEvidence.report(player,key,'math').next;
       if(['hint','model','check prerequisite'].includes(advice))guide();
-      else {dialog.querySelector('p').textContent='';A.Voice.say([{text:q.text}]);}
+      else {dialog.querySelector('p').textContent='';read('prompt');}
       const wrong=missing==='large'?Math.abs(extra-small):big+(missing==='small'?extra:small);
       const options=[...new Set([q.answer,wrong,extra,small,big,q.answer-1].filter(n=>n>0 && n<=20))].slice(0,3);
       A.shuffle(options).forEach(value=>button(value,()=>{
@@ -410,7 +413,9 @@
     } else menu();
     function prompt(text) {
       dialog.querySelector('p').textContent = text;
-      A.Voice.say([{id:text==='Help Jammy pack a picnic! Start with Share equally.'?'picnic_math':undefined,text:text}]);
+      const parts=text==='Help Jammy pack a picnic! Start with Share equally.' ?
+        [{id:'picnic_math',text}] : A.Voice.lessonParts(text);
+      A.Voice.say(parts,{kind:parts[0].id?'prompt':'chatter',bubble:false});
     }
     function helpButton(label, fn, cls) {
       button(label,()=>{signal('help-used');fn();},cls);

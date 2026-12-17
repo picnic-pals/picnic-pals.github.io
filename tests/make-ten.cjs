@@ -25,11 +25,17 @@ const assert=require('node:assert/strict');
    await p.keyboard.press('Tab');
    assert.ok(await close.evaluate(b=>b===document.activeElement));
    const tap=name=>p.getByRole('button',{name,exact:true}).tap();
+   await p.evaluate(()=>{Arcade.Store.active().talk='tap';});
    await tap('Compare groups');
    assert.match(await p.innerText('.compareStory'),/7 more spoons than forks.*5 forks/);
    await tap('7');
    assert.match(await p.innerText('#makeTen p'),/extra/);
    assert.equal(await p.locator('.pairedBars b').count(),2);
+   await tap('Read the question aloud');
+   await p.waitForFunction(()=>Arcade.Voice.last?.tier==='tts' &&
+     Arcade.Voice.last.urls.length===3 && Arcade.Voice.last.text.endsWith('How many spoons are there?'));
+   assert.equal(await p.locator('.pairedBars b').count(),2);
+   await p.evaluate(()=>{Arcade.Store.active().talk='auto';});
    await tap('12');
    assert.equal(await p.innerText('#makeTen .sum'),'5 + 7 = 12');
    await tap('Next story');

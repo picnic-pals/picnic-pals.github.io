@@ -22,6 +22,9 @@ const assert=require('node:assert/strict');
         }
       }
       G.RC[level].forEach(([story,question,answer],i)=>{
+        if(!G.RC_RETIRED[level].includes(i)){
+          for(const prefix of ['rc','rcq'])verify(Arcade.Voice.ttsFor(prefix+'_'+level+'_'+i),'Missing story audio '+level+'/'+i);
+        }
         if(i<G.RC[level].length-12)return;
         const key='rc_'+level+'_'+i;
         window.__forceRC=key;
@@ -57,6 +60,19 @@ const assert=require('node:assert/strict');
       const [a,b]=item.prompt.match(/\d+/g).map(Number);
       const target={g2_bb_10more:b+10,g2_bb_100less:b-100,g2_bb_array:a*b,g2_bb_addreg:a+b,g2_bb_skip5:b+15}[key];
       verify(item.answer===target && item.hint && new Set(item.choices).size===4 && item.choices.includes(target),item.prompt);
+    }
+    function hasAudio(text){
+      const parts=Arcade.Voice.lessonParts(text);
+      verify(parts.every(x=>x.id && Arcade.Voice.ttsFor(x.id)) && Arcade.Voice.text(parts)===text,text);
+    }
+    for(let i=0;i<330;i++){
+      const pair=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']][i%5];
+      const [small,extra]=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4]][i%11];
+      const q=C.compareStory(small+extra,small,extra,...pair,['large','small','difference'][i%3],i%6>=3);
+      hasAudio(q.text);
+      hasAudio(q.hint);
+      hasAudio('That is how many extra. '+q.hint);
+      hasAudio('Match '+small+' pairs. The '+extra+' extra '+pair[0]+' make the difference.');
     }
     return counts;
   });

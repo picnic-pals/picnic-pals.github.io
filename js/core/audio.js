@@ -193,6 +193,20 @@
     if (typeof part === 'string') { var l = A.VoiceLines.byId[part]; return { id: part, text: l ? l.text : part }; }
     return { id: part.id, text: part.text != null ? part.text : ((A.VoiceLines.byId[part.id] || {}).text || '') };
   }
+  // Keep the original wording for text, accessibility and device fallback.
+  // Prefer a complete line, then naturally spoken sentences, never isolated words.
+  function lessonParts(text) {
+    const lines=TTS.lessonLines || {};
+    if (typeof lines[text]==='string') return [{id:lines[text],text}];
+    if (/^\d{1,2}$/.test(text) && ttsFor('num_'+text)) return [{id:'num_'+text,text}];
+    for (const match of text.matchAll(/[.!?] /g)) {
+      const first=text.slice(0,match.index+1);
+      if (!lines[first]) continue;
+      const rest=lessonParts(text.slice(match.index+2));
+      if (rest.every(part=>part.id)) return [{id:lines[first],text:first},...rest];
+    }
+    return [{text}];
+  }
   function textOf(parts) {
     var t = (parts || []).map(function (p) { return norm(p).text; }).join(' ').replace(/\s+([,.!?])/g, '$1').replace(/\s+/g, ' ').trim();
     if (t && !/[.!?]$/.test(t)) t += '!';
@@ -448,7 +462,7 @@
     sfx: function (name) { if (SFX[name]) SFX[name](); }
   };
   A.Voice = {
-    say: say, stop: stop, text: textOf, log: LOG,
+    say: say, stop: stop, text: textOf, log: LOG, lessonParts:lessonParts,
     // say the allowed pieces of [[parts, kind], ...] in one go (e.g. a miss: 'Oops' (chatter) + the fact (answer))
     sayMix: function (list, opts) {
       var parts = Talk.pick(list), all = list.reduce(function (a, x) { return x && x[0] ? a.concat(x[0]) : a; }, []);

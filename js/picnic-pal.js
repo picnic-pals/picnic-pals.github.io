@@ -134,7 +134,7 @@
     var readHelp = this.d.querySelector('[data-read-help]:not([hidden])');
     if (readHelp) { readHelp.click(); return; }
     var t = this.promptText();
-    if (t && A.Voice && A.Voice.say) { try { A.Voice.say([{ text: t }]); } catch (e) {} }
+    if (t && A.Voice && A.Voice.say) { try { A.Voice.say(A.Voice.lessonParts(t),{kind:'tap',bubble:false}); } catch (e) {} }
   };
   Strip.prototype.promptText = function () {
     var d = this.d;
@@ -143,7 +143,7 @@
       return ask ? ask.textContent.trim() : (d.querySelector('h2') || {}).textContent || '';
     }
     var p = d.querySelector(':scope > p');
-    return p ? p.textContent.trim() : '';
+    return p?.textContent.trim() || d.querySelector('.compareStory')?.lastChild?.textContent || '';
   };
   Strip.prototype.paintBasket = function (pop) {
     var html = '';
@@ -189,7 +189,7 @@
     var keep = end.querySelector('.ppKeep');
     keep.addEventListener('click', function () { self.hidePacked(); });
     try { keep.focus({ preventScroll: true }); } catch (e) {}
-    if (A.Voice && A.Voice.say) { try { A.Voice.say([{ text: 'Picnic packed!' }]); } catch (e) {} }
+    if (A.Voice && A.Voice.say) { try { A.Voice.say(A.Voice.lessonParts('Picnic packed!')); } catch (e) {} }
   };
   Strip.prototype.hidePacked = function () {
     var end = this.d.querySelector(':scope > .ppPacked');

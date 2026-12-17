@@ -88,3 +88,7 @@
 #makeTen:has(.compareStory) > .ppStrip {margin:2px 0;padding-top:4px}
 #makeTen .pairedBars b {width:var(--paired,50%)}
 #makeTen .pairedBars strong {width:calc(100% - var(--paired,50%))}
+#makeTen button.compareListen {float:right;margin:0 0 4px 8px;font-size:16px;padding:6px 10px;min-height:44px;background:#dceeff;color:#203965;box-shadow:0 2px #95c2ea}
+@media (max-width:360px) and (orientation:portrait){
+  #makeTen:has(.compareStory) .pairedBars {margin:6px 0}
+}
