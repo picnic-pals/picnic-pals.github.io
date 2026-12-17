@@ -33,7 +33,7 @@ const assert=require('node:assert/strict');
       for(const op of ['+','-']){
         for(let cycle=0;cycle<25;cycle++){
           const setups=new Set();
-          for(let j=0;j<6;j++){
+          for(let j=0;j<10;j++){
             const r=C.wordProblem(level,op);
             const {a,b,ans,setup}=r.wp;
             setups.add(setup);
@@ -41,13 +41,26 @@ const assert=require('node:assert/strict');
             verify(+r.good().label===ans && +r.bad().label!==ans,r.plain);
             if(setup>=2)verify(r.say[0].text===r.plain && r.hint && !/undefined/.test(r.plain),r.plain);
           }
-          verify(setups.size===6,'Missing story type');
+          verify(setups.size===10,'Missing story type');
         }
       }
+    }
+    for(const fewer of [false,true]){
+      for(const [missing,key] of [['large',12],['small',5],['difference',7]]){
+        const r=C.compareStory(12,5,7,'spoons','forks',missing,fewer);
+        verify(r.answer===key && r.text.includes(fewer?'fewer':'more') && r.hint,r.text);
+      }
+    }
+    const sets=Arcade.MathG2Games.variations;
+    verify(Object.values(sets).flat().length===40,'Missing Grade 2 examples');
+    for(const [key,items] of Object.entries(sets))for(const item of items){
+      const [a,b]=item.prompt.match(/\d+/g).map(Number);
+      const target={g2_bb_10more:b+10,g2_bb_100less:b-100,g2_bb_array:a*b,g2_bb_addreg:a+b,g2_bb_skip5:b+15}[key];
+      verify(item.answer===target && item.hint && new Set(item.choices).size===4 && item.choices.includes(target),item.prompt);
     }
     return counts;
   });
   assert.equal(result.length,2);
-  console.log('Active stories per level',result,'and 600 math draws passed');
+  console.log('Active stories per level',result,'and 1000 math draws passed');
  }finally{await browser.close();}
 })();

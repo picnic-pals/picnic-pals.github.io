@@ -357,14 +357,51 @@
   // Keep the two recorded setups. Rotate four additional text-backed
   // setups per operation, with hints specific to the unknown quantity.
   var storyDecks = {};
+  // A comparison has three quantities. The missing quantity decides the operation.
+  function compareStory(big,small,extra,largeName,smallName,missing,fewer){
+    const relation=fewer ? 'There are '+extra+' fewer '+smallName+' than '+largeName+'.' :
+      'There are '+extra+' more '+largeName+' than '+smallName+'.';
+    const large='There are '+big+' '+largeName+'.', little='There are '+small+' '+smallName+'.';
+    const difference=missing==='difference', findBig=missing==='large';
+    const ask=difference ? (fewer?'How many fewer '+smallName+' than '+largeName+' are there?':
+      'How many more '+largeName+' than '+smallName+' are there?') :
+      'How many '+(findBig?largeName:smallName)+' are there?';
+    const text=(difference?large+' '+little:relation+' '+(findBig?little:large))+' '+ask;
+    const hint=difference?'Pair them up. Count the extra '+largeName+'.':
+      findBig?'Match the '+smallName+' first. Then add the extra '+largeName+'.':
+      'Take the extra '+largeName+' away. The rest match the '+smallName+'.';
+    const answer=difference?extra:findBig?big:small;
+    const equation=findBig?small+' + '+extra:big+' − '+(difference?small:extra);
+    return {text,hint,answer,equation,big,small,extra,largeName,smallName,missing};
+  }
   function nextSetup(op) {
-    if (!storyDecks[op] || !storyDecks[op].length) storyDecks[op] = A.shuffle([0,1,2,3,4,5]);
+    if (!storyDecks[op] || !storyDecks[op].length) storyDecks[op] = A.shuffle([0,1,2,3,4,5,6,7,8,9]);
     return storyDecks[op].pop();
   }
   function picnicStory(op,kind,a,b,food) {
     var singular = { apples:'apple', strawberries:'strawberry', blueberries:'blueberry', carrots:'carrot' };
     function amount(n) { return n+' '+(n===1 ? singular[food] : food); }
     var first=amount(a), second=amount(b);
+    if(kind>=8){
+      const pair=pick([['spoons','forks'],['cups','plates'],['apples','pears'],['ducks','frogs']]);
+      const plus=op==='+', diff=!plus && kind===9;
+      const r=compareStory(plus?a+b:a,plus?a:diff?b:a-b,plus?b:diff?a-b:b,pair[0],pair[1],
+        plus?'large':diff?'difference':'small',plus?kind===9:diff);
+      return [r.text,r.hint];
+    }
+    // Use the singular form for one piece, including original scenarios.
+    if(kind===0 && (a===1 || b===1)) return op==='+' ?
+      ['Jammy found '+first+' in a bag and '+second+' under a leaf. How many '+food+' did Jammy find?', 'Count what was in the bag, then count on.'] :
+      ['Crisp had '+first+'. He ate '+second+'. How many '+food+' are left?', 'Start with '+a+' and count back '+b+'.'];
+    if(kind===1 && (a===1 || b===1)) return op==='+' ?
+      ['Bloop put '+first+' on a plate. Jammy added '+second+'. How many '+food+' are on the plate now?', 'The pile grew. Count both bunches.'] :
+      ['Bloop had '+first+' on a plate. Jammy took '+second+'. How many '+food+' are left?', 'The pile got smaller. Take away '+b+'.'];
+    if(kind===6) return op==='+' ?
+      ['A basket holds '+first+'. It needs '+b+' more to be full. How many '+food+' fit in the basket?', 'Start with what is inside. Count one more for each empty spot.'] :
+      ['Crisp had some '+food+'. Jammy added '+second+'. Now there are '+a+'. How many did Crisp have at first?', 'Undo what Jammy did. Take the new ones out of the total.'];
+    if(kind===7) return op==='+' ?
+      ['Bloop has '+first+'. That is '+b+' fewer than Jammy has. How many '+food+' does Jammy have?', 'Jammy has more. Match Bloop’s pile, then add the extras.'] :
+      ['Jammy picked '+first+'. Bloop picked '+b+' fewer. How many '+food+' did Bloop pick?', 'Match Jammy’s pile. Take away '+b+' to make Bloop’s smaller pile.'];
     if (op === '+') {
       switch(kind) {
         case 2: return ['Bloop packs '+first+'. Crisp packs '+second+'. How many '+food+' do they pack together?',
@@ -393,6 +430,11 @@
     var P = pet(), f = pick(WP_FOODS), op = forceOp || (Math.random() < .5 ? '+' : '-'), max = L ? 20 : 10, a, b, ans, text, say, kind = nextSetup(op);
     if (op === '+') { ans = L ? rnd(11, 20) : rnd(3, 10); a = rnd(Math.max(1, ans - (L ? 10 : 9)), Math.min(L ? 10 : 9, ans - 1)); b = ans - a; }
     else { a = L ? rnd(11, 20) : rnd(3, 10); b = rnd(1, L ? Math.min(10, a - 1) : a - 1); ans = a - b; }
+    // Keep plural comparison sentences grammatical.
+    if(kind>=8){
+      if(op==='+'){ans=Math.max(ans,4);a=Math.max(2,Math.min(ans-2,a));b=ans-a;}
+      else {a=Math.max(a,4);b=Math.max(2,Math.min(a-2,b));ans=a-b;}
+    }
     var food = f.id;
     var story = picnicStory(op,kind,a,b,food);
     if (story) { text = story[0]; say = [{text:text}]; }
@@ -410,7 +452,8 @@
     function foodsOf(n) { return A.CountVisual ? A.CountVisual.html(n, foodOpt) : Array(Math.min(n, 20) + 1).join(f.em); }
     var pic = '<span class="wp-pic" aria-hidden="true">' + (!story && petIcon ? '<span class="pet">' + petIcon + '</span>' : '') +
       (op === '+' ? foodsOf(a) + '<i class="pb-op">+</i>' + foodsOf(b) : foodsOf(a)) + '</span>';
-    return { text: '<span class="wp-text">' + A.esc(text) + '</span>', plain: text, pic: pic, hint: story ? story[1] : (op === '+' && ans > 10 ? ('Make 10, then add the rest. ' + a + ' + ' + b + '.') : (op === '+' ? ('Start at ' + a + ' and count on ' + b + ' more.') : ('Start at ' + a + ' and take away ' + b + '.'))), say: say, story: true,
+    return { text: '<span class="wp-text">' + A.esc(text) + '</span>', plain: text, pic: kind>=8 ? '' : pic, hint: story ? story[1] : (op === '+' && ans > 10 ? ('Make 10, then add the rest. ' + a + ' + ' + b + '.') : (op === '+' ? ('Start at ' + a + ' and count on ' + b + ' more.') : ('Start at ' + a + ' and take away ' + b + '.'))), say: say, story: true,
+      worked:kind>=8 ? function(){return '<div class="worked story-math"><p>'+A.esc(story[1])+'</p><p>'+a+(op==='+'?' + ':' − ')+b+' = '+ans+'</p></div>';} : undefined,
       wp: { setup:kind, a: a, b: b, op: op, ans: ans, food: f.id, em: f.em, text: text, pet: P.name },
       good: function () { return mk(ans); },
       bad: function () { var r = Math.random(), v; if (r < .3 && wrongOp !== ans && wrongOp <= max + 10 && wrongOp >= 0) return mk(wrongOp); do { v = ans + pick([-2, -1, 1, 2, 3]); } while (v < 0 || v === ans); return mk(v); } };
@@ -824,7 +867,7 @@
     return skill;
   }
   A.Curriculum = {
-    register: register, wordProblem: wordProblem, pet: pet, PET_EMOJI: PET_EMOJI, SUBJECTS: SUBJECTS, subjectOf: subjOf, list: list, track: track, mixWeights: mixWeights, chooseSubject: chooseSubject,
+    register: register, compareStory:compareStory, wordProblem: wordProblem, pet: pet, PET_EMOJI: PET_EMOJI, SUBJECTS: SUBJECTS, subjectOf: subjOf, list: list, track: track, mixWeights: mixWeights, chooseSubject: chooseSubject,
     current: function (p, subj) { ensure(p); return BY[track(p, subj || 'math').current]; },
     SKILLS: SKILLS, ACTIVE: ACTIVE, byId: BY, frame: frame,
     ensure: ensure, state: state, place: place, setCurrent: setCurrent, markMastered: markMastered, resetSkill: resetSkill,

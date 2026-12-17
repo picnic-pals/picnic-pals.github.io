@@ -1,6 +1,6 @@
 # Practice evidence pilot
 
-The current ladder and game controllers still choose every question. The pilot saves a proposed next action locally for comparison. It never awards mastery or changes play.
+The current ladder and game controllers still choose every question. The pilot saves a proposed next action locally for comparison. Math Picnic uses the recommendation to choose a demonstration or an independent turn within five familiar topics. Help remains available. It never awards mastery or changes academic levels.
 
 ## Adding a game
 
