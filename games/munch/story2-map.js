@@ -480,18 +480,18 @@
     }
     return bossPanel({ cls: 's2-reveal', reveal: true, silTitle: 'Look!', title: pl.boss,
       art: revealArt(pl, heroId, false),
-      text: 'A picnic friend is waiting. Take your time, then tap Go!',
+      text: k===0 ? S2.heroName(heroId)+', I spilled my jam! Each right answer clears a step. Help me free our friend!' : 'A picnic friend is waiting. Take your time, then tap Go!',
       buttons: [['next', 'Go'], ['skip', 'Skip']] });
   }
   function retryBoss(p, i) {
     var pl = S2.PLACES[S2.placeOfStop(i)];
     return bossPanel({ title: 'Nice try with ' + pl.boss + '!', art: '<img class="s2-portrait" alt="' + pl.boss + '" src="' + S2.artURL(pl, S2.bossBeaten(p, pl.ix) ? 'portrait_rematch' : 'portrait') + '">',
-      text: 'Every try is practice. Play again or explore the map!', buttons: [['retry', 'Try again'], ['map', 'Back to map']] });
+      text: pl.id==='meadow' ? S2.flavor(p).boss+' We can clear the jam together!' : 'Every try is practice. Play again or explore the map!', buttons: [['retry', 'Try again'], ['map', 'Back to map']] });
   }
   function victory(p, i, rescue) {
     var pl = S2.PLACES[S2.placeOfStop(i)], name = S2.heroName(pl.art.friend), chain = Promise.resolve();
     if (rescue.first) {
-      chain = bossPanel({ cls: 's2-win', title: pl.boss + ' steps aside!', art: sceneArt(pl, 'defeat'), text: 'You did it! The way is open. Our picnic friend can come out!', buttons: [['next', 'Continue']] }).then(function () {
+      chain = bossPanel({ cls: 's2-win', title: pl.boss + ' steps aside!', art: sceneArt(pl, 'defeat'), text: pl.id==='meadow' ? 'The jam is gone! '+S2.heroName(S2.hero(p))+' and Bramble cleared the path together!' : 'You did it! The way is open. Our picnic friend can come out!', buttons: [['next', 'Continue']] }).then(function () {
         if (rescue.fresh) return A.Rewards.celebrateRescue(p, rescue.friend);
         return bossPanel({ cls: 's2-win', title: name + ' is safe!', art: sceneArt(pl, 'defeat', true), text: name + ' is safe and says thanks!', buttons: [['next', 'Hooray!']] });
       });
