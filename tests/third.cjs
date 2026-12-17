@@ -18,9 +18,13 @@ const assert=require('node:assert/strict');
    const tap=name=>dialog.getByRole('button',{name,exact:typeof name==='string'}).tap();
    const test=await page.evaluate(()=>{
      let items=0;
+     const prompts=new Set();
      const {ThirdUnits,Third,Store,Ladder:L,Coach}=Arcade;
      for(const u of ThirdUnits)for(let i=0;i<u.count;i++){
        const q=u.generate(i);items++;
+       const key=JSON.stringify([u.id,q.text,q.model]);
+       if(prompts.has(key))throw Error('Repeat '+key);
+       prompts.add(key);
        if(!q.why || q.choices.length<3 || new Set(q.choices).size!==q.choices.length || !q.choices.includes(q.answer))throw Error(u.id+i);
        if(u.id==='facts'){
          const [a,b]=q.text.match(/\d+/g).map(Number);

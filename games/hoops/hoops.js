@@ -11,10 +11,11 @@
   var P = A.Store.active();
   if (!P) { location.replace(A.ROOT + 'index.html#players'); return; }
   var qs = {}; location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var q = kv.split('='); if (q[0]) qs[decodeURIComponent(q[0])] = decodeURIComponent(q[1] || ''); });
+  const meadow=qs.from==='meadow';
   var FAST = qs.fast === '1';
   var ART = A.ROOT + 'art/hoops/', ICONS = A.ROOT, BAN = ART + 'banana/';
   var app = document.getElementById('sb'), NS = 'http://www.w3.org/2000/svg';
-  if (A.Orient && A.Orient.want) A.Orient.want('upright');
+  if (A.Orient && A.Orient.want) A.Orient.want(meadow?'any':'upright');
   var G = { R: null, W: null, view: '', shotS: 'aim', step: 'v', sp: null, lock: {}, letters: [], box: [], used: [], sel: 0, busy: false, gold: false,
     raf: 0, t0: 0, tLock: 0, start: [0, 0], tst: Date.now(), geo: null, endInfo: null, flying: false };
   var FORCE = { shot: null, roll: null };
@@ -58,7 +59,7 @@
     if (o.soft) E('fx', 'sb-soft', 0, 0, W, H);
     var hb = Math.max(60, v(60, 84)), top = v(10, 18), mx = v(10, 24);
     var home = E('home', 'sb-rbtn sb-home', mx, top, hb, hb, '<img src="' + A.ROOT + 'art/ui/home-128.webp" alt="" draggable="false">', null, 'button');
-    home.setAttribute('aria-label', 'Home'); UI.bindHome(home, goHome);
+    UI.bindHome(home, goHome); if(meadow) home.setAttribute('aria-label','Back to Berry Meadow');
     var R = G.R, five = !!(R && R.bonusOn);
     var slot = v(44, 62), gap = v(6, 10), nS = five ? 5 : 4, pad = v(20, 36), sh = slot + v(12, 16);
     var shotsW = nS * (slot + gap) + pad, shx = W - mx - shotsW, shy = top + (hb - sh) / 2;
@@ -475,8 +476,12 @@
     for (var i = 0; i < 26; i++) { var cc = ['#ff7fa8', '#ffd23c', '#6fdc8c', '#7bc4ff', '#b48cff'][i % 5], cxp = ((i * 97) % 100) / 100 * W, cyp = contentTop + ((i * 53) % 100) / 100 * (H * 0.55);
       var f = E('fx', 'sb-conf', cxp, cyp, v(9, 13), v(15, 22)); f.style.background = cc; f.style.transform = 'rotate(' + ((i * 47) % 180) + 'deg)'; f.style.animationDelay = ((i % 7) * 0.12) + 's'; }
     var bk = E('book', 'sb-btn book', cx - bdd - v(16, 26), byy, bdd, bdd, '<img src="' + ICONS + 'art/icons/picture_words/words/book.png" alt="" draggable="false">', null, 'button'); bk.setAttribute('aria-label', 'Sticker book');
+    if(meadow){
+      bk.textContent='←'; bk.style.fontSize='32px';
+      bk.setAttribute('aria-label','Back to Berry Meadow');
+    }
     var nx = E('next', 'sb-btn go', cx + v(16, 26), byy, bdd, bdd, ARW, null, 'button'); nx.setAttribute('aria-label', 'Play again');
-    UI.onTap(bk, function () { sfx('tap'); leave(A.ROOT + 'index.html#stickers'); });
+    UI.onTap(bk, function () { sfx('tap'); if(meadow) return goHome(); leave(A.ROOT + 'index.html#stickers'); });
     UI.onTap(nx, function () { sfx('pop'); playAgain(); });
     var rd = v(46, 60), nb = 4 + (gold ? 1 : 0), rw = nb * rd + (nb - 1) * v(8, 12) + v(28, 40), ry2 = byy - rd - v(34, 44);
     var rp = E('row', 'sb-pill', cx - rw / 2, ry2, rw, rd + v(14, 20)); rp.setAttribute('aria-label', 'Your shots'); rp.setAttribute('role', 'img');
@@ -527,7 +532,7 @@
     if (A.PlayTime && A.PlayTime.checkpoint) A.PlayTime.checkpoint().then(function (ok) { if (ok !== false) go(); }); else go();
   }
   function leave(url) { V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
-  function goHome() { leave(A.ROOT + 'index.html?from=game#games'); }
+  function goHome() { if(meadow)return leave('../munch/index.html?mode=story&from=0&to=0'); leave(A.ROOT + 'index.html?from=game#games'); }
   function render() {
     frame();
     if (G.view === 'spell') { renderSpell(); }

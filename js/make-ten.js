@@ -69,7 +69,7 @@
        hint:'Count only the spaces you need to fill.',
        explain:n=>n+' and '+(10-n)+' are partners that make ten.',
        picture:(n,k)=>frame(n,k,10-n-k), alt:(n,k)=>n+' to start, '+k+' added, '+(10-n-k)+' empty.'},
-      {name:'Subtraction', icon:'8 − 3', values:[8,7,9,6,5,10], verb:'Take one',
+      {name:'Subtraction', icon:'8 − 3', values:[8,7,9,6,5,10,7,9,10,8,6,10,9,8,7,10,9,6], verb:'Take one',
        question:n=>n+' − 3 = ?', answer:n=>n-3, steps:()=>3,
        intro:'Take away three dots. How many will be left?',
        hint:'Count back three steps from the starting number.',
@@ -122,10 +122,69 @@
         actions.lastChild.prepend(badge);
       }
       topic('Make Ten','7 + 5',start);
-      lessons.forEach(l=>topic(l.name,l.icon,()=>practice(l,0,true)));
+      lessons.forEach(l=>topic(l.name,l.icon,()=>{
+        const p=A.Store.active(), skill='math:'+l.name;
+        const recent=A.PracticeEvidence.history(p).filter(x=>x.skill===skill && !x.retry);
+        const next=A.PracticeEvidence.report(p,skill,'math').next;
+        // A stronger track starts unaided within the SAME skill. Keep Help me available.
+        const solo=next==='probe'||next==='stretch'||next==='try unaided';
+        practice(l,recent.length%l.values.length,!solo);
+      }));
+      topic('Compare groups','More or fewer',()=>{
+        const recent=A.PracticeEvidence.history(A.Store.active()).filter(x=>x.skill.startsWith('math:compare:')&&!x.retry);
+        compare(recent.length);
+      });
       topic('Multiply','3 × 4',()=>baskets(0,0,false));
       topic('Share equally','12 ÷ 3',()=>baskets(1,0,false));
       topic('Make groups','12 ÷ 4',()=>baskets(2,0,false));
+    }
+    // Match the shared part of each group. The extension is the difference.
+    function compare(index){
+      clearLesson('Compare groups');
+      const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']];
+      const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4]];
+      const [small,extra]=amounts[index%amounts.length], big=small+extra;
+      const missing=['large','small','difference'][index%3];
+      const q=A.Curriculum.compareStory(big,small,extra,...pairs[index%pairs.length],missing,index%6>=3);
+      const key='math:compare:'+missing, player=A.Store.active();
+      let help=false,retry=false;
+      const story=A.el('<div class="compareStory"></div>');
+      story.textContent=q.text;
+      model.appendChild(story);
+      function showBars(reveal){
+        model.querySelector('.pairedBars')?.remove();
+        const bars=A.el('<div class="pairedBars"></div>');
+        if(reveal)bars.style.setProperty("--paired",(100*small/big)+"%");
+        const label=(value,type)=>!reveal&&missing===type?'?':value;
+        const whole=label(big,'large'), part=label(small,'small'), gap=label(extra,'difference');
+        // Equal widths for unknown segments so the drawing cannot give away a count.
+        bars.innerHTML='<div>'+q.largeName+' ('+whole+')</div><div><b>'+part+'</b><strong>+'+gap+'</strong></div>'+
+          '<div>'+q.smallName+'</div><div><b>'+part+'</b></div>';
+        model.appendChild(bars);
+      }
+      function guide(){
+        help=true;signal('help-used');showBars(false);prompt(q.hint);
+      }
+      const advice=A.PracticeEvidence.report(player,key,'math').next;
+      if(['hint','model','check prerequisite'].includes(advice))guide();
+      else {dialog.querySelector('p').textContent='';A.Voice.say([{text:q.text}]);}
+      const wrong=missing==='large'?Math.abs(extra-small):big+(missing==='small'?extra:small);
+      const options=[...new Set([q.answer,wrong,extra,small,big,q.answer-1].filter(n=>n>0 && n<=20))].slice(0,3);
+      A.shuffle(options).forEach(value=>button(value,()=>{
+        const ok=value===q.answer;
+        A.PracticeEvidence.record(player,'math',key,q.text,ok,{help:help||retry,retry});
+        A.Store.save();signal(ok?'correct':'miss');
+        if(!ok){
+          retry=true;showBars(false);
+          prompt(value===extra?'That is how many extra. '+q.hint:q.hint);
+          return;
+        }
+        actions.replaceChildren();showBars(true);
+        equation(q.equation+' = '+q.answer);
+        prompt('Match '+small+' pairs. The '+extra+' extra '+q.largeName+' make the difference.');
+        button('Next story',()=>compare(index+1),'primary');
+      },'choice'));
+      helpButton('Help me',()=>{help=true;showBars(false);prompt(q.hint);});
     }
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.
@@ -216,7 +275,7 @@
             note(label===unit);
             signal(label===unit?'correct':'miss');
             if(label===unit) finish();
-            else prompt(question+' Think about what we counted.');
+            else prompt(['Count all the apples across every basket.','The friends share equally. Look inside just one basket.','Each basket holds '+size+'. Count the full baskets.'][mode]);
           });
         });
       }
@@ -249,6 +308,13 @@
     }
     function practice(l,index,guided) {
       clearLesson(l.name);
+      if(l.name==='Subtraction'){
+        const take=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3][index];
+        l={...l,question:n=>n+' − '+take+' = ?',answer:n=>n-take,steps:()=>take,
+          intro:'Take away '+take+'. How many dots will stay?',
+          hint:'Start at '+l.values[index]+'. Count back '+take+' steps.',
+          explain:n=>'Check by adding back. '+(n-take)+' + '+take+' = '+n+'.'};
+      }
       const note=observe(l.name,index,guided);
       const n=l.values[index], answer=l.answer(n);
       let k=0;
@@ -267,17 +333,28 @@
           if (l.name==='Counting') draw();
           prompt('Your turn. '+l.question(n).replace('−','minus').replace('+','plus').replace('= ?', 'equals what').replace('? =','what makes'));
         }
-        A.shuffle([answer-1,answer,answer+1]).forEach(value=>button(value,function () {
+        const other={'Number bonds':n,Subtraction:l.steps(n),Doubles:n,'Place value':n}[l.name];
+        const distractor=other==null || other===answer || other===answer-1 ? answer+1 : other;
+        A.shuffle([answer-1,answer,distractor]).forEach(value=>button(value,function () {
           note(value===answer);
           signal(value!==answer?'miss':'correct');
           if (value!==answer) {
-            prompt(guided && l.name==='Number bonds'?'Count just the orange dots.':l.hint);
+            if(!guided){ k=l.steps(n); draw(); }
+            const specific={'Number bonds':'Those dots were there first. Count the orange dots you added.',
+              Subtraction:'That many went away. Count the dots still here.',
+              Doubles:'That is one row. Count both rows together.',
+              'Place value':'Those are the extra ones. Count the full ten first.'};
+            prompt(value===other?specific[l.name]:l.name==='Number bonds'?'Count just the orange dots.':l.hint);
             return;
           }
           equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
           prompt(l.explain(n));
           actions.replaceChildren();
-          button(guided?'Try on my own':'Play again',()=>practice(l,(index+1)%l.values.length,!guided),'primary');
+          button(guided?'Try on my own':'Play again',()=>{
+            const next=A.PracticeEvidence.report(A.Store.active(),'math','math:'+l.name).next;
+            const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
+            practice(l,(index+1)%l.values.length,demonstrate);
+          },'primary');
         },'choice'));
         if (!guided) helpButton('Help me',()=>practice(l,index,true));
       }
@@ -388,7 +465,8 @@
           note(n===total);
           signal(n !== total?'miss':'correct');
           if (n !== total) {
-            prompt(guided ? 'Start at ten. Count each orange dot below.' : 'Try making ten first. How many does '+a+' need?');
+            if(!guided){moved=10-a;draw();}
+            prompt('We moved '+(10-a)+' to make ten. Count on from ten using the dots below.');
             return;
           }
           actions.replaceChildren();

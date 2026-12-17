@@ -273,6 +273,15 @@
     var board = A.el('<div class="s2-art-board"><img class="s2-map-paint" alt="" src="' + S2.artURL(pl, 'map') + '"></div>');
     stg.appendChild(board);
     if(pl.id==='meadow'){
+      if(!TOD()){
+        const court=A.el('<button class="berryCourt" aria-label="Berry Court, optional Spelling Basketball"><img alt="" src="../../art/hoops/sticker_bball.webp">Berry Court<small>Spelling Basketball</small></button>');
+        court.onclick=()=>{
+          if(busy)return;
+          A.Store.save(); V.stop();
+          location.href='../hoops/index.html?from=meadow';
+        };
+        board.appendChild(court);
+      }
       board.insertAdjacentHTML('beforeend','<div class="meadowLife" aria-hidden="true"><i></i><i></i><i></i></div>');
     }
     L.forEach(function (i, j) {
@@ -350,6 +359,7 @@
   }
   function onKey(e) {
     if (!isOpen() || busy || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
+    if(e.target.closest?.('.berryCourt') && (e.key==='Enter'||e.key===' '))return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'a' || k === 'A') { sel = Math.max(0, sel - 1); focusSel(); }

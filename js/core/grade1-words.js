@@ -267,6 +267,27 @@
     ['Jammy put one ice cube in the sun and one in the shade. Soon the sunny plate held only water. The other still held ice.', 'Which cube melted faster?', 'the one in the sun', 'the one in the shade|both at once|neither cube', 'inf'],
     ['Crisp had never read to a crowd. His hands shook as he opened his book. Bloop smiled at him, and his voice grew steady.', 'Which clue shows Crisp was nervous at first?', 'His hands shook.', 'His voice grew steady.|Bloop smiled.|He had a book.', 'inf']
   );
+  // Append only. Existing story IDs also identify audio and saved practice.
+  G.RC[0].push(
+    ['Jammy put a plum in a cup. He set the cup on a log.', 'What was in the cup?', 'a plum', 'a log|a nut|a leaf', 'lit', 'Look at what Jammy put inside. The log holds the cup.'],
+    ['Bloop had a red hat. A gust blew it into a bush.', 'Where is the hat now?', 'in a bush', 'on Bloop|in a bag|on a log', 'lit', 'Read the last sentence. Where did the wind move the hat?'],
+    ['Crisp ran to the dock. Bloop sat in a boat and waved.', 'Who was in the boat?', 'Bloop', 'Crisp|Jammy|Bramble', 'lit', 'Find the friend who waved.'],
+    ['A bee landed on a pink bud. Then it flew to a white rose.', 'Where did the bee land first?', 'on a bud', 'on a rose|on a twig|on a rock', 'lit', 'Find the place before the word “then.”'],
+    ['Bloop put on boots. She jumped in a puddle. Splash!', 'What kept her feet dry?', 'her boots', 'her hat|the puddle|the sun', 'inf', 'What did she put on before she jumped?'],
+    ['Jammy ran up a hill. At the top he sat down and took a long drink.', 'How did Jammy most likely feel?', 'thirsty', 'cold|angry|scared', 'inf', 'Think of why someone takes a long drink.'],
+    ['Crisp felt a drop on his nose. He opened his umbrella.', 'What most likely started?', 'rain', 'a race|a picnic|a song', 'inf', 'What can fall from the sky and make you wet?'],
+    ['Bloop cut an apple in half. She gave one piece to Jammy and kept one.', 'What did Bloop share?', 'an apple', 'a plum|a pear|a peach', 'lit', 'Find the fruit Bloop cut.']
+  );
+  G.RC[1].push(
+    ['Bloop set a cup of ice in the sun. She set another in the shade. The sunny cup filled with water first.', 'What happened faster in the sun?', 'Ice melted.', 'Water froze.|Ice grew.|The cup broke.', 'inf', 'Think about how ice turns into water.'],
+    ['Crisp tied a bell to the gate. From the kitchen he heard a ring. He looked out and saw Jammy walking up the path.', 'Why did the bell ring?', 'Jammy opened the gate.', 'Crisp left the kitchen.|Jammy called out.|Crisp tied a knot.', 'inf', 'What would move the bell when a friend came in?'],
+    ['Jammy planted two seeds. He watered them each day. On Friday a green tip poked out of the soil.', 'What did Jammy do before he watered the seeds?', 'He planted them.', 'He saw a sprout.|He picked a leaf.|He moved the pot.', 'lit', 'Find his first action.'],
+    ['Bloop read the map. The bridge was closed, so she followed the path around the pond. She reached the picnic just in time.', 'Why did Bloop go around the pond?', 'The bridge was closed.', 'She lost her map.|She wanted to swim.|The path was closed.', 'lit', 'Find the reason just before “so.”'],
+    ['The soup was too hot to taste. Crisp poured a little into a wide bowl and waited. Soon he took a bite.', 'Why did Crisp wait?', 'To let the soup cool.', 'To heat the soup.|To find a bowl.|To make more soup.', 'inf', 'What needed to change before he could eat?'],
+    ['A rabbit ate the lettuce in Jammy’s garden. Jammy put a fence around the plants. The next day the rabbit stayed outside.', 'What problem did the fence solve?', 'It kept the rabbit out.', 'It watered the plants.|It fed the rabbit.|It made more shade.', 'inf', 'Compare where the rabbit was before and after.'],
+    ['Bloop drew a star on the bag of nuts and a moon on the bag of seeds. Crisp wanted to feed seeds to the birds.', 'Which bag should Crisp take?', 'the moon bag', 'the star bag|both bags|neither bag', 'inf', 'Match what the birds need to the mark on its bag.'],
+    ['Jammy made a paper boat. Water leaked through a small hole. He covered the hole with tape and tried again. This time the boat stayed dry inside.', 'Which detail shows the repair worked?', 'The inside stayed dry.', 'He found a hole.|He got some tape.|He made a boat.', 'inf', 'Look for the result after Jammy used tape.']
+  );
   G.rcWrong = function (r) { return r[3].split('|'); };
   // 12/14: two older stories mention a cake / eggs; their recorded clips stay (numbers are kept) but the stories are no longer picked
   G.RC_RETIRED = { 0: [7], 1: [5] };

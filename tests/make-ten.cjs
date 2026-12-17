@@ -25,6 +25,22 @@ const assert=require('node:assert/strict');
    await p.keyboard.press('Tab');
    assert.ok(await close.evaluate(b=>b===document.activeElement));
    const tap=name=>p.getByRole('button',{name,exact:true}).tap();
+   await tap('Compare groups');
+   assert.match(await p.innerText('.compareStory'),/7 more spoons than forks.*5 forks/);
+   await tap('7');
+   assert.match(await p.innerText('#makeTen p'),/extra/);
+   assert.equal(await p.locator('.pairedBars b').count(),2);
+   await tap('12');
+   assert.equal(await p.innerText('#makeTen .sum'),'5 + 7 = 12');
+   await tap('Next story');
+   await tap('6');
+   assert.equal(await p.innerText('#makeTen .sum'),'9 − 3 = 6');
+   await tap('Next story');
+   await tap('6');
+   assert.equal(await p.innerText('#makeTen .sum'),'10 − 4 = 6');
+   await tap('Close');
+   await p.waitForSelector('#makeTen',{state:'detached'});
+   await p.tap('#tenTile');
    await tap('Make Ten');
    for(let i=0;i<3;i++) await tap('Move one');
    assert.equal(await p.locator('.frame .orange').count(),3);
@@ -33,7 +49,7 @@ const assert=require('node:assert/strict');
    assert.equal(await snacks.count(),0);
    await tap('12');
    assert.equal(await snacks.count(),1);
-   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).map(x=>[x.ok,x.help,x.retry])),
+   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).slice(-2).map(x=>[x.ok,x.help,x.retry])),
      [[false,true,false],[true,true,true]]);
    await tap('Try on my own');
    await tap('Help me');
@@ -59,11 +75,25 @@ const assert=require('node:assert/strict');
      await tap(String(answer-1));
      await tap(String(answer));
      await tap('Try on my own');
+     if(name==='Place value'){
+       await tap('6');
+       assert.match(await p.innerText('#makeTen p'),/full ten/);
+       assert.equal(await p.locator('#makeTen .frame i.green').count(),10);
+     }
      await tap(String(solo));
      await tap('Play again');
      await tap('Lessons');
      console.log(width,name,'passed');
    }
+   await p.evaluate(()=>{
+     const p=Arcade.Store.active();
+     for(let i=0;i<12;i++)Arcade.PracticeEvidence.record(p,'math','math:Subtraction',i,true);
+   });
+   await tap('Subtraction');
+   await p.getByRole('button',{name:'Help me',exact:true}).waitFor();
+   await tap('Help me');
+   await p.getByRole('button',{name:'Take one',exact:true}).waitFor();
+   await tap('Lessons');
    for(const [name,steps,n,meaning,wrong] of [
     ['Multiply',3,'12','Apples in all','Number of baskets'],
     ['Share equally',4,'4','Apples in each basket','Number of baskets'],

@@ -258,6 +258,7 @@
   }
 
   var strips = new WeakMap();
+  window.addEventListener("resize",()=>document.querySelectorAll("dialog[open]").forEach(d=>strips.get(d)?.place()));
   var pending = false, queue = [];
   function schedule(d) { if (queue.indexOf(d) < 0) queue.push(d); if (!pending) { pending = true; Promise.resolve().then(flush); } }
   function flush() {
