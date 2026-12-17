@@ -204,20 +204,41 @@
     var qbox = { w: aw - (G.hint ? qh * 1.06 : sp) - qh * .3, h: qh - 12 };
     qt.style.maxHeight = px(qbox.h); fit(qt, Math.min(qh * .34, ph ? aw / 14 : aw / 10.5), 16, qbox);
     if (G.hint) tapOnly(card, function () { say([{ text: q.hint }], 'tap'); });
-    // tiles: PreK/K picture + word; 1st/2nd word-only (iPad: wide rows, phones: columns)
-    var n = q.choices.length, rows = !ph && !q.pics, tTop = B.y + B.h - pad - th, tw = (aw - gap * (n - 1)) / n, rh = (th - gap * (n - 1)) / n;
+    // tiles: PreK/K picture + word; 1st grade and up word-only. Word-only choices sit in one centered row on phones and in a centered grid on iPad and desktop
+    // (the word-only answers used to stack as wide rows on iPad and desktop, which looked long next to the short words).
+    // Cards are sized to the space and capped, so they stay card-shaped on big screens.
+    var n = q.choices.length, tTop = B.y + B.h - pad - th, boxes = [], k, cols, rowsN, cw, ch, gy, inRow, x0;
+    if (q.pics) {   // PreK/K picture + word cards: one row, as before
+      cw = (aw - gap * (n - 1)) / n;
+      for (k = 0; k < n; k++) boxes.push({ left: Lx + k * (cw + gap), top: tTop, width: cw, height: th });
+    } else if (ph || n <= 2) {   // phones sideways: one row of upright cards (as before); 2 choices: two cards side by side
+      cw = Math.min((aw - gap * (n - 1)) / n, th * .72, 340 * Math.max(u, .8));
+      ch = ph ? th : Math.min(th, Math.max(cw * 1.25, th * .5));
+      x0 = Lx + (aw - (cw * n + gap * (n - 1))) / 2;
+      for (k = 0; k < n; k++) boxes.push({ left: x0 + k * (cw + gap), top: tTop + (th - ch) / 2, width: cw, height: ch });
+    } else {   // iPad and desktop, 3 or 4 word choices: a centered grid (2 on top; 1 centered below, or 2 below)
+      cols = 2; rowsN = Math.ceil(n / cols);
+      cw = Math.min((aw - gap) / cols, 330 * Math.max(u, .8));
+      ch = Math.min((th - gap * (rowsN - 1)) / rowsN, cw * .62);
+      gy = tTop + (th - (ch * rowsN + gap * (rowsN - 1))) / 2;
+      for (k = 0; k < n; k++) {
+        var row = Math.floor(k / cols); inRow = Math.min(cols, n - row * cols);
+        x0 = Lx + (aw - (cw * inRow + gap * (inRow - 1))) / 2;
+        boxes.push({ left: x0 + (k % cols) * (cw + gap), top: gy + row * (ch + gap), width: cw, height: ch });
+      }
+    }
     G.tiles = [];
     q.choices.forEach(function (c, i) {
-      var box = rows ? { left: Lx, top: tTop + i * (rh + gap), width: aw, height: rh } : { left: Lx + i * (tw + gap), top: tTop, width: tw, height: th };
+      var box = boxes[i];
       var t = el('button', 'mp-tile' + (G.missed[c.id] ? ' miss' : '') + (fresh ? ' mp-in' : ''), { left: px(box.left), top: px(box.top), width: px(box.width), height: px(box.height), animationDelay: (i * .06) + 's' });
       t.setAttribute('data-k', 'tile-' + i); t.setAttribute('data-id', c.id); t.setAttribute('aria-label', c.word);
       if (c.pic) {
-        var s = Math.min(tw * .84, th * .64), wf = Math.min(th * .15, tw * .2);
+        var s = Math.min(box.width * .84, th * .64), wf = Math.min(th * .15, box.width * .2);
         t.innerHTML = '<img src="' + ART + 'tiles/' + c.pic + '.webp" alt="" draggable="false" style="width:' + px(s) + ';height:' + px(s) + '"><b style="font-size:' + px(wf) + ';margin-top:' + px(th * .02) + '">' + c.word + '</b>';
         var bb = t.querySelector('b'); fit(bb, wf, 12, { w: box.width - 14, h: box.height * .22 });
       } else {
         t.innerHTML = '<b>' + c.word + '</b>';
-        fit(t.querySelector('b'), rows ? Math.min(rh * .5, aw * .085) : Math.min(th * .2, tw * .24), 14, { w: box.width - 20, h: box.height - 14 });
+        fit(t.querySelector('b'), Math.min(box.height * .34, box.width * .2), 14, { w: box.width - 20, h: box.height - 14 });
       }
       pickable(t, function () { choose(c.id, t); }, rocketZones);
       G.tiles.push(t);

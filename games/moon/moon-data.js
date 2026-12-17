@@ -128,7 +128,7 @@
       [['Why did Jammy shut the door?', 'To keep the dust out', ['To take a nap', 'To hide a cake'], 'Red dust was swirling all around.', 1],
        ['Which happened first?', 'Red dust swirled', ['Jammy shut the door', 'They had a picnic'], 'The wind blew the dust before anything else.', 1]]),
     S('s2_daynight', 2, 'earth', 'Bloop asks Crisp why the sky gets dark at night. Crisp holds up a flashlight and an orange. The flashlight is the Sun, and the orange is Earth. Crisp turns the orange slowly. One side is bright, and the other side is dark. "Earth spins, so we get day and night," says Crisp.',
-      [['What did the flashlight stand for?', 'The Sun', ['The Moon', 'A star'], 'The flashlight gives light, like the...'],
+      [['What did the flashlight stand for?', 'The Sun', ['The Moon', 'A rocket'], 'The flashlight gives light, like the...'],
        ['Why do we have day and night?', 'Earth spins', ['The Sun goes to sleep', 'Clouds cover the Sun'], 'Crisp turned the orange to show it.', 1]]),
     S('s2_shooting', 2, 'star', 'Jammy and Niblet camp out to watch the sky. A bright streak zooms by. "A shooting star!" says Niblet. But it is not really a star. It is a tiny space rock burning up high in the sky. They count six more before bedtime.',
       [['What is a shooting star, really?', 'A tiny space rock', ['A falling star', 'A firefly'], 'It is a tiny space rock burning up high in the sky.'],

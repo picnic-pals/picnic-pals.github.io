@@ -55,18 +55,30 @@
   /* ---------------- questions ---------------- */
   function seen(list, id, n) { var i = list.indexOf(id); if (i >= 0) list.splice(i, 1); list.push(id); if (list.length > n) list.splice(0, list.length - n); }
   function lookAlike(a, b) { return D.LOOK.some(function (pr) { return (pr[0] === a && pr[1] === b) || (pr[0] === b && pr[1] === a); }); }
+  // never-seen questions first; once every question in the pool has been seen, the ones seen longest ago come first,
+  // so a question is not asked again straight after the last round (the seen list remembers more ids than most pools hold)
   function freshPick(pool, seenList, avoid) {
     var fresh = pool.filter(function (x) { return seenList.indexOf(x.id) < 0 && avoid.indexOf(x.id) < 0; });
-    if (!fresh.length) fresh = pool.filter(function (x) { return avoid.indexOf(x.id) < 0; });
-    if (!fresh.length) fresh = pool;
-    return pick(fresh);
+    if (fresh.length) return pick(fresh);
+    var rest = pool.filter(function (x) { return avoid.indexOf(x.id) < 0; });
+    if (!rest.length) rest = pool;
+    var oldest = Math.min.apply(null, rest.map(function (x) { return seenList.indexOf(x.id); }));
+    var old = rest.filter(function (x) { return seenList.indexOf(x.id) === oldest; });
+    if (old.length < 2 && rest.length > 2) {   // a small pool: also allow the next-oldest, so the order is not fixed
+      var next = Math.min.apply(null, rest.filter(function (x) { return seenList.indexOf(x.id) > oldest; }).map(function (x) { return seenList.indexOf(x.id); }));
+      old = old.concat(rest.filter(function (x) { return seenList.indexOf(x.id) === next; }));
+    }
+    return pick(old);
   }
   // little track: one question at level lv with n choices
   function littleQ(p, lv, n, used) {
     var d = data(p), factP = lv >= 3 ? .5 : lv >= 2 ? .25 : 0;
     if (rand() < factP) {
       var f = freshPick(D.LITTLE, d.seenF, used); seen(d.seenF, f.id, 30);
-      var wr = shuffle(f.w.filter(function (w) { return !lookAlike(w, f.a); })).slice(0, n - 1);
+      // wrong choices: none that looks like the answer, and no two that look like each other (e.g. Uranus and Neptune)
+      var wr = [], cand = shuffle(f.w.filter(function (w) { return !lookAlike(w, f.a); })), c;
+      for (c = 0; c < cand.length && wr.length < n - 1; c++) if (!wr.some(function (x) { return lookAlike(x, cand[c]); })) wr.push(cand[c]);
+      for (c = 0; c < cand.length && wr.length < n - 1; c++) if (wr.indexOf(cand[c]) < 0) wr.push(cand[c]);   // only if there is no other choice
       return { kind: 'fact', id: f.id, q: f.q, say: f.q, a: f.a, choices: shuffle([f.a].concat(wr)).map(tileChoice), hint: f.hint, pics: true };
     }
     var pool = D.TILES.filter(function (t) { return lv === 0 ? t.easy : true; });
