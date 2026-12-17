@@ -25,7 +25,7 @@
     if (document.getElementById('makeTen')) return;
     var dialog = A.el('<dialog id="makeTen" aria-labelledby="tenTitle"><header><h2 id="tenTitle">Make Ten</h2><button>Close</button></header><div class="sum"></div><div class="model"></div><p aria-live="polite"></p><footer></footer></dialog>');
     var model = dialog.querySelector('.model'), actions = dialog.querySelector('footer');
-    var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8]], round = 0, a, b, moved, timer;
+    var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8],[5,7],[9,8],[6,9],[4,8],[7,9],[8,4],[5,9],[9,3],[7,7],[8,9]], round = 0, a, b, moved, timer;
     document.getElementById(retry?'game':'games').appendChild(dialog);
     dialog.querySelector('button').onclick = function () { dialog.close(); };
     function closeOnEscape(e) {
@@ -45,13 +45,13 @@
 
 
     const lessons = [
-      {name:'Counting', icon:'1 2 3', values:[4,6,8,5,7,9], verb:'Count one',
+      {name:'Counting', icon:'1 2 3', values:[4,6,8,5,7,9,3,10,2], verb:'Count one',
        question:n=>'How many dots?', answer:n=>n, steps:n=>n,
        intro:'Count each dot once. Turn it green as you count.',
        hint:'Start on the left. Count the top row, then the bottom row.',
        explain:n=>'The last number you say is the total. There are '+n+' dots.',
        picture:(n,k)=>frame(k,n-k,0), alt:(n,k)=>k+' counted and '+(n-k)+' still to count.'},
-      {name:'Number bonds', icon:'? + 3', values:[7,6,8,4,5,9], verb:'Fill one',
+      {name:'Number bonds', icon:'? + 3', values:[7,6,8,4,5,9,3,2,1], verb:'Fill one',
        question:n=>n+' + ? = 10', answer:n=>10-n, steps:n=>10-n,
        intro:'Fill the empty spaces. How many dots do you need to make ten?',
        hint:'Count only the spaces you need to fill.',
@@ -69,7 +69,7 @@
        hint:'Make two equal groups. Count both groups together.',
        explain:n=>'Two groups of '+n+' make '+2*n+'.',
        picture:(n,k)=>row(n,0,0)+row(0,k,n-k), alt:(n,k)=>n+' on top and '+k+' below.'},
-      {name:'Place value', icon:'10 + 4', values:[4,6,2,8,3,7], verb:'Add one',
+      {name:'Place value', icon:'10 + 4', values:[4,6,2,8,3,7,5,9], verb:'Add one',
        question:n=>'1 ten + '+n+' ones', answer:n=>10+n, steps:n=>n,
        intro:'The full frame is one ten. Add the extra ones below it.',
        hint:'Start at ten and count on once for each extra one.',
@@ -117,7 +117,7 @@
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.
     function baskets(mode, round, solo) {
-      const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6]];
+      const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6],[2,3],[3,5],[4,2],[3,3],[2,5],[4,6]];
       const [groups,size]=examples[round];
       const total=groups*size;
       const sharing=mode===1, packing=mode===2;
