@@ -48,6 +48,14 @@
     signal('open');
 
 
+    function observe(name,item,guided) {
+      let retry=false;
+      return ok=>{
+        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry});
+        A.Store.save();
+        retry=true;
+      };
+    }
     const lessons = [
       {name:'Counting', icon:'1 2 3', values:[4,6,8,5,7,9,3,10,2], verb:'Count one',
        question:n=>'How many dots?', answer:n=>n, steps:n=>n,
@@ -197,12 +205,15 @@
           button('Another problem',()=>baskets(mode,(round+1)%examples.length,true));
         }
       }
+      let neededHint=false;
       function meaning() {
+        const note=observe(title+' meaning',expression,!solo||neededHint);
         actions.replaceChildren();
         equation(expression+' = '+target);
         prompt('What does '+target+' tell us in this problem?');
         A.shuffle(['Apples in all','Apples in each basket','Number of baskets']).forEach(label=>{
           button(label,()=>{
+            note(label===unit);
             signal(label===unit?'correct':'miss');
             if(label===unit) finish();
             else prompt(question+' Think about what we counted.');
@@ -210,11 +221,14 @@
         });
       }
       function ask() {
+        const note=observe(title,expression,!solo);
         actions.replaceChildren();
         prompt(question);
         const distractor=mode===0?groups+size:sharing?groups:size;
         const options=[target,target+1,distractor===target || distractor===target+1?target-1:distractor];
         A.shuffle(options).forEach(value=>button(value,()=>{
+          note(value===target);
+          if(value!==target) neededHint=true;
           signal(value===target?'correct':'miss');
           if(value===target) meaning();
           else prompt(clue[mode]);
@@ -235,6 +249,7 @@
     }
     function practice(l,index,guided) {
       clearLesson(l.name);
+      const note=observe(l.name,index,guided);
       const n=l.values[index], answer=l.answer(n);
       let k=0;
       equation(l.question(n));
@@ -253,6 +268,7 @@
           prompt('Your turn. '+l.question(n).replace('−','minus').replace('+','plus').replace('= ?', 'equals what').replace('? =','what makes'));
         }
         A.shuffle([answer-1,answer,answer+1]).forEach(value=>button(value,function () {
+          note(value===answer);
           signal(value!==answer?'miss':'correct');
           if (value!==answer) {
             prompt(guided && l.name==='Number bonds'?'Count just the orange dots.':l.hint);
@@ -365,9 +381,11 @@
       choices(true);
     }
     function choices(guided) {
+      const note=observe('Make Ten',a+'+'+b,guided);
       var total = a+b;
       A.shuffle([total-1,total,total+1]).forEach(function (n) {
         button(n,function () {
+          note(n===total);
           signal(n !== total?'miss':'correct');
           if (n !== total) {
             prompt(guided ? 'Start at ten. Count each orange dot below.' : 'Try making ten first. How many does '+a+' need?');

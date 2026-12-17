@@ -127,7 +127,9 @@
       note.textContent='Word '+(index+1)+' of '+rounds.length;
       A.Voice.say([{id:'picnic_word',text:message.textContent}],{bubble:false});
     }
+    let supported=false;
     function challenge() {
+      let retry=false;
       const [word,,target,...others]=rounds[index];
       const i=[0,1,2].find(n=>word[n]!==target[n]);
       const place=['first','middle','last'][i];
@@ -136,6 +138,10 @@
       reset(settings.voice && settings.ttsClips ? clue+' Which word do you hear?' : '',false);
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
+          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,help:retry||supported,level:replay.isConnected?'sound':'visual'});
+          A.Store.save();
+          retry=true;
+          if(answer===target) supported=false;
           signal(answer===target?'correct':'miss');
           if(answer!==target) {
             const mismatch=[0,1,2].find(n=>answer[n]!==target[n]);
@@ -165,7 +171,7 @@
       const replay=button(controls,'Hear again',()=>play(target,[2]));
       replay.dataset.replay='';
       replay.focus();
-      button(controls,'Back to sounds',()=>{signal('help-used');lesson();});
+      button(controls,'Back to sounds',()=>{supported=true;signal('help-used');lesson();});
       play(target,[2]);
     }
     lesson();

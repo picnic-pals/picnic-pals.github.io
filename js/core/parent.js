@@ -129,6 +129,27 @@
       card('math','Math')+card('reading','Reading')+'</div><small>Each subject shows up to 20 recent adaptive practice answers, including retries. Review questions and unscored activities are excluded. Starting placements do not count as earned mastery.</small></div>';
   }
 
+  function practiceSummary(p) {
+    const evidence=A.PracticeEvidence, rows=evidence?.history(p);
+    if(!rows?.length) return '';
+    const games={math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',baseball:'Snack Slugger',munch:'Chomp Champ'};
+    const seen=new Set(), lines=[];
+    for(const x of rows.slice().reverse()){
+      const key=JSON.stringify([x.game,x.skill]);
+      if(seen.has(key)) continue;
+      seen.add(key);
+      const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
+      let label=unit?.name || C().byId[x.skill]?.name || String(x.skill).replace(/^math:/,'');
+      if(x.game==='hoops') label='Spelling stage '+x.level;
+      if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
+      const stats=evidence.report(p,x.skill,x.game,x.level);
+      const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
+      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+stats.helped+' with support</p>');
+      if(lines.length===5) break;
+    }
+    return '<details class="mixbox practiceEvidence"><summary>Recent practice by game</summary><small>Up to 20 first tries per activity at the most recent difficulty. Guided answers are separate. Retries and arcade scores are excluded.</small>'+lines.join('')+'</details>';
+  }
+
   function renderProgress(b) {
     var kids = A.Store.profiles(), p = A.Store.get(st.kid) || kids[0];
     if (!p) { b.innerHTML = '<p class="muted">No players yet. Add one in the Players tab.</p>'; return; }
@@ -143,7 +164,7 @@
       '<div><b>' + nStk + ' / ' + A.Rewards.STICKERS.length + '</b><span>stickers</span></div>' +
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
-    h += familySummary(p);
+    h += familySummary(p)+practiceSummary(p);
     if (A.Third) h += A.Third.report(p);
     h += '<div class="mixbox exportbox"><b>Progress snapshot</b> <button class="sbtn pri" data-exp="copy">📋 Copy progress summary</button> <button class="sbtn" data-exp="json">⬇ Download .json</button>' +
       ' <label class="anon"><input type="checkbox" data-anon' + (st.anon ? ' checked' : '') + '> Use “Player 1” instead of the name</label>' +

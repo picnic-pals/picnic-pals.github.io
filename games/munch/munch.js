@@ -787,6 +787,10 @@
     var timed = !A.Age.little(pl.P);   // no fluency timing at 4 and under (A.Age)
     var o = { key: itemKey(pl, cell), hint: pl.wrong > 0 || !!pl.workedShown, ms: ms, fast: timed && ms < FAST_MS };
     if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
+    if (!pl.rule.lib && pl.rule.bd == null && pl.round?.skill)
+      A.PracticeEvidence?.record(pl.P,'munch',pl.round.skill.id,o.key,!!cell.ok,{
+        level:pl.round.level||0, help:pl.wrong > (cell.ok ? 0 : 1) || pl.workedShown || pl.freeHinted || pl.easedOff || pl.round.guided || pl.round.hint, retry:cell.again
+      });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
     var f = pl.round && pl.round.first; if (f && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: !!pl.workedShown || !!pl.easedOff, timed: timed });   // fast-track evidence
     return o;

@@ -33,6 +33,8 @@ const assert=require('node:assert/strict');
    assert.equal(await snacks.count(),0);
    await tap('12');
    assert.equal(await snacks.count(),1);
+   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).map(x=>[x.ok,x.help,x.retry])),
+     [[false,true,false],[true,true,true]]);
    await tap('Try on my own');
    await tap('Help me');
    await tap('Show me');
