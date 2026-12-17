@@ -26,22 +26,24 @@ const assert=require('node:assert/strict');
     }
     return missing;
   }),[]);
-  await page.evaluate(()=>document.querySelector('#sbkSkip').click());
+  assert.equal(await page.evaluate(()=>Arcade.StoryBook.seen(Arcade.Store.active())),false);
+  await page.reload();
+  await tap('#sbkSkip');
+  await tap('#s2Book');
+  await tap('#sbkDots [data-p="3"]');
+  assert.match(await page.innerText('#sbkTxt'),/Whoosh!/);
+  await tap('#sbkDots [data-p="4"]');
+  await page.waitForSelector('#sbkNext:not(.pace-wait)');
+  await tap('#sbkNext');
+  await page.waitForFunction(()=>!!Arcade.Store.active().story.introFinished);
   await page.waitForSelector(".worldWelcome");
   assert.equal(await page.textContent(".worldWelcome"),"Welcome to Picnic World");
   assert.equal(await page.isVisible("#game"),false);
   assert.equal(await page.title(),"Picnic World · Picnic Pals");
   await tap('.s2-place');
   await page.waitForSelector('.meadowLife');
-  const stops=await page.evaluate(()=>Arcade.Store.active().story.stops);
-  await tap('.berryCourt');
-  await page.waitForURL('**/hoops/index.html?from=meadow');
-  await page.waitForFunction(()=>window.__hoops?.G.W);
-  for(const letter of await page.evaluate(()=>__hoops.G.W.w)) await page.locator('.sb-tile:not(.gone)').filter({hasText:letter}).first().tap();
-  await page.waitForFunction(()=>Arcade.PracticeEvidence.history(__hoops.P()).some(x=>x.game==='hoops'&&x.ok));
-  await tap('.sb-home');
-  await page.waitForSelector('.berryCourt');
-  assert.deepEqual(await page.evaluate(()=>Arcade.Store.active().story.stops),stops);
+  assert.equal(await page.locator('.berryCourt').count(),0);
+  assert.equal(await page.getAttribute('[data-i="1"]','aria-disabled'),'true');
   await tap('.s2-lv');
   const box=page.locator('#berryBeat');
   await box.waitFor();
@@ -69,14 +71,65 @@ const assert=require('node:assert/strict');
   });
   await page.waitForSelector('.wordBonus');
   assert.ok(await page.locator('.choice').evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)));
-  // Fixture for the final encounter. No real profile or saved progress is used.
+  // Complete the first stop in this temporary profile and play the next four.
   await page.evaluate(()=>{
-    const A=Arcade,u=A.Store.active(),s=A.Story.data(u);
-    A.Story2.LEVELS[0].slice(0,5).forEach(i=>s.stops[A.Story.path(u)+':'+i]={passed:true,stars:2,plays:1});
+    const A=Arcade,p=A.Store.active();
+    A.Story.record(p,0,{correct:5,wrong:0,stars:2,finished:true});
     A.Store.save();
   });
   await page.reload();
   await tap('.s2-place');
+  const current=()=>page.evaluate(()=>Arcade.Story2.current(Arcade.Store.active(),0));
+  assert.equal(await current(),1);
+  const stops=await page.evaluate(()=>Arcade.Store.active().story.stops);
+  await tap('.s2-lv[data-i="1"]');
+  await page.waitForURL('**/hoops/index.html?from=meadow');
+  await page.waitForFunction(()=>window.__hoops?.G.W);
+  for(const letter of await page.evaluate(()=>__hoops.G.W.w)) await page.locator('.sb-tile:not(.gone)').filter({hasText:letter}).first().tap();
+  await page.waitForFunction(()=>Arcade.PracticeEvidence.history(__hoops.P()).some(x=>x.game==='hoops'&&x.ok));
+  await tap('.sb-home');
+  await page.waitForSelector('.meadowLife');
+  assert.deepEqual(await page.evaluate(()=>Arcade.Store.active().story.stops),stops);
+  await tap('.s2-lv[data-i="1"]');
+  await page.waitForFunction(()=>window.__hoops?.G.W);
+  // Use the game's word scoring and end-of-round handlers. Shooting misses do not block progress.
+  await page.evaluate(()=>{
+    const {G,K,P,endRound}=__hoops;
+    while(!K.roundOver(G.R)){
+      K.wordDone(P(),G.R,G.W,true);
+      if(!K.roundOver(G.R))G.W=K.nextWord(P(),G.R);
+    }
+    endRound();
+  });
+  await page.waitForSelector('.meadowLife');
+  assert.equal(await current(),2);
+  await tap('.s2-lv[data-i="2"]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#wordPicnic',{state:'detached'});
+  assert.equal(await current(),2);
+  const words=async list=>{
+    for(const word of list)await page.locator('#wordPicnic section').getByRole('button',{name:word,exact:true}).tap();
+  };
+  const math=async list=>{
+    for(const value of list){
+      await page.locator('#makeTen footer').getByRole('button',{name:String(value),exact:true}).tap();
+    }
+    await page.waitForSelector('#makeTen',{state:'detached'});
+  };
+  await tap('.s2-lv[data-i="2"]');
+  await words(['mat','man','fit','sat']);
+  await page.waitForSelector('#wordPicnic',{state:'detached'});
+  assert.equal(await current(),3);
+  await tap('.s2-lv[data-i="3"]');
+  await math([12,6,6]);
+  assert.equal(await current(),32);
+  await tap('.s2-lv[data-i="32"]');
+  await words(['net','sun']);
+  await math([13,5]);
+  assert.equal(await current(),33);
+  await page.reload();
+  await tap('.s2-place');
+  await page.waitForSelector('.meadowLife');
   await tap('.s2-lv.boss');
   await page.getByText(/I spilled my jam/).waitFor();
   await tap('.s2-reveal [data-action="next"]');

@@ -12,6 +12,11 @@
   if (!P) { location.replace(A.ROOT + 'index.html#players'); return; }
   var qs = {}; location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var q = kv.split('='); if (q[0]) qs[decodeURIComponent(q[0])] = decodeURIComponent(q[1] || ''); });
   const meadow=qs.from==='meadow';
+  const stop=meadow && A.Story2.LEVELS[0][1];
+  if(meadow && (A.Story2.simple(P) || !A.Story2.playable(P,stop))){
+    location.replace('../munch/index.html?mode=story&to=0');
+    return;
+  }
   var FAST = qs.fast === '1';
   var ART = A.ROOT + 'art/hoops/', ICONS = A.ROOT, BAN = ART + 'banana/';
   var app = document.getElementById('sb'), NS = 'http://www.w3.org/2000/svg';
@@ -477,12 +482,17 @@
       var f = E('fx', 'sb-conf', cxp, cyp, v(9, 13), v(15, 22)); f.style.background = cc; f.style.transform = 'rotate(' + ((i * 47) % 180) + 'deg)'; f.style.animationDelay = ((i % 7) * 0.12) + 's'; }
     var bk = E('book', 'sb-btn book', cx - bdd - v(16, 26), byy, bdd, bdd, '<img src="' + ICONS + 'art/icons/picture_words/words/book.png" alt="" draggable="false">', null, 'button'); bk.setAttribute('aria-label', 'Sticker book');
     if(meadow){
+      bn.textContent=info.cleared?'Trail cleared!':'Try the words again';
+      bn.style.left=(W-bn.offsetWidth)/2+'px';
       bk.textContent='←'; bk.style.fontSize='32px';
       bk.setAttribute('aria-label','Back to Berry Meadow');
     }
     var nx = E('next', 'sb-btn go', cx + v(16, 26), byy, bdd, bdd, ARW, null, 'button'); nx.setAttribute('aria-label', 'Play again');
     UI.onTap(bk, function () { sfx('tap'); if(meadow) return goHome(); leave(A.ROOT + 'index.html#stickers'); });
-    UI.onTap(nx, function () { sfx('pop'); playAgain(); });
+    if(meadow && info.cleared){
+      nx.remove();
+      bk.style.left=(W-bdd)/2+'px';
+    } else UI.onTap(nx, function () { sfx('pop'); playAgain(); });
     var rd = v(46, 60), nb = 4 + (gold ? 1 : 0), rw = nb * rd + (nb - 1) * v(8, 12) + v(28, 40), ry2 = byy - rd - v(34, 44);
     var rp = E('row', 'sb-pill', cx - rw / 2, ry2, rw, rd + v(14, 20)); rp.setAttribute('aria-label', 'Your shots'); rp.setAttribute('role', 'img');
     var row = [0, 1, 2, 3].map(function (k) { return k < R.shots.length ? (R.shots[k] ? '' : ' miss') : ' empty'; });
@@ -517,7 +527,14 @@
     var rewards = []; try { rewards = A.Rewards.check(P) || []; } catch (e) { if (A.debug) console.warn(e); }
     var fresh = rewards.some(function (x) { return x.kind === 'sticker' && /^hoops_/.test(x.id); }) || (!P.guest && !R.prevHad && !!(P.stickers && P.stickers.hoops_1));
     A.Store.save();
-    G.endInfo = { fresh: fresh, stars: res.stars, made: res.made, rewards: rewards };
+    // Court accuracy earns its usual rewards. The trail depends on spelling, not aiming.
+    const cleared=meadow && K.roundOver(R) && R.correct>=K.PER_SHOT;
+    if(cleared){
+      A.Story.record(P,stop,{finished:true,correct:R.correct,wrong:R.idx-R.correct,stars:1});
+      A.Store.save();
+      setTimeout(goHome,2400);
+    }
+    G.endInfo = { cleared, fresh: fresh, stars: res.stars, made: res.made, rewards: rewards };
     G.log.push({ ev: 'end', fresh: fresh, stars: res.stars, made: res.made, bonus: !!R.bonusOn, bonusShot: R.bonusShot });
     renderEnd(); sfx('win');
     say([fresh ? 'hub_new_sticker' : 'fb_great_job'], 'prompt');
@@ -532,7 +549,7 @@
     if (A.PlayTime && A.PlayTime.checkpoint) A.PlayTime.checkpoint().then(function (ok) { if (ok !== false) go(); }); else go();
   }
   function leave(url) { V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
-  function goHome() { if(meadow)return leave('../munch/index.html?mode=story&from=0&to=0'); leave(A.ROOT + 'index.html?from=game#games'); }
+  function goHome() { if(meadow)return leave('../munch/index.html?mode=story&from='+stop+'&to='+A.Story2.current(P,0)); leave(A.ROOT + 'index.html?from=game#games'); }
   function render() {
     frame();
     if (G.view === 'spell') { renderSpell(); }

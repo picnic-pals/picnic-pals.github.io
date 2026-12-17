@@ -102,12 +102,10 @@ html.stage-on .bonusq .choices .choice .em.wordBonus .ea-word {font-size:24px;li
   @keyframes meadowWings {to{transform:scaleX(.4)}}
 }
 
-.s2-art-board .berryCourt {
-  position:absolute;left:18%;top:40%;transform:translate(-50%,-50%);z-index:4;
-  display:grid;justify-items:center;gap:2px;padding:6px 12px 8px;
-  border:3px solid #79412a;border-radius:19px;background:#fff7d8;color:#482333;
-  box-shadow:0 4px #ae673d;font-size:17px;font-weight:800;line-height:1.15;cursor:pointer
+.s2-stop-label small {display:block;font-size:12px;color:#663050}
+.s2[data-place="meadow"] .s2-title {
+  white-space:normal;
+  text-align:center;
+  font-size:clamp(18px,2.3vw,24px);
+  text-wrap:balance;
 }
-.berryCourt img {width:54px;height:54px;object-fit:contain;margin-top:-28px}
-.berryCourt small {font-size:13px;color:#593649}
-.berryCourt:focus-visible {outline:4px solid #143573;outline-offset:5px}
