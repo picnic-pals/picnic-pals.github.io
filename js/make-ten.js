@@ -37,7 +37,7 @@
       clearInterval(timer); A.Voice.stop(); dialog.remove();
       if (retry) retry.resume();
     };
-    dialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    dialog.addEventListener('keydown', A.cycleDialogButtons);
     const back=A.el('<button aria-label="Lessons">‹</button>');
     back.onclick=menu;
     dialog.querySelector('header').prepend(back);
@@ -149,7 +149,7 @@
         html+='</div>';
         const caption=mode===0
           ? (progress?Array(progress).fill(size).join(' + '):'Fill each basket')
-          : (total-used)+' apples left to pack';
+          : (total-used)+' apples left to '+(sharing?'share':'pack');
         model.innerHTML=html+'<div class="basketCaption">'+caption+'</div>';
         model.setAttribute('role','img');
         model.setAttribute('aria-label',(sharing?groups+' baskets with '+progress+' apples each':progress+' baskets filled with '+size+' apples each')+'. '+caption);

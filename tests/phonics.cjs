@@ -16,6 +16,12 @@ const assert=require('node:assert/strict');
    await p.tap('#modeFree');
    await p.tap('#wordTile');
    const dialog=p.locator('#wordPicnic');
+   const close=p.locator('#wordPicnic header button').last();
+   await close.focus();
+   await p.keyboard.press('Shift+Tab');
+   assert.ok(await p.locator('#wordPicnic footer button').last().evaluate(b=>b===document.activeElement));
+   await p.keyboard.press('Tab');
+   assert.ok(await close.evaluate(b=>b===document.activeElement));
    const tap=name=>dialog.getByRole('button',{name,exact:true}).tap();
    for(const [word,target,wrong] of [['sat','mat','sit'],['fan','man','fin'],['fin','fit','fan'],['sit','sat','sip'],['set','net','sit'],['sum','sun','sat']]) {
     assert.equal(await dialog.locator('section').textContent(),word);
@@ -30,9 +36,14 @@ const assert=require('node:assert/strict');
     await tap('Next word');
    }
    await p.evaluate(()=>{Arcade.Store.settings.voice=false;});
-   await tap('Try a new word');
-   assert.match(await dialog.locator('small').innerText(),/mat/);
-   await tap('Back to sounds');
+   for(const [target,place] of [['mat','first'],['man','first'],['fit','last'],['sat','middle'],['net','first'],['sun','last']]) {
+    await tap('Try a new word');
+    const prompt=await dialog.locator('p,small,footer').allTextContents();
+    assert.ok(prompt[0].includes(place+' letter'));
+    assert.doesNotMatch(prompt.join(' '),new RegExp(target+'|hear|listen','i'));
+    await tap(target);
+    await tap('Next word');
+   }
    await tap('Close');
    await dialog.waitFor({state:'detached'});
    assert.deepEqual(errors,[]);
