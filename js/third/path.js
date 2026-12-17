@@ -80,7 +80,7 @@
       const h=el('h2',title);h.tabIndex=-1;h.focus();d.scrollTop=0;
     }
     function map(){
-      reset('Choose a trail');back.hidden=true;
+      reset('Pick a trail with Niblet');back.hidden=true;
       const nav=el('div','','trailNav');
       for(const key of ['Math','Reading','Projects']){
         btn(key,()=>{subject=key;map();},nav,key===subject?'main':'').setAttribute('aria-pressed',key===subject);

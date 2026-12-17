@@ -13,6 +13,10 @@ const assert=require('node:assert/strict');
    await p.fill('#nkName','Test');
    await p.click('#nkGo');
    await p.click('#modeFree');
+   await p.evaluate(()=>document.fonts.ready);
+   assert.deepEqual(await p.locator('#tiles .tn').evaluateAll(labels=>labels.filter(n=>
+     n.getBoundingClientRect().bottom>n.closest('button').getBoundingClientRect().bottom+1 ||
+     n.scrollWidth>n.clientWidth+1).map(n=>n.textContent)),[]);
    await p.tap('#tenTile');
    const close=p.locator('#makeTen header button').last();
    await close.focus();
@@ -62,7 +66,17 @@ const assert=require('node:assert/strict');
    ]) {
      await tap(name);
      if(name!=='Multiply') assert.equal(await p.innerText('.basketCaption'),'12 apples left to '+(name==='Share equally'?'share':'pack'));
-     for(let i=0;i<steps;i++) await tap(name==='Share equally'?'Give one to each':'Fill one basket');
+     if(name==='Share equally'){
+       await p.locator('button.appleBasket').last().tap();
+       assert.equal(await p.locator('.appleBasket:disabled').count(),1);
+       assert.equal(await p.innerText('.basketCaption'),'11 apples left to share');
+       await p.locator('button.appleBasket').first().focus();
+       await p.keyboard.press('Enter');
+       await p.locator('button.appleBasket:enabled').first().tap();
+       assert.equal(await p.innerText('.basketCaption'),'9 apples left to share');
+
+     }
+     for(let i=name==='Share equally'?1:0;i<steps;i++) await tap(name==='Share equally'?'Give one to each':'Fill one basket');
      assert.equal(await p.locator('.appleBasket').count(),3);
      assert.equal(await p.locator('.appleBasket i').count(),12);
      if(name==='Multiply') await tap('7');

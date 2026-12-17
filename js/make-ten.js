@@ -94,7 +94,8 @@
       clearLesson('Math Picnic');
       back.hidden=true;
       actions.className='topics';
-      prompt('Pick a way to play with numbers.');
+      prompt('Help Jammy pack a picnic! Start with Share equally.');
+      dialog.querySelector('h2').insertAdjacentHTML('afterbegin','<span class="host" aria-hidden="true">'+A.Blobs.svg({blob:'strawberry',expr:'happy'})+'</span>');
       function topic(name,icon,begin) {
         button(name,function () {
           clearLesson(name);
@@ -135,22 +136,43 @@
       ][mode];
       const expression=mode===0 ? groups+' × '+size : total+' ÷ '+(sharing?groups:size);
       const steps=sharing?size:groups;
-      let progress=0;
+      let progress=0, watching=false;
+      const served=new Set();
       clearLesson(title);
       equation(expression+' = ?');
+      if(sharing && !solo) dialog.querySelector('.sum').insertAdjacentHTML('afterbegin','<span class="host" aria-hidden="true">'+A.Blobs.svg({blob:'strawberry',expr:'happy'})+'</span>');
       function draw() {
         const shown=sharing?groups:packing?progress:groups;
-        const used=progress*(sharing?groups:size);
+        const used=progress*(sharing?groups:size)+served.size;
+        const interactive=sharing && !watching && progress<steps;
         let html='<div class="basketGrid">';
         for(let j=0;j<shown;j++) {
-          const count=sharing?progress:j<progress?size:0;
+          const count=sharing?progress+Number(served.has(j)):j<progress?size:0;
+          if(interactive) {
+            html+='<button class="appleBasket" aria-label="Basket '+(j+1)+', '+count+(count===1?' apple':' apples')+'" '+(served.has(j)?'disabled':'')+'>'+ '<i></i>'.repeat(count)+'</button>';
+            continue;
+          }
           html+='<div class="appleBasket">'+ '<i></i>'.repeat(count)+'</div>';
         }
         html+='</div>';
         const caption=mode===0
           ? (progress?Array(progress).fill(size).join(' + '):'Fill each basket')
-          : (total-used)+' apples left to '+(sharing?'share':'pack');
+          : (total-used)+(total-used===1?' apple left to ':' apples left to ')+(sharing?'share':'pack');
         model.innerHTML=html+'<div class="basketCaption">'+caption+'</div>';
+        if(interactive){
+          model.querySelector('.basketCaption').setAttribute('aria-live','polite');
+          model.removeAttribute('role');
+          model.removeAttribute('aria-label');
+          model.querySelectorAll('button').forEach((basket,j)=>basket.onclick=()=>{
+            served.add(j);
+            A.Audio.sfx('pop');
+            if(served.size===groups) step();
+            else draw();
+            const next=model.querySelector('button:enabled');
+            if(next) next.focus({preventScroll:true});
+          });
+          return;
+        }
         model.setAttribute('role','img');
         model.setAttribute('aria-label',(sharing?groups+' baskets with '+progress+' apples each':progress+' baskets filled with '+size+' apples each')+'. '+caption);
       }
@@ -160,6 +182,10 @@
         prompt([groups+' groups of '+size+' make '+total+' apples in all.',
           total+' apples shared across '+groups+' baskets gives '+size+' apples in each basket.',
           total+' apples packed in groups of '+size+' fill '+groups+' baskets.'][mode]);
+        if(sharing){
+          prompt('Jammy says, “Everyone gets '+size+' apples!” '+total+' ÷ '+groups+' = '+size+'.');
+          dialog.querySelector('p').insertAdjacentHTML('afterbegin','<span class="host cheering" aria-hidden="true">'+A.Blobs.svg({blob:'strawberry',expr:'cheer'})+'</span>');
+        }
         if (!solo) button('Try on my own',()=>baskets(mode,(round+1)%examples.length,true),'primary');
         else {
           button(['Share equally','Make groups','Multiply'][mode],()=>baskets((mode+1)%3,0,false),'primary');
@@ -189,15 +215,16 @@
         if(solo) button('Help me',()=>baskets(mode,round,false));
       }
       function step() {
+        served.clear();
         progress++;
         draw();
         if(progress===steps) {clearInterval(timer);ask();}
       }
       if(solo) return ask();
       draw();
-      prompt(question);
+      prompt(sharing?'Tap each basket to share '+total+' apples for Jammy. Keep it fair!':question);
       button(sharing?'Give one to each':'Fill one basket',step,'primary');
-      button('Show me',()=>{actions.replaceChildren();timer=setInterval(step,950);});
+      button('Show me',()=>{watching=true;actions.replaceChildren();draw();timer=setInterval(step,950);});
     }
     function practice(l,index,guided) {
       clearLesson(l.name);

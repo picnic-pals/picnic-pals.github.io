@@ -498,6 +498,22 @@
       if (me.age >= 8 || (me.levels && (me.levels.math === "3" || me.levels.reading === "3"))) tiles.prepend(thirdTile);
       else tiles.appendChild(thirdTile);
     }
+    function hostTile(id,blob,sign,label,description) {
+      const tile=tiles.querySelector(id);
+      if(!tile) return;
+      const art=tile.querySelector('.scene');
+      art.classList.add('palScene');
+      art.setAttribute('aria-hidden','true');
+      art.innerHTML='<span class="host">'+B.svg({blob,expr:'happy'})+'</span><strong>'+sign+'</strong>';
+      tile.querySelector('.play').textContent='Practice';
+      tile.querySelector('.tn').textContent=label;
+      tile.querySelector('.tsub').textContent=description;
+      tile._say=[{text:label+'. '+description}];
+    }
+    hostTile('#tenTile','strawberry','3 + 4','Math Picnic','Pack baskets with Jammy');
+    hostTile('#wordTile','apple','s · at','Word Picnic','Build words with Crisp');
+    hostTile('#thirdTile','corn','3','Grade 3 Trails','Explore math and reading with Niblet');
+
     homeLayout(tod);
     if (A.BookUI) A.BookUI.updateDot();
     // play-time limit / stretch break: the hub is always a safe stopping point (between rounds)
