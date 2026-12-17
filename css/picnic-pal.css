@@ -1,0 +1,84 @@
+/* Picnic Pals play layer for practice lessons: buddy + picnic basket + mastery ribbon. */
+dialog .ppStrip { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 2px; min-height:76px; padding-top:8px; }
+dialog .ppBuddy { position:relative; flex:0 0 auto; width:76px; height:76px; display:block; padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; min-height:0 !important; cursor:pointer; overflow:visible; }
+dialog .ppBuddy .ppBuddyArt { display:block; width:100%; height:100%; }
+dialog .ppBuddy .ppBuddyArt svg { display:block; width:100% !important; height:100% !important; }
+dialog .ppBuddy:focus-visible { outline:3px solid #3254d0; outline-offset:2px; border-radius:18px; }
+dialog .ppBubble { position:absolute; left:72px; top:-6px; z-index:4; background:#fff; border:3px solid #f3b6c6; color:#8a2c4a; font-weight:bold; font-size:15px; line-height:1.1; padding:5px 10px; border-radius:16px; white-space:nowrap; box-shadow:0 3px 0 #f3b6c6; pointer-events:none; }
+dialog .ppBubble[hidden] { display:none; }
+dialog .ppBasketWrap { position:relative; flex:0 1 210px; width:210px; aspect-ratio:674 / 416; }
+dialog .ppBasketArt { position:absolute; left:0; top:0; width:100%; height:100%; }
+dialog .ppSnacks { position:absolute; left:12%; right:12%; top:-9%; height:34%; display:flex; align-items:flex-end; justify-content:space-evenly; }
+dialog .ppSnack { width:24%; height:auto; filter: drop-shadow(0 2px 0 #0002); }
+dialog .ppPop { animation: ppPalPop .45s ease-out; }
+@keyframes ppPalPop { 0% { transform: scale(.2) translateY(-30%); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
+dialog .ppBuddy.ppHop .ppBuddyArt { animation: ppPalHop .5s ease-out; }
+@keyframes ppPalHop { 50% { transform: translateY(-9px) rotate(-7deg); } }
+#makeTen .model.ppHint, #third .ppHint { border-radius:20px; animation: ppPalHint 2.2s ease-out; }
+@keyframes ppPalHint { 0%, 60% { box-shadow: 0 0 0 3px #ffd08a, 0 0 14px 4px #ffe3b8; } 100% { box-shadow: 0 0 0 0 transparent; } }
+dialog .ppRibbon { position:relative; display:inline-flex; align-items:center; justify-content:center; width:84px; height:31px; vertical-align:middle; margin-left:6px; }
+dialog .ppRibbon svg { position:absolute; inset:0; width:100%; height:100%; }
+dialog .ppRibbon b { position:relative; color:#fff; font-size:13px; line-height:1; padding-bottom:3px; text-shadow:0 1px #a82c57; }
+#makeTen footer.topics button .ppRibbon { display:flex; margin:4px auto 0; }
+#third .trailGrid button .ppRibbon { float:right; margin-top:-2px; }
+dialog .ppPacked { position:relative; z-index:5; display:grid; place-items:center; background:transparent; padding:6px 4px 10px; box-sizing:border-box; overflow:hidden; }
+dialog#makeTen, dialog#wordPicnic, dialog#third { position: relative; }
+dialog .ppPackedCard { display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
+dialog .ppPackedFriend { width:110px; height:110px; }
+dialog .ppPackedFriend svg { width:100%; height:100%; }
+dialog .ppPacked h3 { margin:0; font-size:28px; color:#8a2c4a; }
+dialog .ppSpread { display:flex; gap:8px; align-items:center; background:repeating-linear-gradient(90deg,#ff9fb4 0 22px,#fff 22px 44px); padding:8px 16px; border-radius:18px; }
+dialog .ppSpread img { width:46px; height:46px; background:#fff; border-radius:50%; }
+dialog .ppPacked .ppKeep { font:inherit; font-size:19px; font-weight:bold; min-height:50px; padding:10px 20px; border:0; border-radius:18px; background:#15775f !important; color:#fff !important; box-shadow:0 4px #0d5444 !important; cursor:pointer; }
+#third .ppStrip { margin:6px 16px 0; }
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  dialog .ppStrip { min-height:44px; margin:2px 0 0; padding-top:2px; }
+  dialog .ppBuddy { width:46px; height:46px; }
+  dialog .ppBubble { left:46px; top:0; font-size:13px; }
+  dialog .ppBasketWrap { width:104px; }
+  dialog .ppPackedFriend { width:90px; height:90px; }
+  dialog .ppPacked h3 { font-size:24px; }
+  dialog .ppSpread img { width:36px; height:36px; }
+}
+@media (max-width: 360px) { dialog .ppBasketWrap { width:180px; } dialog .ppBuddy { width:58px; height:58px; } dialog .ppBubble { left:54px; } }
+@media (prefers-reduced-motion: reduce) { dialog .ppPop, dialog .ppBuddy.ppHop .ppBuddyArt, #makeTen .model.ppHint, #third .ppHint { animation: none; } }
+dialog .ppConfetti { position:absolute; width:12px; height:12px; border-radius:3px; pointer-events:none; animation: ppPalFall var(--d, 2s) ease-in forwards; }
+@keyframes ppPalFall { to { transform: translateY(520px) rotate(var(--r, 360deg)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog .ppConfetti { display:none; } }
+/* Math Picnic menu: buddy and basket share the header row so the lesson buttons stay in view. */
+dialog .ppStrip.ppInHeader { flex:0 1 auto; margin-left:auto !important; min-height:0; margin-right:6px; padding-top:4px; gap:6px; justify-content:center; }
+dialog .ppStrip.ppInHeader .ppBuddy { width:46px; height:46px; }
+dialog .ppStrip.ppInHeader .ppBubble { left:44px; top:-2px; font-size:13px; }
+dialog .ppStrip.ppInHeader .ppBasketWrap { width:84px; flex-basis:84px; }
+#makeTen header:has(.ppInHeader) h2 { white-space:nowrap; }
+/* Short landscape screens: keep the strip in the header row so the lesson still fits without scrolling. */
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  dialog .ppStrip.ppShort { flex:0 1 auto; min-height:0; margin:0 6px 0 auto !important; padding-top:2px; gap:6px; justify-content:flex-end; }
+  dialog .ppStrip.ppShort .ppBuddy { width:42px; height:42px; }
+  dialog .ppStrip.ppShort .ppBubble { left:40px; top:-2px; font-size:13px; }
+  dialog .ppStrip.ppShort .ppBasketWrap { width:78px; flex-basis:78px; }
+  dialog#makeTen > header, dialog#wordPicnic > header { min-height:50px; }
+}
+/* Narrow phones: the menu header has no room for the basket, so only the buddy shows there. */
+@media (max-width: 480px) and (orientation: portrait) {
+  dialog .ppStrip.ppInHeader .ppBasketWrap { display:none; }
+  #makeTen header:has(.ppInHeader) h2 { white-space:normal; }
+}
+/* Landscape tablets and laptops: a shorter celebration so the lesson's own next button stays in view. */
+@media (min-height: 621px) and (max-height: 860px) and (orientation: landscape) {
+  dialog .ppPackedCard { display:grid; grid-template-columns:auto auto; column-gap:18px; row-gap:6px; align-items:center; justify-content:center; }
+  dialog .ppPackedFriend { grid-row:1 / span 3; width:96px; height:96px; }
+  dialog .ppPacked h3 { font-size:26px; }
+  dialog .ppSpread { padding:6px 12px; }
+  dialog .ppSpread img { width:38px; height:38px; }
+}
+/* Sideways phones: same side-by-side celebration, smaller still. */
+@media (max-height: 620px) and (orientation: landscape) {
+  dialog .ppPacked { padding:2px 4px 4px; }
+  dialog .ppPackedCard { display:grid; grid-template-columns:auto auto; column-gap:14px; row-gap:4px; align-items:center; justify-content:center; }
+  dialog .ppPackedFriend { grid-row:1 / span 3; width:64px; height:64px; }
+  dialog .ppPacked h3 { font-size:22px; }
+  dialog .ppSpread { padding:4px 10px; }
+  dialog .ppSpread img { width:28px; height:28px; }
+  dialog .ppPacked .ppKeep { min-height:44px; padding:6px 16px; font-size:17px; }
+}
