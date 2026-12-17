@@ -14,6 +14,12 @@ const assert=require('node:assert/strict');
    await p.click('#nkGo');
    await p.click('#modeFree');
    await p.tap('#tenTile');
+   const close=p.locator('#makeTen header button').last();
+   await close.focus();
+   await p.keyboard.press('Shift+Tab');
+   assert.ok(await p.locator('#makeTen footer button').last().evaluate(b=>b===document.activeElement));
+   await p.keyboard.press('Tab');
+   assert.ok(await close.evaluate(b=>b===document.activeElement));
    const tap=name=>p.getByRole('button',{name,exact:true}).tap();
    await tap('Make Ten');
    for(let i=0;i<3;i++) await tap('Move one');
@@ -55,6 +61,7 @@ const assert=require('node:assert/strict');
     ['Make groups',3,'3','Number of baskets','Apples in each basket']
    ]) {
      await tap(name);
+     if(name!=='Multiply') assert.equal(await p.innerText('.basketCaption'),'12 apples left to '+(name==='Share equally'?'share':'pack'));
      for(let i=0;i<steps;i++) await tap(name==='Share equally'?'Give one to each':'Fill one basket');
      assert.equal(await p.locator('.appleBasket').count(),3);
      assert.equal(await p.locator('.appleBasket i').count(),12);

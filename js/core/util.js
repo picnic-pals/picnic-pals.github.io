@@ -2,6 +2,18 @@
 (function () {
   'use strict';
   var A = window.Arcade = window.Arcade || {};
+  // These dialogs replace their buttons after each step.
+  A.cycleDialogButtons = function (e) {
+    e.stopPropagation();
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+    const buttons = Array.from(e.currentTarget.querySelectorAll('button:enabled'))
+      .filter(b => b.tabIndex >= 0 && b.getClientRects().length);
+    if (!buttons.length) return;
+    const i = buttons.indexOf(document.activeElement);
+    const next = e.shiftKey ? (i <= 0 ? buttons.length - 1 : i - 1) : (i + 1) % buttons.length;
+    e.preventDefault();
+    buttons[next].focus();
+  };
   // Work out the arcade root from this script's own (relative) src, e.g. "../../js/core/util.js" -> "../../"
   var cs = document.currentScript;
   var src = cs ? (cs.getAttribute('src') || '') : '';

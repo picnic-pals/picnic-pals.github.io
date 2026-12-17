@@ -29,7 +29,7 @@
     function escape(e) {
       if (e.key==='Escape') {e.preventDefault();e.stopImmediatePropagation();d.close();}
     }
-    d.onkeydown=e=>e.stopPropagation();
+    d.onkeydown=A.cycleDialogButtons;
     window.addEventListener('keydown',escape,true);
     d.onclose=()=>{stop();window.removeEventListener('keydown',escape,true);d.remove();};
     d.showModal();
@@ -52,11 +52,21 @@
       message.textContent=text;
       note.textContent='';
     }
+    function visualPrompt() {
+      const replay=controls.querySelector('[data-replay]');
+      if (!replay) return;
+      const [word,,target]=rounds[index];
+      const i=[0,1,2].find(n=>word[n]!==target[n]);
+      message.textContent='Change the '+['first','middle','last'][i]+' letter in '+word+' to '+target[i]+'. Which word did you make?';
+      if (document.activeElement===replay) parts.firstChild.focus();
+      replay.remove();
+    }
     function play(word,sequence) {
       stop();
       const token=generation, settings=A.Store.settings;
       if (!settings.voice || !settings.ttsClips) {
-        note.textContent=parts.classList.contains('parts')?'Sound is off. Read the parts together.':'Sound is off. Find the word '+word+'.';
+        if (parts.classList.contains('parts')) note.textContent='Sound is off. Read the parts together.';
+        else visualPrompt();
         return;
       }
       if (!parts.classList.contains('parts') && word!==rounds[index][0]) note.textContent='';
@@ -64,7 +74,8 @@
       const file=word==='sun'?'c_sun':'pw_'+word;
       function fallback() {
         if (token!==generation) return;
-        note.textContent=parts.classList.contains('parts')?'Sound parts unavailable. Read together.':'Find the word '+word+'.';
+        if (parts.classList.contains('parts')) note.textContent='Sound parts unavailable. Read together.';
+        else visualPrompt();
         A.Voice.say([file],{bubble:false});
       }
       if (!ctx || location.protocol==='file:') return fallback();
@@ -116,7 +127,8 @@
       const i=[0,1,2].find(n=>word[n]!==target[n]);
       const place=['first','middle','last'][i];
       const clue='Listen for a new '+place+' sound in '+word+'.';
-      reset(clue+' Which word do you hear?',false);
+      const settings=A.Store.settings;
+      reset(settings.voice && settings.ttsClips ? clue+' Which word do you hear?' : '',false);
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
           if(answer!==target) {
@@ -131,7 +143,9 @@
           play(target,[2]);
         });
       }
-      button(controls,'Hear again',()=>play(target,[2])).focus();
+      const replay=button(controls,'Hear again',()=>play(target,[2]));
+      replay.dataset.replay='';
+      replay.focus();
       button(controls,'Back to sounds',lesson);
       play(target,[2]);
     }
