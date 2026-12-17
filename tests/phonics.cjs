@@ -44,6 +44,8 @@ const assert=require('node:assert/strict');
     if(target==='net') await tap('Keep playing');
     await tap('Next word');
    }
+   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).map(x=>[x.ok,x.retry])),
+     Array(6).fill([[false,false],[true,true]]).flat());
    assert.deepEqual(await p.evaluate(()=>window.lessonEvents),
      ['open',...Array(6).fill(['miss','correct']).flat(),'set-complete']);
    await p.evaluate(()=>{Arcade.Store.settings.voice=false;});

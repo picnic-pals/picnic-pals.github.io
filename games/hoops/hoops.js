@@ -256,6 +256,9 @@
   }
   function checkWord() {
     var W0 = G.W, R = G.R, got = G.box.map(function (ti) { return G.letters[ti]; }).join(''), ok = got === W0.w;
+    A.PracticeEvidence?.record(P,'hoops','spelling',W0.w,ok,{
+      level:W0.stage || W0.o.stage, retry:W0.hint, help:W0.hint
+    });
     G.log.push({ ev: 'check', w: W0.w, got: got, ok: ok });
     if (ok) {
       G.boxEls.forEach(function (b, i) { b.classList.remove('next'); setTimeout(function () { b.classList.add('good'); }, i * 70); });

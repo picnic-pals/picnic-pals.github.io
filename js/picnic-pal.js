@@ -130,6 +130,7 @@
     }, ms || 1800);
   };
   Strip.prototype.repeat = function () {
+    A.PracticeEvidence?.interrupt();
     var readHelp = this.d.querySelector('[data-read-help]:not([hidden])');
     if (readHelp) { readHelp.click(); return; }
     var t = this.promptText();

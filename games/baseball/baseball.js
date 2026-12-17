@@ -640,12 +640,13 @@
   }
   function markSel(say) {
     A.$$('#cards .bcard').forEach(function (b, i) { b.classList.toggle('sel', G.sel >= 0 && i === G.sel); });
+    if (say && G.sel >= 0 && G.q && G.q.choices[G.sel].say) { G.practiceClock=null; G.repeatedPrompt=true; }
     if (say && G.sel >= 0 && G.q && G.q.choices[G.sel].say) V.say(G.q.choices[G.sel].say, { kind: 'name', bubble: false });
   }
   function elapsed() { return G.voiceDone ? (Date.now() - G.qT0) / 1000 : 0; }
   function tick() {
     if (!G.q || !G.accept) return;
-    if (UI.cardOpen || (A.Orient && A.Orient.blocked())) { var nowP = Date.now(); G.qT0 += nowP - (G.lastTick || nowP); G.lastTick = nowP; return; }  // paused (e.g. a controller came unplugged): the clock waits
+    if (UI.cardOpen || (A.Orient && A.Orient.blocked())) { G.practiceClock=null; var nowP = Date.now(); G.qT0 += nowP - (G.lastTick || nowP); G.lastTick = nowP; return; }  // paused (e.g. a controller came unplugged): the clock waits
     G.lastTick = Date.now();
     var e = elapsed();
     if (S.bbClock > 0 && G.voiceDone) {
@@ -678,6 +679,7 @@
     showPitch(q);
   }
   function showPitch(q) {
+    G.practiceClock=null; G.repeatedPrompt=false;
     if (!G.keepTag) { $('#swingTag').innerHTML = q.stretch ? '<small>' + E('🔥 Tricky pitch!') + '</small>' : ''; $('#swingTag').className = 'swingtag' + (q.stretch ? ' on tricky' : ''); }
     renderBoard(); if (batEl) setBat(-118);
     $('#sign').classList.remove('done'); B.anim($('#sign'), 'signpop', 400);
@@ -691,7 +693,12 @@
     renderQuestion(q);
     G.accept = true; G.busy = false; G.voiceDone = false; G.qT0 = G.qShown = Date.now(); $('#shot').innerHTML = S.bbClock > 0 ? ((A.Icons ? A.Icons.html('⏱', { size: 28, decorative: true, cls: 'pp-pic', slot: 'bb:shot' }) : '⏱') + ' ' + S.bbClock) : '';
     var my = G.pitchN;
-    Promise.race([V.say(A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.say, { kind: q.listen ? 'listen' : 'prompt' }), wait(6000)]).then(function () { if (G.pitchN === my && !G.voiceDone) { G.voiceDone = true; G.qT0 = Date.now(); } });
+    const spoken=V.say(A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.say, { kind: q.listen ? 'listen' : 'prompt' });
+    Promise.resolve(spoken).then(()=>{
+      if(G.pitchN===my && G.accept && !q.listen && !q.passage && !G.repeatedPrompt)
+        G.practiceClock=A.PracticeEvidence?.clock();
+    });
+    Promise.race([spoken, wait(6000)]).then(function () { if (G.pitchN === my && !G.voiceDone) { G.voiceDone = true; G.qT0 = Date.now(); } });
     clearInterval(G.timer); G.timer = setInterval(tick, 100); tick();
   }
   function lockCards(ok, i, q) {
@@ -705,6 +712,10 @@
     G.accept = false; G.busy = true; clearInterval(G.timer);
     var q = G.q, pl = bat(), ok = i === q.answer, e = elapsed();
     // v2p2b: answer time (from when the question finished being read) feeds the step fast-skip; a retry after a hint is hinted
+    A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
+      level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
+      help:q.retry||q.ladderHint||q.tierShow||q.guided, retry:q.retry, clock:G.practiceClock
+    });
     pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), ms: G.voiceDone ? Math.round(e * 1000) : null, hint: !!(q.retry || q.ladderHint), tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
     if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if ((A.picnicFact && A.picnicFact(q)) || q.hint && (q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
@@ -1078,7 +1089,7 @@
     if (UI.cardOpen || A.Parent.isOpen() || A.$('#gate') || A.$('.overlay.on')) return;
     var k = e.key;
     if (k === 'm' || k === 'M') { M.toggle(); musicBtn(); return; }
-    if (k === 'r' || k === 'R') { if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); } return; }
+    if (k === 'r' || k === 'R') { G.practiceClock=null; G.repeatedPrompt=true; if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); } return; }
     if (k === 'Escape') { e.preventDefault(); UI.confirm({ title: 'Stop this game?', sub: 'You can play again any time.', yes: 'Stop', no: 'Keep playing' }).then(function (y) { if (y) { V.stop(); M.stop(); location.href = STORYB ? MAPURL : 'index.html'; } }); return; }
     if (!G.q || !G.accept) { if (k === ' ' || k === 'Enter') e.preventDefault(); return; }
     var n = G.q.choices.length;
@@ -1089,7 +1100,7 @@
   });
   function musicBtn() { var b = $('#musicBtn'); b.classList.toggle('off', S.music === false); b.setAttribute('aria-label', S.music === false ? 'Music is off (M)' : 'Music is on (M)'); }
   $('#musicBtn').addEventListener('click', function () { M.toggle(); musicBtn(); });
-  $('#speakBtn').addEventListener('click', function () { if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); });
+  $('#speakBtn').addEventListener('click', function () { G.practiceClock=null; G.repeatedPrompt=true; if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); });
   // instant-start-1209: solo opens straight on the field; 2 Players is one tap away here
   var twoBtn = $('#twoBtn');
   if (twoBtn) { if (TWO || STORYB) twoBtn.hidden = true; else twoBtn.addEventListener('click', function () { V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = 'index.html?menu=partner'; }); }

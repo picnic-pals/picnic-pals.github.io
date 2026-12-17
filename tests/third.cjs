@@ -83,9 +83,12 @@ const assert=require('node:assert/strict');
    assert.deepEqual(await page.evaluate(()=>{
      const p=Arcade.Store.active();
      const {groups,story}=p.third.units;
+     const samples=Arcade.PracticeEvidence.history(p);
+     if(JSON.stringify(samples.map(x=>x.help))!=='[true,false,true]')throw Error(JSON.stringify(samples));
      Arcade.Parent.open({tab:'progress'});
      return [groups.help,groups.right,story.right,story.help,!!p.third.starts.Reading];
    }),[1,1,0,1,true]);
+   assert.match(await page.locator('.practiceEvidence').textContent(),/Equal groups.*1 of 1 correct independently · 1 with support/s);
    await page.getByText('Grade 3 · Picnic trails',{exact:true}).waitFor();
    assert.deepEqual(errors,[]);
    console.log(width,'Grade 3 passed');

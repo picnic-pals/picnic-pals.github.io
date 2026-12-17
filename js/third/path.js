@@ -164,6 +164,7 @@
       const q=u.generate(i);
       reset(u.name);
       show(q);
+      const clock=u.subject==='Math' ? A.PracticeEvidence?.clock() : null;
       let help=false,done=false;
       const grid=el('div','','trailGrid');
       const feedback=el('p','','explain');feedback.setAttribute('aria-live','polite');
@@ -176,6 +177,7 @@
         if(done)return;
         done=true;A.Voice.stop();
         const ok=v===q.answer;
+        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,{help,clock});
         score(p,u,i,ok?(help?'help':'right'):'miss');
         grid.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer)b.classList.add('main');});
         hint.hidden=true;
