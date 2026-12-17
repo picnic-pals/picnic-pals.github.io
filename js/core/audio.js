@@ -160,6 +160,12 @@
     if (!hasSpeech) return; var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
     if (vs.length) voicesKnown = true; voiceCount = vs.length;
     var en = vs.filter(function (v) { return /^en/i.test(v.lang); }); if (!en.length) { VOICE = null; return; }
+    // Prefer high quality local English voices before older compact voices.
+    var enhanced = en.filter(function(v){return v.localService && /premium|enhanced|natural|neural/i.test(v.name);});
+    if (enhanced.length) {
+      VOICE = enhanced.find(function(v){return /^en[-_]US/i.test(v.lang);}) || enhanced[0];
+      return;
+    }
     var prefs = [/samantha/i, /google us english/i, /jenny/i, /aria/i, /ava/i, /allison/i, /susan/i, /zira/i, /karen/i, /moira/i, /tessa/i, /serena/i, /female/i];
     for (var i = 0; i < prefs.length; i++) { var f = en.filter(function (v) { return prefs[i].test(v.name); }); if (f.length) { VOICE = f.filter(function (v) { return v.localService; })[0] || f[0]; return; } }
     VOICE = en.filter(function (v) { return /en[-_]US/i.test(v.lang); })[0] || en[0];
@@ -171,7 +177,7 @@
       var done = false; function fin() { if (!done) { done = true; res(); } }
       try {
         var u = new SpeechSynthesisUtterance(text.replace(/−/g, ' minus ').replace(/\+/g, ' plus '));
-        u.rate = S().rate || .9; u.pitch = 1.15; u.volume = S().muteAll ? 0 : 1; if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-US';
+        u.rate = S().rate || .9; u.pitch = 1; u.volume = S().muteAll ? 0 : 1; if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'en-US';
         u.onend = u.onerror = fin;
         speechSynthesis.speak(u);
         setTimeout(fin, 1500 + text.length * 95); // safety: some browsers never fire onend
@@ -419,6 +425,10 @@
     return plan(parts).then(function (pl) {
       if (tok !== TOK) return;
       A.Voice.last = { tier: pl.tier, urls: pl.segs.map(function (s) { return s.url; }).filter(Boolean), text: textOf(parts), mode: 'speech' };
+      // Avoid jarring device narration for optional banter between clips.
+      // Keep requests, prompts, answer feedback and listening games audible.
+      if (pl.tier === 'speech' && useTts() && !opts.force && !opts.picked &&
+          kind === 'chatter' && S().deviceChatter === false) return;
       if (pl.tier === 'speech') return speak(pl.segs[0].text, tok);
       // group consecutive clip segments; speak the (rare, mix-only) missing ones in between
       var chain = Promise.resolve(), run = [], pend = [];
@@ -446,6 +456,7 @@
         if ((!opts || opts.bubble !== false) && A.UI && A.UI.friendBubble && !A.Voice.ownBubble) A.UI.friendBubble(textOf(all)); }
       if (!parts.length) return Promise.resolve(); var o = {}; for (var k in (opts || {})) o[k] = opts[k]; o.picked = true; o.kind = list.filter(function (x) { return Talk.allows(x[1]); }).map(function (x) { return x[1]; }).join('+'); return A.Voice.say(parts, o); }, norm: norm, srcFor: srcFor, sourceOf: sourceOf, plan: plan, last: {},
     hasSpeech: hasSpeech, canSayNames: canSayNames, name: nameOf, named: function (withName, without) { return canSayNames() ? withName : without; }, isSpeaking: function () { return speaking; },
+    deviceVoice: function () { return VOICE; },
     voiceName: function () { return VOICE ? VOICE.name : (hasSpeech ? 'default voice' : 'none'); },
     fileFor: fileFor, fileUrl: fileUrl, ttsFor: ttsFor, ttsUrl: ttsUrl, hasPhrase: hasPhrase, manifest: manifest, tts: TTS, scanFiles: scanFiles,
     scannedCount: function () { return Object.keys(scanned).length; },

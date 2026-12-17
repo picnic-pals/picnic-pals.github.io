@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,reducedMotion:'reduce'});
   const errors=[];
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(10000);
   const tap=s=>page.locator(s).first().tap();
@@ -13,27 +14,42 @@ const assert=require('node:assert/strict');
   await page.fill('#nkName','Trial');
   await tap('text=Bloop');
   await tap('#nkGo');
-  await page.evaluate(()=>{Arcade.Store.settings.placement=false;Arcade.Store.save();});
+  assert.notEqual(await page.evaluate(()=>Arcade.Store.settings.placement),false);
   await tap('#modeStory');
   await page.waitForURL('**/games/munch/**');
   await page.waitForSelector('#sbkSkip',{state:'attached'});
+  assert.deepEqual(await page.evaluate(()=>{
+    const a=Arcade,missing=[];
+    for(const v of ['simple','rich']) for(let i=0;i<5;i++){
+      const pg=a.StoryBook.pageOf(i,v);
+      if(!a.Voice.ttsFor(pg.id))missing.push(pg.id);
+    }
+    return missing;
+  }),[]);
   await page.evaluate(()=>document.querySelector('#sbkSkip').click());
   await tap('.s2-place');
+  await page.waitForSelector('.meadowLife');
   await tap('.s2-lv');
   const box=page.locator('#berryBeat');
   await box.waitFor();
   assert.match(await box.innerText(),/Bloop/);
+  await tap('#berryBeat .read');
+  await page.waitForFunction(()=>Arcade.Voice.last?.urls?.some(url=>url.endsWith('berry_pick5.mp3')));
   const snapshot=()=>page.evaluate(()=>{const p=Arcade.Store.active();return [p.stars,p.skills,p.story.stops];});
   const before=await snapshot();
   const pick='#berryBeat .picks button:enabled';
   for(let i=0;i<5;i++) await tap(pick);
   await page.waitForSelector('#berryBeat.found');
   assert.deepEqual(await snapshot(),before);
-  await page.waitForTimeout(550);
-  await page.keyboard.press('Enter');
+  // Success advances automatically without a Play click.
   await page.waitForFunction(()=>document.querySelector('.cell')?.getBoundingClientRect().width>=60);
   await page.evaluate(()=>{
     const m=window.__munch;
+    const label=document.querySelector('#ruleTxt .berryCount');
+    if(label){
+      const n=label.querySelectorAll('.red').length;
+      if(!m.G.cells.every(c=>c.ok===(Number(c.label)===n)))throw Error('Berry count mismatch');
+    }
     m.noBonusCue=true;
     Arcade.BonusQ.pick=()=>({q:'Look at ____ big sun!',parts:[],answer:0,choices:['the','said','is','jump'].map(text=>({text,emoji:'<span class="ea-word">'+text+'</span>',hideText:true,parts:[]}))});
     m.openBonus(m.PL[0]);

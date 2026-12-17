@@ -121,7 +121,7 @@
       button(controls,'Blend',()=>play(word,[0,1,2]));
       button(controls,'Try a new word',challenge);
       note.textContent='Word '+(index+1)+' of '+rounds.length;
-      A.Voice.say([{text:message.textContent}],{bubble:false});
+      A.Voice.say([{id:'picnic_word',text:message.textContent}],{bubble:false});
     }
     function challenge() {
       const [word,,target,...others]=rounds[index];
