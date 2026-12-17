@@ -1,0 +1,85 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ try {
+  for(const [width,height] of [[390,844],[1280,800]]){
+   const page=await browser.newPage({viewport:{width,height},hasTouch:true});
+   page.setDefaultTimeout(5000);
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(process.env.TEST_URL||'http://127.0.0.1:8070/');
+   await page.tap('#bootPlay');
+   await page.fill('#nkName','Trial');
+   await page.tap('#nkGo');
+   await page.tap('#modeFree');
+   await page.tap('#thirdTile');
+   const dialog=page.locator('#third');
+   const tap=name=>dialog.getByRole('button',{name,exact:typeof name==='string'}).tap();
+   const test=await page.evaluate(()=>{
+     let items=0;
+     const {ThirdUnits,Third,Store,Ladder:L,Coach}=Arcade;
+     for(const u of ThirdUnits)for(let i=0;i<u.count;i++){
+       const q=u.generate(i);items++;
+       if(!q.why || q.choices.length<3 || new Set(q.choices).size!==q.choices.length || !q.choices.includes(q.answer))throw Error(u.id+i);
+       if(u.id==='facts'){
+         const [a,b]=q.text.match(/\d+/g).map(Number);
+         if(+q.answer!==[a*b,a/b,b/a][i%3])throw Error(q.text);
+       }
+     }
+     const child={},u=ThirdUnits[0],original=Coach.now;
+     let now=Date.UTC(2026,0,1,12);
+     Coach.now=()=>now;
+     for(const i of [0,0,1])Third.score(child,u,i,'right');
+     const s=child.third.units.groups;
+     if(s.due!=null)throw Error('duplicate');
+     Third.score(child,u,2,'help');
+     if(s.due!=null)throw Error('help');
+     Third.score(child,u,3,'right');
+     if(s.due!==L.dayN()+1)throw Error('pending');
+     now+=86400000;
+     Third.score(child,u,4,'miss');
+     Third.score(child,u,5,'right');
+     if(s.checks)throw Error('retry');
+     now+=86400000;
+     Third.score(child,u,6,'right');
+     if(s.checks!==1)throw Error('delayed');
+     Coach.now=original;
+     return [items,Arcade.Levels.startFor('math','3').id,Store.active().third===undefined];
+   });
+   assert.deepEqual(test,[769,'arrays',true]);
+   await tap(/1 · Equal groups/);
+   await tap('Start practice');
+   await tap('Help me');
+   await tap('6');
+   await tap('Next problem');
+   await tap('3');
+   await tap('Choose a lesson');
+   await tap('Reading');
+   await tap('Find my start');
+   for(let i=0;i<5;i++)await dialog.locator('.trailGrid button').first().tap();
+   await tap('Use this start');
+   await tap('Trail map');
+   await tap(/1 · Story detectives/);
+   await tap('Start practice');
+   await tap('To help the kite fly steadily');
+   await tap('Choose a lesson');
+   await tap('Projects');
+   await tap('Opinion letter');
+   await dialog.locator('summary').tap();
+   assert.match(await dialog.innerText(),/linked reasons/);
+   assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await tap('Close');
+   await page.reload();
+   assert.deepEqual(await page.evaluate(()=>{
+     const p=Arcade.Store.active();
+     const {groups,story}=p.third.units;
+     Arcade.Parent.open({tab:'progress'});
+     return [groups.help,groups.right,story.right,!!p.third.starts.Reading];
+   }),[1,1,1,true]);
+   await page.getByText('Grade 3 · Picnic trails',{exact:true}).waitFor();
+   assert.deepEqual(errors,[]);
+   console.log(width,'Grade 3 passed');
+  }
+ }finally{await browser.close();}
+})();

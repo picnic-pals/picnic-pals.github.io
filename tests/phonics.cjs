@@ -1,0 +1,53 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ try {
+  for(const [width,height] of [[390,844],[1280,800]]) {
+   const p=await browser.newPage({viewport:{width,height},hasTouch:true});
+   p.setDefaultTimeout(8000);
+   const errors=[];
+   p.on('pageerror',e=>errors.push(e.message));
+   p.on('response',r=>{if(r.status()>=400 && r.url().includes('voice-tts')) errors.push(r.url());});
+   await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8061/');
+   await p.click('#bootPlay');
+   await p.fill('#nkName','Trial');
+   await p.tap('#nkGo');
+   await p.tap('#modeFree');
+   await p.tap('#wordTile');
+   const dialog=p.locator('#wordPicnic');
+   const close=p.locator('#wordPicnic header button').last();
+   await close.focus();
+   await p.keyboard.press('Shift+Tab');
+   assert.ok(await p.locator('#wordPicnic footer button').last().evaluate(b=>b===document.activeElement));
+   await p.keyboard.press('Tab');
+   assert.ok(await close.evaluate(b=>b===document.activeElement));
+   const tap=name=>dialog.getByRole('button',{name,exact:true}).tap();
+   for(const [word,target,wrong] of [['sat','mat','sit'],['fan','man','fin'],['fin','fit','fan'],['sit','sat','sip'],['set','net','sit'],['sum','sun','sat']]) {
+    assert.equal(await dialog.locator('section').textContent(),word);
+    await tap('Blend');
+    await p.waitForFunction(()=>document.querySelectorAll('#wordPicnic section .active').length===1);
+    await p.waitForFunction(()=>document.querySelector('#wordPicnic section button:nth-child(2).active'));
+    await p.waitForFunction(()=>document.querySelectorAll('#wordPicnic section .active').length===2);
+    await tap('Try a new word');
+    await tap(wrong);
+    assert.match(await dialog.locator('p').innerText(),/Check the/);
+    await tap(target);
+    await tap('Next word');
+   }
+   await p.evaluate(()=>{Arcade.Store.settings.voice=false;});
+   for(const [target,place] of [['mat','first'],['man','first'],['fit','last'],['sat','middle'],['net','first'],['sun','last']]) {
+    await tap('Try a new word');
+    const prompt=await dialog.locator('p,small,footer').allTextContents();
+    assert.ok(prompt[0].includes(place+' letter'));
+    assert.doesNotMatch(prompt.join(' '),new RegExp(target+'|hear|listen','i'));
+    await tap(target);
+    await tap('Next word');
+   }
+   await tap('Close');
+   await dialog.waitFor({state:'detached'});
+   assert.deepEqual(errors,[]);
+   console.log(width,'six word changes passed');
+  }
+ } finally {await browser.close();}
+})();

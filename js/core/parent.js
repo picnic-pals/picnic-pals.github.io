@@ -41,6 +41,94 @@
   }
 
   /* ================= PROGRESS ================= */
+  // Read the selected profile without seeding or updating its adaptive state.
+  function familySummary(p) {
+    function idea(subject, skill) {
+      var key = (skill.id + ' ' + skill.name).toLowerCase();
+      if (subject === 'reading') {
+        if (/letter|alphabet/.test(key)) return 'Write M and m on separate cards. Find both shapes on a cereal box. Repeat with another letter.';
+        if (/sound|begsound/.test(key)) return 'Say “sun, sock, moon.” Ask which two start with the same sound. Stretch the first sound together.';
+        if (/rhyme/.test(key)) return 'Say “cat, hat, sun.” Ask which two rhyme. Think of another word that ends like cat.';
+        if (/digraph|ch_sh/.test(key)) return 'Write ship and shop. Underline sh together. Read each word and ask which sound changed.';
+        if (/cvc|short vowel|blend/.test(key)) return 'Write sat. Slide a finger under each sound, then blend them. Swap s for m and ask your child to read the new word.';
+        if (/long vowel|longvowel/.test(key)) return 'Write cap. Add e to make cape. Read both and ask what happened to the sound of a.';
+        if (/passage|comprehension|stor(y|ies)/.test(key)) return 'Read a short story together. Ask what happened first and which words helped your child figure that out.';
+        return 'Pick a word from today’s reading. Ask your child to read it, explain it and use it in a new sentence.';
+      }
+      if (/subtract|take away|take-away|^sub|^s_/.test(key)) return 'Start with eight spoons. Hide three. Ask how many are left, then put them back to check.';
+      if (/double|^a_dbl/.test(key)) return 'Make two rows of four buttons. Ask how many altogether. Add one to each row and ask what changed.';
+      if (/place value|^pv_|tens and ones/.test(key)) return 'Bundle ten sticks and leave four loose. Ask how many you have and what each digit in 14 means.';
+      if (/compare|more or less|bigger/.test(key)) return 'Make groups of five and seven spoons. Pair them up. Ask which group has more and how many more.';
+      if (skill.id === 'add10') return 'Put four spoons beside three more. Start at four and count on three. Ask how many there are altogether.';
+      if (/add|^a_|make ten/.test(key)) return 'Put seven buttons beside five more. Ask how many to move to make ten, then count what is left over.';
+      if (/count/.test(key)) return 'Count six spoons, touching each once. Spread them out and ask if the total changed. Count again to check.';
+      return 'Ask your child to show one problem from this skill on paper, then explain how they checked the answer.';
+    }
+    function delayed(list) {
+      var rows = [];
+      list.forEach(function (skill) {
+        var r = (p.skills[skill.id] || {}).recall;
+        if (!r || !r.bands) return;
+        [7,14,30].forEach(function (band) {
+          var obs = r.bands[band];
+          if (obs) rows.push({ skill: skill, band: band, obs: obs });
+        });
+      });
+      if (!rows.length) return '<p>Recall over time · Waiting for a return after at least 7 days.</p>';
+      rows.sort(function (a,b) { return b.obs.day-a.obs.day; });
+      var html = '<details class="famRecall"><summary>Recall over time</summary><small>First answer after a break in recorded practice, following a correct answer with no hint recorded. Each skill shows its latest result per interval. A single answer is only a clue.</small>';
+      [[7,'7–13 days'],[14,'14–29 days'],[30,'30+ days']].forEach(function (group) {
+        var entries = rows.filter(function (row) { return row.band === group[0]; });
+        html += '<div class="famRecent">'+group[1]+'</div>';
+        if (!entries.length) html += '<small>No checks yet</small>';
+        entries.forEach(function (row) {
+          var o = row.obs;
+          var label = o.result === 'help' ? 'Help recorded' : o.result === 'right' ? 'Correct, no hint recorded' : 'Incorrect';
+          var game = o.from && o.to && o.from !== o.to && A.TITLES[o.from] && A.TITLES[o.to]
+            ? ' · '+A.TITLES[o.from]+' → '+A.TITLES[o.to] : '';
+          html += '<p><b>'+A.esc(row.skill.name)+'</b> · '+A.esc(String(o.gap))+' days<br>'+label+A.esc(game)+'</p>';
+        });
+      });
+      return html+'</details>';
+    }
+    function card(subject, title) {
+      var list = C().list(subject);
+      var track = subject === 'math' ? p.math : (p.tracks || {})[subject];
+      var current = list.find(function (k) { return k.id === (track || {}).current; });
+      var rate = A.Ladder && A.Ladder.on(p) && p.learn && p.learn.rate && p.learn.rate[subject];
+      var log = rate && rate.v === 1 ? (rate.log || '').slice(-20) : '';
+      var reviews = rate && rate.v === 1 ? rate.mast || {} : {};
+      var today = A.Ladder ? A.Ladder.dayN() : 0;
+      var earned = [], tested = [], due = [], support = [];
+      list.forEach(function (skill) {
+        var k = p.skills[skill.id] || {}, m = reviews[skill.id];
+        if (k.status === 'mastered' && !k.placed) (k.testedOut ? tested : earned).push(skill);
+        if (m && !k.placed && m.due <= today) due.push(skill);
+        if ((k.needsPractice || (k.recall && k.recall.revisit)) && !k.placed) support.push(skill);
+      });
+      due.sort(function (a,b) { return reviews[a.id].due - reviews[b.id].due; });
+      var focus = support[0] || due[0] || current;
+      var html = '<article data-family="'+subject+'"><h4>'+title+'</h4><div>Current skill · <b>'+
+        (current ? A.esc(current.name) : 'No starting skill yet')+'</b></div>';
+      if (log) {
+        var independent = (log.match(/1/g)||[]).length, helped = (log.match(/h/g)||[]).length;
+        html += '<div class="famRecent">Latest '+log.length+' adaptive practice '+(log.length===1?'answer':'answers')+'</div>';
+        [['Correct, no hint recorded', independent],['Correct with a hint', helped],['Incorrect',log.length-independent-helped]].forEach(function (item) {
+          html += '<div class="famLine"><span>'+item[0]+'</span><span aria-hidden="true"><i style="width:'+100*item[1]/log.length+'%"></i></span><b>'+item[1]+'</b></div>';
+        });
+      } else html += '<p>No recent adaptive answers recorded for this subject.</p>';
+      html += '<div class="famRecent">Skills mastered in play · '+earned.length+'</div>';
+      if (earned.length) html += '<details><summary>See mastered skills</summary>'+earned.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
+      if (tested.length) html += '<details><summary>Tested out · '+tested.length+'</summary>'+tested.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
+      if (rate) html += delayed(list);
+      if (focus) html += '<div class="famIdea"><b>'+(support.length?'Needs practice':due.length?'Due for review':'Try together')+' · '+
+        A.esc(focus.name)+'</b><p>'+idea(subject,focus)+'</p></div>';
+      return html+'</article>';
+    }
+    return '<div class="familyView"><h3>Learning at a glance · '+A.esc(p.name)+'</h3><div class="famGrid">'+
+      card('math','Math')+card('reading','Reading')+'</div><small>Each subject shows up to 20 recent adaptive practice answers, including retries. Review questions and unscored activities are excluded. Starting placements do not count as earned mastery.</small></div>';
+  }
+
   function renderProgress(b) {
     var kids = A.Store.profiles(), p = A.Store.get(st.kid) || kids[0];
     if (!p) { b.innerHTML = '<p class="muted">No players yet. Add one in the Players tab.</p>'; return; }
@@ -55,6 +143,8 @@
       '<div><b>' + nStk + ' / ' + A.Rewards.STICKERS.length + '</b><span>stickers</span></div>' +
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
+    h += familySummary(p);
+    if (A.Third) h += A.Third.report(p);
     h += '<div class="mixbox exportbox"><b>Progress snapshot</b> <button class="sbtn pri" data-exp="copy">📋 Copy progress summary</button> <button class="sbtn" data-exp="json">⬇ Download .json</button>' +
       ' <label class="anon"><input type="checkbox" data-anon' + (st.anon ? ' checked' : '') + '> Use “Player 1” instead of the name</label>' +
       '<small class="muted">Plain-text summary (status, accuracy, items seen, last practiced, next review, most-missed items, mistakes we spotted, weekly goal, time played). For a teacher or tutor.</small><pre class="exp-out" hidden></pre></div>';
@@ -66,7 +156,7 @@
       '<p class="muted">Free Play, 2 Players, ' + A.TITLES.baseball + ' and bonus questions: <b data-mixtxt>' + mixTxt + '</b>. Mixed: age 3 and under gets about 40% Early Concepts, 30% letters &amp; sounds, 30% math; age 4 about 45% math, 40% reading, 15% Early Concepts; age 5 about 50% math, 45% reading, 5% Early Concepts; age 6 and up about 60% math, 30% reading, 10% Early Concepts. Story mode keeps its own areas (Lemonade Lagoon and Pretzel Grove have the reading skills).</p></div>';
     if (A.Levels) {   // per-subject start level (grade); changing it moves that ladder's start, adaptive up / down from there
       h += '<div class="mixbox lvbox"><b>Levels</b> ' + SUBJ.map(function (x) {
-        var cur = (p.levels && p.levels[x.id]) || 'auto', opts = [['auto', 'Auto (by age: ' + A.Levels.autoName(p, x.id) + ')']].concat(A.Levels.GRADES).concat(x.id === 'concepts' ? [['off', 'Off']] : []);
+        var cur = (p.levels && p.levels[x.id]) || 'auto', opts = [['auto', 'Auto (by age: ' + A.Levels.autoName(p, x.id) + ')']].concat(A.Levels.gradeOptions(x.id)).concat(x.id === 'concepts' ? [['off', 'Off']] : []);
         return '<label class="lvsel">' + x.name + ' <select data-sublvl="' + x.id + '" aria-label="' + x.name + ' level">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
           (A.Levels.soon(p, x.id) ? ' <small class="soon" data-soon="' + x.id + '">starts at the top skill · more coming soon</small>' : '') + '</label>';
       }).join(' ') + '<p class="muted">Sets where each subject starts (earlier skills count as placed). <b>Auto</b> starts by age: 2–3 at counting to 3 and big letters; 4 at counting to 10 and beginning sounds; 5 at counting to 20 and first sight words; 6 at adding to 10 and short-vowel words; 7 at doubles and homophones; 8+ at doubles and prefixes &amp; suffixes. A short warm-up (a few questions, it stops at the first miss) then moves the start up. Skills stay in the grade band for the age unless you pick a grade here. Too easy or too hard? The game still moves up and down on its own.</p></div>';
@@ -426,7 +516,7 @@
       '<h3>Add a player</h3><div class="bar"><input type="text" maxlength="16" placeholder="Name (e.g. Player 1)" data-newname><select data-newblob>' + A.Blobs.CAST.map(function (c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('') + '</select>' +
       // "Start at" for each subject (same grades as the per-subject Levels menus above)
       ['math', 'reading'].filter(function (x) { return A.Levels && A.Curriculum.list(x).length; }).map(function (x) { var nm = x === 'math' ? 'Math' : 'Reading';
-        return '<select data-newstart="' + x + '" aria-label="' + nm + ' starts at"><option value="auto">' + nm + ' starts at: Auto (by age)</option>' + A.Levels.GRADES.map(function (g) { return '<option value="' + g[0] + '">' + nm + ' starts at: ' + g[1] + (g[0] === 'pk' || g[0] === 'k' ? '' : ' grade') + '</option>'; }).join('') + '</select>'; }).join('') +
+        return '<select data-newstart="' + x + '" aria-label="' + nm + ' starts at"><option value="auto">' + nm + ' starts at: Auto (by age)</option>' + A.Levels.gradeOptions(x).map(function (g) { return '<option value="' + g[0] + '">' + nm + ' starts at: ' + g[1] + (g[0] === 'pk' || g[0] === 'k' || g[1].includes('fallback') ? '' : ' grade') + '</option>'; }).join('') + '</select>'; }).join('') +
       '<button class="sbtn pri" data-add>Add player</button></div>';
     b.innerHTML = h;
     A.$$('.pl', b).forEach(function (row) {

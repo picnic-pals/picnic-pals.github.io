@@ -1,0 +1,61 @@
+#tenTile .scene {background:linear-gradient(145deg,#fef1c3,#ffcfaa);display:grid;place-items:center}
+#tenTile strong {font-size:36px;color:#493467;background:white;padding:.15em .45em;border-radius:22px;transform:rotate(-7deg)}
+#makeTen {box-sizing:border-box;width:min(94vw,460px);max-height:94dvh;border:none;border-radius:28px;background:#fff9ec;color:#392859;padding:20px;text-align:center;overflow:auto;box-shadow:0 10px 0 #d8b9ed}
+#makeTen::backdrop {background:#29184ebd}
+#makeTen header,#makeTen footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#makeTen h2 {margin:0;font-size:24px}
+#makeTen button {font:inherit;font-size:18px;font-weight:bold;background:#eee6ff;color:#412c63;border:0;border-radius:18px;padding:10px 14px;min-height:48px;cursor:pointer;box-shadow:0 3px #d1bbed}
+#makeTen button:focus-visible {outline:3px solid #3254d0;outline-offset:3px}
+#makeTen button.primary {background:#15775f;color:white;box-shadow:0 4px #0d5444}
+#makeTen .sum {font-size:36px;margin:12px auto;font-weight:bold}
+#makeTen p {font-size:20px;line-height:1.25;margin:14px auto}
+#makeTen .frame {display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:white;border-radius:20px;padding:10px;max-width:280px;margin:auto}
+#makeTen i {display:block;aspect-ratio:1;border-radius:50%;background:#eee8fa;box-shadow:inset 0 0 0 2px #cebee7}
+#makeTen .green,#makeTen .orange {background:radial-gradient(circle at 33% 28%,#fff9 8%,transparent 11%),#1ca888;box-shadow:inset 0 -4px #0002}
+#makeTen .orange {background-color:#ff852a}
+#makeTen .pool {display:flex;justify-content:center;gap:4px;margin:14px auto}
+#makeTen .pool i {width:min(8vw,32px)}
+#makeTen footer {justify-content:center;flex-wrap:wrap}
+#makeTen .choice {font-size:26px;min-width:58px}
+#makeTen .topics {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#makeTen .topics button {padding:14px 3px;font-size:clamp(15px,4vw,18px)}
+#makeTen .topics strong {display:block;font-size:24px;margin-bottom:5px}
+#makeTen .topics button:nth-child(3n+2) {background:#d5f6e9;box-shadow:0 3px #91d9c3}
+#makeTen .topics button:nth-child(3n) {background:#ffe5bc;box-shadow:0 3px #efbd88}
+#makeTen header button {padding:8px;min-width:44px}
+#makeTen header button[hidden] {display:none}
+#makeTen .pool i {width:min(7vw,32px)}
+#makeTen .basketGrid {display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:6px 0}
+#makeTen .appleBasket {width:76px;min-height:50px;display:grid;grid-template-columns:repeat(3,18px);align-content:end;justify-content:center;gap:6px 3px;padding:8px 2px;border-bottom:10px solid #b56227;border-radius:14px 14px 22px 22px;background:#ffe0ac;box-sizing:content-box}
+#makeTen .appleBasket i {position:relative;background:radial-gradient(circle at 30% 30%,#ffbcab 9%,transparent 13%),#d43c49;box-shadow:inset 0 -3px #aa273c}
+#makeTen .appleBasket i:before {content:'';position:absolute;top:-4px;left:9px;width:8px;height:5px;background:#18724f;border-radius:8px 1px;transform:rotate(-15deg)}
+#makeTen .basketCaption {font-size:20px;font-weight:bold;margin-top:8px}
+#makeTen .topics button:last-child:nth-child(odd) {grid-column:1 / -1}
+
+/* Short screens held sideways (phones in landscape, Snack Slugger retry help): keep every button in view without scrolling. */
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  #makeTen {width:min(96vw,720px);max-height:96dvh;padding:10px 16px}
+  #makeTen header {min-height:44px}
+  #makeTen .sum {margin:4px auto}
+  #makeTen p {margin:6px auto}
+  #makeTen .topics {grid-template-columns:repeat(3,1fr);gap:8px}
+  #makeTen .topics button {padding:6px 3px}
+  #makeTen .topics strong {font-size:21px;margin-bottom:2px}
+  #makeTen .topics button:last-child:nth-child(odd) {grid-column:auto}
+  #makeTen .appleBasket {min-height:40px;padding:6px 2px}
+}
+/* Very narrow phones: tighten the lesson menu so the last choice stays in view. */
+@media (max-width: 340px) and (orientation: portrait) {
+  #makeTen {padding:14px}
+  #makeTen .topics {gap:8px}
+  #makeTen .topics button {padding:8px 3px}
+  #makeTen p {margin:8px auto}
+}
+/* Very narrow phones: keep the apple baskets on one row and tighten spacing so answer buttons stay in view. */
+@media (max-width: 340px) and (orientation: portrait) {
+  #makeTen .basketGrid {gap:8px}
+  #makeTen .appleBasket {width:64px;grid-template-columns:repeat(3,16px);gap:5px 3px;min-height:42px;padding:6px 2px}
+  #makeTen .appleBasket i:before {left:8px}
+  #makeTen .sum {margin:6px auto}
+  #makeTen .basketCaption {margin-top:4px}
+}

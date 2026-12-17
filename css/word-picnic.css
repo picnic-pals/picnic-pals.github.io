@@ -1,0 +1,26 @@
+#wordTile .scene {display:grid;place-items:center;background:linear-gradient(145deg,#e1faff,#b6dbff)}
+#wordTile strong {font-size:36px;color:#403563;background:white;border-radius:20px;padding:.1em .45em;transform:rotate(6deg)}
+#wordTile strong b {color:#086756}
+#wordPicnic {box-sizing:border-box;width:min(94vw,460px);max-height:92dvh;overflow:auto;border:0;border-radius:28px;background:#fffaf0;color:#362b58;text-align:center;font:inherit;padding:20px;box-shadow:0 8px #d9c8ef}
+#wordPicnic::backdrop {background:#241740bd}
+#wordPicnic header,#wordPicnic section,#wordPicnic footer {display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#wordPicnic header {justify-content:space-between;font-size:21px;font-weight:bold}
+#wordPicnic p {font-size:20px;line-height:1.35;margin:16px auto}
+#wordPicnic button {font:inherit;font-size:18px;font-weight:bold;min-height:48px;padding:10px 15px;border:0;border-radius:18px;background:#ede4ff;color:#382d59;box-shadow:0 4px #d6bfef;cursor:pointer}
+#wordPicnic button:focus-visible {outline:3px solid #1662bb;outline-offset:4px}
+#wordPicnic section {padding:14px 0 24px}
+#wordPicnic section button {font-size:clamp(23px,7vw,32px);min-width:72px;background:white;box-shadow:0 4px #d6bfef,inset 0 0 0 2px #e2d2fa}
+#wordPicnic section.parts button {font-size:46px;min-width:95px}
+#wordPicnic section.parts button:first-child {color:#126956;background:#d3f6e8}
+#wordPicnic section.parts button:last-child {color:#803a19;background:#ffe1bd}
+#wordPicnic section button.active {outline:4px solid #126956;transform:translateY(-4px)}
+#wordPicnic footer button:first-child {background:#126956;color:white;box-shadow:0 4px #084737}
+#wordPicnic small {display:block;margin:14px auto 0;font-size:15px}
+
+/* Short screens held sideways: keep the "Word n of 6" line and every button in view without scrolling. */
+@media (max-height: 500px) {
+  #wordPicnic {max-height:96dvh;padding:10px 16px}
+  #wordPicnic p {margin:8px auto}
+  #wordPicnic section {padding:6px 0 12px}
+  #wordPicnic small {margin-top:8px}
+}
