@@ -32,8 +32,12 @@
     }
     d.onkeydown=A.cycleDialogButtons;
     window.addEventListener('keydown',escape,true);
-    d.onclose=()=>{stop();window.removeEventListener('keydown',escape,true);d.remove();};
+    d.onclose=()=>{stop();window.removeEventListener('keydown',escape,true);signal('close'); d.remove();};
     d.showModal();
+    const signal=type=>d.dispatchEvent(new CustomEvent('picnic:lesson',{
+      bubbles:true,detail:{activity:'word',type}
+    }));
+    signal('open');
     function stop() {
       generation++;
       clearTimeout(delay);
@@ -132,6 +136,7 @@
       reset(settings.voice && settings.ttsClips ? clue+' Which word do you hear?' : '',false);
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
+          signal(answer===target?'correct':'miss');
           if(answer!==target) {
             const mismatch=[0,1,2].find(n=>answer[n]!==target[n]);
             message.textContent='Check the '+['first','middle','last'][mismatch]+' letter. Look for '+target[mismatch]+'.';
@@ -139,6 +144,7 @@
             return;
           }
           reset(word+' → '+target+'. You changed the '+place+' letter!',false);
+          if(index===5)signal('set-complete');
           note.textContent=index===5?'All six clues! Crisp found the picnic!':'Crisp found clue '+(index+1)+' of 6!';
           const trail=A.el('<div class="clueTrail" aria-hidden="true"></div>');
           for(let n=0;n<6;n++){
@@ -159,7 +165,7 @@
       const replay=button(controls,'Hear again',()=>play(target,[2]));
       replay.dataset.replay='';
       replay.focus();
-      button(controls,'Back to sounds',lesson);
+      button(controls,'Back to sounds',()=>{signal('help-used');lesson();});
       play(target,[2]);
     }
     lesson();

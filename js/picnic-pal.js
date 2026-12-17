@@ -1,6 +1,6 @@
 // Picnic Pals: play layer for the practice lessons (Math Picnic, Word Picnic, Grade 3 Trails).
 // Adds a reacting buddy (the player's own friend) and a picnic basket that fills with snacks on right answers.
-// It only WATCHES the lesson dialogs (MutationObserver). It never changes lesson logic, scoring, saves or answers.
+// Lesson events trigger reactions. Observers handle layout only. It never changes lesson logic, scoring, saves or answers.
 // A miss never removes a snack. No stars or stickers are awarded here.
 (function (A) {
   'use strict';
@@ -17,14 +17,13 @@
   function profile() { try { return A.Store && A.Store.active ? A.Store.active() : null; } catch (e) { return null; } }
   function reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
-  // Grade 3: read Codex's saved trail record. Its own progress report calls a successful delayed check
-  // "a correct return without help", so a lesson with at least one such check (checks >= 1) shows the ribbon.
+  // Three distinct independent solves and a successful delayed review since the last miss/help.
   function grade3Mastered(p, name) {
     var units = A.ThirdUnits || [];
     for (var i = 0; i < units.length; i++) {
       if (units[i].name === name) {
         var s = p && p.third && p.third.units && p.third.units[units[i].id];
-        return !!(s && s.checks >= 1);
+        return !!(s && s.seen?.length >= 3 && s.streak >= 1 && !s.support);
       }
     }
     return null;
@@ -131,6 +130,8 @@
     }, ms || 1800);
   };
   Strip.prototype.repeat = function () {
+    var readHelp = this.d.querySelector('[data-read-help]:not([hidden])');
+    if (readHelp) { readHelp.click(); return; }
     var t = this.promptText();
     if (t && A.Voice && A.Voice.say) { try { A.Voice.say([{ text: t }]); } catch (e) {} }
   };
@@ -212,42 +213,8 @@
     return { activity: 'word', name: 'Word Picnic' };
   };
 
-  // ---------- reading lesson state (no changes to lesson code) ----------
+  // ---------- layout and celebration dismissal only ----------
   function labels(list) { return Array.prototype.map.call(list, function (b) { return b.textContent.trim(); }); }
-  function readMath(s) {
-    var d = s.d, h2 = d.querySelector('h2');
-    var title = h2 ? h2.textContent.trim() : '';
-    if (title === 'Math Picnic' || d.querySelector('footer.topics')) return { mode: 'menu' };
-    var p = (d.querySelector(':scope > p') || {}).textContent || '';
-    p = p.trim();
-    var foot = labels(d.querySelectorAll('footer button'));
-    var choices = d.querySelectorAll('footer button.choice').length;
-    var ask = '';
-    if (choices) ask = /^What does .* tell us/.test(p) ? 'meaning' : 'number';
-    var done = foot.some(function (t) { return t === 'Try on my own' || t === 'Play again' || t === 'Another problem'; });
-    return { mode: 'lesson', title: title, p: p, ask: ask, done: done, retry: foot.indexOf('Back to the pitch') >= 0 };
-  }
-  function readWord(s) {
-    var d = s.d;
-    var p = ((d.querySelector(':scope > p') || {}).textContent || '').trim();
-    var foot = labels(d.querySelectorAll('footer button'));
-    if (foot.indexOf('Next word') >= 0) return { mode: 'correct', p: p };
-    if (d.querySelector('section.parts')) return { mode: 'sounds', p: p };
-    if (/^Check the /.test(p)) return { mode: 'miss', p: p };
-    return { mode: 'challenge', p: p };
-  }
-  function readGrade3(s) {
-    var d = s.d;
-    var fb = d.querySelector('.trailBody .explain[aria-live]');
-    var h = d.querySelector('.trailBody h2');
-    var title = h ? h.textContent.trim() : '';
-    if (!fb) return { mode: 'page', title: title };
-    var t = fb.textContent.trim();
-    if (/^You got it\./.test(t)) return { mode: 'correct', title: title };
-    if (/^Let.s work it out\./.test(t)) return { mode: 'miss', title: title };
-    return { mode: 'question', title: title };
-  }
-
   function lessonSig(s) {
     var d = s.d;
     var h = d.querySelector('h2');
@@ -265,37 +232,13 @@
       if (s.packedSig != null && sig !== s.packedSig) s.hidePacked();
       else if (s.packedSig == null) s.packedSig = sig;
     } else s.packedSig = null;
-    if (s.activity === 'math') {
-      var m = readMath(s);
-      if (m.mode === 'menu') { s.mode = 'menu'; s.ask = ''; decorateMathMenu(s.d); return; }
-      if (m.retry) { s.mode = 'retry'; return; }
-      if (m.ask) { // a question is on screen
-        if (s.ask === m.ask && s.prompt !== m.p) s.miss(); // same question, new hint text = a miss
-        s.ask = m.ask; s.prompt = m.p; s.mode = 'ask';
-        return;
-      }
-      if (m.done && s.ask) s.correct();
-      s.ask = ''; s.mode = 'lesson';
-      return;
-    }
-    if (s.activity === 'word') {
-      var w = readWord(s);
-      if (w.mode === 'correct' && s.mode !== 'correct') s.correct();
-      else if (w.mode === 'miss' && s.prompt !== w.p) s.miss();
-      else if (w.mode === 'miss' && s.mode !== 'miss') s.miss();
-      s.mode = w.mode; s.prompt = w.p;
-      return;
-    }
-    var g = readGrade3(s);
-    if (g.mode === 'correct' && s.mode !== 'correct') s.correct();
-    if (g.mode === 'miss' && s.mode !== 'miss') s.miss();
-    s.mode = g.mode;
-    decorateGrade3Map(s.d);
+    if (s.activity === 'math') decorateMathMenu(s.d);
+    if (s.activity === 'grade3') decorateGrade3Map(s.d);
   }
 
   function decorateMathMenu(d) {
     d.querySelectorAll('footer.topics button').forEach(function (b) {
-      var name = (b.childNodes[b.childNodes.length - 1].textContent || '').trim();
+      var name = b.dataset.lesson;
       var want = mastered({ activity: 'math', name: name }) === true;
       var has = b.querySelector(':scope > .ppRibbon');
       if (want && !has) b.appendChild(ribbon('Mastered'));
@@ -304,11 +247,9 @@
   }
   function decorateGrade3Map(d) {
     d.querySelectorAll('.trailGrid button').forEach(function (b) {
-      var first = b.childNodes[0];
-      var txt = first && first.nodeType === 3 ? first.textContent.trim() : '';
-      var m = /^\d+ · (.+)$/.exec(txt);
-      if (!m) return;
-      var want = mastered({ activity: 'grade3', name: m[1] }) === true;
+      var unit = A.ThirdUnits.find(u=>u.id===b.dataset.unit);
+      if (!unit) return;
+      var want = mastered({ activity: 'grade3', name: unit.name }) === true;
       var has = b.querySelector(':scope > .ppRibbon');
       if (want && !has) b.appendChild(ribbon('Mastered'));
       if (!want && has) has.remove();
@@ -330,15 +271,16 @@
     new MutationObserver(function () { schedule(d); }).observe(d, { childList: true, subtree: true, characterData: true });
     schedule(d);
   }
-  function scan(node) {
-    if (!node || node.nodeType !== 1) return;
-    if (node.tagName === 'DIALOG' && DIALOGS[node.id]) attach(node);
-    if (node.querySelectorAll) node.querySelectorAll('dialog').forEach(function (d) { if (DIALOGS[d.id]) attach(d); });
-  }
-  new MutationObserver(function (muts) {
-    muts.forEach(function (mu) { mu.addedNodes.forEach(scan); });
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  scan(document.body);
+  // The six-word trail is a finite set. Math and Grade 3 practice are open-ended.
+  document.addEventListener('picnic:lesson', function (e) {
+    var d=e.target, type=e.detail.type;
+    if (type==='open') { attach(d); return; }
+    var s=strips.get(d);
+    if (!s) return;
+    if (type==='close') { clearTimeout(s.timer); strips.delete(d); return; }
+    if (type==='correct') s.correct();
+    if (type==='miss') s.miss();
+  });
 
   A.PicnicPal = {
     GOAL: GOAL,
