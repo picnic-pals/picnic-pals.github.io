@@ -34,7 +34,7 @@
     window.addEventListener("keydown",closeOnEscape,true);
     dialog.onclose = function () {
       window.removeEventListener("keydown",closeOnEscape,true);
-      clearInterval(timer); A.Voice.stop(); dialog.remove();
+      clearInterval(timer); A.Voice.stop(); signal('close'); dialog.remove();
       if (retry) retry.resume();
     };
     dialog.addEventListener('keydown', A.cycleDialogButtons);
@@ -42,6 +42,10 @@
     back.onclick=menu;
     dialog.querySelector('header').prepend(back);
     dialog.showModal();
+    const signal=type=>dialog.dispatchEvent(new CustomEvent('picnic:lesson',{
+      bubbles:true,detail:{activity:'math',type}
+    }));
+    signal('open');
 
 
     const lessons = [
@@ -106,6 +110,7 @@
         const badge=document.createElement('strong');
         badge.setAttribute('aria-hidden','true');
         badge.textContent=icon;
+        actions.lastChild.dataset.lesson=name;
         actions.lastChild.prepend(badge);
       }
       topic('Make Ten','7 + 5',start);
@@ -198,6 +203,7 @@
         prompt('What does '+target+' tell us in this problem?');
         A.shuffle(['Apples in all','Apples in each basket','Number of baskets']).forEach(label=>{
           button(label,()=>{
+            signal(label===unit?'correct':'miss');
             if(label===unit) finish();
             else prompt(question+' Think about what we counted.');
           });
@@ -209,10 +215,11 @@
         const distractor=mode===0?groups+size:sharing?groups:size;
         const options=[target,target+1,distractor===target || distractor===target+1?target-1:distractor];
         A.shuffle(options).forEach(value=>button(value,()=>{
+          signal(value===target?'correct':'miss');
           if(value===target) meaning();
           else prompt(clue[mode]);
         },'choice'));
-        if(solo) button('Help me',()=>baskets(mode,round,false));
+        if(solo) helpButton('Help me',()=>baskets(mode,round,false));
       }
       function step() {
         served.clear();
@@ -224,7 +231,7 @@
       draw();
       prompt(sharing?'Tap each basket to share '+total+' apples for Jammy. Keep it fair!':question);
       button(sharing?'Give one to each':'Fill one basket',step,'primary');
-      button('Show me',()=>{watching=true;actions.replaceChildren();draw();timer=setInterval(step,950);});
+      helpButton('Show me',()=>{watching=true;actions.replaceChildren();draw();timer=setInterval(step,950);});
     }
     function practice(l,index,guided) {
       clearLesson(l.name);
@@ -246,6 +253,7 @@
           prompt('Your turn. '+l.question(n).replace('−','minus').replace('+','plus').replace('= ?', 'equals what').replace('? =','what makes'));
         }
         A.shuffle([answer-1,answer,answer+1]).forEach(value=>button(value,function () {
+          signal(value!==answer?'miss':'correct');
           if (value!==answer) {
             prompt(guided && l.name==='Number bonds'?'Count just the orange dots.':l.hint);
             return;
@@ -255,7 +263,7 @@
           actions.replaceChildren();
           button(guided?'Try on my own':'Play again',()=>practice(l,(index+1)%l.values.length,!guided),'primary');
         },'choice'));
-        if (!guided) button('Help me',()=>practice(l,index,true));
+        if (!guided) helpButton('Help me',()=>practice(l,index,true));
       }
       function step() {
         k++;
@@ -267,7 +275,7 @@
       draw();
       prompt(l.intro);
       button(l.verb,step,'primary');
-      button('Show me',function () {
+      helpButton('Show me',function () {
         actions.replaceChildren();
         timer=setInterval(step,850);
       });
@@ -279,7 +287,7 @@
       back.hidden=true;
       equation(expression+' = ?');
       prompt('Want to see '+x+(plus?' plus ':' minus ')+y+' with dots?');
-      button('Show me',demonstrate,'primary');
+      helpButton('Show me',demonstrate,'primary');
       button('Try again',()=>dialog.close());
       function demonstrate() {
         let k=0;
@@ -311,6 +319,9 @@
       dialog.querySelector('p').textContent = text;
       A.Voice.say([{id:text==='Help Jammy pack a picnic! Start with Share equally.'?'picnic_math':undefined,text:text}]);
     }
+    function helpButton(label, fn, cls) {
+      button(label,()=>{signal('help-used');fn();},cls);
+    }
     function button(label, fn, cls) {
       var el = document.createElement('button');
       el.textContent = label;
@@ -330,7 +341,7 @@
       draw();
       prompt(a+' plus '+b+'. Move orange dots to fill the empty spaces.');
       button('Move one', advance, 'primary');
-      button('Show me', function () {
+      helpButton('Show me', function () {
         actions.replaceChildren();
         timer = setInterval(advance, 650);
       });
@@ -357,6 +368,7 @@
       var total = a+b;
       A.shuffle([total-1,total,total+1]).forEach(function (n) {
         button(n,function () {
+          signal(n !== total?'miss':'correct');
           if (n !== total) {
             prompt(guided ? 'Start at ten. Count each orange dot below.' : 'Try making ten first. How many does '+a+' need?');
             return;
@@ -378,7 +390,7 @@
       equation(a+' + '+b+' = ?');
       prompt('Your turn! What is '+a+' plus '+b+'?');
       choices(false);
-      button('Help me',guide);
+      helpButton('Help me',guide);
     }
   }
 })(window.Arcade);

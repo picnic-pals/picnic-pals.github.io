@@ -66,7 +66,11 @@
     d.onkeydown=e=>e.stopPropagation();
     document.getElementById('games').appendChild(d);
     d.showModal();
-    d.onclose=()=>{A.Voice.stop();d.remove();};
+    const signal=type=>d.dispatchEvent(new CustomEvent('picnic:lesson',{
+      bubbles:true,detail:{activity:'grade3',type}
+    }));
+    signal('open');
+    d.onclose=()=>{A.Voice.stop();signal('close'); d.remove();};
     function el(tag,text,cls='',parent=body){
       const node=document.createElement(tag);
       node.textContent=text;node.className=cls;parent.appendChild(node);return node;
@@ -97,6 +101,7 @@
       const grid=el('div','','trailGrid');
       lessons(subject).forEach((u,i)=>{
         const state=record(p,u.id),b=btn((i+1)+' · '+u.name,()=>begin(u),grid);
+        b.dataset.unit=u.id;
         el('small',status(state),'',b);
       });
     }
@@ -162,11 +167,11 @@
       let help=false,done=false;
       const grid=el('div','','trailGrid');
       const feedback=el('p','','explain');feedback.setAttribute('aria-live','polite');
-      const hint=btn('Help me',()=>{help=true;feedback.textContent=u.teach;});
+      const hint=btn('Help me',()=>{signal('help-used');help=true;feedback.textContent=u.teach;});
       if(u.subject==='Reading')btn('Read aloud with help',()=>{
-        help=true;feedback.textContent='Listening practice · this answer will count as helped.';
+        signal('help-used');help=true;feedback.textContent='Listening practice · this answer will count as helped.';
         A.Voice.say([{text:(q.model||'')+' '+q.text}]);
-      });
+      }).dataset.readHelp='true';
       A.shuffle(q.choices.slice()).forEach(v=>btn(v,function(){
         if(done)return;
         done=true;A.Voice.stop();
@@ -180,6 +185,7 @@
         if(!ok)el('p',u.teach);
         btn('Next problem',()=>question(u,s.next),body,'main').focus();
         btn('Choose a lesson',map);
+        signal(ok?'correct':'miss');
         feedback.scrollIntoView({block:'nearest'});
       },grid));
     }
