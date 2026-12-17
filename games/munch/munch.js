@@ -19,8 +19,13 @@
 
   /* ---------- who is playing ---------- */
   var qs = {}; location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) qs[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
+  if (qs.mode !== "story") document.title = "Chomp Champ · Picnic Pals";
   if (!qs.mode) { A.MunchMenu.show(P1, qs.menu); return; }          // no mode yet: the start menu (Story / Free Play / 2 Players)
   var STORY = qs.mode === 'story', MODE = qs.mode === 'team' || qs.mode === 'versus' ? qs.mode : null, P2 = null;
+  if (STORY) {
+    document.documentElement.dataset.pageTitle='story';
+    document.title='Picnic World · Picnic Pals';
+  } else $('#game').classList.add('on');
   var GUEST = { easy: ['count10', 1], medium: ['add10', 1], hard: ['add20', 1] };
   function makeGuest(kind) {
     var g = A.Store.blank('Guest', 'carrot'); g.id = 'guest'; g.color = 'sky'; g.guest = true; g.age = kind === 'easy' ? 4 : null; C.ensure(g);

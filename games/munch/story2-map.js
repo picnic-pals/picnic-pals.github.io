@@ -190,7 +190,7 @@
   }
   function renderWorld(stg) {
     var R = S2.reachedList(P), cur = S2.currentPlace(P);
-    root.querySelector('#s2Title').textContent = 'Picnic World';
+    root.querySelector('#s2Title').innerHTML = '<span class="worldWelcome">Welcome to Picnic World</span>';
     root.style.removeProperty('--s2a'); root.style.removeProperty('--s2b'); root.dataset.place = '';
     lastOrient = (A.StoryArt && A.StoryArt.orient()) || 'portrait';
     var wrap = A.el('<div class="s2-overview-wrap"></div>');
