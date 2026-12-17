@@ -31,3 +31,31 @@
 #makeTen .appleBasket i:before {content:'';position:absolute;top:-4px;left:9px;width:8px;height:5px;background:#18724f;border-radius:8px 1px;transform:rotate(-15deg)}
 #makeTen .basketCaption {font-size:20px;font-weight:bold;margin-top:8px}
 #makeTen .topics button:last-child:nth-child(odd) {grid-column:1 / -1}
+
+/* Short screens held sideways (phones in landscape, Snack Slugger retry help): keep every button in view without scrolling. */
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  #makeTen {width:min(96vw,720px);max-height:96dvh;padding:10px 16px}
+  #makeTen header {min-height:44px}
+  #makeTen .sum {margin:4px auto}
+  #makeTen p {margin:6px auto}
+  #makeTen .topics {grid-template-columns:repeat(3,1fr);gap:8px}
+  #makeTen .topics button {padding:6px 3px}
+  #makeTen .topics strong {font-size:21px;margin-bottom:2px}
+  #makeTen .topics button:last-child:nth-child(odd) {grid-column:auto}
+  #makeTen .appleBasket {min-height:40px;padding:6px 2px}
+}
+/* Very narrow phones: tighten the lesson menu so the last choice stays in view. */
+@media (max-width: 340px) and (orientation: portrait) {
+  #makeTen {padding:14px}
+  #makeTen .topics {gap:8px}
+  #makeTen .topics button {padding:8px 3px}
+  #makeTen p {margin:8px auto}
+}
+/* Very narrow phones: keep the apple baskets on one row and tighten spacing so answer buttons stay in view. */
+@media (max-width: 340px) and (orientation: portrait) {
+  #makeTen .basketGrid {gap:8px}
+  #makeTen .appleBasket {width:64px;grid-template-columns:repeat(3,16px);gap:5px 3px;min-height:42px;padding:6px 2px}
+  #makeTen .appleBasket i:before {left:8px}
+  #makeTen .sum {margin:6px auto}
+  #makeTen .basketCaption {margin-top:4px}
+}
