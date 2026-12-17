@@ -139,7 +139,7 @@
 
   function build() {
     root = A.el('<section class="s2" id="s2map" aria-label="Story map"><div class="s2-top"><button class="s2-back" id="s2Back" aria-label="Back">←</button>' +
-      '<div class="s2-title" id="s2Title"></div><button class="s2-book" id="s2Book" aria-label="Read the story book">Book</button><button class="q1help" id="s2Help" aria-label="How to play" title="How to play">?</button>' +
+      '<div class="s2-title" id="s2Title"></div><button class="s2-book" id="s2Book" aria-label="Read the story book">Story</button><button class="q1help" id="s2Help" aria-label="How to play" title="How to play">?</button>' +
       '<button class="s2-hero" id="s2Hero" aria-label="Switch friend"><img alt=""><span class="nm"></span><span class="sw"><i>F</i> <b>Friend</b></span></button></div>' +
       '<div class="s2-stage" id="s2Stage"></div></section>');
     document.body.appendChild(root);
@@ -266,42 +266,43 @@
   }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {
-    root.querySelector('#s2Title').textContent = pl.name;
+    const mission=pl.id==='meadow' && !S2.simple(P) && [
+      '', 'The wind scattered the letters! Spell two words per shot.',
+      'Read the clues to follow the trail.', 'Help pack the picnic.',
+      'Read and count to reach Bramble.'
+    ][L.indexOf(cur)];
+    root.querySelector('#s2Title').textContent = mission || pl.name;
     root.dataset.place = pl.id; stg.classList.add('s2-art-stage');
     stg.style.setProperty('--s2-map-width', Math.max(900, stg.clientHeight * 1.6) + 'px');
     root.appendChild(A.el('<div class="s2-pan-note">Swipe sideways to explore</div>'));
     var board = A.el('<div class="s2-art-board"><img class="s2-map-paint" alt="" src="' + S2.artURL(pl, 'map') + '"></div>');
     stg.appendChild(board);
     if(pl.id==='meadow'){
-      if(!TOD()){
-        const court=A.el('<button class="berryCourt" aria-label="Berry Court, optional Spelling Basketball"><img alt="" src="../../art/hoops/sticker_bball.webp">Berry Court<small>Spelling Basketball</small></button>');
-        court.onclick=()=>{
-          if(busy)return;
-          A.Store.save(); V.stop();
-          location.href='../hoops/index.html?from=meadow';
-        };
-        board.appendChild(court);
-      }
       board.insertAdjacentHTML('beforeend','<div class="meadowLife" aria-hidden="true"><i></i><i></i><i></i></div>');
     }
     L.forEach(function (i, j) {
       var boss = S2.isBoss(i), mark = pl.art.markers[boss ? 5 : S2.LEVELS[pl.ix].indexOf(i)], ok = S2.playable(P, i), pass = S2.passed(P, i), r = ST.stopInfo(P, i) || {};
       var portrait = S2.artURL(pl, S2.bossBeaten(P, pl.ix) ? 'portrait_rematch' : 'portrait');
       var stars = pass ? '<span class="s2-drawn-stars">' + Array(Math.max(1, Math.min(3, r.stars || 1)) + 1).join(UI.STAR) + '</span>' : '';
+      const activity=meadowActivity(i);
       var hid = boss && !ok;
       var seenBoss = !!(ST.data(P).seen && ST.data(P).seen['bossnode:' + pl.id]);
       var pop = boss && ok && !seenBoss;
       if (pop) { ST.data(P).seen = ST.data(P).seen || {}; ST.data(P).seen['bossnode:' + pl.id] = Date.now(); }
-      var b = A.el('<button class="s2-lv s2-art-lv' + (boss ? ' boss' : '') + (hid ? ' s2-boss-hid' : '') + (pop ? ' s2-boss-pop' : '') + (i === cur ? ' cur' : '') + (pass ? ' pass' : '') + (ok ? '' : ' off') + '" data-i="' + i + '" style="left:' + (mark.x / pl.art.size[0] * 100) + '%;top:' + (mark.y / pl.art.size[1] * 100) + '%"' + (ok ? '' : ' aria-disabled="true"') + ' aria-label="' + A.esc(hid ? 'Keep going to open this stop' : (mark.landmark_name + (boss ? ', mini boss ' + pl.boss : ', level ' + (j + 1)) + (pass ? ', play again' : ''))) + '">' +
+      var b = A.el('<button class="s2-lv s2-art-lv' + (boss ? ' boss' : '') + (hid ? ' s2-boss-hid' : '') + (pop ? ' s2-boss-pop' : '') + (i === cur ? ' cur' : '') + (pass ? ' pass' : '') + (ok ? '' : ' off') + '" data-i="' + i + '" style="left:' + (mark.x / pl.art.size[0] * 100) + '%;top:' + (mark.y / pl.art.size[1] * 100) + '%"' + (ok ? '' : ' aria-disabled="true"') + ' aria-label="' + A.esc(hid ? 'Keep going to open this stop' : (mark.landmark_name + (boss ? ', mini boss ' + pl.boss : ', level ' + (j + 1) + (activity ? ', '+activity : '')) + (pass ? ', play again' : ''))) + '">' +
         (hid ? '<span class="s2-boss-cover" aria-hidden="true"><span class="s2-cloud"></span></span>' : (boss ? '<img class="s2-marker-boss" alt="" src="' + portrait + '">' : '<span class="n">' + (j + 1) + '</span>')) +
-        (hid ? '' : '<span class="s2-stop-label">' + A.esc(mark.landmark_name) + stars + '</span>') + (pass && ok ? '<span class="rp" aria-hidden="true">↻</span>' : '') + '</button>');
+        (hid ? '' : '<span class="s2-stop-label">' + A.esc(mark.landmark_name) + (activity ? '<small>'+activity+'</small>' : '') + stars + '</span>') + (pass && ok ? '<span class="rp" aria-hidden="true">↻</span>' : '') + '</button>');
       b.addEventListener('click', function () { if (!busy && ok) choose(i); else if (!busy) { sound('pop'); lockedNudge(board, cur); } }); board.appendChild(b);
     });
     var currentB = board.querySelector('[data-i="' + cur + '"]');
     if (currentB) {
       var me = A.el('<img class="s2-art-hero" alt="Your friend is here" src="' + img(S2.hero(P), 'happy') + '">');
       me.style.left = currentB.style.left; me.style.top = currentB.style.top; board.appendChild(me);
-      requestAnimationFrame(function () { stg.scrollLeft = Math.max(0, currentB.offsetLeft - stg.clientWidth / 2); });
+      requestAnimationFrame(function () {
+        stg.scrollLeft = Math.max(0, currentB.offsetLeft - stg.clientWidth / 2);
+        // Leave room below the lowest bushes for the game name and earned stars.
+        if (pl.id==='meadow') stg.scrollTop = stg.scrollHeight - stg.clientHeight;
+      });
     }
     sel = Math.max(0, L.indexOf(cur)); focusSel();
   }
@@ -324,8 +325,41 @@
     var old = root.querySelector('.s2-lock-note'); if (old) old.remove();
     var n = A.el('<div class="s2-lock-note" role="status">Play the bouncing level first!</div>'); root.appendChild(n); setTimeout(function () { n.remove(); }, 2200);
   }
+  function meadowActivity(i) {
+    if (S2.simple(P)) return '';
+    return ['', 'Spelling Basketball', 'Word Picnic', 'Math Picnic', 'Words + Math'][S2.LEVELS[0].indexOf(i)] || '';
+  }
+  function meadowStop(i) {
+    V.stop();
+    const level=S2.LEVELS[0].indexOf(i);
+    if (level===1) {
+      A.Store.save();
+      location.href='../hoops/index.html?from=meadow';
+      return;
+    }
+    // Only a complete set advances the trail. The lessons own their skill evidence.
+    const mixed=level===4;
+    let correct=0, wrong=0;
+    function finish(done) {
+      if (done) {
+        ST.record(P,i,{finished:true,correct,wrong,stars:1});
+        A.Store.save();
+        sound('win');
+      }
+      busy=false;
+      render();
+      items()[sel]?.focus({preventScroll:true});
+    }
+    function set(count,close) {
+      return {count,close,answer(ok){ if (ok) correct++; else wrong++; }};
+    }
+    function math() { A.storyMath(set(mixed?2:3,finish)); }
+    if (level===3) math();
+    else A.storyWords(set(mixed?2:4,done=>done && mixed ? math() : finish(done)),mixed?4:0);
+  }
   function choose(i) {
     busy = true; sound('pop'); var boss = S2.isBoss(i), pl = S2.PLACES[S2.placeOfStop(i)];
+    if (meadowActivity(i)) return meadowStop(i);
     var go = function () { busy = false; close(); var f = resolveFn; resolveFn = null; if (f) f(i); };
     if (!boss || pl.art) return go();
     // the mini boss: a bigger fun challenge, never scary, no pressure (any result is fine; try again any time)
@@ -359,7 +393,6 @@
   }
   function onKey(e) {
     if (!isOpen() || busy || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
-    if(e.target.closest?.('.berryCourt') && (e.key==='Enter'||e.key===' '))return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'a' || k === 'A') { sel = Math.max(0, sel - 1); focusSel(); }

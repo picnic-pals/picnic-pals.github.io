@@ -21,12 +21,27 @@
     return {x,y,plus,total};
   };
   A.picnicRetry = function (fact,resume) { openLesson({fact,resume}); };
-  function openLesson(retry) {
+  A.storyMath=trail=>openLesson(null,trail);
+  function openLesson(retry,trail) {
+    let solved=0;
+    function trailNext(next,voice){
+      solved++;
+      // Let the explanation finish before reading another question.
+      const pause=new Promise(resolve=>{timer=setTimeout(resolve,2000);});
+      Promise.all([pause,voice]).then(()=>{
+        if(!dialog.open)return;
+        if(solved===trail.count) dialog.close();
+        else {
+          next();
+          actions.querySelector('button')?.focus({preventScroll:true});
+        }
+      });
+    }
     if (document.getElementById('makeTen')) return;
     var dialog = A.el('<dialog id="makeTen" aria-labelledby="tenTitle"><header><h2 id="tenTitle">Make Ten</h2><button>Close</button></header><div class="sum"></div><div class="model"></div><p aria-live="polite"></p><footer></footer></dialog>');
     var model = dialog.querySelector('.model'), actions = dialog.querySelector('footer');
     var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8],[5,7],[9,8],[6,9],[4,8],[7,9],[8,4],[5,9],[9,3],[7,7],[8,9]], round = 0, a, b, moved, timer;
-    document.getElementById(retry?'game':'games').appendChild(dialog);
+    (trail ? document.getElementById('s2map') : document.getElementById(retry?'game':'games')).appendChild(dialog);
     dialog.querySelector('button').onclick = function () { dialog.close(); };
     function closeOnEscape(e) {
       if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); dialog.close(); }
@@ -35,12 +50,13 @@
     dialog.onclose = function () {
       window.removeEventListener("keydown",closeOnEscape,true);
       clearInterval(timer); A.Voice.stop(); signal('close'); dialog.remove();
+      if(trail)trail.close(solved===trail.count);
       if (retry) retry.resume();
     };
     dialog.addEventListener('keydown', A.cycleDialogButtons);
     const back=A.el('<button aria-label="Lessons">‹</button>');
     back.onclick=menu;
-    dialog.querySelector('header').prepend(back);
+    if(!trail)dialog.querySelector('header').prepend(back);
     dialog.showModal();
     const signal=type=>dialog.dispatchEvent(new CustomEvent('picnic:lesson',{
       bubbles:true,detail:{activity:'math',type}
@@ -95,7 +111,7 @@
     function row(g,o,e) { return '<div class="pool">'+dots(g,o,e)+'</div>'; }
     function clearLesson(title) {
       clearInterval(timer);
-      dialog.querySelector('h2').textContent=title;
+      dialog.querySelector('h2').textContent=trail ? 'Pack the picnic · '+(solved+1)+' of '+trail.count : title;
       actions.replaceChildren();
       model.replaceChildren();
       model.removeAttribute('role');
@@ -177,6 +193,7 @@
         const ok=value===q.answer;
         A.PracticeEvidence.record(player,'math',key,q.text,ok,{help:help||retry,retry});
         A.Store.save();signal(ok?'correct':'miss');
+        if(trail)trail.answer(ok);
         if(!ok){
           retry=true;showBars(false);
           prompt(value===extra?'That is how many extra. '+q.hint:q.hint);
@@ -184,7 +201,8 @@
         }
         actions.replaceChildren();showBars(true);
         equation(q.equation+' = '+q.answer);
-        prompt('Match '+small+' pairs. The '+extra+' extra '+q.largeName+' make the difference.');
+        const feedback=prompt('Match '+small+' pairs. The '+extra+' extra '+q.largeName+' make the difference.');
+        if(trail)return trailNext(()=>compare(index+1),feedback);
         button('Next story',()=>compare(index+1),'primary');
       },'choice'));
       helpButton('Help me',()=>{help=true;showBars(false);prompt(q.hint);});
@@ -340,6 +358,7 @@
         const distractor=other==null || other===answer || other===answer-1 ? answer+1 : other;
         A.shuffle([answer-1,answer,distractor]).forEach(value=>button(value,function () {
           note(value===answer);
+          if(trail)trail.answer(value===answer);
           signal(value!==answer?'miss':'correct');
           if (value!==answer) {
             if(!guided){ k=l.steps(n); draw(); }
@@ -351,8 +370,9 @@
             return;
           }
           equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
-          prompt(l.explain(n));
+          const feedback=prompt(l.explain(n));
           actions.replaceChildren();
+          if(trail)return trailNext(()=>practice(l,(index+1)%l.values.length,false),feedback);
           button(guided?'Try on my own':'Play again',()=>{
             const next=A.PracticeEvidence.report(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
@@ -410,12 +430,19 @@
         paint();
         button(bridge?'Move one':plus?'Add one':'Take one',()=>{ k++; paint(); },'primary');
       }
+    } else if(trail){
+      const player=A.Store.active();
+      const counting=A.Story.path(player)==='little' || (player.age!=null && player.age<=5);
+      const recent=A.PracticeEvidence.history(player).filter(x=>!x.retry &&
+        (counting ? x.skill==='math:Counting' : x.skill.startsWith('math:compare:')));
+      if(counting) practice(lessons[0],recent.length%lessons[0].values.length,false);
+      else compare(recent.length);
     } else menu();
     function prompt(text) {
       dialog.querySelector('p').textContent = text;
       const parts=text==='Help Jammy pack a picnic! Start with Share equally.' ?
         [{id:'picnic_math',text}] : A.Voice.lessonParts(text);
-      A.Voice.say(parts,{kind:parts[0].id?'prompt':'chatter',bubble:false});
+      return A.Voice.say(parts,{kind:parts[0].id?'prompt':'chatter',bubble:false});
     }
     function helpButton(label, fn, cls) {
       button(label,()=>{signal('help-used');fn();},cls);

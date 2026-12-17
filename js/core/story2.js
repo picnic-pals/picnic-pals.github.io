@@ -97,7 +97,7 @@
   function pals(p) { var h = hero(p), o = STARTERS.filter(function (x) { return x !== h; }).map(heroName); if (STARTERS.indexOf(h) < 0) return 'the picnic pals'; return o.slice(0, -1).join(', ') + ' and ' + o[o.length - 1]; }
   function fill(t, p) { return String(t).replace(/\{hero\}/g, heroName(hero(p))).replace(/\{food\}/g, foodName(hero(p))).replace(/\{pals\}/g, pals(p)); }
   function flavor(p) { return FLAVOR[hero(p)] || FLAVOR.other; }
-  var SHARED = ['introSeen', 'bookMode', 'path'];
+  var SHARED = ['introSeen', 'introSkipped', 'introFinished', 'bookMode', 'path'];
   function copyObj(s) { var o = {}; if (!s) return o; Object.keys(s).forEach(function (k) { o[k] = s[k]; }); return o; }
   function mergeStop(a, b) {
     if (!b) return a; if (!a) return copyObj(b);

@@ -13,26 +13,28 @@
   A.wordTile = function () {
     const tile=A.el('<button class="tile" id="wordTile" data-nav><div class="scene"><strong aria-hidden="true"><b>s</b>at</strong></div><span class="play">Play</span><span class="tn">Word Picnic</span><span class="tsub">Blend sounds</span></button>');
     tile._say=[{text:'Word Picnic'}];
-    tile.addEventListener('click',open);
+    tile.addEventListener('click',()=>open());
     return tile;
   };
 
-  function open() {
+  A.storyWords=(trail,start)=>open(trail,start);
+  function open(trail,start=0) {
     if (document.getElementById('wordPicnic')) return;
     const d=A.el('<dialog id="wordPicnic" aria-label="Word Picnic"><header>Word Picnic<button>Close</button></header><p aria-live="polite"></p><section></section><footer></footer><small></small></dialog>');
     d.querySelector('header').firstChild.replaceWith(A.el('<span><span class="host" aria-hidden="true">'+A.Blobs.svg({blob:'apple',expr:'happy'})+'</span>Word Picnic</span>'));
     const parts=d.querySelector('section'), controls=d.querySelector('footer');
     const note=d.querySelector('small'), message=d.querySelector('p');
-    let index=0, generation=0, source, delay;
+    let index=start, solved=0, advance, generation=0, source, delay;
     const clips=new Map();
-    document.getElementById('games').appendChild(d);
+    (trail ? document.getElementById('s2map') : document.getElementById('games')).appendChild(d);
     d.querySelector('button').onclick=()=>d.close();
     function escape(e) {
       if (e.key==='Escape') {e.preventDefault();e.stopImmediatePropagation();d.close();}
     }
     d.onkeydown=A.cycleDialogButtons;
     window.addEventListener('keydown',escape,true);
-    d.onclose=()=>{stop();window.removeEventListener('keydown',escape,true);signal('close'); d.remove();};
+    d.onclose=()=>{stop();window.removeEventListener('keydown',escape,true);signal('close'); d.remove();clearTimeout(advance);
+      if(trail)trail.close(solved===trail.count);};
     d.showModal();
     const signal=type=>d.dispatchEvent(new CustomEvent('picnic:lesson',{
       bubbles:true,detail:{activity:'word',type}
@@ -85,7 +87,7 @@
       }
       if (!ctx || location.protocol==='file:') return fallback();
       if (!clips.has(file)) {
-        clips.set(file,fetch('audio/voice-tts/'+file+'.mp3').then(r=>{
+        clips.set(file,fetch(A.ROOT+'audio/voice-tts/'+file+'.mp3').then(r=>{
           if(!r.ok) throw Error('Missing word');
           return r.arrayBuffer();
         }).then(bytes=>ctx.decodeAudioData(bytes)));
@@ -142,6 +144,7 @@
           A.Store.save();
           retry=true;
           if(answer===target) supported=false;
+          if(trail)trail.answer(answer===target);
           signal(answer===target?'correct':'miss');
           if(answer!==target) {
             const mismatch=[0,1,2].find(n=>answer[n]!==target[n]);
@@ -150,30 +153,42 @@
             return;
           }
           reset(word+' → '+target+'. You changed the '+place+' letter!',false);
+          if(trail){
+            solved++;
+            note.textContent=solved===trail.count?'Trail clues found!':'Clue '+solved+' of '+trail.count;
+            play(target,[2]);
+            advance=setTimeout(()=>{
+              if(!d.open)return;
+              if(solved===trail.count)d.close();
+              else { index++; challenge(); }
+            },1800);
+            return;
+          }
           if(index===5)signal('set-complete');
           note.textContent=index===5?'All six clues! Crisp found the picnic!':'Crisp found clue '+(index+1)+' of 6!';
-          const trail=A.el('<div class="clueTrail" aria-hidden="true"></div>');
+          const cluePath=A.el('<div class="clueTrail" aria-hidden="true"></div>');
           for(let n=0;n<6;n++){
             const stop=document.createElement('span');
             if(n===index){
               stop.className='host cheering';
               stop.innerHTML=A.Blobs.svg({blob:'apple',expr:'cheer'});
             }else stop.className=n<index?'visited':'ahead';
-            trail.appendChild(stop);
+            cluePath.appendChild(stop);
           }
-          trail.insertAdjacentHTML('beforeend',A.Icons.html('object.basket',{size:36,decorative:true}));
-          note.prepend(trail);
+          cluePath.insertAdjacentHTML('beforeend',A.Icons.html('object.basket',{size:36,decorative:true}));
+          note.prepend(cluePath);
           button(parts,target,()=>play(target,[2]));
           button(controls,'Next word',()=>{index=(index+1)%rounds.length;lesson();}).focus();
           play(target,[2]);
         });
       }
+      if(trail)note.textContent='Find the lost clues · '+(solved+1)+' of '+trail.count;
       const replay=button(controls,'Hear again',()=>play(target,[2]));
       replay.dataset.replay='';
       replay.focus();
       button(controls,'Back to sounds',()=>{supported=true;signal('help-used');lesson();});
       play(target,[2]);
     }
-    lesson();
+    if(trail)challenge(); else lesson();
   }
 })(window.Arcade);

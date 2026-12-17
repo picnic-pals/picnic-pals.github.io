@@ -30,7 +30,13 @@
   function textVersion(p) { return isReader(p) ? 'rich' : 'simple'; }
   function defaultMode(p) { return isReader(p) ? 'self' : 'read'; }
   function sd(p) { var s = p.story = p.story || {}; return s; }
-  function seen(p) { return !!(p && p.story && p.story.introSeen); }
+  function seen(p) {
+    const story=p && p.story;
+    if (!story) return false;
+    if (story.introSkipped || story.introFinished) return true;
+    // Older builds marked the book seen on open. Recover stranded first visits only.
+    return !!story.introSeen && Object.values(story.stops || {}).some(stop=>stop && (stop.plays || stop.passed));
+  }
   function modeFor(p) { var m = sd(p).bookMode; return m === 'read' || m === 'self' ? m : defaultMode(p); }
   function clean(w) { return String(w).toLowerCase().replace(/[^a-z']/g, '').replace(/^'+|'+$/g, ''); }
   // sight words this player knows (coach: answered right on 2+ days) or has mastered (the whole sight skill)
@@ -83,6 +89,8 @@
     st.addEventListener('pointerup', function (e) { if (x0 == null) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { if (dx < 0) next(); else go(page - 1); } });
     st.addEventListener('pointercancel', function () { x0 = null; });
     window.addEventListener('resize', function () { if (isOpen()) layout(); });
+    // The game stage can resize after orientation or move the book into a scaled frame.
+    if (window.ResizeObserver) new ResizeObserver(function () { if (isOpen()) layout(); }).observe(ov);
     document.addEventListener('keydown', onKey, true);
   }
   function tapWord(el) {
@@ -120,11 +128,20 @@
   // fit the text inside the art's text-safe box (scaled to the stage), biggest font that fits
   function layout() {
     var st = ov.querySelector('#sbkStage'), top = ov.querySelector('.sbk-top'), dots = ov.querySelector('#sbkDots');
-    var vw = window.innerWidth, vh = window.innerHeight, avH = vh - top.offsetHeight - dots.offsetHeight - 28, avW = vw - 16;
+    var vw = ov.clientWidth, vh = ov.clientHeight, avH = vh - top.offsetHeight - dots.offsetHeight - 34, avW = vw - 16;
     var w = Math.min(avW, avH * CW / CH), h = w * CH / CW; st.style.width = Math.round(w) + 'px'; st.style.height = Math.round(h) + 'px';
     var s = w / CW, tx = ov.querySelector('#sbkTxt');
     tx.style.left = (SAFE.x * s) + 'px'; tx.style.top = (SAFE.y * s) + 'px'; tx.style.width = (SAFE.w * s) + 'px'; tx.style.height = (SAFE.h * s) + 'px';
     tx.style.padding = '0 ' + Math.round(14 * s) + 'px';
+    if (vh>vw) {
+      // Portrait has room for a full-size caption below the picture.
+      st.style.height = Math.round(h+152)+'px';
+      tx.style.left='0'; tx.style.top=Math.round(h)+'px';
+      tx.style.width='100%'; tx.style.height='152px';
+      tx.style.padding='8px 12px';
+      tx.style.fontSize='21px';
+      return;
+    }
     var f = FONT_MAX;
     var ln = tx.querySelector('.sbk-line'), pad = 2 * Math.round(14 * s);
     for (; f >= FONT_MIN; f -= 1) { tx.style.fontSize = (f * s) + 'px'; if (ln.offsetHeight <= tx.clientHeight - 2 && ln.scrollWidth <= tx.clientWidth - pad + 1) break; }
@@ -219,7 +236,6 @@
     if (!ov) build();
     if (isOpen()) return Promise.resolve('busy');
     P = p; page = o.page || 0; ver = o.version || textVersion(p);
-    sd(p).introSeen = sd(p).introSeen || Date.now(); try { A.Store.save(); } catch (e) {}
     prevCard = !!(A.UI && A.UI.cardOpen); if (A.UI) A.UI.cardOpen = true;
     A.Voice.stop();
     ov.classList.add('on'); ov.dataset.auto = o.auto ? '1' : '0'; ov.dataset.version = ver;
@@ -229,6 +245,14 @@
   }
   function close(how) {
     if (!isOpen()) return;
+    if (how === 'done' || how === 'skip') {
+      var story = sd(P);
+      if (how === 'done') {
+        story.introSeen = story.introSeen || Date.now();
+        story.introFinished = Date.now();
+      } else story.introSkipped = Date.now();
+      A.Store.save();
+    }
     stopNarr(); A.Voice.stop(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     ov.classList.remove('on'); if (A.UI) A.UI.cardOpen = prevCard || !!document.querySelector('.overlay.on');
     A.Audio.sfx(how === 'done' ? 'pop' : 'tap');
