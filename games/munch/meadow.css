@@ -1,0 +1,78 @@
+#berryBeat {box-sizing:border-box;margin:auto;width:min(94vw,560px);max-height:94dvh;padding:16px;border:4px solid white;border-radius:30px;background:#fff9eb;color:#392957;font:inherit;font-size:20px;text-align:center;box-shadow:0 7px #cbb4eb;overflow:auto}
+#berryBeat::backdrop {background:#302245b8}
+#berryBeat header,#berryBeat footer,#berryBeat .pasture,#berryBeat .picks,#berryBeat .collected {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#berryBeat h2 {font-size:clamp(20px,5vw,28px);line-height:1.05;margin:0;text-align:left}
+#berryBeat button {background:#ebe4ff;color:#392957;border-radius:17px;min-height:46px;font:inherit;font-size:18px;padding:8px 14px;box-shadow:0 4px #d2bdea;cursor:pointer}
+#berryBeat button:focus-visible {outline:3px solid #135fa5;outline-offset:3px}
+#berryBeat .pasture {margin:14px auto 0;padding:10px;border-radius:20px;background:linear-gradient(#ffffff22,#ffffff22),url('../../art/worlds/meadow/map.png') center 58%/cover}
+#berryBeat .pal {width:32%;height:112px}
+#berryBeat .pal>* {width:100%;height:100%}
+#berryBeat .speech {width:64%;padding:10px;background:white;border-radius:18px 18px 18px 3px;font-size:18px}
+#berryBeat p {margin:16px 0 10px;line-height:1.22}
+#berryBeat .picks {justify-content:center;flex-wrap:wrap;padding:6px 0 12px;gap:12px}
+#berryBeat .picks button {display:flex;align-items:center;justify-content:center;gap:6px;background:#d4f5de;box-shadow:0 4px #7ecaa2;min-width:76px;min-height:56px}
+#berryBeat .picks .right,#berryBeat.found .go {background:#166849;color:white;box-shadow:0 4px #10432f}
+#berryBeat .collected {justify-content:center;flex-basis:100%;padding:6px}
+#berryBeat footer {font-size:16px;text-align:left;border-top:2px dashed #e8cca9;padding-top:10px}
+#berryBeat .fruit {display:inline-block;position:relative;width:26px;height:26px;background:radial-gradient(circle at 34% 32%,#ffffffad 8%,transparent 11%),#e83953;border-radius:48% 48% 60% 60%;box-shadow:inset 0 -4px #46114a36}
+#berryBeat .fruit:before {content:'';position:absolute;left:45%;top:-5px;width:12px;height:7px;background:#308649;transform:rotate(-20deg);border-radius:100% 0}
+#berryBeat .blue {background-color:#5275cd;border-radius:50%}
+#berryBeat .purple {background-color:#663b8d}
+#berryBeat .empty {background:none;border:2px dashed #b9a793;box-shadow:none}
+#berryBeat .empty:before {display:none}
+#berryBeat .basket {min-width:62px;display:flex;justify-content:center;gap:4px;border-bottom:12px solid #b87331;border-radius:10px;color:#683707}
+@media(max-width:380px){
+  #berryBeat {padding:10px}
+  #berryBeat .picks button {padding:8px}
+  #berryBeat .fruit {width:20px;height:20px}
+}
+@media(max-height:510px) and (orientation:landscape){
+  #berryBeat[open] {display:grid;width:96vw;grid-template-columns:38% minmax(0,1fr);padding:9px;gap:6px 16px;font-size:18px}
+  #berryBeat header,#berryBeat footer {grid-column:1/-1}
+  #berryBeat .pasture {grid-row:2/4;flex-direction:column;margin:0;width:100%;justify-content:center}
+  #berryBeat .speech {width:100%;font-size:16px;padding:6px}
+  #berryBeat .pal {width:100%;height:68px}
+  #berryBeat p {margin:4px}
+  #berryBeat .picks {padding:0 0 6px}
+  #berryBeat footer {padding-top:4px}
+}
+.s2-fight-banner.meadow {padding:0 10px;background:#fff6d8;gap:8px}
+.meadow .jamTrail {position:relative;flex:1;max-width:460px;border-radius:12px;background:linear-gradient(90deg,#86cf83 var(--cleared),#be285e var(--cleared));height:15px;box-shadow:inset 0 3px #671f4524}
+.meadow .jamTrail span {position:absolute;width:40px;height:40px;top:50%;left:var(--cleared);transform:translate(-50%,-50%)}
+.meadow .jamTrail span>* {width:100%;height:100%}
+.meadow output {margin-left:10px;min-width:54px}
+@media(prefers-reduced-motion:no-preference){
+  #berryBeat.found .pal {animation:berryBounce .48s ease-out twice}
+  .meadow .jamTrail span {transition:left .35s ease-out}
+  @keyframes berryBounce {50%{transform:translateY(-10px) rotate(8deg)}}
+}
+.bonusq .choice .em.wordBonus {font:inherit;font-size:26px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.bonusq .choice:has(.wordBonus) {min-width:0}
+html.stage-on .bonusq .choices .choice .em.wordBonus,
+html.stage-on .bonusq .choices .choice .em.wordBonus .ea-word {font-size:24px;line-height:1.2}
+#berryBeat {position:fixed;inset:0}
+#berryBeat::backdrop {background:linear-gradient(#39425755,#27305380),url('../../art/worlds/meadow/map.png') center/cover}
+#berryBeat .pasture {background-position:20% 68%;background-size:160%}
+#berryBeat .picks button:disabled {opacity:1}
+#berryBeat .fruit.red {border-radius:50% 50% 45% 45% / 40% 40% 70% 70%;background-image:radial-gradient(#ffe69d 1px,transparent 1.6px);background-size:7px 7px}
+#berryBeat .fruit.purple {background-image:radial-gradient(circle,#9f68ba 15%,#623474 56%,transparent 60%);background-size:9px 9px}
+@media(prefers-reduced-motion:no-preference){
+  #berryBeat .collected .fruit:not(.empty):has(+.empty) {animation:berryBounce .3s ease-out}
+}
+#berryBeat .berryBush {
+  display:flex;justify-content:center;align-items:center;max-width:100%;padding:8px 0;
+  background:radial-gradient(ellipse at 40% 15%,#82cc59,#409357 75%);border-radius:42px;
+  box-shadow:inset 0 -7px #24654445,0 4px #c2d89d;
+}
+#berryBeat .berryBush button {background:none;box-shadow:none;padding:0;min-width:0;width:clamp(44px,12vw,54px);min-height:48px}
+#berryBeat .berryBush button:nth-child(even) .fruit {transform:translateY(6px)}
+#berryBeat .berryBush button:nth-child(odd) .fruit {transform:translateY(-6px)}
+#berryBeat .berryBush .fruit {height:32px;width:31px}
+#berryBeat .berryBush .picked .fruit {visibility:hidden}
+#berryBeat .berryBush button:focus-visible {outline:3px solid white;outline-offset:-3px}
+#berryBeat .matchPairs {align-items:flex-start}
+#berryBeat .matchPairs button {flex-direction:column}
+@media(max-height:510px) and (orientation:landscape){
+  #berryBeat .matchPairs {flex-direction:column;align-items:center;gap:6px}
+  #berryBeat .matchPairs button {flex-direction:row;justify-content:flex-start;min-width:158px;min-height:44px;padding:4px 12px}
+}

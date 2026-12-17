@@ -351,7 +351,7 @@
     var lock = G.geom && G.geom.sig === geomSig() ? G.geom : null;
     if (lock) {
       var lbw = lock.cols * lock.cw + lock.gap * (lock.cols - 1), lbh = lock.rows * lock.cs + lock.gap * (lock.rows - 1);
-      if (lbw > W + 1 || lbh > H + 1) lock = null;   // the box got smaller than the locked grid: fall back to a fresh fit
+      if (lbw > W + 1 || lbh > H + 1 || (lock.cs < 60 && Math.min(W / lock.cols, H / lock.rows) > lock.cs + 20)) lock = null;   // Refit on shrink or when a hidden map transition left a tiny grid.
     }
     if (!lock) G.geom = null;
     // Solo 20-cell boards: pick 5×4 or 4×5, whichever yields larger square tiles that still fit with no scroll.
@@ -605,7 +605,7 @@
   function armSkipGuard() { skipGuard = Date.now() + 500; }
   function blocked() {
     // Stage may move/remove a body-appended overlay without going through close(); don't let a stale flag eat movement keys.
-    if (UI.cardOpen && !document.querySelector('.overlay.on, .cutscene')) UI.cardOpen = false;
+    if (UI.cardOpen && !document.querySelector('.overlay.on, .cutscene, #berryBeat[open]')) UI.cardOpen = false;
     return UI.cardOpen || B.open || (A.Orient && A.Orient.blocked()) || A.Parent.isOpen() || !!A.$('#gate') || !!A.$('.cutscene') || !!(DEMO && DEMO.on) || Date.now() < (G.tapGuard || 0);
   }
 
@@ -708,7 +708,9 @@
     pl.el.classList.remove('happy', 'wobble');
     anim(pl, 'chomp', 460); SFX.chomp();
     if (cell.ok) {
-      cell.eaten = true; pl.correct++; pl.remaining--; var sig = C.recordAnswer(P, sid, true, ansOpt(pl, cell)); if (pl.rule.lib) sig = null; A.Pad.rumble(pl.i, 'light');   // library boards count as practice (key lib:<board>) but trigger no coach pop-ups
+      cell.eaten = true; pl.correct++; pl.remaining--;
+      if (STORY && SR && SR.cfg && SR.cfg.boss) A.Meadow.progress(pl.correct,pl.nOk);
+      var sig = C.recordAnswer(P, sid, true, ansOpt(pl, cell)); if (pl.rule.lib) sig = null; A.Pad.rumble(pl.i, 'light');   // library boards count as practice (key lib:<board>) but trigger no coach pop-ups
       // batch1: 3 right munches in a row give a lost heart back (max 3)
       if (!TWO && !GENTLE && !G.noRegen) { G.run = (G.run || 0) + 1; if (G.run >= (A.MUNCH_REGEN || 3)) { G.run = 0; if (G.hearts < 3) { G.hearts++; renderHearts(false, true); } } }
       setTimeout(function () { el.classList.add('eaten'); }, 160);
@@ -973,6 +975,11 @@
       '<h2 class="qq">' + A.esc(q.q) + ' <button class="speak sm" data-again aria-label="Hear it again">' + (A.Icons ? A.Icons.html('ui.speaker', { size: 32, decorative: true, cls: 'pp-pic', slot: 'munch:bonusspeak' }) : '') + '</button></h2>' +
       '<div class="choices n' + order.length + '">' + order.map(function (ci, k) { var c = q.choices[ci]; var em = A.Icons ? A.Icons.html(c.emoji, { size: 64, decorative: true, cls: 'pp-pic', context: 'quiz', word: c.text }) : c.emoji; return '<button class="choice" data-k="' + k + '"><span class="em"' + (c.size ? ' style="font-size:' + c.size + 'em"' : '') + '>' + em + '</span><span class="lb">' + A.esc(c.hideText ? '' : c.text) + '</span></button>'; }).join('') + '</div>' +
       '<div class="res" aria-live="polite"></div></div></div>');
+    ov.querySelectorAll('.choice .em').forEach(function (el) {
+      if (!el.querySelector('img,svg') && /[a-z]{2}/i.test(el.textContent)) {
+        el.classList.add('wordBonus'); el.style.removeProperty('font-size');
+      }
+    });
     B.t0 = Date.now();
     document.body.appendChild(ov); B.el = ov; UI.cardOpen = true;
     A.$$('.choice', ov).forEach(function (b) { b.addEventListener('click', function () { answer(+b.dataset.k); }); b.addEventListener('pointerenter', function () { if (!B.answered) select(+b.dataset.k); }); });
@@ -1479,6 +1486,7 @@
     PL.forEach(setupBoards);
     buildLevel();
     G.grum = !TWO && !STORY && P1.games && P1.games.munch && P1.games.munch.grumbly ? { r: ROWS - 1, c: COLS - 1 } : null;
+    if (STORY && SR && SR.cfg && SR.cfg.boss) A.Meadow.progress(0,PL[0].nOk);
     renderBoard(); setHost('happy'); G.active = true; G.winner = null;
     var rule = $('#rule'); rule.classList.remove('pop'); void rule.offsetWidth; rule.classList.add('pop');
     if (TWO) bubble(MODE === 'team' ? 'Munch your own color — together!' : 'Munch your own color — go!');
@@ -1593,6 +1601,11 @@
       var oldBanner = document.querySelector('.s2-fight-banner'); if (oldBanner) oldBanner.remove(); document.body.classList.toggle('s2-fighting', !!artBoss);
       if (artBoss) { var place = A.Story2.PLACES[A.Story2.placeOfStop(i)];
         var banner = A.el('<div class="s2-fight-banner"><img alt="" src="' + A.Story2.artURL(place, A.Story2.bossBeaten(P1, place.ix) ? 'portrait_rematch' : 'portrait') + '"><b>Mini boss: ' + A.esc(place.boss) + '</b></div>');
+        if (place.id === 'meadow') {
+          banner.classList.add('meadow');
+          banner.querySelector('b').textContent='Bramble';
+          banner.insertAdjacentHTML('beforeend','<div class="jamTrail" role="progressbar" aria-label="Jam cleared"><span>'+A.Blobs.forProfile(P1)+'</span></div><output></output>');
+        }
         $('#game .top').insertAdjacentElement('afterend', banner);
       }
       var chain = artBoss && !retry ? A.StoryMap2.encounter(P1, i) : Promise.resolve(), sd0 = ST.data(P1); sd0.seen = sd0.seen || {};
@@ -1625,6 +1638,9 @@
       });
       return chain.then(function () {
         if (artBoss) return;
+        if (s2place && A.Story2.placeOfStop(i)===0 && !A.Story2.passed(P1,i)) {
+          return A.Meadow.trail(P1,i,A.TITLES[slug?'baseball':stand?'stand':bub?'bubble':'munch']);
+        }
         var parts = stop.side ? ['area_' + stop.area.id].concat(cfg.helper ? ['story_helper'] : []) : ['story_stop', stop.n].concat(cfg.helper ? ['story_helper'] : practice ? ['story_practice'] : []);
         var where = (ST.placeName && ST.placeName(stop)) || stop.area.name;
         if (stop.side && cfg.boss) return cutscene({ title: where + '!', sub: 'Mini boss' + (C.byId[cfg.skill] ? ' · ' + C.byId[cfg.skill].name : ''), voice: ['s2_boss'], heroes: [P1], friends: met(A.Story2 ? [A.Story2.hero(P1)] : ['strawberry']) });
