@@ -309,7 +309,7 @@
     } else menu();
     function prompt(text) {
       dialog.querySelector('p').textContent = text;
-      A.Voice.say([{text:text}]);
+      A.Voice.say([{id:text==='Help Jammy pack a picnic! Start with Share equally.'?'picnic_math':undefined,text:text}]);
     }
     function button(label, fn, cls) {
       var el = document.createElement('button');

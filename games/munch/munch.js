@@ -171,6 +171,14 @@
       if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier, two: TWO, mine: mine, little: littleGrid() });
       if (!R) R = hard ? harderRule(pl.round.skill, pl.round.level) : (pl.round.tier && easierRule(pl.round.skill, pl.round.level, pl.round.tier)) || pl.round.skill.gen(pl.round.level);
       if (R && A.MunchSteady && A.MunchSteady.band) R = A.MunchSteady.band(R, { skill: pl.round.skill && pl.round.skill.id });   // munch-polish-1210: one board, one size band (number sentences)
+      if (STORY && SR && !SR.ch && A.Story2 && A.Story2.placeOfStop(SR.i)===0) {
+        if (pl.round.skill.id==='counting_visual_p' && SR.i===0) R=A.Meadow.countingBoard(pl.P);
+        if (R.text==='How many more dots to fill the five-frame?') {
+          R.text='How many empty spaces?'; R.say=[{id:'berry_empty',text:R.text}];
+        } else if (R.text==='Which two plates make five dots?') {
+          R.text='Which two plates make five?'; R.say=[{id:'berry_five',text:R.text}];
+        }
+      }
       if (R && R.maxOk != null && nOk > R.maxOk) nOk = Math.max(1, R.maxOk);
       if (R && R.lib && R.libCount) nOk = R.libCount(mine, littleGrid(), TWO, cpb);   // library-1129 caps (single 1-3; multi <=8 / 3-4 / 2P share)
       if (nOk > mine) nOk = mine;
@@ -1628,14 +1636,7 @@
         if (gf !== a.friend) { beat = (beat.match(/[^.!?]+[.!?]*\s*/g) || [beat]).map(function (x) { return x.trim(); }).filter(function (x) { return x.indexOf(gName) < 0 && !/^(Hi|Hello)\b/.test(x); }).join(' ') || 'Let\'s find the star-snacks here!'; bv = ['area_' + a.id, { text: beat }]; }
         return UI.card({ cls: 'storycard beat', tag: a.emoji + ' ' + a.name, title: A.Blobs.byId[gf].name + ' says…', art: '<div class="jump">' + A.Blobs.svg({ blob: gf, expr: 'happy' }) + '</div>', sub: beat, btn: 'OK ▶', voice: bv, minMs: 600 });
       });
-      // quality1 (rule 2): the very first Munch stop of a subject runs the same quick check as free Munch (UI.placement), so a
-      // strong kid is never kept on below-band stops just because Story came first. The stop then re-reads its skill.
-      if (!artBoss && !slug && !stand && !bub && !(A.toddler && A.toddler(P1)) && A.Coach && A.Store.settings.placement !== false) chain = chain.then(function () {
-        var sk0 = C.byId[cfg.skill], subj0 = sk0 && C.subjectOf(sk0), cur0 = subj0 && C.current(P1, subj0);
-        if (!cur0 || !A.Coach.wantsPlacement(P1, cur0.id)) return;
-        return UI.placement(P1, cur0).then(function () { A.Store.save(); cfg = ST.config(P1, i); SR.cfg = cfg;
-          PL[0].round = { skill: C.byId[cfg.skill], level: cfg.level, nOk: cfg.nOk, timeX: cfg.timeX, story: true, stop: stop, review: false, hard: !!(cfg.hard || cfg.bossHarder), tier: cfg.tier || 0 }; });
-      });
+      // Story uses the fitted stop immediately. Free Play still offers placement.
       return chain.then(function () {
         if (artBoss) return;
         if (s2place && A.Story2.placeOfStop(i)===0 && !A.Story2.passed(P1,i)) {

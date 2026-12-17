@@ -434,6 +434,7 @@
       tog('voice', 'Voice (master switch)', 'Off: no voice for anyone. On: each child follows their “How much talking” setting above.', s.voice) +
       tog('recorded', 'Use your recordings', 'Play the lines you recorded in the Voice recorder, when there is one.', s.recorded !== false) +
       tog('ttsClips', 'Use the built-in voice', 'A friendly recorded computer voice that comes with the game. Off: your device’s own reading voice is used instead.', s.ttsClips !== false) +
+      tog('deviceChatter', 'Device voice for extra chatter', 'When built-in clips are on, let the device read greetings and cheers without a clip. Turn off for quieter play. Questions and Listen still work.', s.deviceChatter !== false) +
       tog('mixVoice', 'Mix voices in one sentence', 'Off (recommended): a sentence uses your recordings only when you recorded every part of it, so the voice never switches halfway.', s.mixVoice) +
       '<button class="tog" data-x="rate"><span>Computer voice speed<small>For your device’s own reading voice only.</small></span><select data-rate><option value="0.8">Slow</option><option value="0.9">Normal</option><option value="1">Quick</option></select></button>' +
       '</div><h3>Music & games</h3><div class="togs">' +
@@ -473,7 +474,7 @@
     b.querySelector('[data-rate]').addEventListener('change', function (e) { s.rate = +e.target.value; save(); });
     A.$$('.tog[data-k]', b).forEach(function (t) { t.addEventListener('click', function () {
       var k = t.dataset.k; if (k === 'muteAll' || k === 'breakReminder') { s[k] = !s[k]; save(); t.classList.toggle('on'); if (A.Music) { A.Music.apply(); A.emit('music:changed'); } if (k === 'muteAll') A.Voice.stop(); return; }
-      s[k] = (k === 'recorded' || k === 'ttsClips' || k === 'music' || k === 'timer' || k === 'padRumble' || k === 'placement' || k === 'breaks') ? s[k] === false : !s[k]; save(); t.classList.toggle('on'); if (k === 'sound' && s.sound) A.Audio.sfx('tap'); if (k === 'orientFree' && A.Orient) A.Orient.refresh();
+      s[k] = (k === 'deviceChatter' || k === 'recorded' || k === 'ttsClips' || k === 'music' || k === 'timer' || k === 'padRumble' || k === 'placement' || k === 'breaks') ? s[k] === false : !s[k]; save(); t.classList.toggle('on'); if (k === 'sound' && s.sound) A.Audio.sfx('tap'); if (k === 'orientFree' && A.Orient) A.Orient.refresh();
       if (k === 'music' && A.Music) { A.Music.apply(); A.emit('music:changed'); }
     }); });
     b.querySelector('[data-test]').addEventListener('click', function () { A.Voice.say(['hub_im', 'blob_strawberry'], { force: true }); });

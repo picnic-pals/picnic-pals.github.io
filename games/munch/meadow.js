@@ -42,23 +42,35 @@
     find('footer span').textContent='Next · '+game;
     go.textContent='Skip';
     prompt.textContent=tasks[stage];
-    function speak(text){A.Voice.stop();A.Voice.say([{text}],{bubble:false});}
-    function read(){speak(find('.speech').textContent+'. '+prompt.textContent);}
-    find('.read').onclick=read;
+    const taskId=['pick'+goal,'blue'+goal,'more','share'+(little?1:2),'pattern'][stage];
+    let cue=taskId;
+    function read(requested){
+      A.Voice.say([{id:'berry_'+cue,text:prompt.textContent}],{bubble:false,kind:requested?'tap':'prompt'});
+    }
+    find('.read').onclick=()=>read(true);
     function control(label,html,action){
       const b=A.el('<button type="button">'+html+'</button>');
       b.setAttribute('aria-label',label);b.onclick=()=>action(b);picks.appendChild(b);
     }
-    function tell(text){
+    function tell(text,id){
       prompt.textContent=text;
-      speak(text);
+      cue=id||taskId;
+      if(id)read(false);
+      else A.Audio.sfx('pop');
     }
     function win(message){
       dialog.classList.add('found');
       picks.querySelectorAll('button').forEach(b=>b.disabled=true);
       find('.speech').textContent=name+' · '+end[stage];
       go.textContent='Play';go.focus();
-      A.Audio.sfx('pop');prompt.textContent=message;speak(message+' '+end[stage]);
+      A.Audio.sfx('pop');prompt.textContent=message;cue='win'+stage;
+      const voice=A.Voice.say([{id:'berry_'+cue,text:end[stage]}],{bubble:false,kind:'chatter'});
+      // A child can continue early or use Listen to pause automatic travel.
+      let cancelled=false;
+      find('.read').onclick=()=>{cancelled=true;read(true);};
+      Promise.all([voice,new Promise(done=>setTimeout(done,1400))]).then(()=>{
+        if(dialog.open&&!cancelled)dialog.close();
+      });
     }
     if(stage<2){
       const start=stage?goal-2:0;
@@ -93,13 +105,13 @@
         if(n===high){b.classList.add('right');win(high+' is more than '+low+'!');}
         else {
           picks.classList.add('matchPairs');
-          tell('Match the pairs. Which branch has one extra?');
+          tell('Match the pairs. Which branch has one extra?','pairs');
         }
       }));
     }else if(stage===3){
       const size=little?1:2,counts=[0,0];
       counts.forEach((_,i)=>control('Basket '+(i+1)+', empty','<span class="basket">+</span>',b=>{
-        if(counts[i]===size)return tell('That basket is full. Try the other one.');
+        if(counts[i]===size)return tell('That basket is full. Try the other one.','full');
         counts[i]++;
         b.firstChild.innerHTML=fruit(0).repeat(counts[i]);
         b.setAttribute('aria-label','Basket '+(i+1)+', '+counts[i]+' of '+size);
@@ -113,7 +125,7 @@
       picks.appendChild(strip);
       [0,1].forEach(i=>control(names[i],fruit(i),b=>{
         if(i===first){b.classList.add('right');strip.lastChild.replaceWith(b.firstChild.cloneNode());strip.setAttribute('aria-label',[first,second,first,second,first].map(n=>names[n]).join(', '));win('The pair repeats. Start with a '+names[first]+' again!');}
-        else tell('Say the first two berries out loud. Which one starts each pair?');
+        else tell('Say the first two berries out loud. Which one starts each pair?','repeat');
       }));
     }
     return new Promise(resolve=>{
@@ -135,5 +147,20 @@
     track.setAttribute('aria-valuenow',pct);
     banner.querySelector('output').textContent=correct+' / '+total;
   }
-  A.Meadow={trail,progress};
+  // A single countable set stays in view while the hero moves over large numerals.
+  function countingBoard(p){
+    const small=S.simple(p)||A.Story.path(p)==='little';
+    const n=small?A.rnd(2,5):A.rnd(5,10);
+    const spots=Array.from({length:small?5:10},(_,i)=>i<n?fruit(0):'<i class="fruit empty"></i>').join('');
+    const wrong=A.shuffle([n-1,n+1,n-2,n+2].filter(v=>v>0&&v<=(small?5:10)));
+    let next=0;
+    function number(v){
+      return {label:String(v),html:'<span class="st-ansnum">'+v+'</span>',fact:['w_thats',v]};
+    }
+    return {text:'How many berries? Find that number.',say:[{id:'berry_count',text:'How many berries? Find that number.'}],
+      pic:'<span class="berryCount" role="img" aria-label="'+n+' strawberries">'+spots+'</span>',
+      target:n,good:()=>number(n),bad:()=>number(wrong[next++%wrong.length]),
+      stepHint:()=>n>5?'The top row has five. Count on from five.':'Count each red berry once.'};
+  }
+  A.Meadow={trail,progress,countingBoard};
 })(window.Arcade);

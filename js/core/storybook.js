@@ -48,7 +48,7 @@
   }
   function wordClip(w) { var id = A.SightWords ? A.SightWords.lineId(w) : 'word_' + w; return A.Voice.ttsFor(id) || A.Voice.fileFor(id) ? id : null; }
   function speakWord(w) {
-    var c = clean(w); if (!c) return null;
+    var c = clean(w); if (!c || !A.Store.settings.voice || A.Store.settings.muteAll) return null;
     stopNarr();
     var id = wordClip(c), part = id ? { id: id, text: c } : { id: 'sbw_' + c, text: c };
     var r = { word: c, clip: id };
@@ -59,7 +59,7 @@
   }
   function speakNow(t) {
     A.Voice.stop();
-    try { if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(t); u.rate = .85; u.lang = 'en-US'; speechSynthesis.speak(u); } } catch (e) {}
+    try { if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(t); u.rate = A.Store.settings.rate || .9; u.lang = 'en-US'; if (A.Voice.deviceVoice()) { u.voice = A.Voice.deviceVoice(); u.lang = u.voice.lang; } speechSynthesis.speak(u); } } catch (e) {}
   }
 
   function build() {
@@ -130,14 +130,15 @@
     for (; f >= FONT_MIN; f -= 1) { tx.style.fontSize = (f * s) + 'px'; if (ln.offsetHeight <= tx.clientHeight - 2 && ln.scrollWidth <= tx.clientWidth - pad + 1) break; }
     ov.dataset.font = f;
   }
-  /* story2: pages 1, 4, 5 use the v2 text (A.StoryBook2Text) with the hero filled in ({hero} {food} {pals}); those pages have no
-     recorded clip yet, so Read to me uses the device voice (estimated word timings when the voice is off). */
+  // Personalized book clips are keyed by the actual hero. For other
+  // friends, fall back to speech so a different name is never played.
   function pageOf(i, v) {
     var base = PAGES[i][v], t2 = A.StoryBook2Text && A.StoryBook2Text[i] && A.StoryBook2Text[i][v]; if (!t2 || !A.Story2 || !P) return base;
-    var text = A.Story2.fill(t2, P); if (base && text === base.text) return base;   // same words as the recorded page: keep its clip
+    var text = A.Story2.fill(t2, P);
     var words = text.split(' '), w = [], t = .1;
     words.forEach(function (x) { var d = .16 + .055 * x.replace(/[^a-z]/gi, '').length + (/[.!?,"]$/.test(x) ? .3 : 0); w.push([t, t + d - .05]); t += d; });
-    return { id: 'story2_intro_' + (i + 1) + '_' + v, text: text, sec: t + .2, w: w, v2: true };
+    var key = 'storybook_' + (i + 1) + '_' + v + (i===0 || i===4 ? '_'+A.Story2.hero(P) : '');
+    return { id: key, text: text, sec: t + .2, w: w, v2: true };
   }
   function render() {
     var pg = pageOf(page, ver), tx = ov.querySelector('#sbkTxt'), known = knownWords(P);
@@ -175,8 +176,8 @@
   function narrate() {
     var pg = pageOf(page, ver), tok = ++narrTok, W = pg.w;
     A.StoryBook.lastNarration = pg.id;
-    var silent = (A.Store.settings && A.Store.settings.voice === false) || (A.Talk && A.Talk.mode() === 'off');   // "How much talking: Off" = no voice
-    var f = !silent && A.Voice.ttsFor(pg.id), url = f ? A.Voice.ttsUrl(f) : null;
+    var silent = (A.Store.settings && (A.Store.settings.voice === false || A.Store.settings.muteAll)) || (A.Talk && A.Talk.mode() === 'off');   // "How much talking: Off" = no voice
+    var f = !silent && A.Store.settings.ttsClips !== false && A.Voice.ttsFor(pg.id), url = f ? A.Voice.ttsUrl(f) : null;
     function follow(tnow) { var i = -1; for (var k = 0; k < W.length; k++) if (tnow >= W[k][0] - .02) i = k; hl(i); }
     function byClock(scale) {   // no clip (or voice off): the same timings on a clock
       var t0 = performance.now();
@@ -186,15 +187,23 @@
     if (url) {
       var a = audio = new Audio(url); a.volume = 1;
       var started = false;
-      a.onended = function () { if (tok === narrTok) { audio = null; doneNarr(); } };
+      a.onended = function () {
+        if (tok !== narrTok) return;
+        audio = null; doneNarr();
+        // Only the first narrated opening runs hands-free. The Book button,
+        // silent modes and self reading keep manual turns.
+        if (ov.dataset.auto === '1') timers.push(setTimeout(function(){
+          if (tok === narrTok && isOpen() && mode === 'read' && !document.hidden) next();
+        },1100));
+      };
       a.onerror = function () { if (tok === narrTok && !started) { audio = null; speech(); } };
       var p = a.play(); if (p && p.catch) p.catch(function () { if (tok === narrTok && !started) { audio = null; speech(); } });
-      (function tick() { if (tok !== narrTok || !audio) return; if (!a.paused && a.currentTime > 0) started = true; follow(a.currentTime); raf = requestAnimationFrame(tick); })();
+      (function tick() { if (tok !== narrTok || !audio) return; if (!a.paused && a.currentTime > 0) started = true; follow(pg.v2 && isFinite(a.duration) && a.duration>0 ? a.currentTime*pg.sec/a.duration : a.currentTime); raf = requestAnimationFrame(tick); })();
     } else if (!silent) speech(); else byClock(1);
     function speech() {   // browser voice: word boundaries when the browser gives them, else the clip timings on a clock
       if (!window.speechSynthesis) return byClock(1);
       try {
-        var u = new SpeechSynthesisUtterance(pg.text), starts = [], c = 0; u.rate = .85; u.lang = 'en-US';
+        var u = new SpeechSynthesisUtterance(pg.text), starts = [], c = 0; u.rate = A.Store.settings.rate || .9; u.lang = 'en-US'; if (A.Voice.deviceVoice()) { u.voice = A.Voice.deviceVoice(); u.lang = u.voice.lang; }
         pg.text.split(' ').forEach(function (w) { starts.push(c); c += w.length + 1; });
         var gotB = false;
         u.onboundary = function (e) { if (tok !== narrTok || e.name === 'sentence') return; gotB = true; var i = 0; for (var k = 0; k < starts.length; k++) if (e.charIndex >= starts[k]) i = k; hl(i); };
