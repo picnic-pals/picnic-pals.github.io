@@ -383,6 +383,7 @@
             f = gc || (f.op === '+' && N > 10 && N <= 20 ? F(10, '+', N - 10) : null); } }
         if (f && !r.wp) return factHint(f, lvl, s.id);
         if (r.wp && r.wp.a != null && r.wp.b != null) {
+          if (r.wp.setup >= 2 && lvl < 2 && tip) return box('',tip);
           var wf = F(r.wp.a, r.wp.op || '+', r.wp.b);
           if (wf) return factHint(wf, lvl, r.wp.op === '-' ? 's_mix' : 'a_mix');
         }
