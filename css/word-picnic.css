@@ -16,3 +16,11 @@
 #wordPicnic section button.active {outline:4px solid #126956;transform:translateY(-4px)}
 #wordPicnic footer button:first-child {background:#126956;color:white;box-shadow:0 4px #084737}
 #wordPicnic small {display:block;margin:14px auto 0;font-size:15px}
+
+/* Short screens held sideways: keep the "Word n of 6" line and every button in view without scrolling. */
+@media (max-height: 500px) {
+  #wordPicnic {max-height:96dvh;padding:10px 16px}
+  #wordPicnic p {margin:8px auto}
+  #wordPicnic section {padding:6px 0 12px}
+  #wordPicnic small {margin-top:8px}
+}
