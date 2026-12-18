@@ -588,3 +588,13 @@ button.fb-pill:active,
   .fb-throw-sub { font-size: 14px; }
   .fb-action-btn { height: 60px; min-width: 200px; font-size: 22px; }
 }
+
+.fb-clue {width:54px;height:54px;object-fit:contain;vertical-align:middle}
+.fb-dots {display:grid;grid-template-columns:repeat(5,10px);gap:4px;justify-content:center;margin:5px auto}
+.fb-dots i {width:10px;height:10px;border-radius:50%;background:#514288}
+.fb-ans {min-width:0}
+.fb-ans span {max-width:100%;overflow-wrap:anywhere}
+@media(max-height:500px){
+  .fb-clue {width:34px;height:34px}
+  .fb-qcard:has(.fb-clue,.fb-dots) .fb-prompt {font-size:16px}
+}
