@@ -288,6 +288,36 @@
     ['Bloop drew a star on the bag of nuts and a moon on the bag of seeds. Crisp wanted to feed seeds to the birds.', 'Which bag should Crisp take?', 'the moon bag', 'the star bag|both bags|neither bag', 'inf', 'Match what the birds need to the mark on its bag.'],
     ['Jammy made a paper boat. Water leaked through a small hole. He covered the hole with tape and tried again. This time the boat stayed dry inside.', 'Which detail shows the repair worked?', 'The inside stayed dry.', 'He found a hole.|He got some tape.|He made a boat.', 'inf', 'Look for the result after Jammy used tape.']
   );
+  // Append only. Saved sequences and narration files use these indices.
+  G.clueStart = G.RC.map(level=>level.length);
+  G.RC[0].push(
+    ["Jammy set a red cup by the jug. A blue cup sat on the rug.", "Which cup was by the jug?", "the red cup", "the blue cup|both cups|neither cup", "lit", "Read the line with the word jug."],
+    ["Bloop hung a hat on a peg. Then she put her wet boots in a tub.", "What went in the tub?", "the boots", "the hat|the peg|the rug", "lit", "Find the word wet."],
+    ["Crisp dug a hole. He put a seed in it. Then he covered the seed with dirt.", "What did Crisp do just before he put in the seed?", "He dug a hole.", "He covered it.|He picked a leaf.|He got a cup.", "lit", "Go back one step from planting the seed."],
+    ["A gust blew the map off the mat. Bloop put a rock on each end of the map.", "Why did Bloop use rocks?", "to hold the map down", "to draw a road|to clean the mat|to hide the trail", "inf", "What did the wind do?"],
+    ["Jammy saw tiny tracks in the mud. A duck waddled away, leaving more of the same tracks.", "Who made the tracks?", "a duck", "a cat|a dog|a frog", "inf", "Who left more tracks?"],
+    ["Crisp packed a pan and a pot. The pot had a lid. The pan did not.", "What had a lid?", "the pot", "the pan|both items|neither item", "lit", "Look at the second sentence."],
+    ["The bell rang. Bloop ran to the gate. Jammy waved from the path.", "Who waved?", "Jammy", "Bloop|Crisp|Crunch", "lit", "Find the action word waved."],
+    ["Crisp put a scarf on his snow pal. At noon only the scarf and a puddle were left.", "What happened to the snow pal?", "It melted.", "It grew taller.|It ran home.|It put on a hat.", "inf", "Think about where the water came from."],
+    ["Bloop cut a pear. She gave a slice to Crisp. She put the rest in a tin.", "What did Crisp get?", "a slice of pear", "a tin|a whole pear|a cup of juice", "lit", "Find the part about giving."],
+    ["Jammy held a net over the pond. A frog leaped out with a splash. Drops ran down his face.", "Why was Jammy wet?", "The frog splashed him.", "He took a bath.|It snowed.|He spilled milk.", "inf", "Which action moved the water?"],
+    ["Crunch set out a kite. Its tail lay still. Even the leaves on the trees did not move.", "What did Crunch need to fly the kite?", "wind", "rain|a new tail|more leaves", "inf", "Why were the leaves still?"],
+    ["The pals ate near a log. They played tag by the pond. They read under a tree.", "Where did they play tag?", "by the pond", "near the log|under the tree|in a tent", "lit", "Look for the words played tag."]
+  );
+  G.RC[1].push(
+    ["Bloop marked the trail with bits of bread. On the way back she found birds pecking at the last bit. Next time she used bright stones.", "Why were stones a better choice?", "Birds would leave them.", "Birds could eat them.|They would float.|They would grow.", "inf", "What happened to the bread?"],
+    ["Jammy rinsed the berries before he sliced them. He mixed the slices into yogurt and put the bowl on ice.", "What happened right after he sliced the berries?", "He mixed them in.", "He rinsed them.|He picked them.|He chilled the bowl.", "lit", "Find the step between slicing and chilling."],
+    ["Two signs stood at the fork. The short trail crossed a stream. The long trail stayed dry. Crisp had a hole in his boot and took the long trail.", "What did Crisp want to avoid?", "a wet foot", "a long walk|a dry path|a fork in the trail", "inf", "How could a hole in a boot cause trouble?"],
+    ["Crunch set out a bowl of water for a pup. The pup sniffed it and ran to the shade. Crunch moved the bowl there. The pup drank.", "Where did the pup drink?", "in the shade", "on the trail|in a stream|by the gate", "lit", "What place does there mean?"],
+    ["Bloop and Jammy each made a paper fan. Bloop folded her paper many times. Jammy rolled his into a tube. Only Bloop could spread hers wide.", "How were the two fans alike?", "Both used paper.", "Both spread wide.|Both were tubes.|Both had folds.", "lit", "Read the first sentence to see what they shared."],
+    ["Crisp saw a long line at the lemonade stand. He set out another jug and helped fill cups. Soon the last pal had a drink.", "What problem did Crisp help solve?", "a long wait", "a lost cup|a broken jug|a sour drink", "inf", "Why would a second helper be useful?"],
+    ["Jammy put a dry cloth under the basket. After lunch the cloth was sticky. A jar of honey lay on its side with the lid off.", "What most likely made the cloth sticky?", "Honey leaked out.", "Rain fell on it.|The cloth dried.|The basket moved.", "inf", "Which container was open?"],
+    ["Bloop heard a tapping inside the tent. She peeked in and saw a branch brushing the cloth each time the wind blew.", "What made the tapping sound?", "a branch", "a bird|a tent peg|a falling cup", "lit", "What touched the tent?"],
+    ["Crunch practiced a new pass. His first throw fell short. He tried again and again. At last the ball sailed into Bloop’s paws.", "Which detail shows Crunch kept trying?", "He threw it many times.", "Bloop had paws.|The ball fell short.|He had a ball.", "inf", "Look for a phrase that means he repeated an action."],
+    ["The pals planned to eat outside. Dark clouds rolled in. They carried the food onto a covered porch just before the rain began.", "Why did the pals change their plan?", "They expected rain.", "The food was gone.|The sun was hot.|The porch was wet.", "inf", "What warning did the sky give them?"],
+    ["Jammy sent a note asking for a spoon. Crisp brought a fork instead. Jammy pointed to the soup and Crisp hurried back to the basket.", "What will Crisp probably bring next?", "a spoon", "another fork|a kite|a blanket", "inf", "Reread the request in the note."],
+    ["Bloop planted beans in two pots. She watered both each day. One pot stood in the sun and one stood in a dark shed.", "What was different about the two pots?", "the light they got", "the kind of seed|how often she watered|who planted them", "lit", "Compare the places where the pots stood."]
+  );
   G.rcWrong = function (r) { return r[3].split('|'); };
   // 12/14: two older stories mention a cake / eggs; their recorded clips stay (numbers are kept) but the stories are no longer picked
   G.RC_RETIRED = { 0: [7], 1: [5] };

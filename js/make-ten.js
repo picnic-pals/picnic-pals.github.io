@@ -1,6 +1,31 @@
 // Untimed practice. Demonstrations and retries never enter the skill record.
 (function (A) {
   'use strict';
+  const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']];
+  // All parts, totals and differences have matching spoken sentences.
+  const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4],
+    [4,5],[6,4],[6,7],[7,5],[7,6],[8,4],[8,7],[9,3],[9,5],[12,3],[13,4]];
+  function comparisonCard({sequence,missing,fewer,easier,harder}){
+    const pool=amounts.filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
+    const cycle=Math.floor(sequence/(pool.length*pairs.length));
+    // Shift the numbers each cycle so the same unknown isn't tied to the same quantities.
+    const [small,extra]=pool[(sequence+cycle)%pool.length];
+    return A.Curriculum.compareStory(small+extra,small,extra,...pairs[sequence%pairs.length],missing,fewer);
+  }
+  // Signed changes let the second event either add to or take from the first result.
+  const tasks=[['pick',8,4,-5],['1',14,-6,-3],['2',7,6,-4],
+    ['3',16,-5,-4],['straw',9,6,-7],['5',18,-4,-6],
+    ['ribbons',13,-5,4],['buns',6,5,-4],['boats',17,-3,-6],
+    ['flags',5,4,6],['birds',12,-7,3],['pears',8,7,-6],
+    ['tickets',20,-8,-5],['stars',7,5,4],['frogs',15,-9,5],
+    ['maps',9,8,-5],['pins',19,-6,-4],['shells',8,3,7]];
+  function twoStepCard(index){
+    const [id,a,b,c]=tasks[index%tasks.length], first=a+b;
+    const expression=(n,d)=>n+(d>0?' + ':' − ')+Math.abs(d);
+    const cue=b>0?(c>0?'join':'add'):(c>0?'return':'sub');
+    return {id,a,b,c,first,answer:first+c,sum:expression(a,b),last:expression(first,c),cue};
+  }
+  A.PicnicProblems={comparisonCard,twoStepCard,count:tasks.length};
   A.makeTenTile = function () {
     var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
@@ -156,12 +181,8 @@
       const plan=A.PracticeEvidence.comparisonPlan(A.Store.active());
       const {sequence:index,missing}=plan;
       clearLesson('Compare groups');
-      const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']];
-      const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4]];
-      // Keep the complete sentence recordings even when changing difficulty.
-      const pool=amounts.filter(([a,b])=>plan.easier ? a+b<=10 : plan.harder ? a+b>=15 : true);
-      const [small,extra]=pool[index%pool.length], big=small+extra;
-      const q=A.Curriculum.compareStory(big,small,extra,...pairs[index%pairs.length],missing,plan.fewer);
+      const q=comparisonCard(plan);
+      const {small,extra,big}=q;
       const key='math:compare:'+missing, player=A.Store.active();
       let help=false,retry=false;
       const story=A.el('<div class="compareStory"></div>');
@@ -454,10 +475,7 @@
     } else menu();
     function twoSteps(index){
       clearLesson('Two steps');
-      const tasks=[['pick',8,4,5],['1',14,-6,3],['2',7,6,4],
-        ['3',16,-5,4],['straw',9,6,7],['5',18,-4,6]];
-      const [id,a,b,c]=tasks[index%tasks.length], first=a+b, answer=first-c;
-      const sum=a+(b>0?' + ':' − ')+Math.abs(b);
+      const {id,a,c,first,answer,sum,last,cue}=twoStepCard(index);
       const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
       const line=id=>Object.keys(lines).find(text=>lines[text]==='lagoon_'+id);
       const text=line(id);
@@ -471,10 +489,10 @@
       let help=false,retry=false;
       function hint(){
         help=true;
-        equation(sum+' = '+first+' → '+first+' − '+c+' = ?');
-        prompt(line(b>0?'add':'sub'));
+        equation(sum+' = '+first+' → '+last+' = ?');
+        prompt(line(cue));
       }
-      A.shuffle([answer,first,a-c]).forEach(value=>button(value,()=>{
+      A.shuffle([answer,first,a+c]).forEach(value=>button(value,()=>{
         const ok=value===answer;
         A.PracticeEvidence.record(A.Store.active(),'math','math:Two steps',id,ok,{help,retry});
         A.Store.save();
@@ -483,7 +501,7 @@
         if(!ok){retry=true;hint();return;}
         A.Voice.stop();
         actions.replaceChildren();
-        equation(sum+' = '+first+' → '+first+' − '+c+' = '+answer);
+        equation(sum+' = '+first+' → '+last+' = '+answer);
         dialog.querySelector('p').textContent='You did it!';
         trailNext(()=>A.TrailPractice.plan(A.Store.active()).topic==='Two steps'?twoSteps(index+1):compare());
       },'choice'));

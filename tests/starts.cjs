@@ -69,8 +69,11 @@ const assert=require('node:assert/strict');
   await tap('.s2-place[data-k="1"]');
   const level=n=>tap('.s2-lv[data-i="'+L[n]+'"]');
   await level(2);
+  await page.locator('#wordPicnic').getByText('Help me',{exact:true}).tap();
+  assert.match(await page.innerText('#wordPicnic small'),/word jug/);
   for(let i=0;i<4;i++){
-    await page.getByText('Story '+(i+1)+' of 4',{exact:true}).waitFor();
+    if(i===0)await page.getByText('Read the line with the word jug.',{exact:true}).waitFor();
+    else await page.getByText('Story '+(i+1)+' of 4',{exact:true}).waitFor();
     const answer=await page.evaluate(()=>Arcade.Grade1Words.RC[0].find(row=>row[0]===document.querySelector('#wordPicnic p').textContent)[2]);
     await page.locator('#wordPicnic section').getByRole('button',{name:answer,exact:true}).tap();
   }

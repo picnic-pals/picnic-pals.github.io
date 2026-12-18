@@ -191,7 +191,12 @@
     }
     function passage(){
       const {level,stories}=trail.plan, bank=A.Grade1Words;
-      const pool=bank.RC[level].map((_,i)=>i).filter(i=>!bank.RC_RETIRED[level].includes(i));
+      // Mix the new clues into the trail without changing any saved passage IDs.
+      const pool=[], start=bank.clueStart[level];
+      for(let i=0;i<start;i++){
+        if(i%3===0 && start+i/3<bank.RC[level].length)pool.push(start+i/3);
+        if(!bank.RC_RETIRED[level].includes(i))pool.push(i);
+      }
       const key='word:story'+level;
       const previous=stories.filter(x=>x.skill===key).at(-1);
       const id=pool[(pool.indexOf(previous?.sequence)+1+solved)%pool.length];
@@ -208,7 +213,7 @@
           why:'What happened just before? Look for a reason.',how:'Find the part that explains what happened.'};
         note.textContent=row[5]||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
       }
-      for(const value of A.shuffle([answer,...bank.rcWrong(row).slice(0,2)])){
+      for(const value of A.shuffle([answer,...A.shuffle(bank.rcWrong(row)).slice(0,2)])){
         button(parts,value,()=>{
           const ok=value===answer;
           A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,sequence:id,level});
