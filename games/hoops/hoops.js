@@ -798,10 +798,20 @@
   }
   function shotTap(e) {
     if (G.view !== 'shot' || G.shotS !== 'aim' || G.flying) return;
+    if (e && e.isPrimary === false) return;
+    if (e && e.repeat) return;
     if (e && e.target && e.target.closest && e.target.closest('.sb-home,.sb-rbtn')) return;
     if (e && e.preventDefault) e.preventDefault();
+    var nowGate = performance.now();
+    if (G.tapGate && nowGate - G.tapGate < 90) return;
+    G.tapGate = nowGate;
     var tb = app.querySelector('[data-k=tapball]');
-    if (tb) { tb.classList.add('pressed'); setTimeout(function () { tb.classList.remove('pressed'); }, 110); }
+    if (tb) {
+      tb.classList.remove('released');
+      tb.classList.add('pressed');
+    }
+    var ring = app.querySelector('.sb-tapring');
+    if (ring) { ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse'); }
     var now = performance.now(), sp = G.sp;
     var minGap = FAST ? 30 : 180;
     if (G.lock.v == null) {
@@ -823,8 +833,9 @@
   function resolveShot() {
     var out = K.judge(G.lock.v, G.lock.a, G.sp), roll = FORCE.roll ? FORCE.roll === 'in' : Math.random() < 0.5;
     var made = out === 'make' || (out === 'near' && roll), gold = G.gold, R = G.R;
-    G.lastShot = { out: out, roll: out === 'near' ? (roll ? 'in' : 'out') : null, made: made, gold: gold };
-    G.log.push({ ev: 'result', out: out, made: made, roll: G.lastShot.roll, gold: gold });
+    G.missWhy = missWhy();
+    G.lastShot = { out: out, roll: out === 'near' ? (roll ? 'in' : 'out') : null, made: made, gold: gold, why: G.missWhy };
+    G.log.push({ ev: 'result', out: out, made: made, roll: G.lastShot.roll, gold: gold, why: G.missWhy });
     G.flying = true; G.busy = true;
     return flight(out).then(function () {
       G.flying = false;
@@ -832,20 +843,30 @@
       if (out === 'make') {
         finishShot(made);
         renderShot('make', { popIdx: gold ? null : idx });
+        rippleNet(gold); burstCelebrate(gold);
         sfx('win');
         say([gold ? { text: 'Golden swish!' } : pickOne(['fb_wow', 'fb_hooray', 'fb_great_job'])], 'chatter');
         return wait(1650);
       }
       if (out === 'near') {
-        renderShot('near', { pending: true }); sfx('boing'); say(['fb_so_close'], 'chatter');
+        renderShot('near', { pending: true, banner: whyText(G.missWhy) });
+        flashRim(); bounceResultBall(G.missWhy);
+        sfx('boing'); say(['fb_so_close'], 'chatter');
         return wait(950).then(function () {
           finishShot(made);
-          if (made) { renderShot('make', { popIdx: gold ? null : idx, banner: gold ? 'Golden swish!' : 'In it goes!' }); sfx('win'); return wait(1450); }
-          renderShot('near', { popIdx: gold ? null : idx, sub: 'Your words still count!' }); return wait(1350);
+          if (made) {
+            renderShot('make', { popIdx: gold ? null : idx, banner: gold ? 'Golden swish!' : 'In it goes!' });
+            rippleNet(gold); burstCelebrate(gold);
+            sfx('win'); return wait(1450);
+          }
+          renderShot('near', { popIdx: gold ? null : idx, banner: whyText(G.missWhy), sub: 'Your words still count!' });
+          bounceResultBall(G.missWhy);
+          return wait(1350);
         });
       }
       finishShot(false);
-      renderShot('miss', { popIdx: gold ? null : idx, sub: 'Your words still count!' });
+      renderShot('miss', { popIdx: gold ? null : idx, banner: whyText(G.missWhy), sub: 'Your words still count!' });
+      flashRim(); bounceResultBall(G.missWhy);
       sfx('oops'); say(['fb_oops'], 'chatter'); return wait(1650);
     }).then(function () { G.busy = false; if (gold) return endRound(); return nextWord(); });
   }
@@ -854,17 +875,102 @@
     if (G.gold) G.R.bonusShot = !!made;
     var ch = K.shotDone(P, G.R, made, G.gold); if (ch) G.log.push({ ev: 'adapt', ch: ch, adapt: K.data(P).adapt }); A.Store.save();
   }
+  function missWhy() {
+    var sp = G.sp, lv = G.lock.v, la = G.lock.a;
+    if (lv == null || la == null || !sp) return 'short';
+    var dv = Math.abs(lv - 0.5), da = Math.abs(la - 0.5);
+    var zv = K.zoneOf(lv, sp), za = K.zoneOf(la, sp);
+    if (zv === 'green' && za !== 'green') return la < 0.5 ? 'left' : 'right';
+    if (za === 'green' && zv !== 'green') return lv < 0.5 ? 'long' : 'short';
+    if (da > dv + 0.001) return la < 0.5 ? 'left' : 'right';
+    if (dv > da + 0.001) return lv < 0.5 ? 'long' : 'short';
+    return la < 0.5 ? 'left' : 'right';
+  }
+  function whyText(why) {
+    return { left: 'A little left!', right: 'A little right!', short: 'A little short!', long: 'A little long!' }[why] || 'So close!';
+  }
+  function reducedMotion() {
+    try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  function flightTarget(out, why) {
+    var g = G.geo, sb = g.sb;
+    if (out === 'make') return { x: g.hcx - sb / 2, y: g.rimY - sb * 0.55 };
+    if (out === 'near') {
+      if (why === 'left') return { x: g.hcx - g.rimW * 0.62 - sb * 0.15, y: g.rimY - sb * 0.42 };
+      if (why === 'right') return { x: g.hcx + g.rimW * 0.42, y: g.rimY - sb * 0.42 };
+      if (why === 'long') return { x: g.hcx - sb * 0.15, y: g.rimY - sb * 1.05 };
+      return { x: g.hcx + g.rimW * 0.18, y: g.rimY - sb * 0.15 }; // short: front rim
+    }
+    if (why === 'left') return { x: Math.max(6, g.hcx - g.hw * 0.72), y: g.rimY + g.hh * 0.08 };
+    if (why === 'right') return { x: Math.min(W - sb - 6, g.hcx + g.hw * 0.55), y: g.rimY + g.hh * 0.10 };
+    if (why === 'long') return { x: g.hcx - sb * 0.1, y: Math.max(g.hy + 4, g.rimY - g.hh * 0.22) };
+    return { x: Math.max(6, g.hcx - g.hw * 0.55 - sb * 0.2), y: g.rimY + g.hh * 0.22 };
+  }
   function flight(out) {
-    var g = G.geo, b = app.querySelector('[data-k=tapball]'); app.querySelectorAll('.sb-tapring,[data-k=label]').forEach(function (e) { e.remove(); });
-    if (!g || !b || !b.animate || FAST) return wait(FAST ? 30 : 0);
-    var sb = g.sb, tx, ty;
-    if (out === 'make') { tx = g.hcx - sb / 2; ty = g.rimY - sb * 0.6; }
-    else if (out === 'near') { tx = g.hcx + g.rimW * 0.5 - sb * 0.6; ty = g.rimY - sb * 0.78; }
-    else { tx = Math.max(v(8, 12), g.hcx - g.hw * 0.62 - sb * 0.2); ty = g.rimY + g.hh * 0.2 - v(20, 36); }
-    var sc = sb / g.D, dx = tx - g.ballX, dy = ty - g.ballY, apex = Math.min(g.hy - g.ballY - g.D * 0.2, dy - g.hh * 0.25);
-    b.style.transformOrigin = '0 0'; b.style.zIndex = 8;
-    var an = b.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(' + dx * 0.5 + 'px,' + apex + 'px) scale(' + (1 + sc) / 2 + ')', offset: 0.55 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')' }], { duration: 680, easing: 'ease-in-out', fill: 'forwards' });
-    return new Promise(function (r) { an.onfinish = r; setTimeout(r, 850); });
+    var g = G.geo, b = app.querySelector('[data-k=tapball]');
+    app.querySelectorAll('.sb-tapring,[data-k=label]').forEach(function (e) { e.remove(); });
+    if (!g || !b || FAST || reducedMotion()) return wait(FAST ? 30 : 40);
+    var why = G.missWhy || 'short', tgt = flightTarget(out, why), sb = g.sb;
+    var x0 = g.ballX, y0 = g.ballY, x1 = tgt.x, y1 = tgt.y;
+    var sc1 = Math.max(0.42, sb / g.D);
+    var cx = (x0 + x1) / 2 + (why === 'left' ? -g.D * 0.08 : why === 'right' ? g.D * 0.08 : 0);
+    var cy = Math.min(y0, y1) - Math.max(g.D * 0.85, g.hh * 0.42);
+    var img = b.querySelector('img') || b;
+    b.style.transformOrigin = '50% 50%';
+    b.style.zIndex = 12;
+    var dur = 760, t0 = performance.now(), spin = out === 'make' ? 420 : 520;
+    return new Promise(function (resolve) {
+      function step(now) {
+        var t = Math.min(1, (now - t0) / dur);
+        var u = 1 - t;
+        var x = u * u * x0 + 2 * u * t * cx + t * t * x1;
+        var y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+        var sc = 1 + (sc1 - 1) * t;
+        // depth: slightly larger at the top of the arc, smaller as it reaches the hoop
+        var depth = 1 + 0.08 * Math.sin(Math.PI * t);
+        b.style.left = x + 'px';
+        b.style.top = y + 'px';
+        b.style.transform = 'scale(' + (sc * depth).toFixed(3) + ')';
+        img.style.transform = 'rotate(' + (spin * t).toFixed(1) + 'deg)';
+        if (t < 1) requestAnimationFrame(step);
+        else resolve();
+      }
+      requestAnimationFrame(step);
+      setTimeout(resolve, dur + 220);
+    });
+  }
+  function burstCelebrate(gold) {
+    var g = G.geo; if (!g) return;
+    var n = gold ? 18 : 12;
+    var colors = gold ? ['#ffe58a', '#ffd23c', '#fff6c9', '#ffb703', '#fff'] : ['#ff7fa8', '#ffd23c', '#6fdc8c', '#7bc4ff', '#b48cff', '#fff'];
+    for (var i = 0; i < n; i++) {
+      var ang = (i / n) * Math.PI * 2;
+      var dist = g.rimW * (0.55 + (i % 4) * 0.18);
+      var el = E('fx', 'sb-burst' + (gold ? ' gold' : ''), g.hcx - 6, g.rimY - 6, gold ? 14 : 11, gold ? 18 : 14);
+      el.style.background = colors[i % colors.length];
+      el.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      el.style.setProperty('--dy', (Math.sin(ang) * dist * 0.85 + 28).toFixed(1) + 'px');
+      el.style.animationDelay = (i % 5) * 0.03 + 's';
+    }
+    if (gold) {
+      for (var k = 0; k < 6; k++) spark(g.hcx + Math.cos(k) * g.rimW * 0.9, g.rimY + Math.sin(k * 1.7) * g.rimW * 0.55, 12 + (k % 3) * 4, k % 2 ? '#ffe58a' : '#fff');
+    }
+  }
+  function rippleNet(gold) {
+    var net = app.querySelector('[data-k=hoopf]') || app.querySelector('.sb-hoopf');
+    if (!net) return;
+    net.classList.add('sb-net-ripple');
+    if (gold) net.classList.add('gold');
+  }
+  function bounceResultBall(why) {
+    var ball = app.querySelector('[data-k=ball]');
+    if (!ball || reducedMotion()) return;
+    ball.classList.add('sb-rim-bounce', 'why-' + (why || 'short'));
+  }
+  function flashRim() {
+    var g = G.geo; if (!g) return;
+    var f = E('fx', 'sb-rimflash', g.hcx - g.rimW * 0.55, g.rimY - g.rimW * 0.18, g.rimW * 1.1, g.rimW * 0.42);
+    setTimeout(function () { if (f.parentNode) f.remove(); }, 700);
   }
 
   /* ================= END: the sticker screen ================= */
@@ -1015,10 +1121,19 @@
     else if (G.view === 'end') renderEnd();
   }
   app.addEventListener('pointerdown', shotTap);
+  function shotRelease() {
+    var tb = app.querySelector('[data-k=tapball]');
+    if (!tb) return;
+    tb.classList.remove('pressed');
+    tb.classList.add('released');
+    setTimeout(function () { tb.classList.remove('released'); }, 160);
+  }
+  app.addEventListener('pointerup', shotRelease);
+  app.addEventListener('pointercancel', shotRelease);
   document.addEventListener('keydown', function (e) {
     if (UI.cardOpen || (A.Parent && A.Parent.isOpen && A.Parent.isOpen())) return;
     if (e.key === 'Escape') return goHome();
-    if (G.view === 'shot' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); return shotTap(null); }
+    if (G.view === 'shot' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (e.repeat) return; return shotTap(e); }
     if (G.view === 'end' && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault();
       var nx = app.querySelector('[data-k=next]'), bk = app.querySelector('[data-k=book]');
