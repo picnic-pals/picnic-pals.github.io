@@ -25,7 +25,8 @@ const assert=require('node:assert/strict');
         if(!G.RC_RETIRED[level].includes(i)){
           for(const prefix of ['rc','rcq'])verify(Arcade.Voice.ttsFor(prefix+'_'+level+'_'+i),'Missing story audio '+level+'/'+i);
         }
-        if(i<G.RC[level].length-12)return;
+        if(i<G.clueStart[level])return;
+        verify(G.RC[level][i][5] && !story.includes("undefined"),question);
         const key='rc_'+level+'_'+i;
         window.__forceRC=key;
         const q=C.byId.comprehension.ask(level,4);
@@ -65,15 +66,32 @@ const assert=require('node:assert/strict');
       const parts=Arcade.Voice.lessonParts(text);
       verify(parts.every(x=>x.id && Arcade.Voice.ttsFor(x.id)) && Arcade.Voice.text(parts)===text,text);
     }
-    for(let i=0;i<330;i++){
-      const pair=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']][i%5];
-      const [small,extra]=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4]][i%11];
-      const q=C.compareStory(small+extra,small,extra,...pair,['large','small','difference'][i%3],i%6>=3);
-      hasAudio(q.text);
-      hasAudio(q.hint);
-      hasAudio('That is how many extra. '+q.hint);
-      hasAudio('Match '+small+' pairs. The '+extra+' extra '+pair[0]+' make the difference.');
+    const bank=Arcade.PicnicProblems, texts=new Set();
+    for(let sequence=0;sequence<110;sequence++){
+      for(const missing of ['large','small','difference'])for(const fewer of [false,true]){
+        const q=bank.comparisonCard({sequence,missing,fewer});
+        const {small,extra,big,largeName}=q;
+        verify(q.answer===({large:big,small,difference:extra})[missing]&&big===small+extra,q.text);
+        texts.add(q.text);
+        hasAudio(q.text);
+        hasAudio(q.hint);
+        hasAudio('That is how many extra. '+q.hint);
+        hasAudio('Match '+small+' pairs. The '+extra+' extra '+largeName+' make the difference.');
+      }
     }
+    verify(texts.size===660,'Comparison coverage '+texts.size);
+    const expected=[7,5,9,7,8,8,12,7,8,15,8,9,7,16,11,12,9,18];
+    verify(bank.count===expected.length,'Two-step coverage');
+    const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
+    expected.forEach((answer,i)=>{
+      const q=bank.twoStepCard(i);
+      const line=key=>Object.keys(lines).find(t=>lines[t]==='lagoon_'+key);
+      const text=line(q.id);
+      verify(text.match(/\d+/g).join() === [q.a,Math.abs(q.b),Math.abs(q.c)].join(),text);
+      verify(q.answer===answer&&new Set([answer,q.first,q.a+q.c]).size===3,text);
+      hasAudio(text);
+      hasAudio(line(q.cue));
+    });
     return counts;
   });
   assert.equal(result.length,2);
