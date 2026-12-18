@@ -31,7 +31,7 @@
     const latestStory=rows.filter(x=>x.skill===steps||x.skill.startsWith(compare)||x.comparison).at(-1);
     const review=support(steps)&&latestStory?.skill===steps;
     let topic='Compare groups';
-    if(strong&&!review)topic='Two steps';
+    if(strong&&!review&&!A.PracticeEvidence.comparisonPlan(p).overdue)topic='Two steps';
     else if(support(compare)&&!ready(tens))topic='Place value';
     else if(!comparisons.length&&math!=null){
       const counting=math===0&&!ready('math:Counting')&&!practiced('math','count10');
