@@ -54,6 +54,25 @@ async function run() {
         for(let i=0;i<L.CFG.mastMin;i++) C.recordAnswer(p,sid,correct,options);
         return p;
       }
+      const retryKid=learner(), rate=L.state(retryKid,'math');
+      for(let i=0;i<2;i++){
+        C.recordAnswer(retryKid,sid,false,{key:i});
+        C.recordAnswer(retryKid,sid,true,{key:i,hint:true,retry:true});
+      }
+      C.recordAnswer(retryKid,sid,true,{untouched:true});
+      checks.retryKeepsSupport=rate.missRun===2 && rate.hint && rate.n===2 &&
+        retryKid.skills[sid].attempts===2 && retryKid.skills[sid].correct===0;
+      for(let i=0;i<32;i++) C.recordAnswer(retryKid,sid,true,{key:i,guided:true});
+      checks.noGuidedMastery=Coach.ready(retryKid,sid).n===2 && Coach.winnable(retryKid,sid)===0;
+      checks.noGuidedStep=Arcade.Steps.ready(retryKid,sid).n===2;
+      const speedy=learner(),step=C.byId.wordprob;
+      C.state(speedy,step.id).level=1;
+      for(let i=0;i<5;i++) C.recordAnswer(speedy,step.id,true,{key:'item'+i,ms:500});
+      C.finishRound(speedy,{skill:step,level:1},{correct:5,wrong:0});
+      checks.noSpeedOnlyMastery=C.state(speedy,step.id).status!=='mastered';
+      const oldKid=learner();
+      Coach.data(oldKid).log[sid]=Array.from({length:40},(_,i)=>({k:i,d:i%3,c:.9}));
+      checks.noLegacyHintMastery=!Coach.ready(oldKid,sid).ok;
       const pending=p=>L.state(p,'math').mast[sid];
       checks.hintsOnly = !pending(practice({hint:true}));
       checks.guidedOnly = !pending(practice({guided:true}));
@@ -67,6 +86,12 @@ async function run() {
       delete L.state(legacy,'math').independent;
       C.recordAnswer(legacy,sid,true);
       checks.oldCounts = !pending(legacy);
+      const reset=practice({});
+      C.recordAnswer(reset,'sub10',true,{key:'other'});
+      C.resetSkill(reset,sid);
+      C.recordAnswer(reset,sid,true,{key:'first'});
+      checks.cleanReset=!pending(reset) && L.state(reset,'math').independent[sid]===1 &&
+        Coach.ready(reset,sid).n===1 && Coach.ready(reset,'sub10').n===1;
       const saved=JSON.stringify(practice({}));
       const restore=()=>JSON.parse(saved);
       checks.saveRoundTrip = pending(restore())?.due === L.dayN()+1;

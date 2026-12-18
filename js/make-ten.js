@@ -146,28 +146,29 @@
         const solo=next==='probe'||next==='stretch'||next==='try unaided';
         practice(l,recent.length%l.values.length,!solo);
       }));
-      topic('Compare groups','More or fewer',()=>{
-        const recent=A.PracticeEvidence.history(A.Store.active()).filter(x=>x.skill.startsWith('math:compare:')&&!x.retry);
-        compare(recent.length);
-      });
+      topic('Compare groups','More or fewer',compare);
       topic('Multiply','3 × 4',()=>baskets(0,0,false));
       topic('Share equally','12 ÷ 3',()=>baskets(1,0,false));
       topic('Make groups','12 ÷ 4',()=>baskets(2,0,false));
     }
     // Match the shared part of each group. The extension is the difference.
-    function compare(index){
+    function compare(){
+      const plan=A.PracticeEvidence.comparisonPlan(A.Store.active());
+      const {sequence:index,missing}=plan;
       clearLesson('Compare groups');
       const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']];
       const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4]];
-      const [small,extra]=amounts[index%amounts.length], big=small+extra;
-      const missing=['large','small','difference'][index%3];
-      const q=A.Curriculum.compareStory(big,small,extra,...pairs[index%pairs.length],missing,index%6>=3);
+      // Keep the complete sentence recordings even when changing difficulty.
+      const pool=amounts.filter(([a,b])=>plan.easier ? a+b<=10 : plan.harder ? a+b>=15 : true);
+      const [small,extra]=pool[index%pool.length], big=small+extra;
+      const q=A.Curriculum.compareStory(big,small,extra,...pairs[index%pairs.length],missing,plan.fewer);
       const key='math:compare:'+missing, player=A.Store.active();
       let help=false,retry=false;
       const story=A.el('<div class="compareStory"></div>');
       const replay=A.el('<button type="button" class="compareListen" aria-label="Read the question aloud">Listen</button>');
       const read=kind=>A.Voice.say(A.Voice.lessonParts(q.text),{kind,bubble:false});
-      replay.onclick=()=>read('tap');
+      let clock=null, replayed=false;
+      replay.onclick=()=>{replayed=true;clock=null;read('tap');};
       story.append(replay,document.createTextNode(q.text));
       model.appendChild(story);
       function showBars(reveal){
@@ -184,26 +185,40 @@
       function guide(){
         help=true;signal('help-used');showBars(false);prompt(q.hint);
       }
-      const advice=A.PracticeEvidence.report(player,key,'math').next;
-      if(['hint','model','check prerequisite'].includes(advice))guide();
-      else {dialog.querySelector('p').textContent='';read('prompt');}
+      if(plan.model)guide();
+      else {
+        dialog.querySelector('p').textContent='';
+        const start=A.PracticeEvidence.interruptCount;
+        Promise.resolve(read('prompt')).then(()=>{
+          if(!replayed && !help && !retry && story.isConnected && start===A.PracticeEvidence.interruptCount)
+            clock=A.PracticeEvidence.clock();
+        });
+      }
       const wrong=missing==='large'?Math.abs(extra-small):big+(missing==='small'?extra:small);
-      const options=[...new Set([q.answer,wrong,extra,small,big,q.answer-1].filter(n=>n>0 && n<=20))].slice(0,3);
+      const given=missing==='difference'?small:extra;
+      const near=q.answer===20 ? 19 : q.answer+1;
+      const options=[...new Set([q.answer,given,index%2 ? near : wrong,near,small,big,q.answer-1].filter(n=>n>0 && n<=20))].slice(0,3);
       A.shuffle(options).forEach(value=>button(value,()=>{
         const ok=value===q.answer;
-        A.PracticeEvidence.record(player,'math',key,q.text,ok,{help:help||retry,retry});
+        // A distractor is a clue for feedback, not a diagnosis of the child.
+        const pattern=ok ? null : value===given || value===small || value===big ? 'given' :
+          value===wrong ? 'operation' : 'near';
+        A.PracticeEvidence.record(player,'math',key,q.text,ok,{
+          help:help||retry,retry,clock,comparison:missing,pattern,sequence:index
+        });
         A.Store.save();signal(ok?'correct':'miss');
         if(trail)trail.answer(ok);
         if(!ok){
           retry=true;showBars(false);
+          if(pattern==='near') equation(q.equation+' = ?');
           prompt(value===extra?'That is how many extra. '+q.hint:q.hint);
           return;
         }
         actions.replaceChildren();showBars(true);
         equation(q.equation+' = '+q.answer);
         const feedback=prompt('Match '+small+' pairs. The '+extra+' extra '+q.largeName+' make the difference.');
-        if(trail)return trailNext(()=>compare(index+1),feedback);
-        button('Next story',()=>compare(index+1),'primary');
+        if(trail)return trailNext(compare,feedback);
+        button('Next story',compare,'primary');
       },'choice'));
       helpButton('Help me',()=>{help=true;showBars(false);prompt(q.hint);});
     }
@@ -433,10 +448,10 @@
     } else if(trail){
       const player=A.Store.active();
       const counting=A.Story.path(player)==='little' || (player.age!=null && player.age<=5);
-      const recent=A.PracticeEvidence.history(player).filter(x=>!x.retry &&
-        (counting ? x.skill==='math:Counting' : x.skill.startsWith('math:compare:')));
-      if(counting) practice(lessons[0],recent.length%lessons[0].values.length,false);
-      else compare(recent.length);
+      if(counting){
+        const recent=A.PracticeEvidence.history(player).filter(x=>!x.retry && x.skill==='math:Counting');
+        practice(lessons[0],recent.length%lessons[0].values.length,false);
+      } else compare();
     } else menu();
     function prompt(text) {
       dialog.querySelector('p').textContent = text;

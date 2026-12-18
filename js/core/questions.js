@@ -227,7 +227,7 @@
     var r = s.gen(L), good = r.good(), cells = [good], seen = {}, g = 0; seen[good.label] = 1;
     while (cells.length < n && g++ < 200) { var b = r.bad(); if (!seen[b.label]) { seen[b.label] = 1; cells.push(b); } }
     var arr = A.shuffle(cells.slice());
-    return { text: r.text, say: r.say, hint:r.wp ? r.hint : undefined, fact: good.fact || [], answer: arr.indexOf(good),
+    return { text: r.text, say: r.say, hint:r.wp ? r.hint : undefined, comparison:r.wp?.comparison, fact: good.fact || [], answer: arr.indexOf(good),
       choices: arr.map(function (c) { return { label: c.label, html: c.html || null, say: c.fact ? null : [c.label], long: !!c.long }; }) };
   }
   // how "big" a question is: its largest number (text, choices). Used for {hard: true}: bigger numbers within the same level.

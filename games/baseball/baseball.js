@@ -712,18 +712,26 @@
     G.accept = false; G.busy = true; clearInterval(G.timer);
     var q = G.q, pl = bat(), ok = i === q.answer, e = elapsed();
     // v2p2b: answer time (from when the question finished being read) feeds the step fast-skip; a retry after a hint is hinted
+    const assisted=!!(q.retry || q.ladderHint || q.tierShow || q.guided);
+    const measured=assisted || A.Age.little(pl.P) ? null : G.practiceClock?.() ?? null;
     A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
       level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
-      help:q.retry||q.ladderHint||q.tierShow||q.guided, retry:q.retry, clock:G.practiceClock
+      help:assisted, retry:q.retry, clock:()=>measured, comparison:q.comparison
     });
-    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), ms: G.voiceDone ? Math.round(e * 1000) : null, hint: !!(q.retry || q.ladderHint), tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
+    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), retry:!!q.retry, ms: measured, hint: assisted, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
     if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if ((A.picnicFact && A.picnicFact(q)) || q.hint && (q.skill==='wordprob' || q.story || q.meta?.id?.startsWith('g2_bb_') || q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
-    if (ok) G.missRun = 0;
-    if (q.atLevel) { if (ok) pl.hr++; else pl.hw++; }
-    if (!q.stretch) { G.recentAt.push(ok); if (G.recentAt.length > 10) G.recentAt.shift(); }
-    G.missLast = !ok;
-    if (ok) { pl.right++; pl.times.push(e); var rt = bb(pl.P).rt; if (!pl.P.guest) rt[q.skill] = rt[q.skill] ? +(rt[q.skill] * .8 + e * .2).toFixed(2) : +e.toFixed(2); }
+    if (ok && !q.retry) G.missRun = 0;
+    if (q.atLevel && !assisted) { if (ok) pl.hr++; else pl.hw++; }
+    if (!q.stretch && !assisted && !q.review) { G.recentAt.push(ok); if (G.recentAt.length > 10) G.recentAt.shift(); }
+    if (!q.retry) G.missLast = !ok;
+    if (ok) {
+      pl.right++; pl.times.push(e);
+      if (!pl.P.guest && measured!=null) {
+        const rt=bb(pl.P).rt, seconds=measured/1000;
+        rt[q.skill]=+(rt[q.skill] ? rt[q.skill]*.8+seconds*.2 : seconds).toFixed(2);
+      }
+    }
     else pl.wrong++;
     var tricky = !!q.hard;
     if (ok && tricky) pl.tricky++;

@@ -196,7 +196,7 @@
         g.ok = true; g.owner = pl.i; cells.push(g);
       }
       for (i = nOk; i < mine; i++) { var b = fresh(R.bad); b.ok = false; b.owner = pl.i; cells.push(b); }
-      pl.workedShown = false; pl.easedOff = false; pl.workedOpen = false; pl.lastAns = 0; pl.diag = null; pl.diagSeen = {}; pl.lastMiss = null;
+      pl.workedShown = false; pl.easedOff = false; pl.freeHinted = false; pl.workedOpen = false; pl.lastAns = 0; pl.diag = null; pl.diagSeen = {}; pl.lastMiss = null;
       pl.rule = R; pl.nOk = nOk; pl.remaining = nOk; pl.correct = 0; pl.wrong = 0; pl.done = false; pl.doneAt = 0; pl.busy = false;
       pl.target = null; clearTimeout(pl.walkT); pl.walkT = null; if (!cont) pl.bonusStar = false;
     });
@@ -782,6 +782,7 @@
      item ids: a story passage, a homophone sentence, a word-reading target, else the cell itself (a fact like "3 + 4" or a number) */
   function itemKey(pl, cell) {
     var r = pl.rule;
+    if (r.wp) return 'wp_'+r.wp.setup+'_'+r.wp.a+r.wp.op+r.wp.b;
     if (r.rc) return r.rc;
     if (r.hom != null) return 'hom_' + r.hom;
     if (typeof r.target === 'string' && !/^(verb|noun)$/.test(r.target)) return r.target;
@@ -790,14 +791,19 @@
   function ansOpt(pl, cell) {
     var t = Date.now(), ms = t - (pl.lastAns || G.t0); pl.lastAns = t;
     var timed = !A.Age.little(pl.P);   // no fluency timing at 4 and under (A.Age)
-    var o = { key: itemKey(pl, cell), hint: pl.wrong > 0 || !!pl.workedShown, ms: ms, fast: timed && ms < FAST_MS };
+    // A miss has already incremented pl.wrong. Its own feedback came AFTER the choice.
+    // Several identical snacks can satisfy a single story prompt.
+    const repeated=!!(cell.again || ((pl.rule.wp || pl.rule.rc) && pl.correct+pl.wrong>1));
+    const helped=!!(pl.wrong > (cell.ok ? 0 : 1) || pl.workedShown || pl.freeHinted ||
+      pl.easedOff || pl.round?.guided || pl.round?.hint || pl.round?.tierHint || repeated);
+    var o = { key: itemKey(pl, cell), hint: helped, retry:repeated, ms: pl.rule.wp || pl.rule.rc ? null : ms, fast: timed && !pl.rule.wp && !pl.rule.rc && ms < FAST_MS };
     if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
     if (!pl.rule.lib && pl.rule.bd == null && pl.round?.skill)
       A.PracticeEvidence?.record(pl.P,'munch',pl.round.skill.id,o.key,!!cell.ok,{
-        level:pl.round.level||0, help:pl.wrong > (cell.ok ? 0 : 1) || pl.workedShown || pl.freeHinted || pl.easedOff || pl.round.guided || pl.round.hint, retry:cell.again
+        level:pl.round.level||0, help:helped, retry:repeated, comparison:pl.rule.wp?.comparison
       });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
-    var f = pl.round && pl.round.first; if (f && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: !!pl.workedShown || !!pl.easedOff, timed: timed });   // fast-track evidence
+    var f = pl.round && pl.round.first; if (f && !repeated && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: helped, timed: timed && o.ms!=null });   // fast-track evidence
     return o;
   }
   /* ---------- several boards per level (ux3a) ----------
@@ -1090,7 +1096,6 @@
     if (TWO && MODE === 'versus' && G.winner == null) { var f0 = PL[0].nOk ? PL[0].correct / PL[0].nOk : 0, f1 = PL[1].nOk ? PL[1].correct / PL[1].nOk : 0; G.winner = f0 > f1 ? 0 : f1 > f0 ? 1 : null; }
     var res = PL.map(function (pl) {
       var P = pl.P, fin = pl.done, frac = pl.nOk ? pl.correct / pl.nOk : 0, m = P.games.munch;
-      G.cells.forEach(function (c) { if (c.again && !c.tried && !c.eaten && (!TWO || c.owner === pl.i)) C.recordAnswer(P, pl.round.skill.id, true, { key: itemKey(pl, c), hint: true, untouched: true }); });
       var out = C.finishRound(P, pl.round, { correct: pl.correct, wrong: pl.wrong, ms: ms, timedOut: !fin, frac: frac, hinted: pl.wrong > 0 || !!pl.workedShown || !!(pl.round.tot && pl.round.tot.hinted), first10: first10(pl), boards: pl.round.board || 1 });
       // adapt the clock: slow-but-accurate gets more time next round; very fast finishes slowly give some back
       var sid = pl.round.skill.id, tb = P.math.timeBoost || (P.math.timeBoost = {}), acc = pl.correct + pl.wrong ? pl.correct / (pl.correct + pl.wrong) : 1;
