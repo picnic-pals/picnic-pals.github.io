@@ -85,15 +85,24 @@
     const kind=x=>x.comparison || x.skill.split(':').pop();
     const last=rows.at(-1);
     const revisit=last && (!last.ok || last.help);
-    // Resume the rotation after the last relationship, even if it took several tries.
-    const missing=!last ? kinds[0] : revisit ? kind(last) : kinds[(kinds.indexOf(kind(last))+1)%3];
+    // At most one bonus check per day across games. A same-day recovery
+    // does not establish that the relationship stuck overnight.
+    const today=A.today();
+    const overdue=!revisit && last?.day<today && kinds.find(k=>{
+      const recent=rows.filter(x=>kind(x)===k).slice(-5);
+      const hard=recent.filter(x=>!x.ok||x.help);
+      const day=hard.at(-1)?.day;
+      return day && day<today && new Set(hard.map(x=>x.item)).size>=2 &&
+        !recent.some(x=>x.day>day&&x.ok&&!x.help);
+    });
+    const missing=overdue || (!last ? kinds[0] : revisit ? kind(last) : kinds[(kinds.indexOf(kind(last))+1)%3]);
     const related=rows.filter(x=>kind(x)===missing);
     const model=!!(revisit && !last.ok && (last.help || related.at(-2)?.ok===false));
     const next=report(p,'math:compare:'+missing,'math').next;
-    const harder=!revisit && (next==='probe' || next==='stretch');
+    const harder=!overdue && !revisit && (next==='probe' || next==='stretch');
     const needsSupport=['hint','model','check prerequisite'].includes(next);
-    return {sequence,missing,model,easier:!!revisit || needsSupport,harder,
-      fewer:revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
+    return {sequence,missing,model,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
+      fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
   A.PracticeEvidence={record,report,history,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);
