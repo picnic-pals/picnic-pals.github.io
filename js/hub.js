@@ -40,6 +40,7 @@
     { id: 'flash', name: A.TITLES.flash, sub: 'Learn your math facts', cls: 'flash', href: 'games/flashcards/index.html', ready: true, voice: [{ text: 'Flash Cards' }], say: [{ text: 'Flash Cards' }], tip: 'Practice math facts like 8 + 5. Right answers fill your picnic basket, and your friends come to the picnic!' },
     // moon-1215: Moon Picnic (fuel the rocket with right answers, fly to a picnic on the Moon). All ages: toddlers tap a big star
     { id: 'moon', name: A.TITLES.moon, sub: 'Fuel the rocket, picnic in space', cls: 'moon', href: 'games/moon/index.html', ready: true, all: true, voice: [{ text: 'Moon Picnic' }], say: [{ text: 'Moon Picnic' }], tip: 'Answer space questions to fill the rocket with fuel. Then blast off for a picnic on the Moon!' },
+    { id: 'football', name: A.TITLES.football, sub: 'Throw for touchdowns', cls: 'football', href: 'games/football/index.html', ready: true, all: true, voice: [{ text: 'Picnic Pass' }], say: [{ text: 'Picnic Pass' }], tip: 'Answer math and sentence questions, then throw the football at targets to score touchdowns!' },
     { id: 'bubble', name: A.TITLES.bubble, sub: 'Pop the right bubbles', cls: 'bubble', href: 'games/bubble/index.html', ready: true, all: true, voice: ['bp_title'], say: ['bp_title'], tip: 'Pop the bubbles your friend asks for: colors, animals, letters, numbers, words.' },
     // p4: Coloring (all ages; toddlers get Fill + Stickers). No stars, no right or wrong; pictures go to the kid's Gallery.
     { id: 'color', name: A.TITLES.color, sub: 'Color, stickers & gallery', cls: 'color', href: 'games/color/index.html', ready: true, all: true, voice: ['cl_title'], say: ['cl_title'], tip: 'Color pictures of your friends and places. Tap to fill, draw with a brush, add stickers, and save to your gallery.' },
@@ -96,6 +97,9 @@
     }
     if (g.id === 'moon') {   // moon-1215: the locked game icon (art/moon/icon/)
       return '<img class="moonart" src="art/moon/icon/icon_512.webp" width="512" height="512" alt="" draggable="false">';
+    }
+    if (g.id === 'football') {
+      return '<div class="fbsc" aria-hidden="true"><div class="fb-ez"></div><img class="fb-t" src="art/icons/chrome/target.png" alt="" draggable="false"><img class="fb-b" src="art/icons/picture_words/words2/football.png" alt="" draggable="false"></div><div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
     }
     if (g.id === 'hoops') {   // hoops1211: the locked hoop and ball art (art/hoops/)
       return '<div class="hoopsc" aria-hidden="true"><img class="hp-h" src="art/hoops/hoop.webp" alt="" draggable="false"><img class="hp-b" src="art/hoops/ball.webp" alt="" draggable="false"></div><div class="who2">' + B.forProfile(p, { expr: 'happy' }) + '</div>';
