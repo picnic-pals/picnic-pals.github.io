@@ -608,19 +608,22 @@
       ballY = Math.round(H - clamp(Math.round(H * 0.05), 14, 34) - D);
       labelTop = Math.max(ay + barW + 10, ballY - lh - 10);
 
-      // Chosen player prominently to the left of the hoop; Peel cheering beside them
-      plS = clamp(Math.round(hh * 0.56), 92, 220);
-      fs = Math.round(plS * 0.84);
-      plX = Math.max(10, Math.round(hx - plS * 0.92));
-      plY = Math.round(hBase - plS + plS * 0.06);
-      fxx = Math.max(6, Math.round(plX - fs * 0.72));
-      if (fxx + fs * 0.4 > plX) {
-        // On narrow landscape screens, put Peel on the bottom-right corner beside the basketball
-        fxx = Math.min(W - fs - 8, Math.round(ballX + D + 8));
-        fyy = Math.round(H - fs - 8);
+      // Landscape court: chosen player in the foreground beside the basketball; Peel, larger, left of the hoop
+      var sideS = clamp(Math.round(hh * 0.56), 92, 220);
+      fs = Math.round(sideS * 1.0);
+      fxx = Math.max(6, Math.round(hx - fs * 0.98));
+      fyy = Math.round(hBase - fs + fs * 0.06);
+      var roomR = W - (ballX + D) - 6;
+      plS = Math.round(sideS * 0.96);
+      if (roomR >= plS * 0.6) {
+        // Right of the basketball (the old Peel spot). The tap ring is wider than the ball, so the player may tuck slightly into the ring.
+        plX = Math.min(W - plS - 6, Math.round(ballX + D - plS * 0.06));
       } else {
-        fyy = Math.round(hBase - fs + fs * 0.08);
+        // Narrow landscape: stand just left of the basketball, clear of the right edge and the result banner
+        plS = Math.round(sideS * 0.82);
+        plX = Math.max(vx + barW + 6, Math.round(ballX - plS * 0.78));
       }
+      plY = Math.round(H - plS - 6);
     } else {
       // Portrait court
       barW = Math.max(48, v(52, 64)); mk = barW * 1.34; sd = v(34, 44); bd = v(28, 38);
@@ -637,13 +640,14 @@
       lh = v(40, 54); labelTop = ballY - lh * 0.62;
       aw = Math.min(W - 2 * v(14, 40), v(384, 640)); ax = (W - aw) / 2; ay = labelTop - v(18, 26) - barW;
 
-      // Chosen player prominently on the left of the hoop; Peel cheering on bottom-left beside the basketball
-      plS = clamp(Math.round(v(134, 215)), 96, 225);
-      plX = Math.max(6, Math.round(hx - plS * 0.66));
-      plY = Math.round(hBase + v(12, 18) - plS);
-      fs = clamp(Math.round(v(106, 168)), 78, 176);
-      fxx = Math.max(4, Math.round(ballX - fs * 0.94));
-      fyy = Math.round(H - fs - v(8, 18));
+      // Portrait court: chosen player in the foreground bottom-left beside the basketball; Peel, larger, left of the hoop
+      var sideP = clamp(Math.round(v(134, 215)), 96, 225);
+      fs = Math.round(sideP * 1.02);
+      fxx = Math.max(4, Math.round(hx - fs * 0.70));
+      fyy = Math.round(hBase + v(12, 18) - fs);
+      plS = Math.min(sideP, Math.round(ballX - 2));
+      plX = Math.max(2, Math.round(ballX - plS * 0.98));
+      plY = Math.round(H - plS - v(6, 14));
     }
 
     E('fx', 'sb-shadow', hcx - hw * 0.42, hBase - hw * 0.07, hw * 0.84, hw * 0.14);
@@ -763,6 +767,14 @@
     bn2.style.fontSize = (isLand ? clamp(Math.round(bnH2 * 0.56), 22, 40) : v(34, 48)) + 'px';
     bn2.style.left = Math.round(clamp(resCenter - bn2.offsetWidth / 2, 10, W - bn2.offsetWidth - 10)) + 'px';
     bn2.style.top = Math.round(ballY + D * 0.35 - bn2.offsetHeight / 2) + 'px';
+    if (!isLand) {
+      // Portrait: the chosen player now stands bottom-left, so lift the result banner above the aim bar.
+      var lifted = Math.round(ay - bn2.offsetHeight - (o.sub ? v(40, 52) : v(8, 12)));
+      bn2.style.top = Math.max(Math.round(hBase + 4), lifted) + 'px';
+    } else {
+      // Landscape: the chosen player now stands beside the basketball, so put the result banner where the step label was, above the ball.
+      bn2.style.top = Math.round(Math.max(ay + barW + 4, labelTop + lh - bn2.offsetHeight)) + 'px';
+    }
     if (o.sub) {
       var sub = E('subbanner', 'sb-subbanner', 0, 0, null, null, A.esc(o.sub));
       sub.style.fontSize = (isLand ? clamp(Math.round(H * 0.044), 14, 22) : v(17, 24)) + 'px';
