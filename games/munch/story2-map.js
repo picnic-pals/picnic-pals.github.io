@@ -271,7 +271,7 @@
       'Read the clues to follow the trail.', 'Help pack the picnic.',
       'Read and count to reach Bramble.'
     ][L.indexOf(cur)];
-    root.querySelector('#s2Title').textContent = mission || pl.name;
+    root.querySelector('#s2Title').textContent = mission || (pl.ix===1 && !S2.simple(P) && ['','','Read the clues at the pier.','Solve the picnic problems.','Serve lemonade to your friends.'][L.indexOf(cur)]) || pl.name;
     root.dataset.place = pl.id; stg.classList.add('s2-art-stage');
     stg.style.setProperty('--s2-map-width', Math.max(900, stg.clientHeight * 1.6) + 'px');
     root.appendChild(A.el('<div class="s2-pan-note">Swipe sideways to explore</div>'));
@@ -284,7 +284,7 @@
       var boss = S2.isBoss(i), mark = pl.art.markers[boss ? 5 : S2.LEVELS[pl.ix].indexOf(i)], ok = S2.playable(P, i), pass = S2.passed(P, i), r = ST.stopInfo(P, i) || {};
       var portrait = S2.artURL(pl, S2.bossBeaten(P, pl.ix) ? 'portrait_rematch' : 'portrait');
       var stars = pass ? '<span class="s2-drawn-stars">' + Array(Math.max(1, Math.min(3, r.stars || 1)) + 1).join(UI.STAR) + '</span>' : '';
-      const activity=meadowActivity(i);
+      const activity=trailActivity(i);
       var hid = boss && !ok;
       var seenBoss = !!(ST.data(P).seen && ST.data(P).seen['bossnode:' + pl.id]);
       var pop = boss && ok && !seenBoss;
@@ -325,13 +325,14 @@
     var old = root.querySelector('.s2-lock-note'); if (old) old.remove();
     var n = A.el('<div class="s2-lock-note" role="status">Play the bouncing level first!</div>'); root.appendChild(n); setTimeout(function () { n.remove(); }, 2200);
   }
-  function meadowActivity(i) {
+  function trailActivity(i) {
     if (S2.simple(P)) return '';
+    if (S2.LEVELS[1].includes(i)) return ['','','Word Picnic','Math Picnic','Lemonade Stand'][S2.LEVELS[1].indexOf(i)] || '';
     return ['', 'Spelling Basketball', 'Word Picnic', 'Math Picnic', 'Words + Math'][S2.LEVELS[0].indexOf(i)] || '';
   }
-  function meadowStop(i) {
+  function trailStop(i) {
     V.stop();
-    const level=S2.LEVELS[0].indexOf(i);
+    const level=S2.LEVELS[S2.placeOfStop(i)].indexOf(i);
     if (level===1) {
       A.Store.save();
       location.href='../hoops/index.html?from=meadow';
@@ -351,7 +352,7 @@
       items()[sel]?.focus({preventScroll:true});
     }
     function set(count,close) {
-      return {count,close,answer(ok){ if (ok) correct++; else wrong++; }};
+      return {plan:A.TrailPractice.plan(P),count,close,answer(ok){ if (ok) correct++; else wrong++; }};
     }
     function math() { A.storyMath(set(mixed?2:3,finish)); }
     if (level===3) math();
@@ -359,7 +360,7 @@
   }
   function choose(i) {
     busy = true; sound('pop'); var boss = S2.isBoss(i), pl = S2.PLACES[S2.placeOfStop(i)];
-    if (meadowActivity(i)) return meadowStop(i);
+    if (trailActivity(i) && i!==S2.LEVELS[1][4]) return trailStop(i);
     var go = function () { busy = false; close(); var f = resolveFn; resolveFn = null; if (f) f(i); };
     if (!boss || pl.art) return go();
     // the mini boss: a bigger fun challenge, never scary, no pressure (any result is fine; try again any time)

@@ -1633,6 +1633,7 @@
       var chain = artBoss && !retry ? A.StoryMap2.encounter(P1, i) : Promise.resolve(), sd0 = ST.data(P1); sd0.seen = sd0.seen || {};
       var slug = ST.gameOf(P1, i) === 'slugger';   // game mix: this stop is a Snack Slugger game (story.js gameOf)
       var stand = ST.gameOf(P1, i) === 'stand', bub = ST.gameOf(P1, i) === 'bubble';   // stand1: a Lemonade Stand stop (games/stand, ?mode=story&stop=i)
+      if (stand && A.Story2 && i===A.Story2.LEVELS[1][4]) return goStand(i);
       if (retry) { if (bub) return goBubble(i); if (stand) return goStand(i); if (slug) return goSlugger(i); M.play('game'); startLevel(); return Promise.resolve(); }
       if (!practice && !sd0.seen.prologue && (i === 0 || (ST.stopInfo(P1, i - 1) || {}).placed)) chain = chain.then(function () { sd0.seen.prologue = Date.now(); A.Store.save();
         return UI.card({ cls: 'storycard', tag: ST.WORLD, title: 'The Missing Star-Snacks', art: '<div class="jump">' + A.Blobs.svg({ blob: 'strawberry', expr: 'sad' }) + '</div>', sub: ST.PROLOGUE, btn: "Let's go ▶", voice: ['story_prologue'], minMs: 600 });
@@ -1654,6 +1655,7 @@
       return chain.then(function () {
         if (artBoss) return;
         if (s2place && A.Story2.placeOfStop(i)===0 && !A.Story2.passed(P1,i)) {
+          if (i===0 && A.Age.of(P1)>=6) return;
           return A.Meadow.trail(P1,i,A.TITLES[slug?'baseball':stand?'stand':bub?'bubble':'munch']);
         }
         var parts = stop.side ? ['area_' + stop.area.id].concat(cfg.helper ? ['story_helper'] : []) : ['story_stop', stop.n].concat(cfg.helper ? ['story_helper'] : practice ? ['story_practice'] : []);

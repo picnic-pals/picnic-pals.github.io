@@ -1392,23 +1392,18 @@
 (function (A) {
   'use strict';
   var Lv = A.Levels; if (!Lv || !A.Steps) return;
-  // v2p2b: a new player starts ONE band below the age default, and the warm-up (about 7 picks across the whole math ladder,
-  // striding) climbs: a strong kid is back at her age level, or above, after one warm-up
-  //   default by age: 2 tiny counting, 3 count to 10, 4 pre-K counting, 5 adding to 10, 6 doubles to 20, 7-8 make ten / story problems
-  //   start:          2-3 tiny counting, 4 count to 10, 5 pre-K counting, 6 adding to 10, 7-8 doubles to 20
-  // batch1: starts are never under the band (6-7: 1st-2nd grade, 8+: 2nd grade, the top content today); the warm-up climbs
-  var M = { toddler: 't_count3', pre: 't_count3', pk: 'count10', k: 'pk_count10', g1: 'a_dbl', g2: 'a_dbl', g3: 'a_mix' };
+  // Shared age suggestions for the classic path and new school-age ladder entries.
+  var M = { toddler: 't_count3', pre: 't_count3', pk: 'count10', k: 'pk_count10', g1: 'make10', g2: 'a_dbl', g3: 'a_mix' };
   Object.keys(M).forEach(function (b) { Lv.AGE_START[b].math = { id: M[b], level: 0 }; });
-  Lv.START.math.pk = 'pk_count10'; Lv.START.math.k = 'pk_compare'; Lv.START.math[1] = 'a_dbl'; Lv.START.math[2] = 'a_mix';   // qquality1: evenodd opens only after readiness
+  Lv.START.math.pk = 'pk_count10'; Lv.START.math.k = 'pk_compare'; Lv.START.math[1] = 'make10'; Lv.START.math[2] = 'a_mix';   // qquality1: evenodd opens only after readiness
   Lv.START.math[3] = "arrays"; // Grade 3 arcade warm-up. Free Play opens the dedicated trail.
   Lv.AGE_TEXT[2] = 'Tap & Giggle: counting to 3 and 5 with big pictures, colors'; Lv.AGE_TEXT[3] = 'counting to 3, 5 and 10, big & little letters, colors';
   Lv.AGE_TEXT[4] = 'counting to 10 and up (a quick warm-up finds the level), letters and beginning sounds (warm-up), shapes';
-  Lv.AGE_TEXT[5] = 'counting to 20 and 30 and up (warm-up), first sight words'; Lv.AGE_TEXT[6] = 'doubles and facts to 20 and up (warm-up), sh / ch / th words and up';
-  Lv.AGE_TEXT[7] = 'facts to 20 up to 2-digit adding (warm-up), sh / ch / th words and up (warm-up)'; Lv.AGE_TEXT[8] = 'facts to 20, then even & odd after pairing practice (warm-up), 3rd-grade sight words and up';
-  // batch1: reading starts in band too (6-7 on digraphs, 8 on 3rd-grade sight words); the reading warm-up climbs from there
+  Lv.AGE_TEXT[5] = 'counting to 20 and 30 and up (warm-up), first sight words'; Lv.AGE_TEXT[6] = 'making ten and short vowel words';
+  Lv.AGE_TEXT[7] = 'doubles to 20 and sh / ch / th words'; Lv.AGE_TEXT[8] = 'mixed addition and long vowel words';
   Lv.AGE_START.pk.reading = { id: 'letters', level: 1 };   // batch1: 4 starts at pre-K letters (was K beginning sounds); the warm-up climbs
-  Lv.AGE_START.g1.reading = { id: 'digraph', level: 0 }; Lv.AGE_START.g2.reading = { id: 'digraph', level: 0 }; Lv.AGE_START.g3.reading = { id: 'sight3', level: 1 };
-  Lv.START.reading[1] = 'digraph'; Lv.START.reading[2] = 'longvowel'; Lv.AGE_TEXT.skip = Lv.AGE_TEXT[5];
+  Lv.AGE_START.g1.reading = { id: 'cvc', level: 0 }; Lv.AGE_START.g2.reading = { id: 'digraph', level: 0 }; Lv.AGE_START.g3.reading = { id: 'longvowel', level: 0 };
+  Lv.START.reading[1] = 'cvc'; Lv.START.reading[2] = 'longvowel'; Lv.AGE_TEXT.skip = Lv.AGE_TEXT[5];
 })(window.Arcade);
 
 /* v2p2b: tap-to-count on the tiny counting pictures (each tap lights the object and says the next number; no timer, no score) */

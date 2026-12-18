@@ -160,7 +160,7 @@
             advance=setTimeout(()=>{
               if(!d.open)return;
               if(solved===trail.count)d.close();
-              else { index++; challenge(); }
+              else { index=order[solved]; challenge(); }
             },1800);
             return;
           }
@@ -189,6 +189,70 @@
       button(controls,'Back to sounds',()=>{supported=true;signal('help-used');lesson();});
       play(target,[2]);
     }
-    if(trail)challenge(); else lesson();
+    function passage(){
+      const {level,stories}=trail.plan, bank=A.Grade1Words;
+      const pool=bank.RC[level].map((_,i)=>i).filter(i=>!bank.RC_RETIRED[level].includes(i));
+      const key='word:story'+level;
+      const previous=stories.filter(x=>x.skill===key).at(-1);
+      const id=pool[(pool.indexOf(previous?.sequence)+1+solved)%pool.length];
+      const row=bank.RC[level][id], [story,question,answer]=row;
+      let help=false,retry=false;
+      reset(story,false);
+      parts.className='passage';
+      const q=document.createElement('strong');
+      q.textContent=question;
+      parts.appendChild(q);
+      function hint(){
+        help=true;
+        const cues={who:'Look for a name.',where:'Look for a place.',when:'Look for a time or the order of events.',
+          why:'What happened just before? Look for a reason.',how:'Find the part that explains what happened.'};
+        note.textContent=row[5]||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
+      }
+      for(const value of A.shuffle([answer,...bank.rcWrong(row).slice(0,2)])){
+        button(parts,value,()=>{
+          const ok=value===answer;
+          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,sequence:id,level});
+          A.Store.save();
+          signal(ok?'correct':'miss');
+          trail.answer(ok);
+          if(!ok){retry=true;hint();return;}
+          stop();
+          parts.querySelectorAll('button').forEach(b=>b.disabled=true);
+          controls.replaceChildren();
+          note.textContent='You got it! '+answer;
+          solved++;
+          advance=setTimeout(()=>{
+            if(d.open)solved===trail.count?d.close():passage();
+          },1800);
+        });
+      }
+      function readStory(){
+        help=true;
+        signal('help-used');
+        A.Voice.say(['rc_'+level+'_'+id],{kind:'tap',bubble:false});
+      }
+      if(A.Store.settings.voice&&A.Store.settings.ttsClips){
+        button(controls,'Read aloud',readStory);
+        if(A.ReadAloud.on(A.Store.active()))readStory();
+      }
+      button(controls,'Help me',()=>{signal('help-used');hint();});
+      note.textContent='Story '+(solved+1)+' of '+trail.count;
+      parts.querySelector('button').focus();
+    }
+    if(!trail)return lesson();
+    if(trail.plan.read)return passage();
+    // Continue from the next clue, preferring fresh examples of missed sounds.
+    const history=trail.plan.sounds;
+    const weak=history.slice(-4).filter(x=>!x.ok||x.help).map(x=>x.skill);
+    const order=rounds.map((_,i)=>(i+history.length)%rounds.length);
+    const priority=i=>{
+      const [word,,target]=rounds[i];
+      return Number(weak.includes('word:'+['first','middle','last'].find((_,j)=>word[j]!==target[j])));
+    };
+    order.sort((a,b)=>priority(b)-priority(a));
+    index=order[0];
+    if(weak.length>=2){supported=true;lesson();}
+    else challenge();
+
   }
 })(window.Arcade);
