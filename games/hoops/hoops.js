@@ -733,17 +733,27 @@
       svg(sv);
       [[-1.05, -0.3], [1.05, -0.25], [-0.8, -0.85], [0.85, -0.8], [0, -1.05], [-1.25, 0.3], [1.25, 0.35]].forEach(function (q, i) { spark(hcx + q[0] * rimW, rimY + q[1] * rimW, v(11, 18) + (i % 3) * v(5, 8), i % 2 ? '#ffe58a' : '#fff'); });
     }
-    if (S === 'near') {
-      var bx1 = hcx + rimW * 0.5 - sb * 0.6, by1 = rimY - sb * 0.78, w5 = v(5, 6), da = v(12, 14) + ' ' + v(11, 13);
-      svg(dash('M' + (hcx - rimW * 0.95) + ' ' + (rimY + hh * 0.30) + ' Q' + (hcx - rimW * 0.55) + ' ' + (rimY - hh * 0.28) + ' ' + (bx1 + sb * 0.3) + ' ' + (by1 + sb * 0.5), w5, da) + dash('M' + (bx1 + sb) + ' ' + (by1 + sb * 0.9) + ' q' + (sb * 0.28) + ' ' + (sb * 0.05) + ' ' + (sb * 0.38) + ' ' + (sb * 0.45), w5, v(8, 10) + ' ' + v(9, 11)));
-      I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', bx1, by1, sb, sb).style.transform = 'rotate(25deg)';
-    }
-    if (S === 'miss') {
-      var bxm = Math.max(v(8, 12), hcx - hw * 0.62 - sb * 0.2), bym = rimY + hh * 0.20 - v(20, 36), w6 = v(5, 6);
-      svg(dash('M' + (hcx - rimW * 0.5) + ' ' + (rimY - hh * 0.02) + ' Q' + (hcx - rimW * 0.95) + ' ' + (rimY - hh * 0.2) + ' ' + (bxm + sb * 0.5) + ' ' + (bym + sb * 0.45), w6, v(12, 14) + ' ' + v(11, 13)) +
-        dash('M' + (hcx - rimW * 0.62) + ' ' + (rimY - hh * 0.1) + ' l' + (-rimW * 0.14) + ' ' + (-rimW * 0.1), w6, 'none') + dash('M' + (hcx - rimW * 0.68) + ' ' + rimY + ' l' + (-rimW * 0.17) + ' 0', w6, 'none') + dash('M' + (hcx - rimW * 0.62) + ' ' + (rimY + hh * 0.07) + ' l' + (-rimW * 0.14) + ' ' + (rimW * 0.1), w6, 'none'));
-      I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', bxm, bym, sb, sb).style.transform = 'rotate(-30deg)';
-      E('fx', 'sb-shadow', bxm + sb * 0.1, bym + sb + hh * 0.06, sb * 0.8, sb * 0.12);
+    if (S === 'near' || S === 'miss') {
+      var whyR = G.missWhy || 'short';
+      var tgtR = flightTarget(S, whyR);
+      var bxR = tgtR.x, byR = tgtR.y, wR = v(5, 6), daR = v(12, 14) + ' ' + v(11, 13);
+      var fromX = whyR === 'right' ? hcx + rimW * 0.55 : whyR === 'left' ? hcx - rimW * 0.55 : hcx;
+      var fromY = rimY + (whyR === 'long' ? -hh * 0.08 : hh * 0.18);
+      var toX = bxR + sb * 0.5, toY = byR + sb * 0.45;
+      var ctrlX = (fromX + toX) / 2, ctrlY = Math.min(fromY, toY) - hh * 0.16;
+      var marks = dash('M' + fromX + ' ' + fromY + ' Q' + ctrlX + ' ' + ctrlY + ' ' + toX + ' ' + toY, wR, daR);
+      if (S === 'miss') {
+        var side = whyR === 'right' ? 1 : -1;
+        if (whyR === 'long' || whyR === 'short') side = whyR === 'long' ? 1 : -1;
+        marks += dash('M' + (toX + side * sb * 0.15) + ' ' + (toY - sb * 0.55) + ' l' + (side * rimW * 0.12) + ' ' + (-rimW * 0.08), wR, 'none');
+        marks += dash('M' + (toX + side * sb * 0.42) + ' ' + toY + ' l' + (side * rimW * 0.14) + ' 0', wR, 'none');
+        marks += dash('M' + (toX + side * sb * 0.15) + ' ' + (toY + sb * 0.42) + ' l' + (side * rimW * 0.12) + ' ' + (rimW * 0.08), wR, 'none');
+      }
+      svg(marks);
+      var ballR = I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', bxR, byR, sb, sb);
+      ballR.setAttribute('data-why', whyR);
+      ballR.style.transform = whyR === 'right' ? 'rotate(25deg)' : 'rotate(-25deg)';
+      if (S === 'miss') E('fx', 'sb-shadow', bxR + sb * 0.1, byR + sb + hh * 0.04, sb * 0.8, sb * 0.12);
     }
     var txt = o.banner || { make: gold ? 'Golden swish!' : 'Swish!', near: 'So close!', miss: 'Good try!' }[S];
     if (S !== 'aim') G.log.push({ ev: 'screen', s: S, pose: pose, playerExpr: pExpr, banner: txt, gold: !!gold });
@@ -902,9 +912,9 @@
       return { x: g.hcx + g.rimW * 0.18, y: g.rimY - sb * 0.15 }; // short: front rim
     }
     if (why === 'left') return { x: Math.max(6, g.hcx - g.hw * 0.72), y: g.rimY + g.hh * 0.08 };
-    if (why === 'right') return { x: Math.min(W - sb - 6, g.hcx + g.hw * 0.55), y: g.rimY + g.hh * 0.10 };
-    if (why === 'long') return { x: g.hcx - sb * 0.1, y: Math.max(g.hy + 4, g.rimY - g.hh * 0.22) };
-    return { x: Math.max(6, g.hcx - g.hw * 0.55 - sb * 0.2), y: g.rimY + g.hh * 0.22 };
+    if (why === 'right') return { x: Math.min(W - sb - 6, g.hcx + g.rimW * 0.30), y: g.rimY + g.hh * 0.10 };
+    if (why === 'long') return { x: g.hcx - sb * 0.5, y: Math.max(g.hy + 4, g.rimY - g.hh * 0.18) };
+    return { x: g.hcx - sb * 0.5, y: g.rimY + g.hh * 0.28 };
   }
   function flight(out) {
     var g = G.geo, b = app.querySelector('[data-k=tapball]');
