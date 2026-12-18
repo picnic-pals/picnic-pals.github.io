@@ -39,11 +39,20 @@ const assert=require('node:assert/strict');
    await tap('12');
    assert.equal(await p.innerText('#makeTen .sum'),'5 + 7 = 12');
    await tap('Next story');
-   await tap('6');
-   assert.equal(await p.innerText('#makeTen .sum'),'9 − 3 = 6');
+   // After choosing the extra amount, try the same relationship with a smaller total.
+   assert.match(await p.innerText('.compareStory'),/6 more cups than plates/);
+   await tap('11');
+   assert.equal(await p.innerText('#makeTen .sum'),'4 + 6 = ?');
+   await tap('10');
    await tap('Next story');
-   await tap('6');
-   assert.equal(await p.innerText('#makeTen .sum'),'10 − 4 = 6');
+   assert.equal(await p.locator('.pairedBars').count(),1);
+   await tap('9');
+   await tap('Next story');
+   assert.equal(await p.locator('.pairedBars').count(),0);
+   await tap('10');
+   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active())
+     .filter(x=>!x.retry).map(x=>[x.pattern||null,x.help,x.ok])),
+     [['given',false,false],['near',false,false],[null,true,true],[null,false,true]]);
    await tap('Close');
    await p.waitForSelector('#makeTen',{state:'detached'});
    await p.tap('#tenTile');

@@ -454,7 +454,7 @@
       (op === '+' ? foodsOf(a) + '<i class="pb-op">+</i>' + foodsOf(b) : foodsOf(a)) + '</span>';
     return { text: '<span class="wp-text">' + A.esc(text) + '</span>', plain: text, pic: kind>=8 ? '' : pic, hint: story ? story[1] : (op === '+' && ans > 10 ? ('Make 10, then add the rest. ' + a + ' + ' + b + '.') : (op === '+' ? ('Start at ' + a + ' and count on ' + b + ' more.') : ('Start at ' + a + ' and take away ' + b + '.'))), say: say, story: true,
       worked:kind>=8 ? function(){return '<div class="worked story-math"><p>'+A.esc(story[1])+'</p><p>'+a+(op==='+'?' + ':' − ')+b+' = '+ans+'</p></div>';} : undefined,
-      wp: { setup:kind, a: a, b: b, op: op, ans: ans, food: f.id, em: f.em, text: text, pet: P.name },
+      wp: { comparison:kind>=8 ? (op==='+'?'large':kind===9?'difference':'small') : null, setup:kind, a: a, b: b, op: op, ans: ans, food: f.id, em: f.em, text: text, pet: P.name },
       good: function () { return mk(ans); },
       bad: function () { var r = Math.random(), v; if (r < .3 && wrongOp !== ans && wrongOp <= max + 10 && wrongOp >= 0) return mk(wrongOp); do { v = ans + pick([-2, -1, 1, 2, 3]); } while (v < 0 || v === ans); return mk(v); } };
   }
@@ -667,7 +667,19 @@
     var st = state(p, id); st.status = 'mastered'; st.introduced = true; st.level = Math.max(BY[id].levels.length, BY[id].subLevels || 0) - 1; st.placed = st.attempts === 0;
     var T = track(p, subjOf(BY[id])), nx = nextSkill(id); if (nx) { var ns = state(p, nx.id); if (ns.status === 'locked') ns.status = 'open'; if (T.current === id && !p.math.pin) T.current = nx.id; }
   }
-  function resetSkill(p, id) { A.PracticeEvidence?.reset(p,id); var T = track(p, subjOf(BY[id])), L = list(subjOf(BY[id])); p.skills[id] = blankState(); p.skills[id].status = T.current === id ? 'open' : 'locked'; if (L[0] && L[0].id === id) p.skills[id].status = 'open'; }
+  function resetSkill(p, id) {
+    A.PracticeEvidence?.reset(p,id);
+    // Keep the subject rating and other skills. Clear this skill's old pending
+    // review and item evidence so a reset cannot award it again on one answer.
+    const rate=p.learn?.rate?.[subjOf(BY[id])];
+    if(rate){
+      for(const field of ['independent','mast','cnt','by','flags','gday']) delete rate[field]?.[id];
+      if(rate.srv?.skill===id) rate.srv=null;
+      if(rate.newMast) rate.newMast=rate.newMast.filter(k=>k!==id);
+    }
+    for(const field of ['items','log','theta']) delete p.coach?.[field]?.[id];
+    if(A.Coach) delete A.Coach.session(p).stepWin?.[id];
+    var T = track(p, subjOf(BY[id])), L = list(subjOf(BY[id])); p.skills[id] = blankState(); p.skills[id].status = T.current === id ? 'open' : 'locked'; if (L[0] && L[0].id === id) p.skills[id].status = 'open'; }
   // the next / previous skill in the same subject's ladder
   function nextSkill(id) { var L = list(subjOf(BY[id])), i = L.findIndex(function (s) { return s.id === id; }); return i >= 0 ? L[i + 1] || null : null; }
   function prevSkill(id) { var L = list(subjOf(BY[id])), i = L.findIndex(function (s) { return s.id === id; }); return i > 0 ? L[i - 1] : null; }

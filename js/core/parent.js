@@ -140,6 +140,10 @@
       seen.add(key);
       const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
       let label=unit?.name || C().byId[x.skill]?.name || String(x.skill).replace(/^math:/,'');
+      if(x.skill.startsWith('math:compare:')){
+        const target={large:'Find the larger group',small:'Find the smaller group',difference:'Find the difference'};
+        label=target[x.skill.split(':')[2]] || 'Compare groups';
+      }
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
       const stats=evidence.report(p,x.skill,x.game,x.level);

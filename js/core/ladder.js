@@ -359,7 +359,11 @@
   }
   var baseRec = C.recordAnswer;
   C.recordAnswer = function (p, id, ok, opt) {
-    var out = baseRec.apply(this, arguments);
+    // The retry is logged by PracticeEvidence. Do not rate the same question twice
+    // or let its answer clear the support queued for the next fresh question.
+    if (opt?.untouched || opt?.retry) return null;
+    if (opt?.guided || opt?.tierHint) opt = Object.assign({},opt,{hint:true});
+    var out = baseRec.call(this,p,id,ok,opt);
     try { if (on(p) && C.byId[id] && SUBJ[C.subjectOf(C.byId[id])]) { var sj = C.subjectOf(C.byId[id]); if (opt && opt.bd != null) rateBoard(p, SUBJ[opt.bsubj] ? opt.bsubj : sj, opt.bd, ok, !!opt.hint); else answer(p, sj, id, ok, opt); } } catch (e) { if (A.debug) console.warn(e); }
     return out;
   };

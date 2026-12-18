@@ -34,6 +34,25 @@ const {chromium}=require('playwright');
       E.history(guest).length,count,noTime,E.history(kid).length,repeated];
   });
   assert.deepEqual(results,['stretch','probe','check prerequisite','model','try unaided','observe','observe',0,400,true,20,'practice']);
+  const plans=await p.evaluate(()=>{
+    const E=Arcade.PracticeEvidence;
+    function strong(ms){
+      const u={age:7};
+      for(let i=0;i<15;i++) E.record(u,'math','math:compare:large',i,true,{clock:()=>i<10?4000:ms});
+      E.record(u,'math','math:compare:difference','next',true);
+      return E.comparisonPlan(u);
+    }
+    const u={age:7};
+    E.record(u,'baseball','wordprob','pitch',false,{comparison:'difference'});
+    E.record(u,'baseball','wordprob','pitch',true,{comparison:'difference',retry:true,help:true});
+    const a=E.comparisonPlan(JSON.parse(JSON.stringify(u)));
+    E.record(u,'munch','wordprob','board',false,{comparison:'difference'});
+    const b=E.comparisonPlan(u);
+    E.record(u,'math','math:compare:difference','model',true,{help:true});
+    const c=E.comparisonPlan(u);
+    return [a.missing,a.easier,a.model,b.model,c.missing,c.model,strong(10000).harder,strong(1500).fewer];
+  });
+  assert.deepEqual(plans,['difference',true,false,true,'difference',false,true,true]);
   await p.goto(url+'games/hoops/index.html');
   await p.waitForFunction(()=>window.__hoops?.G.W && !__hoops.G.busy);
   await p.keyboard.type(await p.evaluate(()=>__hoops.G.W.w));
@@ -41,6 +60,6 @@ const {chromium}=require('playwright');
   await p.reload();
   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).map(x=>[x.game,x.ok,x.ms])),[['hoops',true,null]]);
   assert.deepEqual(errors,[]);
-  console.log('Shadow recommendations, bounded history and Hoops save passed');
+  console.log('Adaptive comparisons, bounded history and Hoops save passed');
  } finally {await browser.close();}
 })();

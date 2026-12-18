@@ -1,4 +1,4 @@
-// Observational only. No changes to placement, mastery, rewards or game speed.
+// Practice recommendations. Never confer mastery or change arcade rewards.
 (function(A){
   'use strict';
   const limit=400;
@@ -30,11 +30,15 @@
     for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619);
     return h>>>0;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null}={}){
+  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null}={}){
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
     list.push({game,skill,item:fingerprint(item),level,ok,help:!!help,retry:!!retry,ms,day:A.today()});
+    const row=list[list.length-1];
+    if(['large','small','difference'].includes(comparison)) row.comparison=comparison;
+    if(['given','operation','near'].includes(pattern)) row.pattern=pattern;
+    if(Number.isSafeInteger(sequence)) row.sequence=sequence;
     if(list.length>limit) list.splice(0,list.length-limit);
     p.learn ||= {v:1,probe:{}};
     p.learn.practice=list;
@@ -52,9 +56,9 @@
     const solo=first.filter(x=>!x.help);
     const correct=solo.filter(x=>x.ok).length, n=solo.length;
     const distinct=new Set(solo.filter(x=>x.ok).map(x=>x.item)).size;
-    const timed=rows.filter(x=>x.ok && !x.retry && !x.help && x.ms!=null).slice(-20);
+    const timed=solo.filter(x=>x.ok && x.ms!=null);
     const recent=timed.slice(-5), earlier=timed.slice(0,-5);
-    const ratio=earlier.length>=8 && new Set(timed.map(x=>x.item)).size>=6
+    const ratio=earlier.length>=8 && new Set(recent.map(x=>x.item)).size>=4 && new Set(timed.map(x=>x.item)).size>=6
       ? median(recent.map(x=>x.ms))/median(earlier.map(x=>x.ms)) : null;
     const last=first.slice(-2), helped=first.length-n;
     let next='observe';
@@ -71,5 +75,25 @@
     }
     return {correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
   }
-  A.PracticeEvidence={record,report,history,reset,clock,interrupt};
+  // Share the mathematical relationship across formats, never their response times.
+  // A model is followed by a fresh independent check, even after a long run of misses.
+  function comparisonPlan(p){
+    const kinds=['large','small','difference'];
+    const rows=history(p).filter(x=>!x.retry && (x.comparison || x.skill.startsWith('math:compare:')));
+    const local=rows.filter(x=>x.game==='math');
+    const sequence=(local.at(-1)?.sequence ?? local.length-1)+1;
+    const kind=x=>x.comparison || x.skill.split(':').pop();
+    const last=rows.at(-1);
+    const revisit=last && (!last.ok || last.help);
+    // Resume the rotation after the last relationship, even if it took several tries.
+    const missing=!last ? kinds[0] : revisit ? kind(last) : kinds[(kinds.indexOf(kind(last))+1)%3];
+    const related=rows.filter(x=>kind(x)===missing);
+    const model=!!(revisit && !last.ok && (last.help || related.at(-2)?.ok===false));
+    const next=report(p,'math:compare:'+missing,'math').next;
+    const harder=!revisit && (next==='probe' || next==='stretch');
+    const needsSupport=['hint','model','check prerequisite'].includes(next);
+    return {sequence,missing,model,easier:!!revisit || needsSupport,harder,
+      fewer:revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
+  }
+  A.PracticeEvidence={record,report,history,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

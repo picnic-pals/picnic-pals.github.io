@@ -1041,7 +1041,7 @@
   /* ---------- mastery (§0.1) ---------- */
   var RULE = { min: 12, acc: .85, days: 2 };
   function ready(p, sid) {
-    var R = (STEPS[sid] && STEPS[sid].rule) || RULE, lg = (K.data(p).log[sid] || []).slice(-40), n = lg.length, days = {}, sum = 0;
+    var R = (STEPS[sid] && STEPS[sid].rule) || RULE, lg = K.independentLog(p,sid).slice(-40), n = lg.length, days = {}, sum = 0;
     lg.forEach(function (x) { days[x.d] = 1; sum += x.c >= 1 ? 1 : x.c > 0 ? .5 : 0; });
     var acc = n ? sum / n : 0, nd = Object.keys(days).length, why = [];
     if (n < R.min) why.push('needs ' + (R.min - n) + ' more answers'); if (acc < R.acc) why.push('accuracy ' + Math.round(acc * 100) + '% (needs ' + Math.round(R.acc * 100) + '%)'); if (nd < R.days) why.push('needs ' + R.days + ' separate days (has ' + nd + ')');
@@ -1107,7 +1107,7 @@
     if (sig) delete sig.speedUp;   // steps skip with their own rule (no 5-question test-out round)
     var lim = s.topic ? (band(p) === 'T' ? 0 : FAST_MS[band(p)] + 2000) : FAST_MS[band(p)], fast = lim > 0 && opt.ms != null && opt.ms < lim;
     st.fsRun = ok && first && fast ? (st.fsRun || 0) + 1 : 0;
-    if (st.fsRun >= 5 && st.status !== 'mastered') { st.speedy = true; if (sig) sig.speedy = true; }
+    if (s.wrapOld && (st.level || 0) < s.subLevels-1 && st.fsRun >= 5 && st.status !== 'mastered') { st.speedy = true; if (sig) sig.speedy = true; }
     var w = S.stepWin || (S.stepWin = {}), win = w[id] || (w[id] = []); win.push(ok ? 1 : 0); if (win.length > 5) win.shift();
     var T = C.track(p, s.subject), prev = C.prevSkill(id);
     if (win.length >= 3 && win.filter(function (x) { return !x; }).length >= 3 && prev && !T.dropBack && !(p.math && p.math.pin)) { w[id] = []; var how = easier(p, s, prev); if (sig) sig[how] = prev.id; }
@@ -1221,7 +1221,8 @@
     if (st.stepPractice) { if (acc >= .85 && tot >= 8 && !(T.holdTo && A.today() < T.holdTo)) { T.holdTo = null; st.stepPractice = false; advance(p, s, ev); ev.back = true; return { say: ['fb_great_job'], events: ev }; } return { say: ['fb_one_more'], events: ev }; }
     if (st.status === 'mastered') { st.speedy = false; st.fsRun = 0; advance(p, s, ev); ev.again = true; return { say: ['fb_great_job'], events: ev }; }
     if (st.speedy && s.wrapOld && (st.level || 0) < s.subLevels - 1) { st.speedy = false; st.fsRun = 0; st.level++; st.subN = st.subC = 0; ev.levelUp = true; ev.speedy = true; return { say: ['st_speedy'], events: ev }; }
-    if (st.speedy) { st.speedy = false; st.fsRun = 0; master(p, s, 'speedy', ev); ev.speedy = true; return { say: ['st_speedy'], events: ev }; }
+    // Fast practice can move to the harder sublevel above, but cannot replace a later check.
+    if (st.speedy) { st.speedy = false; st.fsRun = 0; }
     if (ready(p, s.id).ok) { master(p, s, 'play', ev); return { say: ['fb_mastered'], events: ev }; }
     // gentle step-down: 2 weak rounds in a row on a step the kid was placed past (not earned) -> practise the step below first
     // old two-level skills: level 2 after 8+ answers at 80%+ on level 1
