@@ -21,3 +21,9 @@ The shared math and reading ladder stores a small follow-up plan inside each ski
 After independent success at the same level or higher on a due day, the next intervals are 3, 7 and 14 days. One more independent success retires the plan. A miss or help restarts it. A due date marks eligibility in normal review slots, subject to level and similarity limits. The current skill can meet its check through regular practice. No new mastery award is attached to the plan. The intervals are initial game design choices to evaluate with learners.
 
 Math Picnic also looks for a comparison relationship that was difficult on two distinct items in its last five first attempts. On a later day the first comparison can check that relationship again. A later independent success clears that concern. The observation comes from local practice history and does not award mastery.
+
+### Story follow-ups
+
+On entry to a regular Chomp Champ Story stop, the game can revisit a due skill from the same subject that the player has already practiced. The oldest due date wins, with the closest difficulty breaking ties. The scheduled level must be within 0.4 of the planned board on the difficulty scale and inside the player's review range. The regular board stays when it already covers a due skill. Little Steps, bosses, helper boards, parent pins and other games keep their own plans.
+
+Opening a map or level grants no credit. The usual Story answer rules apply, including assistance and retry handling. This uses the existing recall schedule without adding a save field or a separate quiz. See tests/story-review.cjs.
