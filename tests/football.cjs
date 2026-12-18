@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
   try {
     const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true});
     const errors=[];
+    page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(process.env.TEST_URL||'http://127.0.0.1:8000/');
     await page.fill('#nkName','Trial');
@@ -21,11 +22,27 @@ const assert=require('node:assert/strict');
     await page.tap('.tile.football');
     await page.waitForSelector('.fb-ans');
     assert.equal(await page.evaluate(()=>Arcade.Talk.mode()),'tap');
+    assert.equal(await page.evaluate(()=>__football.G.q.skill),'digraph');
+    const starts=await page.evaluate(()=>{
+      const A=Arcade;
+      return [6,7,8].map(age=>{
+        const p=A.Store.blank('Test','mochi');
+        p.age=age;
+        A.Store.startByAge(p);
+        const ask=seq=>A.Football.nextQuestion(p,{seq,qSeq:seq,track:A.Football.bandOf(p)});
+        const reading=ask(0), math=ask(1);
+        A.PassPractice.record(p,math,false,false);
+        A.PassPractice.record(p,math,true,true);
+        const rows=A.PracticeEvidence.history(p);
+        return [reading.skill,math.skill,p.learn.rate.math.n,rows[1].retry,rows[1].help];
+      });
+    });
+    assert.deepEqual(starts,[['cvc','make10',1,true,true],['digraph','a_dbl',1,true,true],['longvowel','a_mix',1,true,true]]);
     await page.tap('#fbSpeak');
-    await page.waitForFunction(()=>Arcade.Voice.last?.text===__football.G.q.say);
+    await page.waitForFunction(()=>Arcade.Voice.last?.text===Arcade.Voice.text(__football.G.q.say));
     await page.evaluate(()=>{
       Arcade.Store.active().talk='off';
-      Arcade.Voice.last=null;
+
     });
     await page.tap('#fbSpeak');
     assert.equal(await page.evaluate(()=>Arcade.Voice.log.at(-1).said),false);
@@ -45,6 +62,10 @@ const assert=require('node:assert/strict');
     await page.reload();
     const data=await page.evaluate(()=>Arcade.Store.active().games.football);
     assert.equal(data.throws,1);
+    assert.deepEqual(await page.evaluate(()=>{
+      const p=Arcade.Store.active(), rows=Arcade.PracticeEvidence.history(p);
+      return [rows.length,rows[0].help,p.learn.rate.reading.n,p.learn.rate.reading.independent.digraph||0];
+    }),[1,true,1,0]);
     assert.deepEqual(data.recent,[1]);
     assert.deepEqual(errors,[]);
     console.log('Picnic Pass read-aloud, mute, keyboard, single credit, touch and reload passed');

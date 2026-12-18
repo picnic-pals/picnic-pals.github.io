@@ -73,7 +73,7 @@
     if (!text) return;
     try {
       if (V && V.say) {
-        V.say([{ text: text }], { kind: kind || 'prompt', bubble: false });
+        V.say(Array.isArray(text) ? text : [{ text: text }], { kind: kind || 'prompt', bubble: false });
         return;
       }
     } catch (e) {}
@@ -174,7 +174,7 @@
 
     document.getElementById('fbSpeak').addEventListener('click', function () {
       sfx('pop');
-      if (G.phase === 'question' && G.q) speakText(G.q.say || G.q.prompt, 'tap');
+      if (G.phase === 'question' && G.q) readCard();
       else if (G.phase === 'aim_tap') speakText('Tap a target to throw the football!', 'tap');
       else if (G.phase === 'aim_angle') speakText('Tap to set the angle!', 'tap');
       else if (G.phase === 'aim_dist') speakText('Tap to set the distance!', 'tap');
@@ -304,6 +304,11 @@
     }
   }
 
+  function readCard() {
+    A.PassPractice.listen(G.q);
+    speakText(G.q.say || G.q.prompt, 'tap');
+  }
+
   function formatPromptHtml(text) {
     return A.esc(text).replace(/___/g, '<span class="fb-blank" aria-label="blank"></span>');
   }
@@ -321,13 +326,15 @@
         for (var b = 0; b < q.visual.b; b++) g2 += '<img src="' + A.ROOT + q.visual.icon + '" alt="" draggable="false">';
         visHtml = '<div class="fb-visual"><span class="fb-vis-grp">' + g1 + '</span><span class="fb-vis-plus">+</span><span class="fb-vis-grp">' + g2 + '</span></div>';
       }
-      var askText = G.showHint ? q.hint : q.ask;
+      var askText = G.showHint || q.assisted ? q.hint : q.ask;
+      if (q.picture) visHtml = '<img class="fb-clue" alt="Picture clue" src="' + A.esc(q.picture) + '">';
+      if (q.dots) visHtml = '<div class="fb-dots" role="img" aria-label="' + q.dots + ' dots">' + '<i></i>'.repeat(q.dots) + '</div>';
       var threeCls = q.choices.length === 3 ? ' three' : '';
       var answersHtml = q.choices.map(function (c, i) {
         var isWrong = !!G.missedChoices[i];
         var picHtml = c.img ? '<img src="' + A.ROOT + c.img + '" alt="" draggable="false">' : '';
         return '<button type="button" class="fb-ans' + (c.img ? ' has-pic' : '') + (isWrong ? ' wrong' : '') + '" data-idx="' + i + '"' + (isWrong ? ' disabled' : '') + '>' +
-          picHtml + '<span>' + A.esc(c.label) + '</span></button>';
+          picHtml + (c.picture ? '<img src="' + A.esc(c.picture) + '" alt="' + A.esc(c.label) + '">' : '<span>' + A.esc(c.label) + '</span>') + '</button>';
       }).join('');
 
       panel.innerHTML =
@@ -344,7 +351,7 @@
         if (G.phase !== 'question') return;
         G.qCardSelected = true;
         qCard.classList.add('selected');
-        speakText(G.q.say || G.q.prompt, 'tap');
+        readCard();
       });
 
       bindAnswerInteractions();
@@ -479,6 +486,8 @@
     if (G.phase !== 'question' || !G.q) return;
     var ok = (idx === G.q.answer);
     var firstTry = Object.keys(G.missedChoices).length === 0;
+    A.PassPractice.record(P, G.q, ok, !firstTry);
+    if (!firstTry) save();
     if (firstTry) {
       F.recordAnswer(P, ok);
       save();
@@ -837,6 +846,7 @@
     renderPanel();
     updateScoreboard();
 
+    A.PassPractice.shown(G.q, G.track === 'pk');
     if (G.track === 'pk') {
       speakText(G.q.say || G.q.prompt);
     }

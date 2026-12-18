@@ -61,10 +61,11 @@ const assert=require('node:assert/strict');
     p.age=7;p.readStories=false;
     for(const i of [...meadow,...lagoon.slice(0,2)])A.Story.record(p,i,{finished:true,correct:5,wrong:0,stars:2});
     for(let i=0;i<4;i++)A.PracticeEvidence.record(p,'math','math:compare:'+['large','small','difference'][i%3],i,true);
+    // The fixture already cleared Meadow. Skip optional hero invitations on reload.
+    for(const id of A.Story2.met(p))A.Story2.meta(p).asked[id]=1;
     A.Store.save();return lagoon;
   });
   await page.reload();
-  await page.getByRole("button",{name:"Keep going",exact:true}).tap();
   await tap('.s2-place[data-k="1"]');
   const level=n=>tap('.s2-lv[data-i="'+L[n]+'"]');
   await level(2);
