@@ -69,11 +69,11 @@
     try { if (A.Audio && A.Audio.sfx) A.Audio.sfx(name); } catch (e) {}
   }
 
-  function speakText(text) {
+  function speakText(text, kind) {
     if (!text) return;
     try {
       if (V && V.say) {
-        V.say([{ text: text }], { kind: 'prompt', bubble: false });
+        V.say([{ text: text }], { kind: kind || 'prompt', bubble: false });
         return;
       }
     } catch (e) {}
@@ -174,10 +174,10 @@
 
     document.getElementById('fbSpeak').addEventListener('click', function () {
       sfx('pop');
-      if (G.phase === 'question' && G.q) speakText(G.q.say || G.q.prompt);
-      else if (G.phase === 'aim_tap') speakText('Tap a target to throw the football!');
-      else if (G.phase === 'aim_angle') speakText('Tap to set the angle!');
-      else if (G.phase === 'aim_dist') speakText('Tap to set the distance!');
+      if (G.phase === 'question' && G.q) speakText(G.q.say || G.q.prompt, 'tap');
+      else if (G.phase === 'aim_tap') speakText('Tap a target to throw the football!', 'tap');
+      else if (G.phase === 'aim_angle') speakText('Tap to set the angle!', 'tap');
+      else if (G.phase === 'aim_dist') speakText('Tap to set the distance!', 'tap');
     });
 
     bindFieldPointer();
@@ -344,7 +344,7 @@
         if (G.phase !== 'question') return;
         G.qCardSelected = true;
         qCard.classList.add('selected');
-        speakText(G.q.say || G.q.prompt);
+        speakText(G.q.say || G.q.prompt, 'tap');
       });
 
       bindAnswerInteractions();
@@ -414,6 +414,10 @@
       var idx = +btn.getAttribute('data-idx');
       var dragState = null;
 
+      // Enter, Space and assistive technology activate buttons without a pointer.
+      btn.addEventListener('click', function (ev) {
+        if (!ev.detail && !btn.disabled) submitAnswer(idx, btn);
+      });
       btn.addEventListener('pointerdown', function (ev) {
         if (G.phase !== 'question' || btn.disabled) return;
         dragState = {
@@ -481,13 +485,15 @@
     }
 
     if (ok) {
+      // Ignore repeated input while the success animation is playing.
+      G.phase = 'answered';
       sfx('win');
       if (btnEl) btnEl.classList.add('right');
       setBanner('Great play! Time to throw!', 'good');
       speakText('Great play! Time to throw!');
       G.qSeq++;
       wait(420).then(function () {
-        if (G.phase !== 'question') return;
+        if (G.phase !== 'answered') return;
         enterThrowPhase();
       });
     } else {
@@ -851,6 +857,15 @@
 
   // Keyboard support: 1-4 answer, Space/Enter throw/lock, R read aloud
   document.addEventListener('keydown', function (ev) {
+    if (ev.repeat) return;
+    if (ev.key === ' ' || ev.key === 'Enter') {
+      if (ev.target.closest('button')) return;
+      if (ev.target.id === 'fbQCard') {
+        ev.preventDefault();
+        ev.target.click();
+        return;
+      }
+    }
     if (G.phase === 'question' && G.q && ev.key >= '1' && ev.key <= '4') {
       var idx = parseInt(ev.key, 10) - 1;
       var btn = app.querySelector('.fb-ans[data-idx="' + idx + '"]');
