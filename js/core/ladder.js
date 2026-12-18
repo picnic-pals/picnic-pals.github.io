@@ -6,7 +6,7 @@
    - One fine ladder per subject (math, reading): every (skill, level) sorted by a difficulty d in grade units (Learn.GL tags,
      spread inside runs of equal tags), with blend sub-rungs wherever two neighbours are more than 0.15 grade apart (a sub-rung
      serves the next skill k/(m+1) of the time, else the rung below it: an easy ramp into a new skill).
-   - One rating per subject (theta, grade units). Cold start: age prior - 0.3, or seeded once from an old save's progress.
+   - One rating per subject (theta, grade units). Cold start: family grade or age skill where available, otherwise an age prior. Existing evidence takes priority.
      After each answer theta += K (right - P), P = g + (1-g) sig(1.8 (theta - d) + 0.3), g = 1 / number of choices
      (under-5s see 3). K starts at 0.6 and shrinks to 0.08. Reviews count 0.3, hinted / guided answers count half and never
      pull the rating down; a quit after 2+ misses counts as half a miss.
@@ -95,7 +95,18 @@
     }
     var s = { th: +th.toFixed(3), n: n, cur: 0, best: 0, lastUpN: -99, decN: -99, lastP: null, missRun: 0, hint: false, guided: false, q: 0, rounds: 0,
       setA: 0, setOk: 0, low: 0, sw: false, srv: null, by: {}, cnt: {}, mast: {}, gday: {}, flags: {}, log: '', moves: [], lastRev: null, lastStretch: -99, seeded: why, v: 1 };
-    s.cur = idxFor(p, subj, s, s.th, CFG.target); s.best = s.cur; if (dry) return s; sync(p, subj, s);
+    // Anchor a new learner to the actual skill before applying Story's easier target.
+    // A grade selected by the family takes precedence over the age suggestion.
+    var entry = (g != null || A.Age.of(p) >= 6) && A.Levels.startFor(subj, A.Levels.grade(p, subj));
+    var first = entry && !entry.soon && rungOf(subj, entry.id, entry.level), limits = bounds(p, subj);
+    if (first && first.i >= limits.lo && first.i <= limits.hi && !tops.length &&
+        !(p.math && p.math.pin) && !C.list(subj).some(function (k) { return p.skills?.[k.id]?.attempts; })) {
+      s.entry = true;
+      s.seeded = why = g != null ? 'grade' : 'age';
+      s.th = +(first.d - dFor(0, CFG.target, gOf(p))).toFixed(4);
+      s.cur = first.i;
+    } else s.cur = idxFor(p, subj, s, s.th, CFG.target);
+    s.best = s.cur; if (dry) return s; sync(p, subj, s);
     move(s, 'start', null, s.cur, why === 'save' ? 'started from earlier progress' : why === 'grade' ? 'started from the grade you picked' : 'started from age');
     return s;
   }
@@ -193,7 +204,7 @@
     // a review never takes the place of the hinted / guided question that follows misses
     var revDue = !o.story && !o.noReview && !(o.mc && (s.hint || s.guided)) && (o.round ? s.rounds % CFG.reviewRoundEvery === 0 : s.q % CFG.reviewEvery === 0);
     if (revDue) { var rv = reviewPick(p, subj, s, o.near); if (rv) { s.lastRev = rv.skill; var x = serve(s, rv, { skill: rv.skill, level: rv.level }, 'review', { review: true }); x.d = rv.d; s.by[rv.skill].d = rv.d; return x; } }
-    if (s.n < CFG.warm || s.n - s.decN >= CFG.set || P !== s.lastP || o.round) decide(p, subj, s, P, !!o.round);
+    if (!(s.entry && s.n < 3) && (s.n < CFG.warm || s.n - s.decN >= CFG.set || P !== s.lastP || o.round)) decide(p, subj, s, P, !!o.round);
     var r = R[s.cur], sk = resolve(p, r), d = dOfServed(subj, r, sk);
     if (o.mc && s.guided) { var x2 = serve(s, r, sk, 'guided', { guided: true, hint: true, choices: 2 }); x2.d = d; s.by[sk.skill].d = d; return x2; }
     var x3 = serve(s, r, sk, 'current', { hint: !!s.hint }); x3.d = d; s.by[sk.skill].d = d; return x3;
@@ -202,6 +213,9 @@
   // and never more than 2 under it. Only skills she has been taught (or her current skill).
   function peek(p, subj, P, up) {
     var s = st(p, subj), R = rungs(subj), b = bounds(p, subj), want = idxFor(p, subj, s, s.th, P);
+    if (s.entry && s.n < 3) want = s.cur;
+    // A more forgiving Story target should not move a successful beginner backwards.
+    if (s.entry && s.n <= CFG.warm && /^1+$/.test(s.log)) want = Math.max(want,s.cur);
     want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + (up == null ? 1 : up))));
     var curSkill = C.track(p, subj).current;
     // a story stop only uses a skill she has been taught, her current skill, or an easier rung whose skill is at most one

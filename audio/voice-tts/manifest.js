@@ -811,3 +811,24 @@ window.ARCADE_TTS_MANIFEST.lessonLines = {
   "We moved 5 to make ten.": "picnic_guide_81",
   "We moved 6 to make ten.": "picnic_guide_82"
 };
+
+Object.assign(window.ARCADE_TTS_MANIFEST.files,{
+  "lagoon_1": "lagoon_1.mp3",
+  "lagoon_2": "lagoon_2.mp3",
+  "lagoon_3": "lagoon_3.mp3",
+  "lagoon_5": "lagoon_5.mp3",
+  "lagoon_add": "lagoon_add.mp3",
+  "lagoon_sub": "lagoon_sub.mp3",
+  "lagoon_pick": "lagoon_pick.mp3",
+  "lagoon_straw": "lagoon_straw.mp3"
+});
+Object.assign(window.ARCADE_TTS_MANIFEST.lessonLines,{
+  "There are 14 cups at the stand. Jammy fills 6. Bloop fills 3 more. How many cups are still empty?": "lagoon_1",
+  "Crisp has 7 mint leaves. He picks 6 more. He gives 4 to Jammy. How many does Crisp have now?": "lagoon_2",
+  "There are 16 ice cubes. Bloop puts 5 in one jug and 4 in another. How many ice cubes are left?": "lagoon_3",
+  "Crisp packs 18 napkins. He uses 4 at lunch and 6 at the stand. How many napkins are left?": "lagoon_5",
+  "First put the two groups together. Then take away the ones that are gone.": "lagoon_add",
+  "Start with the whole group. Take away the first part, then the second part.": "lagoon_sub",
+  "Bloop puts 8 lemons in a basket. Crisp adds 4 lemons. They use 5 for lemonade. How many lemons are left?": "lagoon_pick",
+  "Jammy has 9 yellow straws and 6 green straws. Jammy gives out 7 straws. How many are left?": "lagoon_straw"
+});

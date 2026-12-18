@@ -22,4 +22,5 @@ node tests/family.cjs
 node tests/retention.cjs
 node tests/third.cjs
 node tests/meadow.cjs
+node tests/starts.cjs
 node tests/evidence.cjs

@@ -387,7 +387,7 @@
           equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
           const feedback=prompt(l.explain(n));
           actions.replaceChildren();
-          if(trail)return trailNext(()=>practice(l,(index+1)%l.values.length,false),feedback);
+          if(trail)return trailNext(()=>practice(l,(index+1)%l.values.length,A.TrailPractice.plan(A.Store.active()).guide),feedback);
           button(guided?'Try on my own':'Play again',()=>{
             const next=A.PracticeEvidence.report(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
@@ -446,13 +446,49 @@
         button(bridge?'Move one':plus?'Add one':'Take one',()=>{ k++; paint(); },'primary');
       }
     } else if(trail){
-      const player=A.Store.active();
-      const counting=A.Story.path(player)==='little' || (player.age!=null && player.age<=5);
-      if(counting){
-        const recent=A.PracticeEvidence.history(player).filter(x=>!x.retry && x.skill==='math:Counting');
-        practice(lessons[0],recent.length%lessons[0].values.length,false);
-      } else compare();
+      const {topic,offset,guide}=trail.plan;
+      const lesson=lessons.find(l=>l.name===topic);
+      if(lesson)practice(lesson,offset%lesson.values.length,guide);
+      else if(topic==='Two steps')twoSteps(offset);
+      else compare();
     } else menu();
+    function twoSteps(index){
+      clearLesson('Two steps');
+      const tasks=[['pick',8,4,5],['1',14,-6,3],['2',7,6,4],
+        ['3',16,-5,4],['straw',9,6,7],['5',18,-4,6]];
+      const [id,a,b,c]=tasks[index%tasks.length], first=a+b, answer=first-c;
+      const sum=a+(b>0?' + ':' − ')+Math.abs(b);
+      const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
+      const line=id=>Object.keys(lines).find(text=>lines[text]==='lagoon_'+id);
+      const text=line(id);
+      const story=A.el('<div class="compareStory"></div>');
+      const listen=A.el('<button class="compareListen">Listen</button>');
+      listen.onclick=()=>A.Voice.say(A.Voice.lessonParts(text),{kind:'tap',bubble:false});
+      story.append(listen,document.createTextNode(text));
+      model.appendChild(story);
+      prompt(text);
+      dialog.querySelector('p').textContent='';
+      let help=false,retry=false;
+      function hint(){
+        help=true;
+        equation(sum+' = '+first+' → '+first+' − '+c+' = ?');
+        prompt(line(b>0?'add':'sub'));
+      }
+      A.shuffle([answer,first,a-c]).forEach(value=>button(value,()=>{
+        const ok=value===answer;
+        A.PracticeEvidence.record(A.Store.active(),'math','math:Two steps',id,ok,{help,retry});
+        A.Store.save();
+        trail.answer(ok);
+        signal(ok?'correct':'miss');
+        if(!ok){retry=true;hint();return;}
+        A.Voice.stop();
+        actions.replaceChildren();
+        equation(sum+' = '+first+' → '+first+' − '+c+' = '+answer);
+        dialog.querySelector('p').textContent='You did it!';
+        trailNext(()=>A.TrailPractice.plan(A.Store.active()).topic==='Two steps'?twoSteps(index+1):compare());
+      },'choice'));
+      helpButton('Help me',hint);
+    }
     function prompt(text) {
       dialog.querySelector('p').textContent = text;
       const parts=text==='Help Jammy pack a picnic! Start with Share equally.' ?

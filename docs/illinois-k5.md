@@ -81,3 +81,25 @@ For both lessons, provide a demonstration, guided practice, an unfamiliar indepe
 - [Illinois State Board of Education standards directory](https://www.isbe.net/Pages/Standards-Courses.aspx), [math standards](https://www.isbe.net/Documents/math-standards.pdf) and [English language arts standards](https://www.isbe.net/Documents/ela-standards.pdf). Targets above are paraphrased. This review makes no equivalence claim to i-Ready or a particular district’s pacing.
 - [Math steps](../js/core/steps-math.js), [reading skills](../js/core/skills-grade1.js), [passages](../js/core/passages-e.js) and [placement prompts](../js/starting-skills.js).
 - With Node, Playwright and Chromium available, run `python3 -m http.server 8064 --bind 127.0.0.1` from the repo root. In a second terminal run `node tests/curriculum.cjs`. Set CHROMIUM to use an installed browser. Inspect the JSON for grade starts, sampled counts and errors. The browser context is disposable. An active profile is needed by the passage generator.
+
+## Updated entry points and Story practice
+
+The table above is a historical snapshot. The current Grade 1 selection opens with making ten and short-vowel words. The family’s subject selection takes priority over automatic age suggestions. The latter are starting hypotheses for new profiles.
+
+| Age if provided | Math | Reading |
+|---|---|---|
+| 6 | Complete a ten | Regular short-vowel words |
+| 7 | Doubles within 20 | Digraphs |
+| 8 and up | Mixed addition | Long vowels |
+
+Illinois K.OA.4 introduces complements to ten. Grade 1 uses that structure for addition within 20 (1.OA.6), interprets tens and ones (1.NBT.2) and solves comparisons with different unknowns (1.OA.1). Two-step stories within 20 offer an initial bridge toward 2.OA.1, which extends to 100. Reading connects decoding (RF.1.3 and RF.2.3) with questions about details (RL.1.1 and RL.2.1).
+
+The [IES math practice guide](https://ies.ed.gov/ncee/wwc/PracticeGuide/26) recommends systematic instruction, clear language, representations and deliberate word-problem practice. The [IES reading guide](https://ies.ed.gov/ncee/wwc/PracticeGuide/21) recommends sound and letter connections, decoding and daily connected text. The [public i-Ready overview](https://www.curriculumassociates.com/programs/i-ready-assessment/diagnostic) describes adaptive assessment. No student records or proprietary placement scales are used.
+
+The following are game design choices to validate with classroom observation. The standards do not prescribe ages, scores or thresholds.
+
+- Keep the opening skill for three scored attempts in each subject, with earlier support after consecutive misses. Existing ratings persist. Use the same new starting skill in Story and regular play.
+- In Berry Meadow and Lemonade Lagoon, look for three distinct independent successes in the last four opportunities for a short lesson. For two-step problems require four out of five recent comparison opportunities, with distinct items across at least two types of unknown. For the transition from sound changes to passages look for five distinct independent successes in the last six. Shorter histories can qualify when all required successes are present.
+- Replays and supported answers cannot establish readiness on their own. A recommendation never awards mastery. Existing delayed reviews still apply. Time comparisons are restricted to similar activities for the same child. Slow responses alone never cause a demotion.
+
+Run the browser regression in tests/starts.cjs with the rest of tests/check.sh. Check real learners separately for ease of entry, reading load and the ability to solve a fresh example on another day.

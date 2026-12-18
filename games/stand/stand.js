@@ -679,9 +679,9 @@
         art: '<div class="nfart" style="--juice:' + nf.juice + '">' + pitcherSvg(.85, nf.juice) + '</div>', btn: 'Yay!', voice: [{ id: 'sr1_newfl_' + nf.id, text: 'A new flavor! ' + cap(nf.name) + ' is on the menu!' }], sfx: 'win', confetti: true, minMs: 900 });
     }).then(function () { return A.Rewards.celebrate(P, rewards); })
       .then(function () { return A.PlayTime ? A.PlayTime.checkpoint().then(function (ok) { if (!ok) return new Promise(function () {}); }) : null; })
-      .then(function () { if (window.__noNav) return; if (STORY) { var next = out && out.runAdded ? Math.min(SI + 1, ST.mainCount() - 1) : SI; location.href = MAPURL + '&from=' + SI + '&to=' + next; } else goHome(); });
+      .then(function () { if (window.__noNav) return; if (STORY) { var next = out && out.runAdded ? Math.min(SI + 1, ST.mainCount() - 1) : SI; if (A.Story2 && SI===A.Story2.LEVELS[1][4]) next=A.Story2.current(P,1); location.href = MAPURL + '&from=' + SI + '&to=' + next; } else goHome(); });
   }
-  function goHome() { V.stop(); A.Store.save(); location.href = STORY ? MAPURL : A.ROOT + 'index.html?from=game#games'; }
+  function goHome() { V.stop(); A.Store.save(); location.href = STORY ? MAPURL + '&to=' + SI : A.ROOT + 'index.html?from=game#games'; }
   // Home is a single tap.
   var hb = $('#homeBtn');
   if (A.UI && A.UI.bindHome) A.UI.bindHome(hb, goHome);
