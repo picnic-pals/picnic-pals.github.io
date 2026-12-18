@@ -139,4 +139,23 @@ body.sb-page::before { content: ""; position: fixed; inset: 0; background: rgba(
 @keyframes sbHop { 0% { translate: 0 0; } 40% { translate: 0 -18px; } 100% { translate: 0 0; } }
 @keyframes sbCheer { 0%, 100% { translate: 0 0; transform: scale(1); } 45% { translate: 0 -20px; transform: scale(1.06); } }
 @keyframes sbNod { 0%, 100% { translate: 0 0; } 45% { translate: 0 -9px; } }
+
+/* shooting feel */
+#sb .sb-tapball.pressed { transform: scale(.88); }
+#sb .sb-tapball.released { transform: scale(1.06); }
+#sb .sb-tapring.pulse { animation: sbTapPulse .28s ease-out; }
+#sb .sb-hoopf.sb-net-ripple { transform-origin: 50% 28%; animation: sbNetRipple .7s cubic-bezier(.2,.8,.3,1); }
+#sb .sb-burst { position: absolute; border-radius: 3px; pointer-events: none; z-index: 13; animation: sbBurst .85s ease-out both; }
+#sb .sb-burst.gold { border-radius: 50%; box-shadow: 0 0 10px 3px rgba(255,214,80,.75); }
+#sb .sb-rimflash { position: absolute; border-radius: 50%; pointer-events: none; z-index: 12; border: 4px solid rgba(255,255,255,.95); box-shadow: 0 0 16px 4px rgba(255,196,90,.7); animation: sbRimFlash .55s ease-out both; }
+#sb .sb-ball.sb-rim-bounce { animation: sbRimBounce .7s cubic-bezier(.2,.7,.3,1) both; }
+#sb .sb-ball.why-left { --bx: -28px; --by: -18px; }
+#sb .sb-ball.why-right { --bx: 28px; --by: -18px; }
+#sb .sb-ball.why-short { --bx: 10px; --by: 26px; }
+#sb .sb-ball.why-long { --bx: -8px; --by: -32px; }
+@keyframes sbTapPulse { 0% { transform: scale(.92); opacity: .7; } 100% { transform: scale(1.12); opacity: 1; } }
+@keyframes sbNetRipple { 0% { transform: scaleY(1); } 35% { transform: scaleY(1.16) translateY(6px); } 70% { transform: scaleY(.96); } 100% { transform: scaleY(1); } }
+@keyframes sbBurst { 0% { opacity: 0; transform: translate(0,0) scale(.4) rotate(0); } 18% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(140deg); } }
+@keyframes sbRimFlash { 0% { opacity: 0; transform: scale(.7); } 30% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes sbRimBounce { 0% { transform: translate(0,0) rotate(0); } 35% { transform: translate(calc(var(--bx) * .35), -22px) rotate(-18deg); } 70% { transform: translate(var(--bx), calc(var(--by) * .45)) rotate(16deg); } 100% { transform: translate(var(--bx), var(--by)) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { #sb *, #sb.sb-stage-in { animation: none !important; transition: none !important; } }
