@@ -13,3 +13,11 @@ Only use a clock where the question is ready and the controls are available afte
 The latest 400 submissions per profile live in learn.practice, included in ordinary profile saves and backups. Guest play is excluded. Each entry has a day, game, skill, level, item fingerprint, outcome, assistance and retry flags, optional milliseconds and a proposed next action on first tries. No prompts, typed responses or network telemetry are added. A fingerprint can collide and is not a secrecy mechanism.
 
 Call Arcade.PracticeEvidence.report(player, skill, game, level) for the last 20 first tries in that group. The retry count covers retained rows. The time ratio compares the last five eligible correct times to the median of 8–15 earlier correct times. Speed can only upgrade a probe to a stretch. All thresholds are provisional. Compare subsequent first-try accuracy and later-day retention before changing live selection. Keep spelling production separate from word recognition and guided practice separate from mastery.
+
+## Personalized review
+
+The shared math and reading ladder stores a small follow-up plan inside each skill’s recall record. Two consecutive incorrect first attempts without assistance, three consecutive assisted attempts, or difficulty after a previously successful break of at least seven days schedule a check for the next day. The short streak expires after a gap longer than seven days. A retry cannot start or clear the plan.
+
+After independent success at the same level or higher on a due day, the next intervals are 3, 7 and 14 days. One more independent success retires the plan. A miss or help restarts it. A due date marks eligibility in normal review slots, subject to level and similarity limits. The current skill can meet its check through regular practice. No new mastery award is attached to the plan. The intervals are initial game design choices to evaluate with learners.
+
+Math Picnic also looks for a comparison relationship that was difficult on two distinct items in its last five first attempts. On a later day the first comparison can check that relationship again. A later independent success clears that concern. The observation comes from local practice history and does not award mastery.

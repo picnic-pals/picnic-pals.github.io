@@ -148,21 +148,36 @@
   function resolve(p, r) { return r.sub ? { skill: r.skill, level: r.level, tier: r.tier } : { skill: r.skill, level: r.level }; }
   function dOfServed(subj, r, sk) { if (!r.sub || sk.skill === r.skill) return r.d; var b = rungOf(subj, sk.skill, sk.level); return b ? b.d : r.d; }
   function lookalike(a, b) { if (!a || !b) return false; if (a === b) return true; return LOOKALIKE.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); }
-  // a review: a DIFFERENT mastered / pending skill that is due, never a look-alike of the current one or of the last review
+  // Fit individual follow-ups into existing review slots. Keep them out of mast.
   function reviewPick(p, subj, s, near) {
     var R = rungs(subj), cur = R[s.cur], today = dayN();
-    C.list(subj).forEach(function (k) { if (p.skills[k.id] && p.skills[k.id].status === 'mastered' && !s.mast[k.id]) s.mast[k.id] = { since: null, h: 1, due: today, done: 1 }; });
+    const candidates = {}, limits = bounds(p,subj);
+    for (const k of C.list(subj)) {
+      const skill = p.skills[k.id];
+      if (!skill) continue;
+      const follow = skill.recall?.follow;
+      if (skill.status === 'mastered' && !s.mast[k.id] && !follow)
+        s.mast[k.id] = { since: null, h: 1, due: today, done: 1 };
+      if (follow) candidates[k.id] = follow;
+      else if (s.mast[k.id]) candidates[k.id] = s.mast[k.id];
+    }
     var ok1 = function (strict) { return function (sid) {
-      var m = s.mast[sid], t = topRung(subj, sid); if (!t || !C.byId[sid]) return false;
+      var m = candidates[sid], t = m.reason ? rungOf(subj,sid,m.level) : topRung(subj,sid);
+      if (!t || !C.byId[sid] || t.i < limits.lo || t.i > limits.hi) return false;
+      if (m.reason && near != null && t.d < near - .4) return false;
       if (m.due > today || lookalike(sid, cur.skill) || (cur.sub && lookalike(sid, cur.prev.skill)) || (strict && lookalike(sid, s.lastRev))) return false;
       if (!m.done && m.since != null && m.since >= today) return false;   // pending: only on a LATER day
       if (near != null) { var rd = t.d; R.forEach(function (x) { if (!x.sub && x.skill === sid && x.d <= s.th) rd = x.d; }); if (rd < near - .4) return false; }   // algo review 1205 (Munch): never more than 0.4 grade under the board before (and back up)
       return t.d <= s.th + .3 && t.d >= s.th - 1.0;   // not above her, and not so far below that it is pointless (steady band 1202: at most 1 grade under)
     }; };
-    var cands = Object.keys(s.mast).filter(ok1(true)); if (!cands.length) cands = Object.keys(s.mast).filter(ok1(false)).filter(function (sid) { return sid === s.lastRev; });
+    var cands = Object.keys(candidates).filter(ok1(true)); if (!cands.length) cands = Object.keys(candidates).filter(ok1(false)).filter(function (sid) { return sid === s.lastRev; });
     if (!cands.length) return null;
-    cands.sort(function (a, b) { var ma = s.mast[a], mb = s.mast[b]; return (ma.done ? 1 : 0) - (mb.done ? 1 : 0) || ma.due - mb.due; });
-    var sid = cands[0], tr = topRung(subj, sid), r = tr;
+    // Prefer a recent difficulty, but an older overdue check eventually wins.
+    const priority = id => candidates[id].due - (candidates[id].reason ? 3 : candidates[id].done ? 0 : 1);
+    cands.sort((a,b) => priority(a)-priority(b));
+    var sid = cands[0];
+    if (candidates[sid].reason) return rungOf(subj,sid,candidates[sid].level);
+    var r = topRung(subj, sid);
     rungs(subj).forEach(function (x) { if (!x.sub && x.skill === sid && x.d <= s.th) r = x; });
     return r;
   }
@@ -246,16 +261,36 @@
     return best ? { d: best.d, srv: null } : null;
   }
   function flag(s, sid, why) { s.flags[sid] = { why: why, t: now() }; }
+  // One small schedule per skill. Retries never reach this point. Independent
+  // successes before the due date can't turn massed practice into delayed recall.
+  function followUp(r, today, ok, helped, delayed, level) {
+    const result = helped ? 'h' : ok ? '1' : '0';
+    r.recent = ((today-r.day > 7 ? '' : r.recent || '') + result).slice(-3);
+    const plan = r.follow;
+    if (result === '1') {
+      if (!plan || today < plan.due || level < plan.level) return;
+      const interval = [3,7,14][plan.passed];
+      if (!interval) delete r.follow;
+      else { plan.passed++; plan.due = today + interval; }
+      return;
+    }
+    const reason = delayed ? 'recall' : r.recent.endsWith('00') ? 'miss' :
+      r.recent === 'hhh' ? 'help' : null;
+    if (reason || plan) {
+      r.follow = { reason: reason || plan.reason, due: today+1, passed: 0, level };
+    }
+  }
   // Store one observation per gap band. Never infer a gap from old totals or
   // scheduled dates. A new attempt restarts the clock, including assisted work.
-  function observeRecall(skill, ok, helped, today) {
+  function observeRecall(skill, ok, helped, today, level) {
     if (!skill) return;
-    var match = /\/games\/(baseball|munch|garden|bakeshop)\//.exec(location.pathname);
+    var match = /\/games\/(baseball|munch|garden|bakeshop|football)\//.exec(location.pathname);
     var game = match ? match[1] : '';
     var r = skill.recall || (skill.recall = { bands: {} });
     var gap = today - r.day;
     if (gap < 0) return;
     var delayed = gap >= 7 && r.success;
+    followUp(r, today, ok, helped, delayed, level);
     if (delayed) {
       var band = gap >= 30 ? 30 : gap >= 14 ? 14 : 7;
       var result = helped ? 'help' : ok ? 'right' : 'miss';
@@ -273,7 +308,9 @@
     o = o || {}; var s = st(p, subj), R = rungs(subj), dd = dOfAnswer(subj, s, sid); if (!dd) return null;
     s.lastT = now();   // progress-1213: for the break warm-up
     var srv = dd.srv || {}, review = !!(o.review || srv.review), guided = !!(o.guided || srv.guided), hint = !!(o.hint || o.tierHint || guided);
-    var recheck = !o.untouched && observeRecall(p.skills[sid], ok, hint, dayN());
+    const follow = p.skills[sid]?.recall?.follow;
+    const level = srv.level ?? s.by[sid]?.level ?? p.skills[sid]?.level ?? 0;
+    var recheck = !o.untouched && observeRecall(p.skills[sid], ok, hint, dayN(), level);
     // A regular practice question can expose a gap before the next scheduled review.
     if (recheck && !review && s.mast[sid]) s.mast[sid].due = dayN() + 1;
     var g = gOf(p, guided ? 2 : o.choices), w = review ? .3 : (hint ? .5 : (ok && hot(s) ? 1.5 : 1)), pr = pHat(s.th, dd.d, g), delta = K_(s) * w * ((ok ? 1 : 0) - pr);
@@ -282,7 +319,9 @@
     var ev = {};
     if (review) {
       var m = s.mast[sid], today = dayN();
-      if (m) {
+      // A follow-up can arrive before an ordinary mastery review. Do not
+      // promote a placement or advance a future review on that evidence.
+      if (m && !(follow && (m.due > today || p.skills[sid]?.placed))) {
         if (hint) { m.due = today + 1; } // Recheck independently tomorrow without extending the interval.
         else if (ok) { var pst = p.skills[sid]; if ((!m.done && (m.since == null || today > m.since)) || (pst && pst.status === 'mastered' && pst.placed)) { m.done = 1; if (pst && (pst.status !== 'mastered' || pst.placed)) { pst.status = 'mastered'; pst.placed = false; pst.earnedBy = 'ladder'; pst.pending = false; ev.mastered = sid; (s.newMast = s.newMast || []).push(sid); } }
           m.h = Math.min(64, (m.h || 1) * 2); m.due = today + m.h; }

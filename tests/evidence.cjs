@@ -53,6 +53,17 @@ const {chromium}=require('playwright');
     return [a.missing,a.easier,a.model,b.model,c.missing,c.model,strong(10000).harder,strong(1500).fewer];
   });
   assert.deepEqual(plans,['difference',true,false,true,'difference',false,true,true]);
+  assert.deepEqual(await p.evaluate(()=>{
+    const E=Arcade.PracticeEvidence, u={age:7};
+    for(const [i,k] of ['small','small','small','difference'].entries()){
+      E.record(u,'baseball','wordprob',i,i>=2,{comparison:k});
+      E.history(u).at(-1).day='2025-01-01';
+    }
+    const first=E.comparisonPlan(u);
+    E.record(u,'math','math:compare:small','fresh',true);
+    const next=E.comparisonPlan(u);
+    return [first.overdue,first.missing,first.harder,next.overdue,next.missing];
+  }),[true,'small',false,false,'difference']);
   await p.goto(url+'games/hoops/index.html');
   await p.waitForFunction(()=>window.__hoops?.G.W && !__hoops.G.busy);
   await p.keyboard.type(await p.evaluate(()=>__hoops.G.W.w));
