@@ -70,4 +70,17 @@ const last=K.nextWord(p,r);
 K.wordDone(p,r,last,false);
 day++;
 assert.equal(K.nextWord(p,K.newRound(p)).w,last.w);
+// Several queued words should return across the round without taking it over.
+p={};
+const waiting=['cat','dog','sun','pig','bus'];
+for(const word of waiting) K.data(p).revisit[word]={due:day,recalled:false};
+r=K.newRound(p);
+const positions=[];
+while(!K.roundOver(r)){
+  const item=K.nextWord(p,r);
+  if(waiting.includes(item.w)) positions.push(r.idx);
+  K.wordDone(p,r,item,true);
+}
+assert.deepEqual(positions,[0,2,4]);
+assert.equal(r.idx,8);
 console.log(words.length,'spelling words, stage coverage, saved rotations and delayed recall passed');

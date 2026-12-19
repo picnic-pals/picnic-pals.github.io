@@ -384,7 +384,7 @@
 
   /* ---------- the round ---------- */
   var SLOTS = 8, PER_SHOT = 2, MAX_SHOTS = 4, BONUS_AT = 7;
-  function newRound(p) { var ws = sessionStart(p); return { warm: ws && ws.warm, idx: 0, slots: [], used: {}, retry: [], correct: 0, first: 0, shots: [], bonus: null, done: false }; }
+  function newRound(p) { var ws = sessionStart(p); return { warm: ws && ws.warm, idx: 0, slots: [], used: {}, retry: [], reviews: 0, nextReview: 0, correct: 0, first: 0, shots: [], bonus: null, done: false }; }
   function today() {
     return A.Ladder && A.Ladder.dayN ? A.Ladder.dayN() : Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   }
@@ -403,13 +403,16 @@
     return o;
   }
   function review(d, stage, R) {
-    if (R.reviewed) return null;
+    // Space due words out and leave most of the round for the current
+    // pattern and retries. Never add a turn or push past a warm-up.
+    if (R.reviews >= 3 || R.idx < R.nextReview) return null;
     var day = today(), queue = d.revisit;
     var word = Object.keys(queue).filter(function (w) {
       return BY[w] && BY[w].stage <= stage && !R.used[w] && queue[w].due <= day;
     }).sort(function (a, b) { return queue[a].due - queue[b].due; })[0];
     if (!word) return null;
-    R.reviewed = true;
+    R.reviews = (R.reviews || 0) + 1;
+    R.nextReview = R.idx + 2;
     return BY[word];
   }
   // Hinted retries and warm-ups take priority over delayed review.

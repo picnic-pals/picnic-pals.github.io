@@ -18,6 +18,14 @@ Track the unknown (larger amount, smaller amount or difference), quantities, fir
 | [Spelling Basketball](games/hoops/hoops-core.js) | 160 → 267 words. The eight stage sizes are 32, 32, 32, 32, 32, 32, 33 and 42. All have short meaning clues and bundled word audio. Normal draws rotate across visits. A miss is eligible for independent recall the next day and again three days after successful recall. The hinted retry cannot clear it. | In a later game, check the meaning in a fresh sentence. After a child spells “hive,” let them choose where the bees live. Keep meaning, spelling and shooting separate. Add pictures for new concrete words, especially for sound-off play. |
 | [Word Picnic](js/word-picnic.js) | Six → 24 one-letter changes. Four sets reuse six precisely timed starting words. Free Play continues from the last first attempt. The visual prompt still works muted. | Record more starting sounds and vowel patterns. A new target after a familiar blend does not test a new blend. Follow a successful sound change with a short sentence in Story. |
 
+### Spelling review stress test
+
+A single scheduled review per eight-word round left too many words waiting. The revised schedule allows up to three, at least two positions apart, after warm-ups and behind hinted retries. It never adds a turn.
+
+We simulated 300 fictional learners per accuracy setting over 20 daily rounds. At a constant 75% chance of unassisted success, the mean number of words at least two days overdue after day 20 fell from 17.1 to 0.2. At 50% it fell from 32.2 to 9.4. The simulation assumed successful hinted retries and fixed accuracy across all difficulty levels. These figures describe the queue, not children's learning outcomes.
+
+A remaining concern is advancement. In the revised 75% simulation, 249 of 300 profiles ended at stage eight. The shared five-of-six promotion rule can reward a good run. Before changing it across games, test learners whose accuracy drops as patterns get harder. Check a new word from the pattern on another day before labeling it secure.
+
 ## What to improve next
 
 The rest of this review describes recommendations. The priority order reflects impact on early elementary learners, including children who need more time to read.
