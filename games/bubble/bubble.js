@@ -51,6 +51,77 @@
     x = x.charAt(0).toUpperCase() + x.slice(1); return /[.!?]$/.test(x) ? x : x + '!';
   }
   function dots() { var n = G.R.goal, h = ''; for (var k = 0; k < n; k++) h += '<i class="' + (k < G.res.pops ? 'on' : '') + '"></i>'; $('#dots').innerHTML = h; }
+  /* ---------- adaptive pace (in this tab only; never saved, never touches mastery) ----------
+     Tier 0: normal speed, normal bubble count. After 2 qualifying rounds: tier 1 = bubbles 10% faster.
+     After 2 more: tier 2 = same speed, one more bubble allowed on screen (if there is room). After 2 more: tier 3 = 20% faster (cap), one extra bubble (cap).
+     A qualifying round: 90%+ right on the first try, no hints, no wrong pops, and comfortable response times.
+     Response time starts only when the clue has finished and a right bubble is on screen to tap.
+     Repeated misses (2+ wrong pops) or a hint ease back one tier. Empty taps and bubbles that float away are never counted.
+     Off for ages 2-3, reduced motion and during Bubble storm. Remembered in sessionStorage (this tab), never in the player save. */
+  var PACE_KEY = 'picnicBubblePace.' + (P.id || 'p'), PACE_SPEED = [1, 1.1, 1.1, 1.2], PACE_EXTRA = [0, 0, 1, 1];
+  function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+  var PACE_OFF = TOD || reducedMotion();
+  var PC = { tier: 0, streak: 0, rounds: 0 };
+  try { var pc0 = JSON.parse(sessionStorage.getItem(PACE_KEY) || 'null'); if (pc0 && pc0.tier >= 0 && pc0.tier <= 3) { PC.tier = pc0.tier | 0; PC.streak = pc0.streak | 0; PC.rounds = pc0.rounds | 0; } } catch (e) {}
+  function paceSave() { try { sessionStorage.setItem(PACE_KEY, JSON.stringify({ tier: PC.tier, streak: PC.streak, rounds: PC.rounds })); } catch (e) {} }
+  function paceOn() { return !PACE_OFF && !G.storm.on; }
+  function paceSpeed() { return paceOn() ? PACE_SPEED[PC.tier] : 1; }
+  function paceExtra() {
+    if (!paceOn() || !PACE_EXTRA[PC.tier]) return 0;
+    // room check: the play area under the target card must fit one more bubble row
+    var d = Math.round((TOD ? 150 : 124) * phoneK()); return (fh() - TOPY()) >= 3.2 * d ? 1 : 0;
+  }
+  var PZ = { clueDone: false, clueAt: 0, gateAt: 0, target: null, samples: [], hints: 0, wrong: 0, answered: false, spokeSince: false, clueSeq: 0 };
+  function paceVoiceOn() { try { var st = A.Store.settings || {}; return st.voice !== false && !st.muteAll; } catch (e) { return true; } }
+  function paceHeld() { try { var ua = navigator.userActivation; return !!ua && ua.hasBeenActive === false; } catch (e) { return false; } }
+  function paceClueStart() { PZ.clueSeq++; PZ.clueDone = false; PZ.gateAt = 0; PZ.answered = false; PZ.spokeSince = false; PZ.target = G.t; return PZ.clueSeq; }
+  function paceClueDone(seq) { if (seq != null && seq !== PZ.clueSeq) return; if (PZ.clueDone) return; PZ.clueDone = true; PZ.clueAt = Date.now(); }
+  // a spoken clue: done when its own speech ends; if nothing was spoken (voice off) the written clue is there at once;
+  // if speech is held for the first touch (iPad autoplay), wait for that speech to end
+  function paceWatchClue(promise, seq) {
+    var started = false;
+    var onStart = function () { if (seq === PZ.clueSeq) { started = true; PZ.spokeSince = true; } };
+    A.on('voice:start', onStart);
+    Promise.resolve(promise).then(function () {
+      setTimeout(function () {
+        if (seq !== PZ.clueSeq) return;
+        if (started) { if (!V.isSpeaking()) paceClueDone(seq); return; }
+        if (paceVoiceOn() && paceHeld()) {
+          // held for the first touch: if that touch plays the clue, its end marks it done; if the clue is not spoken at this talking level, it is on screen once touched
+          var rel = function () { ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (n) { document.removeEventListener(n, rel, true); });
+            setTimeout(function () { if (seq === PZ.clueSeq && !PZ.clueDone && !PZ.spokeSince && !V.isSpeaking()) paceClueDone(seq); }, 400); };
+          ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (n) { document.addEventListener(n, rel, true); });
+          return;
+        }
+        paceClueDone(seq);
+      }, 60);
+    });
+  }
+  A.on('voice:end', function () { if (!PZ.clueDone && PZ.spokeSince) paceClueDone(); });
+  function paceReachable() {
+    if (!G.t || G.phase !== 'play') return false; var top = TOPY(), H = fh();
+    return G.bubbles.some(function (b) { if (b.gone || b.golden) return false; if (!(G.t.any || B.matches(G.t, b.c))) return false;
+      var r = b.el.getBoundingClientRect(); if (!r.height) return false;
+      return b.y + b.d > top && b.y < H && r.bottom > 0 && r.top < (window.innerHeight || H); });
+  }
+  function paceGate() { if (PZ.gateAt || !PZ.clueDone || PZ.target !== G.t || G.phase !== 'play' || G.storm.on) return; if (paceReachable()) PZ.gateAt = Date.now(); }
+  function paceComfortMs() { return B.band(P) === 'E' ? 4000 : 5000; }
+  function paceRoundDone() {
+    if (PACE_OFF) return null;
+    var pops = G.res.pops || 0, first = G.res.first || 0, acc = pops ? first / pops : 0;
+    var ss = PZ.samples.slice().sort(function (a, b) { return a - b; }), med = ss.length ? ss[Math.floor(ss.length / 2)] : null;
+    var comfortable = ss.length >= 3 && med <= paceComfortMs();
+    var qual = pops >= 5 && acc >= .9 && PZ.hints === 0 && PZ.wrong === 0 && comfortable;
+    var ease = PZ.hints > 0 || PZ.wrong >= 2;
+    var before = PC.tier;
+    if (ease) { PC.tier = Math.max(0, PC.tier - 1); PC.streak = 0; }
+    else if (qual) { PC.streak++; if (PC.streak >= 2 && PC.tier < 3) { PC.tier++; PC.streak = 0; } }
+    else PC.streak = 0;
+    PC.rounds++; paceSave();
+    PC.last = { pops: pops, first: first, acc: Math.round(acc * 100) / 100, hints: PZ.hints, wrong: PZ.wrong, medianMs: med, samples: ss.length, comfortable: comfortable, qual: qual, ease: ease, before: before, tier: PC.tier, streak: PC.streak };
+    return PC.last;
+  }
+
   /* ---------- bubbles ---------- */
   var field = $('#field');
   function fw() { return field.clientWidth || 1000; } function fh() { return field.clientHeight || 600; }
@@ -67,7 +138,7 @@
       near.forEach(function (q) { m = Math.min(m, Math.abs(q.x - cx)); }); if (m > best) { best = m; x0 = cx; } }
     var el = A.el('<button class="bub' + (c.cls ? ' ' + c.cls.split(' ').map(function (x) { return 'k-' + x; }).join(' ') : '') + (o.golden ? ' golden' : '') + '" style="width:' + d + 'px;height:' + d + 'px" aria-label="' + A.esc(o.golden ? 'golden bubble' : V.text(c.say || [])) + '">' + (o.golden ? '<span class="emo">' + (A.Icons ? A.Icons.html('✨', { size: 48, decorative: true, cls: 'pp-pic' }) : '✨') + '</span>' : inner(c)) + '<i class="shine"></i></button>');
     var tc = tint(c) || ['#ed5d91', '#ffad32', '#38b998', '#9462e8', '#e8bb25', '#4397eb'][G.uid % 6]; if (tc && !o.golden) el.style.setProperty('--tint', tc); if (c.col && !o.golden) el.dataset.col = c.col;   // polish: lets CSS put the matching fruit in a color bubble
-    var b = { id: ++G.uid, c: c, el: el, d: d, x: x0, y: fh() + 10, vy: (TOD ? 40 : 50) * (G.storm.on ? 1.7 : 1) * (.7 + Math.random() * .65), ph: Math.random() * 6, amp: 6 + Math.random() * 18, fr: .7 + Math.random() * 1.1, ph2: Math.random() * 6, fr2: .25 + Math.random() * .5, vx: (Math.random() - .5) * 16, golden: !!o.golden, gone: false };
+    var b = { id: ++G.uid, c: c, el: el, d: d, x: x0, y: fh() + 10, vy: (TOD ? 40 : 50) * (G.storm.on ? 1.7 : 1) * paceSpeed() * (.7 + Math.random() * .65), ph: Math.random() * 6, amp: 6 + Math.random() * 18, fr: .7 + Math.random() * 1.1, ph2: Math.random() * 6, fr2: .25 + Math.random() * .5, vx: (Math.random() - .5) * 16, golden: !!o.golden, gone: false };
     el.addEventListener('pointerdown', function (e) { e.preventDefault(); pop(b); });
     if (G.t && B.matches(G.t, c)) el.classList.add('match');
     field.appendChild(el); G.bubbles.push(b); place(b); return b;
@@ -100,12 +171,13 @@
     var dt = Math.min(.05, ((ts - (G.last || ts)) / 1000)); G.last = ts; var top = TOPY();
     G.bubbles.forEach(function (b) { if (b.gone) return; if (b.bounce) { b.x += b.bounce * dt * 240; b.bounce *= .96; } b.y -= b.vy * dt; b.ph += dt * (b.fr || 1.2); b.ph2 = (b.ph2 || 0) + dt * (b.fr2 || 0); if (b.vx) { b.x += b.vx * dt; var mx = fw() - b.d - 20; var lo0 = LO(); if (b.x < lo0 || b.x > mx) { b.vx = -b.vx; b.x = Math.max(lo0, Math.min(mx, b.x)); } } place(b); if (b.y < -b.d - 10) remove(b); });   // 11/5: bubbles stay poppable until they float off the top of the screen (they pass behind the target card)
     G.spawnT -= dt;
-    var max = G.storm.on ? 10 : TOD ? 5 : 7;
+    var max = (G.storm.on ? 10 : TOD ? 5 : 7) + paceExtra();
     // 11/5: only bubbles below the target card count toward the cap (high ones are on their way out), and a new one waits until the
     // newest has risen clear of the bottom, with a random gap, so bubbles don't rise together in a row
-    var low = G.bubbles.filter(function (q) { return !q.gone && q.y > top; }), newest = G.bubbles[G.bubbles.length - 1], clear = !newest || newest.gone || newest.y < fh() + 10 - newest.d * (G.storm.on ? .5 : .9);
-    if (G.phase === 'play' && G.spawnT <= 0 && clear && low.length < max) { var c = nextContent(); if (c) spawn(c); G.spawnT = G.storm.on ? .3 + Math.random() * .3 : (TOD ? 1.1 : .8) + Math.random() * (TOD ? 1.4 : 1.2); $('#blower').classList.remove('blow'); void $('#blower').offsetWidth; $('#blower').classList.add('blow'); }
+    var low = G.bubbles.filter(function (q) { return !q.gone && q.y > top; }), newest = G.bubbles[G.bubbles.length - 1], clear = !newest || newest.gone || newest.y < fh() + 10 - newest.d * (G.storm.on ? .5 : paceExtra() ? 0.75 : .9);
+    if (G.phase === 'play' && G.spawnT <= 0 && clear && low.length < max) { var c = nextContent(); if (c) spawn(c); G.spawnT = (G.storm.on ? .3 + Math.random() * .3 : (TOD ? 1.1 : .8) + Math.random() * (TOD ? 1.4 : 1.2)); $('#blower').classList.remove('blow'); void $('#blower').offsetWidth; $('#blower').classList.add('blow'); }
     if (G.phase === 'play' && !G.goldenShown && G.goldenAt >= 0 && G.res.pops >= G.goldenAt) { G.goldenShown = true; spawn({ key: 'gold', cls: 'gold', say: ['bp_golden'] }, { golden: true }); }
+    paceGate();
     G.raf = requestAnimationFrame(tick);
   }
   /* ---------- popping ---------- */
@@ -114,6 +186,7 @@
     if (b.gone || G.phase !== 'play' || G.busy && !G.storm.on) return;
     if (b.golden) { burst(b); A.Audio.sfx('star'); G.res.golden = true; say(['bp_golden'], 'chatter'); friendPose('cheering', 'hop'); return; }
     var t = G.t, ok = B.matches(t, b.c), ms = Date.now() - G.t0;
+    if (!G.storm.on && !PACE_OFF) { paceGate(); if (!ok) PZ.wrong++; else if (!t.miss && PZ.gateAt && !PZ.answered) PZ.samples.push(Date.now() - PZ.gateAt); if (ok) PZ.answered = true; }
     if (G.storm.on) { if (ok) { burst(b); A.Audio.sfx('pop'); G.storm.n++; $('#stormBar b').textContent = '🌪️ ' + G.storm.n; } else { b.bounce = (b.x > fw() / 2 ? 1 : -1); b.el.classList.add('boing'); } return; }
     if (TOD && !ok) {   // ages 2-3: every bubble pops; it just says what it was
       burst(b); A.Audio.sfx('pop'); B.record(P, t, { ok: false, ms: ms }, G.R); say(b.c.say || ['bp_yay'], 'name').then(function () { if (G.t === t && A.Talk.allows('name')) say(t.say); }); return;
@@ -144,7 +217,7 @@
     G.t = B.makeTarget(P, G.R); G.busy = false; G.t0 = Date.now(); field.classList.remove('hint');
     // bubbles that no longer match drift on; clear the screen a little for the new target
     G.bubbles.slice(0, Math.max(0, G.bubbles.length - 3)).forEach(function (b) { if (!b.golden) burst(b, 'fade'); });
-    showTarget(); refreshMatch(); var pre = G.t.why === 'easy' ? ['bp_easy'] : []; say(pre.concat(G.t.say));
+    showTarget(); refreshMatch(); var pre = G.t.why === 'easy' ? ['bp_easy'] : []; var sq = paceClueStart(); paceWatchClue(say(pre.concat(G.t.say)), sq);
   }
   function start() {
     G.R = B.makeRound(P, { goal: STORY ? 8 : 10, story: STORY, friends: FRIENDS }); if (G.R.golden) G.goldenAt = 2 + Math.floor(Math.random() * (G.R.goal - 4));
@@ -152,11 +225,11 @@
     G.t = B.makeTarget(P, G.R); showTarget(); G.t0 = Date.now();
     var pre = G.R.why === 'warmup' ? ['bp_warmup'] : B.data(P).rounds === 0 ? ['bp_hello'] : [];
     // a few bubbles are already floating when the round starts (so the sky is never empty)
-    for (var k = 0; k < (TOD ? 3 : 4); k++) { var c0 = nextContent(), b0 = c0 && spawn(c0); if (b0) { b0.y = fh() * (.36 + .13 * k); b0.x = LO() + 10 + Math.max(0, fw() - 2 * LO() - 20 - b0.d) * (k / 3); place(b0); } }
-    say(pre.concat(G.t.say)); G.raf = requestAnimationFrame(tick);
+    for (var k = 0, k0 = (TOD ? 3 : 4) + paceExtra(); k < k0; k++) { var c0 = nextContent(), b0 = c0 && spawn(c0); if (b0) { b0.y = fh() * (.36 + .13 * k); b0.x = LO() + 10 + Math.max(0, fw() - 2 * LO() - 20 - b0.d) * (k / Math.max(3, k0 - 1)); place(b0); } }
+    var sq0 = paceClueStart(); paceWatchClue(say(pre.concat(G.t.say)), sq0); G.raf = requestAnimationFrame(tick);
   }
   function roundDone() {
-    G.phase = 'done'; G.busy = true; A.Audio.sfx('yay'); friendPose('cheering', 'hop');
+    G.phase = 'done'; G.busy = true; paceRoundDone(); A.Audio.sfx('yay'); friendPose('cheering', 'hop');
     G.bubbles.forEach(function (b) { burst(b, 'fade'); });
     if (G.R.storm && B.stormOk(P) && !STORY) return wait(700).then(offerStorm);
     return wait(800).then(endRound);
@@ -194,7 +267,7 @@
   var hb = $('#homeBtn');
   if (A.UI && A.UI.bindHome) A.UI.bindHome(hb, goHome);
   else hb.addEventListener('click', function () { A.Audio.sfx('tap'); goHome(); });
-  function sayAgain() { if (G.t && G.phase === 'play') say(G.t.say, 'tap'); }
+  function sayAgain() { if (G.t && G.phase === 'play') { PZ.hints++; say(G.t.say, 'tap'); } }
   $('#sayBtn').addEventListener('click', sayAgain); $('#target').addEventListener('click', sayAgain);
   document.addEventListener('keydown', function (e) {
     if (UI.cardOpen || A.Parent.isOpen()) return;
@@ -207,7 +280,9 @@
   window.__bubble = { G: G, P: function () { return P; }, B: B, pop: pop,
     popGood: function () { var b = G.bubbles.find(function (x) { return !x.gone && !x.golden && B.matches(G.t, x.c); }); if (!b) { b = spawn(G.t.seq ? G.t.seq[G.t.got] : G.t.good[0]); } pop(b); return !!b; },
     popBad: function () { var b = G.bubbles.find(function (x) { return !x.gone && !x.golden && !B.matches(G.t, x.c); }); if (!b && G.t.bad && G.t.bad.length) b = spawn(G.t.bad[0]); if (b) pop(b); return !!b; },
-    spawn: spawn, endRound: endRound, offerStorm: offerStorm };
+    spawn: spawn, endRound: endRound, offerStorm: offerStorm,
+    pace: function () { return { tier: PC.tier, streak: PC.streak, rounds: PC.rounds, speed: paceSpeed(), extra: paceExtra(), off: PACE_OFF, clueDone: PZ.clueDone, gateAt: PZ.gateAt, samples: PZ.samples.slice(), hints: PZ.hints, wrong: PZ.wrong, last: PC.last || null, max: (G.storm.on ? 10 : TOD ? 5 : 7) + paceExtra() }; },
+    paceSet: function (tier, streak) { PC.tier = tier; PC.streak = streak || 0; paceSave(); } };
   A.HowTo.button('bubble', '#sayBtn');   // quality1 (C3)
   A.HowTo.first('bubble').then(function () { if (A.Music) A.Music.play('bubble'); start(); });
 })(window.Arcade);
