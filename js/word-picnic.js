@@ -2,14 +2,35 @@
 // recordings, not letter names or speech synthesis of individual letters.
 (function (A) {
   'use strict';
-  const rounds = [
+  const decks = [[
     ['sat', .17, 'mat', 'sit', 'map'],
     ['fan', .14, 'man', 'fin', 'mat'],
     ['fin', .15, 'fit', 'fan', 'sit'],
     ['sit', .17, 'sat', 'sip', 'mat'],
     ['set', .17, 'net', 'sit', 'not'],
     ['sum', .19, 'sun', 'sat', 'run']
-  ];
+  ], [
+    ['sat', .17, 'cat', 'cap', 'sit'],
+    ['fan', .14, 'fin', 'fun', 'man'],
+    ['fin', .15, 'pin', 'pit', 'fan'],
+    ['sit', .17, 'sip', 'tip', 'sat'],
+    ['set', .17, 'vet', 'sit', 'van'],
+    ['sum', .19, 'hum', 'him', 'sun']
+  ], [
+    ['sat', .17, 'sad', 'sit', 'mad'],
+    ['fan', .14, 'pan', 'pin', 'fin'],
+    ['fin', .15, 'fan', 'fit', 'fun'],
+    ['sit', .17, 'kit', 'kin', 'sip'],
+    ['set', .17, 'wet', 'win', 'sit'],
+    ['sum', .19, 'gum', 'sun', 'get']
+  ], [
+    ['sat', .17, 'bat', 'bit', 'sad'],
+    ['fan', .14, 'van', 'fin', 'vet'],
+    ['fin', .15, 'tin', 'tan', 'fit'],
+    ['sit', .17, 'hit', 'hat', 'sip'],
+    ['set', .17, 'sit', 'sat', 'net'],
+    ['sum', .19, 'yum', 'yam', 'sun']
+  ]];
   A.wordTile = function () {
     const tile=A.el('<button class="tile" id="wordTile" data-nav><div class="scene"><strong aria-hidden="true"><b>s</b>at</strong></div><span class="play">Play</span><span class="tn">Word Picnic</span><span class="tsub">Blend sounds</span></button>');
     tile._say=[{text:'Word Picnic'}];
@@ -20,6 +41,15 @@
   A.storyWords=(trail,start)=>open(trail,start);
   function open(trail,start=0) {
     if (document.getElementById('wordPicnic')) return;
+    // Count first attempts only. A saved sequence survives a capped history.
+    const past=(A.PracticeEvidence?.history(A.Store.active()) || [])
+      .filter(x=>x.game==='word' && /^word:(first|middle|last)$/.test(x.skill) && !x.retry);
+    const bank=decks.flat(), size=decks[0].length;
+    let cursor=((past.at(-1)?.sequence ?? (past.length-1))+1)%bank.length;
+    // Short Free Play visits continue with a new word. Story still orders
+    // a complete deck by the sound position that needs practice.
+    const freeSet=()=>Array.from({length:size},(_,i)=>bank[(cursor+i)%bank.length]);
+    let rounds=trail ? decks[Math.floor(cursor/size)] : freeSet();
     const d=A.el('<dialog id="wordPicnic" aria-label="Word Picnic"><header>Word Picnic<button>Close</button></header><p aria-live="polite"></p><section></section><footer></footer><small></small></dialog>');
     d.querySelector('header').firstChild.replaceWith(A.el('<span><span class="host" aria-hidden="true">'+A.Blobs.svg({blob:'apple',expr:'happy'})+'</span>Word Picnic</span>'));
     const parts=d.querySelector('section'), controls=d.querySelector('footer');
@@ -78,16 +108,22 @@
       }
 
       const ctx=A.Audio.context();
-      const file=word==='sun'?'c_sun':'pw_'+word;
+      const files=window.ARCADE_TTS_MANIFEST?.files || {};
+      const file=['pw_','c_','spell_'].map(prefix=>prefix+word).find(id=>files[id]);
       function fallback() {
         if (token!==generation) return;
         if (parts.classList.contains('parts')) note.textContent='Sound parts unavailable. Read together.';
         else visualPrompt();
         A.Voice.say([file],{bubble:false});
       }
+      if (!file) {
+        if (parts.classList.contains('parts')) note.textContent='Sound parts unavailable. Read together.';
+        else visualPrompt();
+        return;
+      }
       if (!ctx || location.protocol==='file:') return fallback();
       if (!clips.has(file)) {
-        clips.set(file,fetch(A.ROOT+'audio/voice-tts/'+file+'.mp3').then(r=>{
+        clips.set(file,fetch(A.ROOT+'audio/voice-tts/'+files[file]).then(r=>{
           if(!r.ok) throw Error('Missing word');
           return r.arrayBuffer();
         }).then(bytes=>ctx.decodeAudioData(bytes)));
@@ -140,7 +176,8 @@
       reset(settings.voice && settings.ttsClips ? clue+' Which word do you hear?' : '',false);
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
-          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,help:retry||supported,level:replay.isConnected?'sound':'visual'});
+          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,sequence:cursor,help:retry||supported,level:replay.isConnected?'sound':'visual'});
+          if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
           retry=true;
           if(answer===target) supported=false;
@@ -178,7 +215,11 @@
           cluePath.insertAdjacentHTML('beforeend',A.Icons.html('object.basket',{size:36,decorative:true}));
           note.prepend(cluePath);
           button(parts,target,()=>play(target,[2]));
-          button(controls,'Next word',()=>{index=(index+1)%rounds.length;lesson();}).focus();
+          button(controls,'Next word',()=>{
+            index=(index+1)%rounds.length;
+            if(!index) rounds=freeSet();
+            lesson();
+          }).focus();
           play(target,[2]);
         });
       }
