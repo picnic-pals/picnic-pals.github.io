@@ -914,6 +914,34 @@ Object.assign(window.ARCADE_TTS_MANIFEST.lessonLines,{
   "Add the first two groups. Then add the last group to that total.": "lagoon_join"
 });
 
+// Word change clues, read without the answer.
+Object.assign(window.ARCADE_TTS_MANIFEST.files,{
+  "riddle_sat_mat": "riddle_sat_mat.mp3",
+  "riddle_fan_man": "riddle_fan_man.mp3",
+  "riddle_fin_fit": "riddle_fin_fit.mp3",
+  "riddle_sit_sat": "riddle_sit_sat.mp3",
+  "riddle_set_net": "riddle_set_net.mp3",
+  "riddle_sum_sun": "riddle_sum_sun.mp3",
+  "riddle_sat_cat": "riddle_sat_cat.mp3",
+  "riddle_fan_fin": "riddle_fan_fin.mp3",
+  "riddle_fin_pin": "riddle_fin_pin.mp3",
+  "riddle_sit_sip": "riddle_sit_sip.mp3",
+  "riddle_set_vet": "riddle_set_vet.mp3",
+  "riddle_sum_hum": "riddle_sum_hum.mp3",
+  "riddle_sat_sad": "riddle_sat_sad.mp3",
+  "riddle_fan_pan": "riddle_fan_pan.mp3",
+  "riddle_fin_fan": "riddle_fin_fan.mp3",
+  "riddle_sit_kit": "riddle_sit_kit.mp3",
+  "riddle_set_wet": "riddle_set_wet.mp3",
+  "riddle_sum_gum": "riddle_sum_gum.mp3",
+  "riddle_sat_bat": "riddle_sat_bat.mp3",
+  "riddle_fan_van": "riddle_fan_van.mp3",
+  "riddle_fin_tin": "riddle_fin_tin.mp3",
+  "riddle_sit_hit": "riddle_sit_hit.mp3",
+  "riddle_set_sit": "riddle_set_sit.mp3",
+  "riddle_sum_yum": "riddle_sum_yum.mp3"
+});
+
 // Spelling Basketball and Word Picnic. Kokoro, Bella / Heart voice mix.
 Object.assign(window.ARCADE_TTS_MANIFEST.files, {
   "spell_jam": "spell_jam.mp3",

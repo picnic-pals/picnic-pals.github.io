@@ -49,8 +49,13 @@
   A.storyMath=trail=>openLesson(null,trail);
   function openLesson(retry,trail) {
     let solved=0;
+    let basket;
     function trailNext(next,voice){
       solved++;
+      basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
+      basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
+      dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      A.Audio.sfx('pop');
       // Let the explanation finish before reading another question.
       const pause=new Promise(resolve=>{timer=setTimeout(resolve,2000);});
       Promise.all([pause,voice]).then(()=>{
@@ -82,6 +87,11 @@
     const back=A.el('<button aria-label="Lessons">‹</button>');
     back.onclick=menu;
     if(!trail)dialog.querySelector('header').prepend(back);
+    else {
+      dialog.classList.add('trailPack');
+      basket=A.el('<div class="trailBasket" role="img" aria-label="Empty picnic basket"></div>');
+      dialog.querySelector('header').prepend(basket);
+    }
     dialog.showModal();
     const signal=type=>dialog.dispatchEvent(new CustomEvent('picnic:lesson',{
       bubbles:true,detail:{activity:'math',type}
@@ -136,7 +146,7 @@
     function row(g,o,e) { return '<div class="pool">'+dots(g,o,e)+'</div>'; }
     function clearLesson(title) {
       clearInterval(timer);
-      dialog.querySelector('h2').textContent=trail ? 'Pack the picnic · '+(solved+1)+' of '+trail.count : title;
+      dialog.querySelector('h2').textContent=trail ? 'Pack the picnic · '+(solved+1)+'/'+trail.count : title;
       actions.replaceChildren();
       model.replaceChildren();
       model.removeAttribute('role');
@@ -521,6 +531,42 @@
       el.textContent = label;
       el.className = cls || '';
       el.onclick = fn;
+      if (trail && cls==='choice') {
+        // A tap or a drop submits once. Dropping elsewhere never scores.
+        el.title='Tap or drag to the basket';
+        el.setAttribute('aria-description','Tap to pack this answer or drag it to the basket.');
+        let start,dragged=false;
+        const reset=()=>{
+          el.style.transform='';
+          el.classList.remove('carrying');
+          basket.classList.remove('ready');
+          start=null;
+        };
+        el.onpointerdown=e=>{
+          if (!e.isPrimary || e.button!==0) return;
+          dragged=false;
+          start={x:e.clientX,y:e.clientY};
+          el.setPointerCapture(e.pointerId);
+        };
+        el.onpointermove=e=>{
+          if (!start || !e.isPrimary) return;
+          const dx=e.clientX-start.x,dy=e.clientY-start.y;
+          if(!dragged && Math.hypot(dx,dy)<10)return;
+          dragged=true;
+          el.classList.add('carrying');
+          basket.classList.add('ready');
+          el.style.transform='translate('+dx+'px,'+dy+'px)';
+        };
+        el.onpointercancel=el.onlostpointercapture=reset;
+        el.onpointerup=e=>{
+          if (!start || !e.isPrimary) return;
+          const r=basket.getBoundingClientRect();
+          reset();
+          if(dragged && e.clientX>=r.left-12 && e.clientX<=r.right+12 &&
+              e.clientY>=r.top-12 && e.clientY<=r.bottom+12)fn();
+        };
+        el.onclick=e=>{ if(!dragged || e.detail===0)fn(); };
+      }
       actions.appendChild(el);
       if (actions.firstChild === el) el.focus();
     }

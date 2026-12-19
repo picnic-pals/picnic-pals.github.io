@@ -31,6 +31,32 @@
     ['set', .17, 'sit', 'sat', 'net'],
     ['sum', .19, 'yum', 'yam', 'sun']
   ]];
+  const riddles={
+    "riddle_sat_mat": "Change the first letter in sat. Wipe your feet on it.",
+    "riddle_fan_man": "Change the first letter in fan. A grown-up boy.",
+    "riddle_fin_fit": "Change the last letter in fin. These shoes are just my size.",
+    "riddle_sit_sat": "Change the middle letter in sit. Yesterday we rested on a bench.",
+    "riddle_set_net": "Change the first letter in set. Catch a butterfly with it.",
+    "riddle_sum_sun": "Change the last letter in sum. It lights the sky by day.",
+    "riddle_sat_cat": "Change the first letter in sat. It purrs and has whiskers.",
+    "riddle_fan_fin": "Change the middle letter in fan. It helps a fish swim.",
+    "riddle_fin_pin": "Change the first letter in fin. It holds a badge on your shirt.",
+    "riddle_sit_sip": "Change the last letter in sit. Take a tiny drink.",
+    "riddle_set_vet": "Change the first letter in set. A doctor for pets.",
+    "riddle_sum_hum": "Change the first letter in sum. Sing with your lips closed.",
+    "riddle_sat_sad": "Change the last letter in sat. How you might feel when you lose a toy.",
+    "riddle_fan_pan": "Change the first letter in fan. Cook eggs in it.",
+    "riddle_fin_fan": "Change the middle letter in fin. It blows cool air.",
+    "riddle_sit_kit": "Change the first letter in sit. A set of tools.",
+    "riddle_set_wet": "Change the first letter in set. How you feel after a splash.",
+    "riddle_sum_gum": "Change the first letter in sum. You chew it but do not swallow it.",
+    "riddle_sat_bat": "Change the first letter in sat. Swing it to hit a ball.",
+    "riddle_fan_van": "Change the first letter in fan. A big car with sliding doors.",
+    "riddle_fin_tin": "Change the first letter in fin. A metal used in cans.",
+    "riddle_sit_hit": "Change the first letter in sit. What you do to a ball with a bat.",
+    "riddle_set_sit": "Change the middle letter in set. Take a seat.",
+    "riddle_sum_yum": "Change the first letter in sum. What you might say after a tasty bite."
+};
   A.wordTile = function () {
     const tile=A.el('<button class="tile" id="wordTile" data-nav><div class="scene"><strong aria-hidden="true"><b>s</b>at</strong></div><span class="play">Play</span><span class="tn">Word Picnic</span><span class="tsub">Blend sounds</span></button>');
     tile._say=[{text:'Word Picnic'}];
@@ -171,12 +197,17 @@
       const [word,,target,...others]=rounds[index];
       const i=[0,1,2].find(n=>word[n]!==target[n]);
       const place=['first','middle','last'][i];
-      const clue='Listen for a new '+place+' sound in '+word+'.';
+      const id='riddle_'+word+'_'+target, clue=riddles[id];
       const settings=A.Store.settings;
-      reset(settings.voice && settings.ttsClips ? clue+' Which word do you hear?' : '',false);
+      const voiced=settings.voice && !settings.muteAll && settings.ttsClips && A.Voice.ttsFor(id);
+      reset(clue,false);
+      function readClue(){
+        stop();
+        if(voiced)A.Voice.say([{id,text:clue}],{kind:'tap',bubble:false});
+      }
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
-          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,sequence:cursor,help:retry||supported,level:replay.isConnected?'sound':'visual'});
+          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
           if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
           retry=true;
@@ -186,7 +217,6 @@
           if(answer!==target) {
             const mismatch=[0,1,2].find(n=>answer[n]!==target[n]);
             message.textContent='Check the '+['first','middle','last'][mismatch]+' letter. Look for '+target[mismatch]+'.';
-            play(target,[2]);
             return;
           }
           reset(word+' → '+target+'. You changed the '+place+' letter!',false);
@@ -224,11 +254,10 @@
         });
       }
       if(trail)note.textContent='Find the lost clues · '+(solved+1)+' of '+trail.count;
-      const replay=button(controls,'Hear again',()=>play(target,[2]));
-      replay.dataset.replay='';
-      replay.focus();
+      if(voiced) button(controls,'Hear clue',readClue);
+      parts.firstChild.focus();
       button(controls,'Back to sounds',()=>{supported=true;signal('help-used');lesson();});
-      play(target,[2]);
+      readClue();
     }
     function passage(){
       const {level,stories}=trail.plan, bank=A.Grade1Words;
