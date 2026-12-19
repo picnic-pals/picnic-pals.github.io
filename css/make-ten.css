@@ -92,3 +92,18 @@
 @media (max-width:360px) and (orientation:portrait){
   #makeTen:has(.compareStory) .pairedBars {margin:6px 0}
 }
+
+/* Berry Meadow: carry an answer to the basket or simply tap it. */
+#makeTen.trailPack {background:linear-gradient(#fff9ec 80%,#fff9ec99),repeating-linear-gradient(90deg,#ff9e91 0 13px,#fff 13px 26px)}
+#makeTen.trailPack h2 {font-size:clamp(16px,3vw,21px)}
+#makeTen .trailBasket {flex:none;width:74px;height:54px;display:flex;align-items:start;justify-content:center;background:url('../art/ui/basket-body.webp') center bottom / 100% 82% no-repeat}
+#makeTen .trailBasket img {width:24px;height:24px}
+#makeTen .trailBasket.ready {outline:4px dashed #21845c;border-radius:14px}
+#makeTen.trailPack .choice {touch-action:none;cursor:grab;background:#ffe3a7;color:#522d12;border:3px solid #cc7832;box-shadow:0 4px #96502f;border-radius:14px 14px 22px 22px}
+#makeTen.trailPack .choice.carrying {position:relative;z-index:5;cursor:grabbing}
+@media (prefers-reduced-motion:no-preference) {
+  #makeTen .trailBasket img:last-child {animation:packSnack .48s ease-out}
+  @keyframes packSnack {from {transform:translate(60px,80px) rotate(30deg);opacity:0} 70% {transform:translateY(-6px)}}
+}
+#makeTen.trailPack:has(.choice) h2::after {content:"Tap or drag to the basket";display:block;font-size:13px;color:#37614e;line-height:1.2}
+#makeTen.trailPack:has(.compareStory) footer .choice {min-width:50px;padding-inline:8px}
