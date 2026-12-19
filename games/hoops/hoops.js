@@ -224,6 +224,28 @@
     return { bs: bs, bg2: bg2 };
   }
 
+  function wordCard(o, x, y, width, height) {
+    var card = E('pic', 'sb-pic-wrap', x, y, width, height, '', null, 'button');
+    card.setAttribute('aria-label', o.clue + ' Hear the word again.');
+    if (o.pic) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.src = ICONS + o.pic;
+      card.appendChild(img);
+    } else if (o.w === 'six' || o.w === 'ten') {
+      var number = document.createElement('strong');
+      number.textContent = o.w === 'six' ? '6' : '10';
+      card.appendChild(number);
+    }
+    var clue = document.createElement('span');
+    clue.textContent = o.clue;
+    card.appendChild(clue);
+    var size = clamp(Math.round(width * (o.pic ? .077 : .095)), 15, 27);
+    card.style.fontSize = size + 'px';
+    while (size > 13 && card.scrollHeight > card.clientHeight) card.style.fontSize = (--size) + 'px';
+    UI.onTap(card, sayWord);
+  }
+
   function renderSpell() {
     G.view = 'spell';
     var W0 = G.W, word = W0.w, n = word.length;
@@ -249,12 +271,9 @@
       var charH = clamp(Math.round(ch * 0.34), 76, 170);
       var picAvailH = ch - padY * 2 - charH - 10;
       var picS = clamp(Math.min(leftW - spk * 0.65, picAvailH), 84, 280);
-      var picX = leftCx - picS / 2 - spk * 0.18;
       var picY = cy + padY + Math.max(0, (picAvailH - picS) / 2);
-      E('', 'sb-pic-wrap', picX - 8, picY - 8, picS + 16, picS + 16);
-      var pic = I('pic', ICONS + W0.o.pic, 'sb-pic', picX, picY, picS, picS);
-      pic.style.pointerEvents = 'auto'; pic.setAttribute('alt', 'Picture of the word'); UI.onTap(pic, sayWord);
-      var sk = E('speaker', 'sb-speak', Math.min(cx0 + padX + leftW - spk, picX + picS + 6), picY + picS / 2 - spk / 2, spk, spk, SPK, null, 'button');
+      wordCard(W0.o, cx0 + padX, picY - 5, leftW - spk - 8, picS + 10);
+      var sk = E('speaker', 'sb-speak', cx0 + padX + leftW - spk, picY + picS / 2 - spk / 2, spk, spk, SPK, null, 'button');
       sk.setAttribute('aria-label', 'Hear the word again'); UI.onTap(sk, sayWord);
 
       var plS = Math.min(charH, Math.round(leftW * 0.48));
@@ -328,9 +347,9 @@
       var gp = Math.max(6, free / 4);
       var py = cy + gp, cxm = W / 2;
 
-      E('', 'sb-pic-wrap', cxm - picS2 / 2 - 8, py - 8, picS2 + 16, picS2 + 16);
-      var pic2 = I('pic', ICONS + W0.o.pic, 'sb-pic', cxm - picS2 / 2, py, picS2, picS2);
-      pic2.style.pointerEvents = 'auto'; pic2.setAttribute('alt', 'Picture of the word'); UI.onTap(pic2, sayWord);
+      var clueWidth = ph ? cw * 0.84 : picS2 + 10;
+      wordCard(W0.o, cxm - clueWidth / 2, py - 6, clueWidth, picS2 + 12);
+
 
       var plSize = ph ? Math.round(charRowH * 0.96) : Math.round(charRowH * 1.02);
       var peSize = Math.round(plSize * 0.88);

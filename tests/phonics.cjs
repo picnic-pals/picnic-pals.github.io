@@ -49,7 +49,11 @@ const assert=require('node:assert/strict');
    assert.deepEqual(await p.evaluate(()=>window.lessonEvents),
      ['open',...Array(6).fill(['miss','correct']).flat(),'set-complete']);
    await p.evaluate(()=>{Arcade.Store.settings.voice=false;});
-   for(const [target,place] of [['mat','first'],['man','first'],['fit','last'],['sat','middle'],['net','first'],['sun','last']]) {
+   for(const [target,place] of [
+     ['cat','first'],['fin','middle'],['pin','first'],['sip','last'],['vet','first'],['hum','first'],
+     ['sad','last'],['pan','first'],['fan','middle'],['kit','first'],['wet','first'],['gum','first'],
+     ['bat','first'],['van','first'],['tin','first'],['hit','first'],['sit','middle'],['yum','first']
+   ]) {
     await tap('Try a new word');
     const prompt=await dialog.locator('p,small,footer').allTextContents();
     assert.ok(prompt[0].includes(place+' letter'));
@@ -57,10 +61,17 @@ const assert=require('node:assert/strict');
     await tap(target);
     await tap('Next word');
    }
+   // A quick visit after all four decks starts the next rotation.
+   await tap('Try a new word');
+   await tap('mat');
+   await tap('Close');
+   await dialog.waitFor({state:'detached'});
+   await p.tap('#wordTile');
+   assert.equal(await dialog.locator('section').textContent(),'fan');
    await tap('Close');
    await dialog.waitFor({state:'detached'});
    assert.deepEqual(errors,[]);
-   console.log(width,'six word changes passed');
+   console.log(width,'24 word changes passed');
   }
  } finally {await browser.close();}
 })();

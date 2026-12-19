@@ -150,7 +150,7 @@
   function level(p, id) { var r = rec(p, id); return r ? r.lvl : 0; }
 
   /* ---------------- My Stars: how far the player has come in each game (reads each game's own save; never changes it) ---------------- */
-  var HOOPS_ST = ['Short vowels', 'Blends', 'sh, ch, th', 'Silent e', 'Vowel teams', 'R words', 'ou, ow, oo', 'Two parts'];
+  var HOOPS_ST = ['Short vowels', 'Blends', 'Consonant teams', 'Silent e', 'Vowel teams', 'Vowels with r', 'ou, ow, oo, oi', 'Longer words'];
   var CLOCK_LV = ["O'clock", 'Half past', 'Quarters', '5 minutes'];
   function T(id, fb) { return (A.TITLES && A.TITLES[id]) || fb; }
   function gm(p, id) { return (p && p.games && p.games[id]) || null; }
