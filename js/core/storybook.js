@@ -104,7 +104,7 @@
     setTimeout(function () { el.classList.remove('tap'); }, 700);
     return speakWord(el.textContent);
   }
-  var swallowEscUntil = 0;
+  var swallowEscUntil = 0, priorFocus;
   function onKey(e) {
     var k = e.key;
     // A held or second Escape after Skip must not fall through to the map's Back.
@@ -112,6 +112,18 @@
       if ((k === 'Escape' || k === 'Backspace') && Date.now() < swallowEscUntil) {
         e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       }
+      return;
+    }
+    if (k === 'Tab') {
+      var buttons = Array.from(ov.querySelectorAll('button:enabled:not(.off)'));
+      var pos = buttons.indexOf(document.activeElement);
+      e.preventDefault(); e.stopImmediatePropagation();
+      buttons[(pos < 0 ? (e.shiftKey ? buttons.length - 1 : 0) : (pos + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length)].focus();
+      return;
+    }
+    if ((k === ' ' || k === 'Enter') && ov.contains(e.target) && e.target.matches('button')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) e.target.click();
       return;
     }
     var used = true;
@@ -257,8 +269,11 @@
     P = p; page = o.page || 0; ver = o.version || textVersion(p);
     prevCard = !!(A.UI && A.UI.cardOpen); if (A.UI) A.UI.cardOpen = true;
     A.Voice.stop();
+    priorFocus = document.activeElement;
+    ov.tabIndex = -1;
     ov.classList.add('on'); ov.dataset.auto = o.auto ? '1' : '0'; ov.dataset.version = ver;
     mode = 'self'; render(); setMode(o.mode || modeFor(p), false);
+    ov.focus({preventScroll:true});
     A.StoryBook.opens++;
     return new Promise(function (res) { resolveFn = res; });
   }
@@ -275,6 +290,8 @@
     stopNarr(); A.Voice.stop(); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     ov.classList.remove('on'); if (A.UI) A.UI.cardOpen = prevCard || !!document.querySelector('.overlay.on');
     A.Audio.sfx(how === 'done' ? 'pop' : 'tap');
+    if (priorFocus && priorFocus.isConnected) priorFocus.focus({preventScroll:true});
+    priorFocus = null;
     var f = resolveFn; resolveFn = null; if (f) f(how || 'skip');
   }
   function maybeAuto(p) { if (!p || seen(p)) return null; return open(p, { auto: true }); }
