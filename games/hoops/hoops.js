@@ -586,6 +586,11 @@
     o = o || {}; G.view = 'shot'; G.shotS = S;
     var gold = G.gold, sp = G.sp;
     var B = base({ gold: gold, noPips: gold, pending: o.pending, popIdx: o.popIdx }), contentTop = B.contentTop, backY = B.backY;
+    // Anchor the painted baseline under the hoop instead of cropping it off on wide screens.
+    if (isLand) {
+      var court = app.querySelector('[data-k=bg]');
+      court.style.top = Math.round(H * .65 - court.offsetHeight * .623) + 'px';
+    }
     G.barMeta = B;
     var hoopImg = gold ? 'hoop_gold.webp' : 'hoop.webp', HR = gold ? 857 / 482 : 851 / 481;
     var isAim = S === 'aim';
@@ -596,53 +601,30 @@
     var plX, plY, plS, fxx, fyy, fs;
 
     if (isLand) {
-      // Landscape court: left-center = chosen player + hoop + vertical bar 1; right = aim bar 2 + big Tap basketball + Peel
-      bnH = clamp(Math.round(H * 0.11), 36, 62);
-      barW = clamp(Math.round(H * 0.105), 34, 58);
-      mk = Math.round(barW * 1.32);
-      sd = clamp(Math.round(barW * 0.68), 26, 44);
-      bd = clamp(Math.round(barW * 0.56), 22, 36);
-      var topY = contentTop + (gold ? bnH + 6 : 6);
-      hBase = H - clamp(Math.round(H * 0.06), 16, 40);
-      hh = Math.min(hBase - topY, Math.round(H * 0.72));
-      hw = hh / HR;
-      hcx = Math.round(W * 0.34);
-      hx = hcx - hw / 2; hy = hBase - hh;
-
-      vx = Math.round(hx + hw + clamp(Math.round(W * 0.025), 16, 36));
-      vy = Math.max(topY + sd + 6, hy + Math.round(sd * 0.75));
-      vh = Math.max(120, hBase - vy);
-
-      var rightX = vx + barW + clamp(Math.round(W * 0.04), 28, 56);
-      var rightW = Math.max(180, W - rightX - clamp(Math.round(W * 0.025), 16, 36));
-      var rightCx = rightX + rightW / 2;
-      aw = Math.min(rightW - 12, Math.round(W * 0.40));
-      ax = Math.round(rightCx - aw / 2);
-      ay = Math.round(topY + sd + 16);
-
-      lh = clamp(Math.round(H * 0.10), 34, 52);
-      var availBallH = H - (ay + barW) - lh - clamp(Math.round(H * 0.08), 22, 46);
-      D = clamp(Math.min(availBallH, Math.round(rightW * 0.42)), 88, 176);
-      ballX = Math.round(rightCx - D / 2);
-      ballY = Math.round(H - clamp(Math.round(H * 0.05), 14, 34) - D);
-      labelTop = Math.max(ay + barW + 10, ballY - lh - 10);
-
-      // Landscape court: chosen player in the foreground beside the basketball; Peel, larger, left of the hoop
-      var sideS = clamp(Math.round(hh * 0.56), 92, 220);
-      fs = Math.round(sideS * 1.0);
-      fxx = Math.max(6, Math.round(hx - fs * 0.98));
-      fyy = Math.round(hBase - fs + fs * 0.06);
-      var roomR = W - (ballX + D) - 6;
-      plS = Math.round(sideS * 0.96);
-      if (roomR >= plS * 0.6) {
-        // Right of the basketball (the old Peel spot). The tap ring is wider than the ball, so the player may tuck slightly into the ring.
-        plX = Math.min(W - plS - 6, Math.round(ballX + D - plS * 0.06));
-      } else {
-        // Narrow landscape: stand just left of the basketball, clear of the right edge and the result banner
-        plS = Math.round(sideS * 0.82);
-        plX = Math.max(vx + barW + 6, Math.round(ballX - plS * 0.78));
-      }
-      plY = Math.round(H - plS - 6);
+      // Free throw from the child's viewpoint. Keep both meters outside the shot lane.
+      bnH = clamp(Math.round(H * .09), 32, 56);
+      barW = clamp(Math.round(H * .084), 30, 52);
+      mk = Math.round(barW * 1.28);
+      sd = clamp(Math.round(barW * .72), 24, 40);
+      bd = clamp(Math.round(barW * .56), 21, 34);
+      hcx = W / 2;
+      hBase = Math.round(H * .665);
+      hy = contentTop + (gold ? bnH + 4 : 0);
+      hh = hBase - hy; hw = hh / HR; hx = hcx - hw / 2;
+      D = clamp(Math.round(H * .247), 74, 192);
+      ballX = hcx - D / 2; ballY = H - D - Math.round(H * .045);
+      vx = Math.round(W * .81 - barW / 2);
+      vy = contentTop + sd + 12;
+      vh = H - vy - mk / 2 - 18;
+      ax = Math.round(mk / 2 + 16);
+      aw = Math.round(W * .36 - ax - mk / 2);
+      ay = contentTop + sd + 16;
+      lh = clamp(Math.round(H * .084), 32, 48);
+      labelTop = ay + barW + mk * .5;
+      fs = Math.min(Math.round(H * .25), Math.round(W * .15));
+      fxx = Math.round(W * .68 - fs / 2);
+      fyy = hBase - fs * .8;
+      plS = fs; plX = W - fxx - fs; plY = fyy;
     } else {
       // Portrait court
       barW = Math.max(48, v(52, 64)); mk = barW * 1.34; sd = v(34, 44); bd = v(28, 38);
@@ -659,14 +641,11 @@
       lh = v(40, 54); labelTop = ballY - lh * 0.62;
       aw = Math.min(W - 2 * v(14, 40), v(384, 640)); ax = (W - aw) / 2; ay = labelTop - v(18, 26) - barW;
 
-      // Portrait court: chosen player in the foreground bottom-left beside the basketball; Peel, larger, left of the hoop
-      var sideP = clamp(Math.round(v(134, 215)), 96, 225);
-      fs = Math.round(sideP * 1.02);
-      fxx = Math.max(4, Math.round(hx - fs * 0.70));
-      fyy = Math.round(hBase + v(12, 18) - fs);
-      plS = Math.min(sideP, Math.round(ballX - 2));
-      plX = Math.max(2, Math.round(ballX - plS * 0.98));
-      plY = Math.round(H - plS - v(6, 14));
+      // Friends cheer from the baseline. The child holds the ball.
+      plS = Math.min(v(116, 192), W * .28);
+      plX = Math.max(2, hx - plS * .73);
+      plY = hBase - plS * .93;
+      fs = fxx = fyy = 0;
     }
 
     E('fx', 'sb-shadow', hcx - hw * 0.42, hBase - hw * 0.07, hw * 0.84, hw * 0.14);
@@ -680,9 +659,11 @@
     var animCls = S === 'make' ? 'cheer' : S === 'miss' ? 'wobble' : '';
     E('fx', 'sb-shadow', plX + plS * 0.18, plY + plS * 0.86, plS * 0.64, plS * 0.10);
     addPlayer(plX, plY, plS, pExpr, animCls);
-    E('fx', 'sb-shadow', fxx + fs * 0.2, fyy + fs * 0.86, fs * 0.6, fs * 0.1);
-    var fi = I('friend', BAN + pose + '_512.webp', 'sb-friend' + (animCls ? ' ' + animCls : ''), fxx, fyy, fs, fs);
-    fi.setAttribute('data-pose', pose);
+    if (isLand) {
+      E('fx', 'sb-shadow', fxx + fs * 0.2, fyy + fs * 0.86, fs * 0.6, fs * 0.1);
+      var fi = I('friend', BAN + pose + '_512.webp', 'sb-friend' + (animCls ? ' ' + animCls : ''), fxx, fyy, fs, fs);
+      fi.setAttribute('data-pose', pose);
+    }
 
     // Distance (vertical) and Aim (horizontal) bars with active highlight & sweet-spot ticks
     var vb = E('vbar', 'sb-bar' + (gold ? ' gold' : '') + (vActive ? ' active' : isAim && !vActive ? '' : ''), vx, vy, barW, vh);
@@ -736,7 +717,7 @@
       var stepTxt = L.v == null ? '1 · Power — Tap!' : '2 · Aim — Tap!';
       var tl = E('label', 'sb-banner step', 0, 0, null, lh, stepTxt);
       tl.style.fontSize = (isLand ? clamp(Math.round(lh * 0.52), 16, 26) : v(22, 30)) + 'px';
-      tl.style.left = Math.round(ballX + D / 2 - tl.offsetWidth / 2) + 'px';
+      tl.style.left = Math.round(Math.max(6, (isLand ? ax + aw / 2 : hcx) - tl.offsetWidth / 2)) + 'px';
       tl.style.top = Math.round(labelTop) + 'px';
       if (gold) {
         var bn3 = E('banner', 'sb-banner gold', 0, 0, null, bnH, 'Bonus shot!');
@@ -780,19 +761,18 @@
     }
     var txt = o.banner || { make: gold ? 'Golden swish!' : 'Swish!', near: 'So close!', miss: 'Good try!' }[S];
     if (S !== 'aim') G.log.push({ ev: 'screen', s: S, pose: pose, playerExpr: pExpr, banner: txt, gold: !!gold });
-    var resCenter = isLand ? (ballX + D / 2) : W / 2;
+    var resCenter = hcx;
     var bnH2 = isLand ? clamp(Math.round(H * 0.13), 44, 72) : v(56, 80);
     var bn2 = E('banner', 'sb-banner in' + (gold && S === 'make' ? ' gold' : ''), 0, 0, null, bnH2, txt);
     bn2.style.fontSize = (isLand ? clamp(Math.round(bnH2 * 0.56), 22, 40) : v(34, 48)) + 'px';
     bn2.style.left = Math.round(clamp(resCenter - bn2.offsetWidth / 2, 10, W - bn2.offsetWidth - 10)) + 'px';
     bn2.style.top = Math.round(ballY + D * 0.35 - bn2.offsetHeight / 2) + 'px';
     if (!isLand) {
-      // Portrait: the chosen player now stands bottom-left, so lift the result banner above the aim bar.
+      // Leave the hoop and baseline visible.
       var lifted = Math.round(ay - bn2.offsetHeight - (o.sub ? v(40, 52) : v(8, 12)));
       bn2.style.top = Math.max(Math.round(hBase + 4), lifted) + 'px';
     } else {
-      // Landscape: the chosen player now stands beside the basketball, so put the result banner where the step label was, above the ball.
-      bn2.style.top = Math.round(Math.max(ay + barW + 4, labelTop + lh - bn2.offsetHeight)) + 'px';
+      bn2.style.top = Math.round(ballY) + 'px';
     }
     if (o.sub) {
       var sub = E('subbanner', 'sb-subbanner', 0, 0, null, null, A.esc(o.sub));
@@ -952,8 +932,10 @@
     app.querySelectorAll('.sb-tapring,[data-k=label]').forEach(function (e) { e.remove(); });
     if (!g || !b || FAST || reducedMotion()) return wait(FAST ? 30 : 40);
     var why = G.missWhy || 'short', tgt = flightTarget(out, why), sb = g.sb;
-    var x0 = g.ballX, y0 = g.ballY, x1 = tgt.x, y1 = tgt.y;
-    var sc1 = Math.max(0.42, sb / g.D);
+    // The animation scales about the center. Keep that center on the rim trajectory.
+    var inset = (g.D - sb) / 2;
+    var x0 = g.ballX, y0 = g.ballY, x1 = tgt.x - inset, y1 = tgt.y - inset;
+    var sc1 = sb / g.D;
     var cx = (x0 + x1) / 2 + (why === 'left' ? -g.D * 0.08 : why === 'right' ? g.D * 0.08 : 0);
     var cy = Math.min(y0, y1) - Math.max(g.D * 0.85, g.hh * 0.42);
     var img = b.querySelector('img') || b;
