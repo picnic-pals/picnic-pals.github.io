@@ -608,19 +608,22 @@
       ballY = Math.round(H - clamp(Math.round(H * 0.05), 14, 34) - D);
       labelTop = Math.max(ay + barW + 10, ballY - lh - 10);
 
-      // Chosen player prominently to the left of the hoop; Peel cheering beside them
-      plS = clamp(Math.round(hh * 0.56), 92, 220);
-      fs = Math.round(plS * 0.84);
-      plX = Math.max(10, Math.round(hx - plS * 0.92));
-      plY = Math.round(hBase - plS + plS * 0.06);
-      fxx = Math.max(6, Math.round(plX - fs * 0.72));
-      if (fxx + fs * 0.4 > plX) {
-        // On narrow landscape screens, put Peel on the bottom-right corner beside the basketball
-        fxx = Math.min(W - fs - 8, Math.round(ballX + D + 8));
-        fyy = Math.round(H - fs - 8);
+      // Landscape court: chosen player in the foreground beside the basketball; Peel, larger, left of the hoop
+      var sideS = clamp(Math.round(hh * 0.56), 92, 220);
+      fs = Math.round(sideS * 1.0);
+      fxx = Math.max(6, Math.round(hx - fs * 0.98));
+      fyy = Math.round(hBase - fs + fs * 0.06);
+      var roomR = W - (ballX + D) - 6;
+      plS = Math.round(sideS * 0.96);
+      if (roomR >= plS * 0.6) {
+        // Right of the basketball (the old Peel spot). The tap ring is wider than the ball, so the player may tuck slightly into the ring.
+        plX = Math.min(W - plS - 6, Math.round(ballX + D - plS * 0.06));
       } else {
-        fyy = Math.round(hBase - fs + fs * 0.08);
+        // Narrow landscape: stand just left of the basketball, clear of the right edge and the result banner
+        plS = Math.round(sideS * 0.82);
+        plX = Math.max(vx + barW + 6, Math.round(ballX - plS * 0.78));
       }
+      plY = Math.round(H - plS - 6);
     } else {
       // Portrait court
       barW = Math.max(48, v(52, 64)); mk = barW * 1.34; sd = v(34, 44); bd = v(28, 38);
@@ -637,13 +640,14 @@
       lh = v(40, 54); labelTop = ballY - lh * 0.62;
       aw = Math.min(W - 2 * v(14, 40), v(384, 640)); ax = (W - aw) / 2; ay = labelTop - v(18, 26) - barW;
 
-      // Chosen player prominently on the left of the hoop; Peel cheering on bottom-left beside the basketball
-      plS = clamp(Math.round(v(134, 215)), 96, 225);
-      plX = Math.max(6, Math.round(hx - plS * 0.66));
-      plY = Math.round(hBase + v(12, 18) - plS);
-      fs = clamp(Math.round(v(106, 168)), 78, 176);
-      fxx = Math.max(4, Math.round(ballX - fs * 0.94));
-      fyy = Math.round(H - fs - v(8, 18));
+      // Portrait court: chosen player in the foreground bottom-left beside the basketball; Peel, larger, left of the hoop
+      var sideP = clamp(Math.round(v(134, 215)), 96, 225);
+      fs = Math.round(sideP * 1.02);
+      fxx = Math.max(4, Math.round(hx - fs * 0.70));
+      fyy = Math.round(hBase + v(12, 18) - fs);
+      plS = Math.min(sideP, Math.round(ballX - 2));
+      plX = Math.max(2, Math.round(ballX - plS * 0.98));
+      plY = Math.round(H - plS - v(6, 14));
     }
 
     E('fx', 'sb-shadow', hcx - hw * 0.42, hBase - hw * 0.07, hw * 0.84, hw * 0.14);
@@ -733,17 +737,27 @@
       svg(sv);
       [[-1.05, -0.3], [1.05, -0.25], [-0.8, -0.85], [0.85, -0.8], [0, -1.05], [-1.25, 0.3], [1.25, 0.35]].forEach(function (q, i) { spark(hcx + q[0] * rimW, rimY + q[1] * rimW, v(11, 18) + (i % 3) * v(5, 8), i % 2 ? '#ffe58a' : '#fff'); });
     }
-    if (S === 'near') {
-      var bx1 = hcx + rimW * 0.5 - sb * 0.6, by1 = rimY - sb * 0.78, w5 = v(5, 6), da = v(12, 14) + ' ' + v(11, 13);
-      svg(dash('M' + (hcx - rimW * 0.95) + ' ' + (rimY + hh * 0.30) + ' Q' + (hcx - rimW * 0.55) + ' ' + (rimY - hh * 0.28) + ' ' + (bx1 + sb * 0.3) + ' ' + (by1 + sb * 0.5), w5, da) + dash('M' + (bx1 + sb) + ' ' + (by1 + sb * 0.9) + ' q' + (sb * 0.28) + ' ' + (sb * 0.05) + ' ' + (sb * 0.38) + ' ' + (sb * 0.45), w5, v(8, 10) + ' ' + v(9, 11)));
-      I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', bx1, by1, sb, sb).style.transform = 'rotate(25deg)';
-    }
-    if (S === 'miss') {
-      var bxm = Math.max(v(8, 12), hcx - hw * 0.62 - sb * 0.2), bym = rimY + hh * 0.20 - v(20, 36), w6 = v(5, 6);
-      svg(dash('M' + (hcx - rimW * 0.5) + ' ' + (rimY - hh * 0.02) + ' Q' + (hcx - rimW * 0.95) + ' ' + (rimY - hh * 0.2) + ' ' + (bxm + sb * 0.5) + ' ' + (bym + sb * 0.45), w6, v(12, 14) + ' ' + v(11, 13)) +
-        dash('M' + (hcx - rimW * 0.62) + ' ' + (rimY - hh * 0.1) + ' l' + (-rimW * 0.14) + ' ' + (-rimW * 0.1), w6, 'none') + dash('M' + (hcx - rimW * 0.68) + ' ' + rimY + ' l' + (-rimW * 0.17) + ' 0', w6, 'none') + dash('M' + (hcx - rimW * 0.62) + ' ' + (rimY + hh * 0.07) + ' l' + (-rimW * 0.14) + ' ' + (rimW * 0.1), w6, 'none'));
-      I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', bxm, bym, sb, sb).style.transform = 'rotate(-30deg)';
-      E('fx', 'sb-shadow', bxm + sb * 0.1, bym + sb + hh * 0.06, sb * 0.8, sb * 0.12);
+    if (S === 'near' || S === 'miss') {
+      var whyR = G.missWhy || 'short';
+      var tgtR = flightTarget(S, whyR);
+      var bxR = tgtR.x, byR = tgtR.y, wR = v(5, 6), daR = v(12, 14) + ' ' + v(11, 13);
+      var fromX = whyR === 'right' ? hcx + rimW * 0.55 : whyR === 'left' ? hcx - rimW * 0.55 : hcx;
+      var fromY = rimY + (whyR === 'long' ? -hh * 0.08 : hh * 0.18);
+      var toX = bxR + sb * 0.5, toY = byR + sb * 0.45;
+      var ctrlX = (fromX + toX) / 2, ctrlY = Math.min(fromY, toY) - hh * 0.16;
+      var marks = dash('M' + fromX + ' ' + fromY + ' Q' + ctrlX + ' ' + ctrlY + ' ' + toX + ' ' + toY, wR, daR);
+      if (S === 'miss') {
+        var side = whyR === 'right' ? 1 : -1;
+        if (whyR === 'long' || whyR === 'short') side = whyR === 'long' ? 1 : -1;
+        marks += dash('M' + (toX + side * sb * 0.15) + ' ' + (toY - sb * 0.55) + ' l' + (side * rimW * 0.12) + ' ' + (-rimW * 0.08), wR, 'none');
+        marks += dash('M' + (toX + side * sb * 0.42) + ' ' + toY + ' l' + (side * rimW * 0.14) + ' 0', wR, 'none');
+        marks += dash('M' + (toX + side * sb * 0.15) + ' ' + (toY + sb * 0.42) + ' l' + (side * rimW * 0.12) + ' ' + (rimW * 0.08), wR, 'none');
+      }
+      svg(marks);
+      var ballR = I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', bxR, byR, sb, sb);
+      ballR.setAttribute('data-why', whyR);
+      ballR.style.transform = whyR === 'right' ? 'rotate(25deg)' : 'rotate(-25deg)';
+      if (S === 'miss') E('fx', 'sb-shadow', bxR + sb * 0.1, byR + sb + hh * 0.04, sb * 0.8, sb * 0.12);
     }
     var txt = o.banner || { make: gold ? 'Golden swish!' : 'Swish!', near: 'So close!', miss: 'Good try!' }[S];
     if (S !== 'aim') G.log.push({ ev: 'screen', s: S, pose: pose, playerExpr: pExpr, banner: txt, gold: !!gold });
@@ -753,6 +767,14 @@
     bn2.style.fontSize = (isLand ? clamp(Math.round(bnH2 * 0.56), 22, 40) : v(34, 48)) + 'px';
     bn2.style.left = Math.round(clamp(resCenter - bn2.offsetWidth / 2, 10, W - bn2.offsetWidth - 10)) + 'px';
     bn2.style.top = Math.round(ballY + D * 0.35 - bn2.offsetHeight / 2) + 'px';
+    if (!isLand) {
+      // Portrait: the chosen player now stands bottom-left, so lift the result banner above the aim bar.
+      var lifted = Math.round(ay - bn2.offsetHeight - (o.sub ? v(40, 52) : v(8, 12)));
+      bn2.style.top = Math.max(Math.round(hBase + 4), lifted) + 'px';
+    } else {
+      // Landscape: the chosen player now stands beside the basketball, so put the result banner where the step label was, above the ball.
+      bn2.style.top = Math.round(Math.max(ay + barW + 4, labelTop + lh - bn2.offsetHeight)) + 'px';
+    }
     if (o.sub) {
       var sub = E('subbanner', 'sb-subbanner', 0, 0, null, null, A.esc(o.sub));
       sub.style.fontSize = (isLand ? clamp(Math.round(H * 0.044), 14, 22) : v(17, 24)) + 'px';
@@ -902,9 +924,9 @@
       return { x: g.hcx + g.rimW * 0.18, y: g.rimY - sb * 0.15 }; // short: front rim
     }
     if (why === 'left') return { x: Math.max(6, g.hcx - g.hw * 0.72), y: g.rimY + g.hh * 0.08 };
-    if (why === 'right') return { x: Math.min(W - sb - 6, g.hcx + g.hw * 0.55), y: g.rimY + g.hh * 0.10 };
-    if (why === 'long') return { x: g.hcx - sb * 0.1, y: Math.max(g.hy + 4, g.rimY - g.hh * 0.22) };
-    return { x: Math.max(6, g.hcx - g.hw * 0.55 - sb * 0.2), y: g.rimY + g.hh * 0.22 };
+    if (why === 'right') return { x: Math.min(W - sb - 6, g.hcx + g.rimW * 0.30), y: g.rimY + g.hh * 0.10 };
+    if (why === 'long') return { x: g.hcx - sb * 0.5, y: Math.max(g.hy + 4, g.rimY - g.hh * 0.18) };
+    return { x: g.hcx - sb * 0.5, y: g.rimY + g.hh * 0.28 };
   }
   function flight(out) {
     var g = G.geo, b = app.querySelector('[data-k=tapball]');
