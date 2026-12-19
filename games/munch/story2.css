@@ -491,3 +491,25 @@ html[data-stage="landscape"] .s2[data-view="world"] .s2-book {order:-1}
 html[data-stage="landscape"] .s2[data-view="world"] .s2-back {order:-2}
 html[data-stage="landscape"] .s2[data-view="world"] .q1help { order:-1; }
 html[data-stage="landscape"] .s2[data-view="world"] .s2-title { font-size:clamp(19px,2.35vw,27px); }
+
+/* Bramble comes down the path before the face-off. */
+.bramble-entry .s2-sil-wrap {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 68%, #ffd9aa, #936385 58%, #43264f);
+}
+.bramble-entry .s2-reveal-sil {
+  height: 86%; width: 90%; max-height: none; transform-origin: center 90%;
+  filter: brightness(0) drop-shadow(0 0 12px #ffedbf);
+  animation: brambleWalk 2.48s ease-in-out both;
+}
+@keyframes brambleWalk {
+  0% { transform: scale(.28); opacity: 0; }
+  10%, 29% { transform: translateX(-5%) rotate(-5deg) scale(.48); opacity: .85; }
+  40%, 58% { transform: translateX(4%) rotate(4deg) scale(.74); }
+  69%, 90% { transform: scale(1); }
+  100% { transform: scale(1.09); opacity: .7; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bramble-entry.is-on .s2-faceoff { animation: brambleArrive .46s ease-out both; }
+  @keyframes brambleArrive { from { opacity: .2; transform: scale(.96); } }
+}
