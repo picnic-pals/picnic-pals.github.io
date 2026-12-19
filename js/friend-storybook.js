@@ -161,7 +161,7 @@
     ov = A.el('<div class="fsb" id="friendStorybook" role="dialog" aria-modal="true" aria-label="Storybook" hidden></div>');
     document.body.appendChild(ov);
     ov.addEventListener('click', onClick);
-    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('keydown', onKey, true);
     var x0 = null, y0 = 0, pid = null;
     ov.addEventListener('pointerdown', function (e) { if (view !== 'read') return; x0 = e.clientX; y0 = e.clientY; pid = e.pointerId; });
     ov.addEventListener('pointerup', function (e) {
@@ -197,6 +197,7 @@
       }).join('') + '</div></div>' +
       '<div class="fsb-hint"><span>Tap a book to read it</span></div></div>';
     ov.dataset.view = 'shelf';
+    ov.querySelector('button').focus({ preventScroll: true });
   }
 
   function openStory(id) {
@@ -235,6 +236,7 @@
 
   function renderRead() {
     stopSpeech();
+    const prior = ov.contains(document.activeElement) ? document.activeElement.dataset : {};
     var sp = story.spreads[page], last = page === story.spreads.length - 1;
     ov.innerHTML = '<div class="fsb-read">' +
       '<div class="fsb-rbar"><button class="fsb-pill" data-act="shelf" aria-label="Back to the Storybook shelf"><img src="' + icon('objects/book') + '" alt="">Shelf</button>' +
@@ -246,6 +248,10 @@
       '<span class="fsb-pg" aria-label="Page ' + (page + 1) + ' of ' + story.spreads.length + '">' + (page + 1) + ' / ' + story.spreads.length + '</span>' +
       '<button class="fsb-big next" data-act="next" aria-label="' + (last ? 'The end, back to the shelf' : 'Next') + '">' + (last ? 'The end' : 'Next') + '<img src="' + icon('ui/next') + '" alt=""></button></div></div>';
     ov.dataset.view = 'read'; ov.dataset.story = story.id;
+    // Rebuilding a page removes its focused button. Keep navigation in the book.
+    const controls = Array.from(ov.querySelectorAll('button:enabled'));
+    const same = controls.find(b => b.dataset.act === prior.act && b.dataset.mode === prior.mode);
+    (same || controls[0]).focus({ preventScroll: true });
     fitBubbles();
     if (mode === 'read') readSpread(0);
   }
@@ -276,7 +282,7 @@
     seq++; stopSpeech();
     var t = w.textContent.replace(/[^a-z']/gi, ''); if (!t) return;
     w.classList.add('hl'); setTimeout(function () { w.classList.remove('hl'); }, 800);
-    if ((A.Store.settings || {}).muteAll) return;
+    if (silent()) return;
     try { if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(t); u.rate = 0.85; u.lang = 'en-US'; var v = A.Voice && A.Voice.deviceVoice && A.Voice.deviceVoice(); if (v) { u.voice = v; u.lang = v.lang; } speechSynthesis.speak(u); } } catch (e) {}
   }
 
@@ -303,7 +309,15 @@
   function onKey(e) {
     if (!isOpen()) return;
     var k = e.key;
-    if (k === 'Escape' || k === 'Backspace') { if (view === 'read') toShelf(); else close(); }
+    if (k === 'Tab') {
+      const controls = Array.from(ov.querySelectorAll('button:enabled, [tabindex="0"]'));
+      const index = controls.indexOf(document.activeElement);
+      const nextIndex = index < 0 ? (e.shiftKey ? controls.length - 1 : 0)
+        : (index + (e.shiftKey ? -1 : 1) + controls.length) % controls.length;
+      controls[nextIndex].focus();
+    } else if ((k === 'Enter' || k === ' ') && e.target.closest?.('.fsb-bub, .fsb-cap')) {
+      if (!e.repeat) readBubble(e.target.closest('.fsb-bub, .fsb-cap'));
+    } else if (k === 'Escape' || k === 'Backspace') { if (view === 'read') toShelf(); else close(); }
     else if (view === 'read' && (k === 'ArrowRight' || k === ' ' || k === 'Enter') && !(e.target && e.target.closest && e.target.closest('button') && k !== 'ArrowRight')) next();
     else if (view === 'read' && k === 'ArrowLeft') prev();
     else return;

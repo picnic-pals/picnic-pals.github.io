@@ -108,3 +108,4 @@ html[data-room-layout="A"] #room #storybookBtn.alt2 { left: calc(372 * var(--u))
   .fsb-bub { border-width: 4px; padding: .2em .55em .26em; }
   .fsb-case { top: 22%; }
 }
+.fsb :is(button, [role="button"]):focus-visible { outline: 4px solid #174a85; outline-offset: -4px; }
