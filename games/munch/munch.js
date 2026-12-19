@@ -1617,6 +1617,7 @@
   function playStop(i, retry) {
     {
       var cfg = ST.config(P1, i), R = ST.run(P1), stop = ST.STOPS[i], practice = !stop.side && (R.done || i !== R.stop);
+      if (!retry && A.Ladder?.storyPractice) cfg = A.Ladder.storyPractice(P1, i, cfg);
       SR = { i: i, cfg: cfg, practice: practice };
       PL[0].round = { skill: C.byId[cfg.skill], level: cfg.level, nOk: cfg.nOk, timeX: cfg.timeX, story: true, stop: stop, review: false, hard: !!(cfg.hard || cfg.bossHarder), tier: cfg.tier || 0 };
       var artBoss = cfg.boss && A.Story2 && A.Story2.PLACES[A.Story2.placeOfStop(i)].art;

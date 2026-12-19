@@ -461,6 +461,38 @@
     // steady band (1202): a place ramps a little at a time, 90% on its first stop down to 82% on its fifth, then the boss (about 70%)
     var ix = S2.LEVELS[k].indexOf(i); return Math.max(CFG.story - .03, CFG.story0 - .02 * Math.max(0, ix));
   }
+  // Called only when starting a Chomp Champ stop. Map previews must never
+  // spend a review. The ordinary Story answer path handles actual recall.
+  function storyPractice(p, i, cfg) {
+    const S = A.Story, T = A.Story2;
+    if (!cfg.ladder || !on(p) || !T || T.simple(p) || S.path(p) === 'little' ||
+        cfg.boss || T.isBoss(i) || S.STOPS[i]?.side || cfg.helper || cfg.tier ||
+        p.math?.pin || S.gameOf(p,i) !== 'munch') return cfg;
+    const {subj,d} = cfg.ladder, s = st(p,subj);
+    if (s.hint || s.guided || s.teach) return cfg;
+    const today = dayN(), limits = bounds(p,subj);
+    let best;
+    for (const k of C.list(subj)) {
+      const skill = p.skills[k.id], plan = skill?.recall?.follow;
+      if (!plan || !(plan.due <= today) || !introduced(p,k.id) ||
+          skill.status === 'locked' || typeof k.gen !== 'function') continue;
+      const r = rungOf(subj,k.id,plan.level);
+      if (!r || r.i < limits.lo || r.i > limits.hi ||
+          r.d < s.th - 1 || r.d > s.th + .3 || Math.abs(r.d-d) > .4) continue;
+      // Keep the stop's focus when it already covers the scheduled skill.
+      if (k.id === cfg.skill && cfg.level >= plan.level) return cfg;
+      if (k.id !== cfg.skill && lookalike(k.id,cfg.skill)) continue;
+      const distance = Math.abs(r.d-d);
+      if (!best || plan.due < best.due || (plan.due === best.due && distance < best.distance))
+        best = {r, due:plan.due, distance};
+    }
+    if (!best) return cfg;
+    const r = best.r;
+    s.by[r.skill] = {level:r.level, d:r.d};
+    s.srv = null;  // Discard any unfinished Free Play question before rating this board.
+    return {...cfg, skill:r.skill, level:r.level,
+      ladder:{...cfg.ladder, i:r.i, d:r.d, followUp:true}};
+  }
   function wireStory() {
     var ST = A.Story; if (!ST || !ST.config || ST.config._ladder) return;
     var prevCfg = ST.config;
@@ -529,5 +561,5 @@
 
   var L = A.Ladder = { CFG: CFG, DEFAULT: DEFAULT, LOOKALIKE: LOOKALIKE, on: on, setOn: setOn, eligible: eligible, rungs: rungs, fineD: fineD, rungOf: rungOf, topRung: topRung,
     state: st, rateBoard: rateBoard, seed: seed, pick: pick, peek: peek, stretch: stretch, easier: easier, answer: answer, quit: quit, reseedAt: reseedAt, reset: reset, meter: meter,
-    line: line, info: info, pHat: pHat, warmUp: warmUp, WARM: WARM, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, lookalike: lookalike, _clear: function () { cache = {}; } };
+    line: line, info: info, pHat: pHat, warmUp: warmUp, WARM: WARM, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, storyPractice: storyPractice, lookalike: lookalike, _clear: function () { cache = {}; } };
 })(window.Arcade);

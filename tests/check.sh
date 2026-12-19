@@ -20,6 +20,7 @@ node tests/placement.cjs
 node tests/phonics.cjs
 node tests/family.cjs
 node tests/retention.cjs
+node tests/story-review.cjs
 node tests/third.cjs
 node tests/meadow.cjs
 node tests/starts.cjs
