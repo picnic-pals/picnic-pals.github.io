@@ -59,8 +59,16 @@
      Repeated misses (2+ wrong pops) or a hint ease back one tier. Empty taps and bubbles that float away are never counted.
      Off for ages 2-3, reduced motion and during Bubble storm. Remembered in sessionStorage (this tab), never in the player save. */
   var PACE_KEY = 'picnicBubblePace.' + (P.id || 'p'), PACE_SPEED = [1, 1.1, 1.1, 1.2], PACE_EXTRA = [0, 0, 1, 1];
-  function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
-  var PACE_OFF = TOD || reducedMotion();
+  var motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var PACE_OFF = TOD || !!(motion && motion.matches);
+  var paceInterrupted = false;
+  function motionChanged(event) {
+    PACE_OFF = TOD || event.matches;
+    // Mixed-speed samples cannot qualify or demote the player.
+    if (G.phase === 'play') paceInterrupted = true;
+  }
+  if (motion && motion.addEventListener) motion.addEventListener('change', motionChanged);
+  else if (motion && motion.addListener) motion.addListener(motionChanged);
   var PC = { tier: 0, streak: 0, rounds: 0 };
   try { var pc0 = JSON.parse(sessionStorage.getItem(PACE_KEY) || 'null'); if (pc0 && pc0.tier >= 0 && pc0.tier <= 3) { PC.tier = pc0.tier | 0; PC.streak = pc0.streak | 0; PC.rounds = pc0.rounds | 0; } } catch (e) {}
   function paceSave() { try { sessionStorage.setItem(PACE_KEY, JSON.stringify({ tier: PC.tier, streak: PC.streak, rounds: PC.rounds })); } catch (e) {} }
@@ -74,18 +82,19 @@
   var PZ = { clueDone: false, clueAt: 0, gateAt: 0, target: null, samples: [], hints: 0, wrong: 0, answered: false, spokeSince: false, clueSeq: 0 };
   function paceVoiceOn() { try { var st = A.Store.settings || {}; return st.voice !== false && !st.muteAll; } catch (e) { return true; } }
   function paceHeld() { try { var ua = navigator.userActivation; return !!ua && ua.hasBeenActive === false; } catch (e) { return false; } }
+  // One subscription for this game page. say() can emit synchronously.
+  A.on('voice:start', function () {
+    if (PZ.target && !PZ.clueDone) PZ.spokeSince = true;
+  });
   function paceClueStart() { PZ.clueSeq++; PZ.clueDone = false; PZ.gateAt = 0; PZ.answered = false; PZ.spokeSince = false; PZ.target = G.t; return PZ.clueSeq; }
   function paceClueDone(seq) { if (seq != null && seq !== PZ.clueSeq) return; if (PZ.clueDone) return; PZ.clueDone = true; PZ.clueAt = Date.now(); }
   // a spoken clue: done when its own speech ends; if nothing was spoken (voice off) the written clue is there at once;
   // if speech is held for the first touch (iPad autoplay), wait for that speech to end
   function paceWatchClue(promise, seq) {
-    var started = false;
-    var onStart = function () { if (seq === PZ.clueSeq) { started = true; PZ.spokeSince = true; } };
-    A.on('voice:start', onStart);
     Promise.resolve(promise).then(function () {
       setTimeout(function () {
-        if (seq !== PZ.clueSeq) return;
-        if (started) { if (!V.isSpeaking()) paceClueDone(seq); return; }
+        if (seq !== PZ.clueSeq || PZ.clueDone) return;
+        if (PZ.spokeSince) { if (!V.isSpeaking()) paceClueDone(seq); return; }
         if (paceVoiceOn() && paceHeld()) {
           // held for the first touch: if that touch plays the clue, its end marks it done; if the clue is not spoken at this talking level, it is on screen once touched
           var rel = function () { ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (n) { document.removeEventListener(n, rel, true); });
@@ -106,10 +115,16 @@
   }
   function paceGate() { if (PZ.gateAt || !PZ.clueDone || PZ.target !== G.t || G.phase !== 'play' || G.storm.on) return; if (paceReachable()) PZ.gateAt = Date.now(); }
   function paceComfortMs() { return B.band(P) === 'E' ? 4000 : 5000; }
+  function paceMedian(samples) {
+    if (!samples.length) return null;
+    var sorted = samples.slice().sort(function (a, b) { return a - b; });
+    var mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
   function paceRoundDone() {
-    if (PACE_OFF) return null;
+    if (PACE_OFF || paceInterrupted) return null;
     var pops = G.res.pops || 0, first = G.res.first || 0, acc = pops ? first / pops : 0;
-    var ss = PZ.samples.slice().sort(function (a, b) { return a - b; }), med = ss.length ? ss[Math.floor(ss.length / 2)] : null;
+    var ss = PZ.samples, med = paceMedian(ss);
     var comfortable = ss.length >= 3 && med <= paceComfortMs();
     var qual = pops >= 5 && acc >= .9 && PZ.hints === 0 && PZ.wrong === 0 && comfortable;
     var ease = PZ.hints > 0 || PZ.wrong >= 2;
@@ -138,7 +153,7 @@
       near.forEach(function (q) { m = Math.min(m, Math.abs(q.x - cx)); }); if (m > best) { best = m; x0 = cx; } }
     var el = A.el('<button class="bub' + (c.cls ? ' ' + c.cls.split(' ').map(function (x) { return 'k-' + x; }).join(' ') : '') + (o.golden ? ' golden' : '') + '" style="width:' + d + 'px;height:' + d + 'px" aria-label="' + A.esc(o.golden ? 'golden bubble' : V.text(c.say || [])) + '">' + (o.golden ? '<span class="emo">' + (A.Icons ? A.Icons.html('✨', { size: 48, decorative: true, cls: 'pp-pic' }) : '✨') + '</span>' : inner(c)) + '<i class="shine"></i></button>');
     var tc = tint(c) || ['#ed5d91', '#ffad32', '#38b998', '#9462e8', '#e8bb25', '#4397eb'][G.uid % 6]; if (tc && !o.golden) el.style.setProperty('--tint', tc); if (c.col && !o.golden) el.dataset.col = c.col;   // polish: lets CSS put the matching fruit in a color bubble
-    var b = { id: ++G.uid, c: c, el: el, d: d, x: x0, y: fh() + 10, vy: (TOD ? 40 : 50) * (G.storm.on ? 1.7 : 1) * paceSpeed() * (.7 + Math.random() * .65), ph: Math.random() * 6, amp: 6 + Math.random() * 18, fr: .7 + Math.random() * 1.1, ph2: Math.random() * 6, fr2: .25 + Math.random() * .5, vx: (Math.random() - .5) * 16, golden: !!o.golden, gone: false };
+    var b = { id: ++G.uid, c: c, el: el, d: d, x: x0, y: fh() + 10, vy: (TOD ? 40 : 50) * (G.storm.on ? 1.7 : 1) * (.7 + Math.random() * .65), ph: Math.random() * 6, amp: 6 + Math.random() * 18, fr: .7 + Math.random() * 1.1, ph2: Math.random() * 6, fr2: .25 + Math.random() * .5, vx: (Math.random() - .5) * 16, golden: !!o.golden, gone: false };
     el.addEventListener('pointerdown', function (e) { e.preventDefault(); pop(b); });
     if (G.t && B.matches(G.t, c)) el.classList.add('match');
     field.appendChild(el); G.bubbles.push(b); place(b); return b;
@@ -169,7 +184,7 @@
   function TOPY() { var r = $('#target').getBoundingClientRect(), f = field.getBoundingClientRect(); return Math.max(0, r.bottom - f.top - 10); }
   function tick(ts) {
     var dt = Math.min(.05, ((ts - (G.last || ts)) / 1000)); G.last = ts; var top = TOPY();
-    G.bubbles.forEach(function (b) { if (b.gone) return; if (b.bounce) { b.x += b.bounce * dt * 240; b.bounce *= .96; } b.y -= b.vy * dt; b.ph += dt * (b.fr || 1.2); b.ph2 = (b.ph2 || 0) + dt * (b.fr2 || 0); if (b.vx) { b.x += b.vx * dt; var mx = fw() - b.d - 20; var lo0 = LO(); if (b.x < lo0 || b.x > mx) { b.vx = -b.vx; b.x = Math.max(lo0, Math.min(mx, b.x)); } } place(b); if (b.y < -b.d - 10) remove(b); });   // 11/5: bubbles stay poppable until they float off the top of the screen (they pass behind the target card)
+    G.bubbles.forEach(function (b) { if (b.gone) return; if (b.bounce) { b.x += b.bounce * dt * 240; b.bounce *= .96; } b.y -= b.vy * dt * paceSpeed(); b.ph += dt * (b.fr || 1.2); b.ph2 = (b.ph2 || 0) + dt * (b.fr2 || 0); if (b.vx) { b.x += b.vx * dt; var mx = fw() - b.d - 20; var lo0 = LO(); if (b.x < lo0 || b.x > mx) { b.vx = -b.vx; b.x = Math.max(lo0, Math.min(mx, b.x)); } } place(b); if (b.y < -b.d - 10) remove(b); });   // 11/5: bubbles stay poppable until they float off the top of the screen (they pass behind the target card)
     G.spawnT -= dt;
     var max = (G.storm.on ? 10 : TOD ? 5 : 7) + paceExtra();
     // 11/5: only bubbles below the target card count toward the cap (high ones are on their way out), and a new one waits until the
@@ -282,6 +297,7 @@
     popBad: function () { var b = G.bubbles.find(function (x) { return !x.gone && !x.golden && !B.matches(G.t, x.c); }); if (!b && G.t.bad && G.t.bad.length) b = spawn(G.t.bad[0]); if (b) pop(b); return !!b; },
     spawn: spawn, endRound: endRound, offerStorm: offerStorm,
     pace: function () { return { tier: PC.tier, streak: PC.streak, rounds: PC.rounds, speed: paceSpeed(), extra: paceExtra(), off: PACE_OFF, clueDone: PZ.clueDone, gateAt: PZ.gateAt, samples: PZ.samples.slice(), hints: PZ.hints, wrong: PZ.wrong, last: PC.last || null, max: (G.storm.on ? 10 : TOD ? 5 : 7) + paceExtra() }; },
+    paceMedian: paceMedian,
     paceSet: function (tier, streak) { PC.tier = tier; PC.streak = streak || 0; paceSave(); } };
   A.HowTo.button('bubble', '#sayBtn');   // quality1 (C3)
   A.HowTo.first('bubble').then(function () { if (A.Music) A.Music.play('bubble'); start(); });
