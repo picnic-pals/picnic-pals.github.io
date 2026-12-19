@@ -472,16 +472,16 @@
       });
       if (o.reveal && !reduceMotion()) {
         ov.classList.add('is-sil'); A.StoryMap2.revealState = 'sil';
-        if (o.meadow) {
+        if (o.entry) {
           [260, 990, 1710].forEach(function (ms, i) {
             footfalls.push(setTimeout(function () {
               if (done || unveiled) return;
-              tone(165 - 15*i, 68, .24, 'triangle', .13 + .03*i);
+              tone(o.entry[1][i], o.entry[1][i] * o.entry[2], .24, 'triangle', .13 + .03*i);
               if (i === 1) setTitle('Who’s there?');
             }, ms));
           });
         }
-        revealTimer = setTimeout(unveil, o.meadow ? 2480 : REVEAL_MS);
+        revealTimer = setTimeout(unveil, o.entry ? 2480 : REVEAL_MS);
       } else if (o.reveal) { ov.classList.add('is-on'); A.StoryMap2.revealState = 'on'; }
       document.body.appendChild(ov); UI.cardOpen = true; document.addEventListener('keydown', key, true);
       if (ov.classList.contains('is-on')) requestAnimationFrame(function () { fitFaceoff(ov); });
@@ -525,13 +525,22 @@
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow
     if (rematch) return '<img class="s2-portrait" alt="' + A.esc(pl.boss) + ' is ready for a rematch" src="' + S2.artURL(pl, 'portrait_rematch') + '"><div class="s2-vs"><img class="s2-reveal-hero" alt="" src="' + img(heroId, 'happy') + '"><img class="s2-reveal-boss" alt="' + A.esc(pl.boss) + '" src="' + S2.artURL(pl, 'portrait_rematch') + '"></div>';
-    var sil = A.StoryArt ? A.StoryArt.silhouetteURL(pl.id) : S2.artURL(pl, 'locked_scene');
-    if (pl.id === 'meadow') sil = S2.artURL(pl, 'portrait');
+    var sil = S2.artURL(pl, 'portrait');
     return '<div class="s2-reveal-frame">' +
       '<div class="s2-sil-wrap"><img class="s2-reveal-sil" alt="A silhouette is waiting" src="' + sil + '"></div>' +
       faceoffArt(pl, heroId) +
       '</div>';
   }
+  // Opening caption, three beats and pitch sweep for each entrance.
+  var entries = {
+    meadow: ['Thump…', [165,150,135], .48],
+    lagoon: ['Splash!', [300,480,660], 1.55],
+    hills: ['Up, up…', [262,330,392], 1.1],
+    woods: ['Rustle…', [330,247,330], .8],
+    peaks: ['Flip!', [294,440,588], 1.5],
+    bay: ['Roll…', [220,185,147], .7],
+    caves: ['Rumble…', [196,147,98], .55]
+  };
   function encounter(p, i) {
     var k = S2.placeOfStop(i), pl = S2.PLACES[k], rematch = S2.bossBeaten(p, k), heroId = S2.hero(p);
     if (rematch) {
@@ -541,8 +550,8 @@
         buttons: [['next', 'Go']] });
     }
     var meadow = pl.id === 'meadow';
-    return bossPanel({ cls: meadow ? 's2-reveal bramble-entry' : 's2-reveal', reveal: true,
-      meadow: meadow, silTitle: meadow ? 'Thump…' : 'Look!', title: pl.boss,
+    return bossPanel({ cls: 's2-reveal boss-entry enter-' + pl.id, reveal: true,
+      entry: entries[pl.id], silTitle: entries[pl.id][0], title: pl.boss,
       art: revealArt(pl, heroId, false),
       clip:meadow?'meadow_rescue':undefined, text: meadow ? 'Dora Dumpling calls out: “Help! Bramble’s jam blocks the path. Each right answer clears a step. Can you reach me?”' : 'A picnic friend is waiting. Take your time, then tap Go!',
       buttons: [['next', meadow ? 'Help Dora' : 'Go'], ['skip', 'Skip']] });

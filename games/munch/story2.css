@@ -493,11 +493,11 @@ html[data-stage="landscape"] .s2[data-view="world"] .q1help { order:-1; }
 html[data-stage="landscape"] .s2[data-view="world"] .s2-title { font-size:clamp(19px,2.35vw,27px); }
 
 /* Bramble comes down the path before the face-off. */
-.bramble-entry .s2-sil-wrap {
+.boss-entry .s2-sil-wrap {
   position: absolute; inset: 0; overflow: hidden; border-radius: 24px;
   background: radial-gradient(ellipse at 50% 68%, #ffd9aa, #936385 58%, #43264f);
 }
-.bramble-entry .s2-reveal-sil {
+.boss-entry .s2-reveal-sil {
   height: 86%; width: 90%; max-height: none; transform-origin: center 90%;
   filter: brightness(0) drop-shadow(0 0 12px #ffedbf);
   animation: brambleWalk 2.48s ease-in-out both;
@@ -510,6 +510,77 @@ html[data-stage="landscape"] .s2[data-view="world"] .s2-title { font-size:clamp(
   100% { transform: scale(1.09); opacity: .7; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bramble-entry.is-on .s2-faceoff { animation: brambleArrive .46s ease-out both; }
+  .boss-entry.is-on .s2-faceoff { animation: brambleArrive .46s ease-out both; }
   @keyframes brambleArrive { from { opacity: .2; transform: scale(.96); } }
 }
+.boss-entry .s2-story-card { height: 96%; }
+.boss-entry .s2-reveal-frame { overflow: hidden; }
+.enter-lagoon .s2-reveal-sil { animation-name: zestSplash; }
+.enter-hills .s2-reveal-sil { animation-name: towerRise; }
+.enter-woods .s2-reveal-sil { animation-name: knotSwing; transform-origin: 50% 0; }
+.enter-peaks .s2-reveal-sil { animation-name: flapjackFlip; transform-origin: center; }
+.enter-bay .s2-reveal-sil { animation-name: rindyRoll; transform-origin: center; }
+.enter-caves .s2-reveal-sil { animation-name: crumbleDrop; }
+.enter-lagoon .s2-sil-wrap, .enter-bay .s2-sil-wrap { background: radial-gradient(#fff6bc, #419eaa, #234377); }
+.enter-woods .s2-sil-wrap { background: radial-gradient(#fff9ce, #549c7f, #1f4442); }
+.enter-caves .s2-sil-wrap { background: radial-gradient(#ffceff, #724598, #302254); }
+@keyframes zestSplash {
+  0%, 30%, 57% { transform: translateY(100%); }
+  15% { transform: translateY(62%) rotate(-12deg); }
+  42% { transform: translateY(36%) rotate(8deg); }
+  75% { transform: translateY(-7%); }
+  88% { transform: translateY(3%); }
+}
+@keyframes towerRise {
+  0% { transform: translateY(108%); }
+  14%, 33% { transform: translateY(67%); }
+  45%, 62% { transform: translateY(33%); }
+  76% { transform: translateY(-5%); }
+}
+@keyframes knotSwing {
+  0% { transform: rotate(100deg); }
+  28% { transform: rotate(-48deg); }
+  55% { transform: rotate(24deg); }
+  78% { transform: rotate(-10deg); }
+}
+@keyframes flapjackFlip {
+  0% { transform: translateY(104%) rotate(-110deg); }
+  40% { transform: translateY(-14%) rotate(160deg); }
+  72% { transform: translateY(5%) rotate(360deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes rindyRoll {
+  0% { transform: translateX(-120%) rotate(-300deg); }
+  68% { transform: translateX(12%) rotate(26deg); }
+  84% { transform: translateX(-4%) rotate(-9deg); }
+}
+@keyframes crumbleDrop {
+  0%, 24% { transform: translateY(-105%); }
+  41%, 70% { transform: translateY(3%); }
+  54% { transform: translateY(-20%); }
+  81% { transform: translateY(-5%); }
+}
+
+/* Keep a stable picture window through the reveal, even before images load. */
+html.stage-on .boss-entry .s2-story-card {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr); padding: 10px;
+}
+html.stage-on .boss-entry .s2-reveal-frame { width: 100%; max-width: none; height: 100%; }
+html.stage-on .boss-entry .s2-reveal-sil { max-height: none; }
+html.stage-on .boss-entry .s2-story-actions { display:flex; flex-wrap:nowrap; gap:8px; align-items:center; justify-content:center; }
+html.stage-on .boss-entry .s2-story-actions button {
+  min-width: 0; width: auto; padding: 6px 10px; font-size: 17px;
+  min-height: max(48px, calc(46px / var(--stage-scale, 1))); line-height: 1.15;
+}
+html.stage-on .boss-entry.is-sil p, html.stage-on .boss-entry.is-sil .s2-go,
+html.stage-on .boss-entry.is-sil .s2-read { visibility:hidden; }
+html.stage-on .boss-entry.is-sil .s2-reveal-frame { grid-row: 2 / 4; }
+html.stage-on .boss-entry .s2-story-actions { grid-row: 4; }
+html.stage-on .boss-entry.is-sil p { display:none; }
+html[data-stage="landscape"] .boss-entry .s2-story-card { grid-template-rows: auto minmax(0,1fr) auto; }
+html[data-stage="landscape"] .boss-entry .s2-story-card h2 { text-align:center; }
+html[data-stage="landscape"] .boss-entry .s2-story-card p { max-width:none; font-size:22px; margin:4px; }
+html[data-stage="landscape"] .boss-entry .s2-story-actions { grid-row:4; width:100%; }
+html[data-stage="landscape"] .boss-entry .s2-story-card { position:relative; padding-bottom:14px; }
+html[data-stage="landscape"] .boss-entry .s2-story-actions button { font-size:26px; padding-inline:24px; }
