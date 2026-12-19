@@ -28,4 +28,5 @@ node tests/meadow.cjs
 node tests/starts.cjs
 node tests/evidence.cjs
 node tests/football.cjs
+node tests/bubble-pace.cjs
 node tests/friend-storybook.cjs
