@@ -82,3 +82,132 @@ dialog .ppStrip.ppInHeader .ppBasketWrap { width:84px; flex-basis:84px; }
   dialog .ppSpread img { width:28px; height:28px; }
   dialog .ppPacked .ppKeep { min-height:44px; padding:6px 16px; font-size:17px; }
 }
+
+/* ---------- Fun Lessons part 2 ---------- */
+/* Idea 4: picnic look. A soft gingham cloth behind every lesson card, a picnic-blanket hem along the
+   bottom edge, and chunky game-style answer buttons. Presentation only. */
+dialog#makeTen, dialog#wordPicnic, dialog#third {
+  background-color: #fff9ec;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,0) calc(100% - 15px), #f26d92 calc(100% - 15px), #f26d92 calc(100% - 12px), rgba(255,255,255,0) calc(100% - 12px)),
+    repeating-linear-gradient(90deg, #ff8fab 0 18px, #fff4f6 18px 36px, #ffb3c6 36px 54px, #fff4f6 54px 72px),
+    linear-gradient(90deg, rgba(255, 143, 171, .13) 50%, transparent 50%),
+    linear-gradient(rgba(255, 143, 171, .13) 50%, transparent 50%),
+    linear-gradient(180deg, #fffdf6 0%, #fff8ea 100%);
+  background-size: 100% 100%, 100% 12px, 36px 36px, 36px 36px, 100% 100%;
+  background-position: 0 0, left bottom, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat;
+  background-attachment: scroll, scroll, local, local, local;
+}
+/* Grade 3 card: warm picnic header instead of the mint worksheet band. */
+#third header { background: linear-gradient(180deg, #fff1f4, #ffe3ea); border-bottom: 3px dashed #f5a8bb; }
+#third { color: #392859; }
+#third h2, #third h3 { color: #392859; }
+#third .trailBody { background: transparent; }
+/* Clean card hierarchy: the question sits on a soft paper card. */
+#makeTen > .sum { color: #392859; letter-spacing: .5px; }
+#makeTen .frame { box-shadow: inset 0 0 0 3px #d9c8f2, 0 3px 0 #efe4fb; }
+#makeTen > p, #wordPicnic > p { color: #3d2f5e; font-weight: 600; }
+#third .ask { color: #2f2350; }
+#third .passage, #third .diagram { background: #fff; box-shadow: inset 0 0 0 3px #e3d6f7; }
+#third .explain:not(:empty) { box-shadow: inset 0 0 0 3px #bfe8d6; }
+/* Chunky answer buttons, like the original games. */
+#makeTen footer button.choice, #wordPicnic section:not(.parts) > button, #third .trailGrid button {
+  border-radius: 20px;
+  box-shadow: 0 5px 0 #cdb6ee, inset 0 0 0 3px #ffffff;
+  background-color: #fff;
+}
+#makeTen footer button.choice { background: #fff; min-width: 64px; }
+#makeTen footer button, #wordPicnic footer button, #wordPicnic section button, #third button {
+  border-radius: 20px;
+}
+#makeTen footer button:not(.choice):not(.primary), #wordPicnic footer button:not(:first-child) {
+  box-shadow: 0 5px 0 #d1bbed;
+}
+#makeTen footer button.primary, #wordPicnic footer button:first-child, #third .main, #third .trailGrid .main {
+  box-shadow: 0 5px 0 #0d5444;
+}
+#makeTen footer button:active, #wordPicnic button:active, #third button:active { transform: translateY(2px); }
+#makeTen .topics button { box-shadow: 0 5px 0 #d1bbed; }
+#makeTen .topics button:nth-child(3n+2) { box-shadow: 0 5px 0 #91d9c3; }
+#makeTen .topics button:nth-child(3n) { box-shadow: 0 5px 0 #efbd88; }
+#third .trailGrid button.main { box-shadow: 0 5px 0 #08463b; }
+
+/* Sideways phones: while "Picnic packed!" shows, tuck away the finished picture so the celebration,
+   Keep playing and the lesson's own next button all fit without scrolling. */
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  dialog.ppIsPacked > .model, dialog.ppIsPacked > .sum { display: none; }
+  dialog#third.ppIsPacked .trailBody .diagram, dialog#third.ppIsPacked .trailBody .passage { display: none; }
+  dialog#third.ppIsPacked .ppStrip { display: none; }
+  dialog.ppIsPacked > .ppPacked { padding: 2px 4px; }
+  dialog#third.ppIsPacked .trailBody { padding-top: 6px; }
+  dialog#third.ppIsPacked .trailBody h2 { margin-bottom: 4px; }
+  /* The answered question can wait behind the celebration; its Next problem button stays. */
+  dialog#third.ppIsPacked .trailBody > .ask,
+  dialog#third.ppIsPacked .trailBody > .trailGrid,
+  dialog#third.ppIsPacked .trailBody > .explain { display: none; }
+}
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  /* Leave room for the button shadows so Keep playing never sits on the lesson's next button. */
+  dialog.ppIsPacked > .ppPacked { margin-bottom: 6px; }
+  dialog#makeTen.ppIsPacked, dialog#wordPicnic.ppIsPacked { padding-bottom: 16px; }
+}
+/* Keep lesson content clear of the picnic-blanket hem. */
+dialog#makeTen, dialog#wordPicnic { padding-bottom: 26px; }
+dialog#third .trailBody { padding-bottom: 32px; }
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  dialog#makeTen, dialog#wordPicnic { padding-bottom: 22px; }
+  dialog#makeTen.ppIsPacked, dialog#wordPicnic.ppIsPacked { padding-bottom: 22px; }
+  dialog#third .trailBody { padding-bottom: 24px; }
+}
+
+/* Idea 3: hands-on pieces. Buttons that look exactly like the lesson's dots and empty spaces. */
+#makeTen .model.ppHands button[data-pp-hands] {
+  display: block; aspect-ratio: 1; border-radius: 50%; padding: 0 !important; margin: 0; min-height: 0 !important; min-width: 0;
+  background: #eee8fa; box-shadow: inset 0 0 0 2px #cebee7 !important; cursor: pointer; position: relative;
+}
+#makeTen .model.ppHands button.green, #makeTen .model.ppHands button.orange {
+  background: radial-gradient(circle at 33% 28%, #fff9 8%, transparent 11%), #1ca888; box-shadow: inset 0 -4px #0002 !important;
+}
+#makeTen .model.ppHands button.orange { background-color: #ff852a; }
+#makeTen .model.ppHands .pool button[data-pp-hands] { width: min(7vw, 32px); }
+#makeTen .model.ppHands button[data-pp-hands="piece"] { touch-action: none; cursor: grab; }
+#makeTen .model.ppHands button[data-pp-hands]:focus-visible { outline: 3px solid #3254d0; outline-offset: 2px; }
+/* Bigger touch area without changing the picture. */
+#makeTen .model.ppHands button[data-pp-hands]::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+#makeTen .model.ppHands button.ppSel { outline: 4px solid #3254d0; outline-offset: 2px; animation: ppHandsPulse 1.1s ease-in-out infinite; }
+#makeTen .model.ppHands button.ppDragging { opacity: .35; }
+@keyframes ppHandsPulse { 50% { transform: scale(1.12); } }
+#makeTen .model .frame.ppOver, #makeTen .model.ppHands:has(.ppSel[data-pp-hands="piece"]) .frame { box-shadow: inset 0 0 0 3px #3254d0, 0 0 0 6px #dbe4ff; }
+#makeTen .model.ppHands:has(.ppSel[data-pp-hands="spot"]) .pool button[data-pp-hands="piece"] { outline: 3px dashed #3254d0; outline-offset: 2px; }
+/* Share equally: apples to drag or tap. */
+#makeTen .ppAppleTray { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 6px 10px; border-radius: 18px; background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 2px #f3d3b0; max-width: 280px; }
+#makeTen button.ppApple { width: 40px; height: 40px; min-height: 0 !important; padding: 0 !important; border-radius: 50%; background: transparent !important; box-shadow: none !important; display: grid; place-items: center; touch-action: none; cursor: grab; position: relative; }
+#makeTen button.ppApple i { display: block; width: 30px; height: 30px; aspect-ratio: 1; position: relative; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffbcab 9%, transparent 13%), #d43c49 !important; box-shadow: inset 0 -3px #aa273c !important; }
+#makeTen button.ppApple i::before { content: ""; position: absolute; top: -4px; left: 15px; width: 8px; height: 5px; background: #18724f; border-radius: 8px 1px; transform: rotate(-15deg); }
+#makeTen button.ppApple.ppSel { outline: 4px solid #3254d0; outline-offset: 1px; }
+#makeTen button.ppApple.ppDragging { opacity: .35; }
+#makeTen button.appleBasket.ppOver, #makeTen.ppHasSel button.appleBasket:enabled { box-shadow: inset 0 0 0 3px #3254d0, 0 0 0 4px #dbe4ff !important; }
+.ppGhost { position: fixed !important; left: 0; top: 0; z-index: 9999; pointer-events: none !important; margin: -20px 0 0 -20px !important; width: 40px !important; height: 40px !important; opacity: .95; filter: drop-shadow(0 6px 4px #0003); }
+button.ppGhost.ppApple i { width: 36px !important; height: 36px !important; }
+button.ppGhost[data-pp-hands="piece"]:not(.ppApple) { border-radius: 50%; background: radial-gradient(circle at 33% 28%, #fff9 8%, transparent 11%), #ff852a !important; box-shadow: inset 0 -4px #0002 !important; border: 0; }
+@media (prefers-reduced-motion: reduce) { #makeTen .model.ppHands button.ppSel { animation: none; } }
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  #makeTen .ppAppleTray { margin-top: 4px; padding: 3px 8px; }
+  #makeTen button.ppApple { width: 34px; height: 34px; }
+  #makeTen button.ppApple i { width: 26px; height: 26px; }
+}
+/* Counted or starting dots keep the same size as the hands-on dot buttons beside them. */
+#makeTen .model.ppHands .frame > i { width: 100%; height: auto; aspect-ratio: 1; }
+#makeTen .model.ppHands .pool > i { width: min(7vw, 32px); }
+#makeTen .ppAppleTray { flex-wrap: nowrap; max-width: 100%; width: fit-content; }
+/* Phone portrait: keep the packed card as compact as before so the header stays in view. */
+@media (max-width: 480px) and (orientation: portrait) {
+  dialog#makeTen, dialog#wordPicnic { padding-bottom: 20px; }
+  dialog#makeTen.ppIsPacked > .ppPacked, dialog#wordPicnic.ppIsPacked > .ppPacked { padding-bottom: 2px; }
+}
+/* Sideways phones: the clue-trail line under Word Picnic waits below the celebration; tuck it away while packed. */
+@media (max-height: 620px) and (orientation: landscape), (max-height: 500px) {
+  dialog#wordPicnic.ppIsPacked > small { display: none; }
+  dialog#wordPicnic.ppIsPacked { padding-bottom: 14px; }
+}
