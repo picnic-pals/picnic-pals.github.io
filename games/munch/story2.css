@@ -463,3 +463,31 @@ html[data-stage="landscape"] .s2-reveal .s2-story-actions { width: 100%; }
 html[data-stage="landscape"] .mm-hero { width: max(40px, 12cqmin); height: max(40px, 12cqmin); }
 html[data-stage="landscape"] .mm-pad { width: max(64px, 19cqmin); height: max(26px, 8cqmin); }
 html[data-stage="landscape"] .mm-star { width: max(24px, 7.4cqmin); height: max(24px, 7.4cqmin); }
+
+/* The stitched ribbon stays above the map, away from island hit targets. */
+.s2[data-view="world"] .s2-title {
+  text-align:center;overflow:visible;font-size:clamp(18px,2.75vw,30px);
+}
+.worldWelcome {
+  position:relative;isolation:isolate;display:inline-block;padding:10px 18px;
+  color:#fff9dc;text-shadow:0 2px #912043;line-height:1.15;
+}
+.worldWelcome::before,.worldWelcome::after {
+  content:"";position:absolute;pointer-events:none;
+}
+.worldWelcome::before {
+  inset:9px -20px -4px;background:#9f2549;z-index:-2;
+  clip-path:polygon(0 0,100% 0,97% 50%,100% 100%,88% 97%,86% 72%,14% 72%,12% 97%,0 100%,3% 50%);
+}
+.worldWelcome::after {
+  inset:0;z-index:-1;border-radius:10px;border:2px dashed #ffcfac;
+  background:linear-gradient(#d83759,#b31a43);
+  box-shadow:0 0 0 3px #bf2448,0 6px 0 #831537;
+}
+html[data-stage="portrait"] .s2[data-view="world"] .s2-title {
+  position:relative;left:34px;margin:5px 0 6px;font-size:19px;
+}
+html[data-stage="landscape"] .s2[data-view="world"] .s2-book {order:-1}
+html[data-stage="landscape"] .s2[data-view="world"] .s2-back {order:-2}
+html[data-stage="landscape"] .s2[data-view="world"] .q1help { order:-1; }
+html[data-stage="landscape"] .s2[data-view="world"] .s2-title { font-size:clamp(19px,2.35vw,27px); }

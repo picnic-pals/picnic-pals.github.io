@@ -13,6 +13,10 @@ const assert=require('node:assert/strict');
    await p.fill('#nkName','Test');
    await p.click('#nkGo');
    await p.click('#modeFree');
+   await p.evaluate(()=>document.fonts.ready);
+   assert.deepEqual(await p.locator('#tiles .tn').evaluateAll(labels=>labels.filter(n=>
+     n.getBoundingClientRect().bottom>n.closest('button').getBoundingClientRect().bottom+1 ||
+     n.scrollWidth>n.clientWidth+1).map(n=>n.textContent)),[]);
    await p.tap('#tenTile');
    const close=p.locator('#makeTen header button').last();
    await close.focus();
@@ -21,11 +25,47 @@ const assert=require('node:assert/strict');
    await p.keyboard.press('Tab');
    assert.ok(await close.evaluate(b=>b===document.activeElement));
    const tap=name=>p.getByRole('button',{name,exact:true}).tap();
+   await p.evaluate(()=>{Arcade.Store.active().talk='tap';});
+   await tap('Compare groups');
+   assert.match(await p.innerText('.compareStory'),/7 more spoons than forks.*5 forks/);
+   await tap('7');
+   assert.match(await p.innerText('#makeTen p'),/extra/);
+   assert.equal(await p.locator('.pairedBars b').count(),2);
+   await tap('Read the question aloud');
+   await p.waitForFunction(()=>Arcade.Voice.last?.tier==='tts' &&
+     Arcade.Voice.last.urls.length===3 && Arcade.Voice.last.text.endsWith('How many spoons are there?'));
+   assert.equal(await p.locator('.pairedBars b').count(),2);
+   await p.evaluate(()=>{Arcade.Store.active().talk='auto';});
+   await tap('12');
+   assert.equal(await p.innerText('#makeTen .sum'),'5 + 7 = 12');
+   await tap('Next story');
+   // After choosing the extra amount, try the same relationship with a smaller total.
+   assert.match(await p.innerText('.compareStory'),/6 more cups than plates/);
+   await tap('11');
+   assert.equal(await p.innerText('#makeTen .sum'),'4 + 6 = ?');
+   await tap('10');
+   await tap('Next story');
+   assert.equal(await p.locator('.pairedBars').count(),1);
+   await tap('9');
+   await tap('Next story');
+   assert.equal(await p.locator('.pairedBars').count(),0);
+   await tap('10');
+   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active())
+     .filter(x=>!x.retry).map(x=>[x.pattern||null,x.help,x.ok])),
+     [['given',false,false],['near',false,false],[null,true,true],[null,false,true]]);
+   await tap('Close');
+   await p.waitForSelector('#makeTen',{state:'detached'});
+   await p.tap('#tenTile');
    await tap('Make Ten');
    for(let i=0;i<3;i++) await tap('Move one');
    assert.equal(await p.locator('.frame .orange').count(),3);
    await tap('11');
+   const snacks=p.locator('#makeTen .ppSnacks img');
+   assert.equal(await snacks.count(),0);
    await tap('12');
+   assert.equal(await snacks.count(),1);
+   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).slice(-2).map(x=>[x.ok,x.help,x.retry])),
+     [[false,true,false],[true,true,true]]);
    await tap('Try on my own');
    await tap('Help me');
    await tap('Show me');
@@ -50,11 +90,25 @@ const assert=require('node:assert/strict');
      await tap(String(answer-1));
      await tap(String(answer));
      await tap('Try on my own');
+     if(name==='Place value'){
+       await tap('6');
+       assert.match(await p.innerText('#makeTen p'),/full ten/);
+       assert.equal(await p.locator('#makeTen .frame i.green').count(),10);
+     }
      await tap(String(solo));
      await tap('Play again');
      await tap('Lessons');
      console.log(width,name,'passed');
    }
+   await p.evaluate(()=>{
+     const p=Arcade.Store.active();
+     for(let i=0;i<12;i++)Arcade.PracticeEvidence.record(p,'math','math:Subtraction',i,true);
+   });
+   await tap('Subtraction');
+   await p.getByRole('button',{name:'Help me',exact:true}).waitFor();
+   await tap('Help me');
+   await p.getByRole('button',{name:'Take one',exact:true}).waitFor();
+   await tap('Lessons');
    for(const [name,steps,n,meaning,wrong] of [
     ['Multiply',3,'12','Apples in all','Number of baskets'],
     ['Share equally',4,'4','Apples in each basket','Number of baskets'],
@@ -62,7 +116,17 @@ const assert=require('node:assert/strict');
    ]) {
      await tap(name);
      if(name!=='Multiply') assert.equal(await p.innerText('.basketCaption'),'12 apples left to '+(name==='Share equally'?'share':'pack'));
-     for(let i=0;i<steps;i++) await tap(name==='Share equally'?'Give one to each':'Fill one basket');
+     if(name==='Share equally'){
+       await p.locator('button.appleBasket').last().tap();
+       assert.equal(await p.locator('.appleBasket:disabled').count(),1);
+       assert.equal(await p.innerText('.basketCaption'),'11 apples left to share');
+       await p.locator('button.appleBasket').first().focus();
+       await p.keyboard.press('Enter');
+       await p.locator('button.appleBasket:enabled').first().tap();
+       assert.equal(await p.innerText('.basketCaption'),'9 apples left to share');
+
+     }
+     for(let i=name==='Share equally'?1:0;i<steps;i++) await tap(name==='Share equally'?'Give one to each':'Fill one basket');
      assert.equal(await p.locator('.appleBasket').count(),3);
      assert.equal(await p.locator('.appleBasket i').count(),12);
      if(name==='Multiply') await tap('7');

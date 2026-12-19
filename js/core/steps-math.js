@@ -383,6 +383,7 @@
             f = gc || (f.op === '+' && N > 10 && N <= 20 ? F(10, '+', N - 10) : null); } }
         if (f && !r.wp) return factHint(f, lvl, s.id);
         if (r.wp && r.wp.a != null && r.wp.b != null) {
+          if (r.wp.setup >= 2 && lvl < 2 && tip) return box('',tip);
           var wf = F(r.wp.a, r.wp.op || '+', r.wp.b);
           if (wf) return factHint(wf, lvl, r.wp.op === '-' ? 's_mix' : 'a_mix');
         }
@@ -1040,7 +1041,7 @@
   /* ---------- mastery (§0.1) ---------- */
   var RULE = { min: 12, acc: .85, days: 2 };
   function ready(p, sid) {
-    var R = (STEPS[sid] && STEPS[sid].rule) || RULE, lg = (K.data(p).log[sid] || []).slice(-40), n = lg.length, days = {}, sum = 0;
+    var R = (STEPS[sid] && STEPS[sid].rule) || RULE, lg = K.independentLog(p,sid).slice(-40), n = lg.length, days = {}, sum = 0;
     lg.forEach(function (x) { days[x.d] = 1; sum += x.c >= 1 ? 1 : x.c > 0 ? .5 : 0; });
     var acc = n ? sum / n : 0, nd = Object.keys(days).length, why = [];
     if (n < R.min) why.push('needs ' + (R.min - n) + ' more answers'); if (acc < R.acc) why.push('accuracy ' + Math.round(acc * 100) + '% (needs ' + Math.round(R.acc * 100) + '%)'); if (nd < R.days) why.push('needs ' + R.days + ' separate days (has ' + nd + ')');
@@ -1106,7 +1107,7 @@
     if (sig) delete sig.speedUp;   // steps skip with their own rule (no 5-question test-out round)
     var lim = s.topic ? (band(p) === 'T' ? 0 : FAST_MS[band(p)] + 2000) : FAST_MS[band(p)], fast = lim > 0 && opt.ms != null && opt.ms < lim;
     st.fsRun = ok && first && fast ? (st.fsRun || 0) + 1 : 0;
-    if (st.fsRun >= 5 && st.status !== 'mastered') { st.speedy = true; if (sig) sig.speedy = true; }
+    if (s.wrapOld && (st.level || 0) < s.subLevels-1 && st.fsRun >= 5 && st.status !== 'mastered') { st.speedy = true; if (sig) sig.speedy = true; }
     var w = S.stepWin || (S.stepWin = {}), win = w[id] || (w[id] = []); win.push(ok ? 1 : 0); if (win.length > 5) win.shift();
     var T = C.track(p, s.subject), prev = C.prevSkill(id);
     if (win.length >= 3 && win.filter(function (x) { return !x; }).length >= 3 && prev && !T.dropBack && !(p.math && p.math.pin)) { w[id] = []; var how = easier(p, s, prev); if (sig) sig[how] = prev.id; }
@@ -1220,7 +1221,8 @@
     if (st.stepPractice) { if (acc >= .85 && tot >= 8 && !(T.holdTo && A.today() < T.holdTo)) { T.holdTo = null; st.stepPractice = false; advance(p, s, ev); ev.back = true; return { say: ['fb_great_job'], events: ev }; } return { say: ['fb_one_more'], events: ev }; }
     if (st.status === 'mastered') { st.speedy = false; st.fsRun = 0; advance(p, s, ev); ev.again = true; return { say: ['fb_great_job'], events: ev }; }
     if (st.speedy && s.wrapOld && (st.level || 0) < s.subLevels - 1) { st.speedy = false; st.fsRun = 0; st.level++; st.subN = st.subC = 0; ev.levelUp = true; ev.speedy = true; return { say: ['st_speedy'], events: ev }; }
-    if (st.speedy) { st.speedy = false; st.fsRun = 0; master(p, s, 'speedy', ev); ev.speedy = true; return { say: ['st_speedy'], events: ev }; }
+    // Fast practice can move to the harder sublevel above, but cannot replace a later check.
+    if (st.speedy) { st.speedy = false; st.fsRun = 0; }
     if (ready(p, s.id).ok) { master(p, s, 'play', ev); return { say: ['fb_mastered'], events: ev }; }
     // gentle step-down: 2 weak rounds in a row on a step the kid was placed past (not earned) -> practise the step below first
     // old two-level skills: level 2 after 8+ answers at 80%+ on level 1
@@ -1390,23 +1392,18 @@
 (function (A) {
   'use strict';
   var Lv = A.Levels; if (!Lv || !A.Steps) return;
-  // v2p2b: a new player starts ONE band below the age default, and the warm-up (about 7 picks across the whole math ladder,
-  // striding) climbs: a strong kid is back at her age level, or above, after one warm-up
-  //   default by age: 2 tiny counting, 3 count to 10, 4 pre-K counting, 5 adding to 10, 6 doubles to 20, 7-8 make ten / story problems
-  //   start:          2-3 tiny counting, 4 count to 10, 5 pre-K counting, 6 adding to 10, 7-8 doubles to 20
-  // batch1: starts are never under the band (6-7: 1st-2nd grade, 8+: 2nd grade, the top content today); the warm-up climbs
-  var M = { toddler: 't_count3', pre: 't_count3', pk: 'count10', k: 'pk_count10', g1: 'a_dbl', g2: 'a_dbl', g3: 'a_mix' };
+  // Shared age suggestions for the classic path and new school-age ladder entries.
+  var M = { toddler: 't_count3', pre: 't_count3', pk: 'count10', k: 'pk_count10', g1: 'make10', g2: 'a_dbl', g3: 'a_mix' };
   Object.keys(M).forEach(function (b) { Lv.AGE_START[b].math = { id: M[b], level: 0 }; });
-  Lv.START.math.pk = 'pk_count10'; Lv.START.math.k = 'pk_compare'; Lv.START.math[1] = 'a_dbl'; Lv.START.math[2] = 'a_mix';   // qquality1: evenodd opens only after readiness
+  Lv.START.math.pk = 'pk_count10'; Lv.START.math.k = 'pk_compare'; Lv.START.math[1] = 'make10'; Lv.START.math[2] = 'a_mix';   // qquality1: evenodd opens only after readiness
   Lv.START.math[3] = "arrays"; // Grade 3 arcade warm-up. Free Play opens the dedicated trail.
   Lv.AGE_TEXT[2] = 'Tap & Giggle: counting to 3 and 5 with big pictures, colors'; Lv.AGE_TEXT[3] = 'counting to 3, 5 and 10, big & little letters, colors';
   Lv.AGE_TEXT[4] = 'counting to 10 and up (a quick warm-up finds the level), letters and beginning sounds (warm-up), shapes';
-  Lv.AGE_TEXT[5] = 'counting to 20 and 30 and up (warm-up), first sight words'; Lv.AGE_TEXT[6] = 'doubles and facts to 20 and up (warm-up), sh / ch / th words and up';
-  Lv.AGE_TEXT[7] = 'facts to 20 up to 2-digit adding (warm-up), sh / ch / th words and up (warm-up)'; Lv.AGE_TEXT[8] = 'facts to 20, then even & odd after pairing practice (warm-up), 3rd-grade sight words and up';
-  // batch1: reading starts in band too (6-7 on digraphs, 8 on 3rd-grade sight words); the reading warm-up climbs from there
+  Lv.AGE_TEXT[5] = 'counting to 20 and 30 and up (warm-up), first sight words'; Lv.AGE_TEXT[6] = 'making ten and short vowel words';
+  Lv.AGE_TEXT[7] = 'doubles to 20 and sh / ch / th words'; Lv.AGE_TEXT[8] = 'mixed addition and long vowel words';
   Lv.AGE_START.pk.reading = { id: 'letters', level: 1 };   // batch1: 4 starts at pre-K letters (was K beginning sounds); the warm-up climbs
-  Lv.AGE_START.g1.reading = { id: 'digraph', level: 0 }; Lv.AGE_START.g2.reading = { id: 'digraph', level: 0 }; Lv.AGE_START.g3.reading = { id: 'sight3', level: 1 };
-  Lv.START.reading[1] = 'digraph'; Lv.START.reading[2] = 'longvowel'; Lv.AGE_TEXT.skip = Lv.AGE_TEXT[5];
+  Lv.AGE_START.g1.reading = { id: 'cvc', level: 0 }; Lv.AGE_START.g2.reading = { id: 'digraph', level: 0 }; Lv.AGE_START.g3.reading = { id: 'longvowel', level: 0 };
+  Lv.START.reading[1] = 'cvc'; Lv.START.reading[2] = 'longvowel'; Lv.AGE_TEXT.skip = Lv.AGE_TEXT[5];
 })(window.Arcade);
 
 /* v2p2b: tap-to-count on the tiny counting pictures (each tap lights the object and says the next number; no timer, no score) */

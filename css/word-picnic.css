@@ -24,3 +24,8 @@
   #wordPicnic section {padding:6px 0 12px}
   #wordPicnic small {margin-top:8px}
 }
+#wordPicnic .clueTrail {display:flex;align-items:center;justify-content:center;gap:8px;height:42px}
+#wordPicnic .clueTrail .ahead,#wordPicnic .clueTrail .visited {width:12px;height:12px;border-radius:50%;background:#dac9ed}
+#wordPicnic .clueTrail .visited {background:#198461}
+#wordPicnic section.passage {display:grid;gap:9px;padding:0 0 12px}
+#wordPicnic section.passage button {font-size:18px;white-space:normal;line-height:1.25}

@@ -31,7 +31,9 @@
 @keyframes rpop { 40% { transform: scale(1.02); } }
 /* ================= Blob Baseball ================= */
 body { background: linear-gradient(#6fc2ff 0%, #d4f0ff 46%, #6fcf73 46%, #4fb85a 100%); }
-body.menu { background: radial-gradient(circle at 12% 18%, #fff 0 5%, transparent 5.5%), linear-gradient(170deg, #d9f1ff 0%, #eafbe9 60%, #c9f0c2 100%); }
+body.menu { background: radial-gradient(circle at 12% 14%, #ffffff80 0%, transparent 24%), linear-gradient(170deg, #d9f1ff 0%, #eafbe9 60%, #c9f0c2 100%); }
+#menuScores .btn-ico { width: 22px; height: 22px; vertical-align: -4px; margin-right: 4px; }
+#menuMusic svg { width: 28px; height: 28px; }
 #menu .mav { width: 74px; height: 74px; } #menu .mav svg { width: 100%; height: 100%; }
 .mtile.onep .mt { color: #2a7fe0; } .mtile.onep .one.bat { background: linear-gradient(#d9f1ff 60%, #a6e3a1 60%); }
 .mtile .pair { background: linear-gradient(90deg, #e3efff 50%, #ffeedd 50%); }
@@ -945,3 +947,132 @@ html.stage-on[data-stage-wide][data-stage="landscape"] #cards .bcard:not(.phrase
 /* passage read: the keyboard hint row is hidden (as in the old layout) so the passage panel gets the full height */
 html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read #game > #keys { display: none !important; }
 html.bbw-keys.stage-on[data-stage-wide][data-stage="landscape"] body.passage-read { --kb: 0px; }
+
+/* ===== slugger-polish: batting fx, base glow, celebrations, card feel & full-bleed portrait layout ===== */
+.base-g .base { transition: fill .22s ease, stroke .22s ease, filter .22s ease; }
+.base-g.occupied .base { fill: #fff4b8; stroke: #f2b705; stroke-width: 3.5; filter: drop-shadow(0 0 8px #ffd23c); }
+.base-g.tag .base { fill: #ffe066; stroke: #ff9f4a; stroke-width: 4; filter: drop-shadow(0 0 12px #ffd23c); }
+
+.swing-arc { animation: swarc .32s ease-out forwards; }
+@keyframes swarc { 0% { opacity: 0; stroke-dashoffset: 260; stroke-dasharray: 260; } 35% { opacity: .95; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -120; } }
+
+.hit-burst { animation: hburst .44s cubic-bezier(.2, .9, .3, 1) forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes hburst { 0% { opacity: 0; transform: translate(790px, 660px) scale(.25); } 35% { opacity: 1; transform: translate(790px, 660px) scale(1.15); } 100% { opacity: 0; transform: translate(790px, 660px) scale(1.55); } }
+
+.dust { animation: dustpuff .54s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes dustpuff { 0% { opacity: .8; transform: scale(.45); } 100% { opacity: 0; transform: translateY(-14px) scale(1.8); } }
+
+#park.hr-shake { animation: hrshake .48s ease-out; }
+@keyframes hrshake {
+  0%, 100% { transform: translate(0, 0); }
+  18% { transform: translate(-5px, 4px); }
+  36% { transform: translate(5px, -4px); }
+  54% { transform: translate(-3px, 2px); }
+  72% { transform: translate(3px, -2px); }
+}
+
+.bcard.enter { animation: cardin .24s cubic-bezier(.22, 1.15, .36, 1) both; }
+@keyframes cardin { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.bcard:active:not(:disabled) { transform: translateY(2px) scale(.98) !important; }
+
+/* Full-bleed responsive portrait layout for phones (e.g. 390x844) and portrait iPads (e.g. 820x1180) */
+html.stage-on[data-stage-wide][data-stage="portrait"] body { --t: max(calc(46px / var(--stage-scale, 1)), 42px); }
+html.stage-on[data-stage-wide][data-stage="portrait"] #game.on { position: relative; display: block !important; overflow: hidden; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #game > .keys,
+html.stage-on[data-stage-wide][data-stage="portrait"] #padKeys { display: none !important; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #parkWrap { position: absolute; inset: 0; z-index: 0; height: auto !important; min-height: 0 !important; overflow: hidden; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #park { transform: none; aspect-ratio: auto; }
+
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 6;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 10px 6px 10px; min-height: 0; pointer-events: none; box-sizing: border-box;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top > * { pointer-events: auto; margin: 0; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #homeBtn,
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #howtoBtn,
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #musicBtn,
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #twoBtn {
+  width: var(--t); height: var(--t); min-width: var(--t); min-height: var(--t); padding: 0; flex: none;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #homeBtn { order: 1; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #twoBtn {
+  order: 2; border-radius: 50%; font-size: calc(var(--t) * .22); line-height: 1.05; font-weight: 800;
+  white-space: normal; word-spacing: 100vw; display: grid; place-items: center; text-align: center;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #howtoBtn { order: 3; font-size: calc(var(--t) * .5); }
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #musicBtn { order: 4; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top #musicBtn img { width: 62%; height: 62%; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top .tally {
+  order: 5; flex: none; flex-direction: row; gap: 4px; height: var(--t); padding: 0 11px; min-width: 0;
+  font-size: calc(var(--t) * .36); border-radius: calc(var(--t) * .32); background: #ffffffeb;
+  box-shadow: 0 3px 0 #0000001a; margin-right: 52px;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top .tally svg { width: calc(var(--t) * .4); height: calc(var(--t) * .4); }
+html.stage-on[data-stage-wide][data-stage="portrait"] .gear {
+  width: var(--t) !important; height: var(--t) !important; min-width: var(--t) !important; min-height: var(--t) !important;
+  top: 8px !important; right: 10px !important;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top .sign {
+  order: 10; flex: 1 1 100%; width: 100%; margin: 2px 0 0 0 !important; min-width: 0; box-sizing: border-box;
+  background: #fff8ec; border: 4px solid #f1dfb2; border-radius: 22px;
+  padding: 8px 12px; box-shadow: 0 5px 0 #e7d7b0, 0 10px 20px #00000024;
+  overflow: visible; max-height: none !important;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qrow { min-height: 44px; gap: 8px; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt { font-size: clamp(18px, 4.4vw, 28px); line-height: 1.15; color: #3b2d55; font-weight: 800; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .speak { width: var(--t); height: var(--t); min-width: var(--t); min-height: var(--t); }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .swingtag.on {
+  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  width: max-content; max-width: 96%; z-index: 7; box-shadow: 0 4px 0 #0000001a;
+  font-size: 14px; line-height: 1.25; padding: 3px 14px;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .bb-hint {
+  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  background: #fffdf6; border: 2px solid #f1dfb2; border-radius: 999px; padding: 2px 12px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; z-index: 7; margin: 0;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .bb-hint[hidden] { display: none; }
+
+/* Sleek compact R|H scoreboard above the cards in portrait (matches landscape style, never collides with cards) */
+html.stage-on[data-stage-wide][data-stage="portrait"] .sboard {
+  position: absolute; left: 10px; bottom: calc(var(--bbw-cardsH, 180px) + 22px); top: auto;
+  width: auto; max-width: 58%; z-index: 5;
+  padding: 6px 10px 5px; border-width: 3px; border-radius: 14px; font-size: 13px;
+  box-shadow: 0 4px 0 #6d5230, 0 8px 14px #00000033;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sboard .sbt { display: none; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sboard th:not(:first-child):not(.tot):not(:last-child),
+html.stage-on[data-stage-wide][data-stage="portrait"] .sboard td:not(.nm):not(.tot):not(:last-child) { display: none; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sboard td.nm { max-width: 8.5em; }
+
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; width: auto !important; z-index: 6;
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px;
+  padding: 0 !important; margin: 0 !important; min-height: 0 !important; max-height: none !important;
+  box-sizing: border-box;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard {
+  --ccd: #d9709a; position: relative; width: 100% !important; max-width: none !important; flex: none !important;
+  min-width: 0; min-height: 76px !important; height: auto !important; box-sizing: border-box;
+  padding: 10px 14px 10px 42px !important; margin: 0 !important; border-radius: 20px; background: #fff;
+  border: 5px solid var(--cc); box-shadow: 0 6px 0 var(--ccd), 0 10px 16px #00000024;
+  font-size: clamp(22px, 5.2vw, 32px); font-weight: 800; color: #3b2d55;
+  display: grid; place-items: center; overflow: hidden;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard .cv {
+  width: 100%; display: flex; align-items: center; justify-content: center; text-align: center;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard.c0 { --ccd: #d9709a; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard.c1 { --ccd: #3b86cf; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard.c2 { --ccd: #2f9d5e; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard.c3 { --ccd: #d9a010; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard::before { display: none; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard::after { right: 8px; bottom: 6px; width: 18px; height: 18px; opacity: .38; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard .kk {
+  left: 8px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px;
+  border-radius: 50%; font-size: 14px; font-weight: 800; background: var(--cc); color: #fff;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard.right { border-color: #2fc07e; background: #e6fff2; box-shadow: 0 6px 0 #1f9a63; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards .bcard.wrong { border-color: #ff9fb8; background: #fff1f5; box-shadow: 0 6px 0 #e07a99; }

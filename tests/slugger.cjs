@@ -51,6 +51,8 @@ const assert=require('node:assert/strict');
   await p.waitForFunction(()=>__bb.ready());
   await p.evaluate(()=>{__bb.G.qShown=0;__bb.answer(__bb.right());});
   assert.deepEqual(await p.evaluate(()=>window.events),[['add20',false,false],['add20',true,true]]);
+  assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).slice(-2).map(x=>[x.ok,x.retry,x.help])),[[false,false,false],[true,true,true]]);
+  assert.deepEqual(await p.evaluate(()=>[__bb.G.missLast,__bb.G.recentAt.slice(-1)]),[true,[false]]);
   assert.deepEqual(errors,[]);
   console.log('Slugger guided retry passed');
  } finally {await browser.close();}

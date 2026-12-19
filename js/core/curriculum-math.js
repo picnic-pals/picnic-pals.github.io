@@ -354,13 +354,91 @@
     var part = /^biscuit$/i.test(nm) ? 'pet_biscuit' : { id: 'petname_' + nm.toLowerCase().replace(/[^a-z0-9]/g, ''), text: nm, alt: ['wp_your_pet'] };
     return { name: nm, type: type, em: PET_EMOJI[type], part: part };
   }
+  // Keep the two recorded setups. Rotate four additional text-backed
+  // setups per operation, with hints specific to the unknown quantity.
+  var storyDecks = {};
+  // A comparison has three quantities. The missing quantity decides the operation.
+  function compareStory(big,small,extra,largeName,smallName,missing,fewer){
+    const relation=fewer ? 'There are '+extra+' fewer '+smallName+' than '+largeName+'.' :
+      'There are '+extra+' more '+largeName+' than '+smallName+'.';
+    const large='There are '+big+' '+largeName+'.', little='There are '+small+' '+smallName+'.';
+    const difference=missing==='difference', findBig=missing==='large';
+    const ask=difference ? (fewer?'How many fewer '+smallName+' than '+largeName+' are there?':
+      'How many more '+largeName+' than '+smallName+' are there?') :
+      'How many '+(findBig?largeName:smallName)+' are there?';
+    const text=(difference?large+' '+little:relation+' '+(findBig?little:large))+' '+ask;
+    const hint=difference?'Pair them up. Count the extra '+largeName+'.':
+      findBig?'Match the '+smallName+' first. Then add the extra '+largeName+'.':
+      'Take the extra '+largeName+' away. The rest match the '+smallName+'.';
+    const answer=difference?extra:findBig?big:small;
+    const equation=findBig?small+' + '+extra:big+' − '+(difference?small:extra);
+    return {text,hint,answer,equation,big,small,extra,largeName,smallName,missing};
+  }
+  function nextSetup(op) {
+    if (!storyDecks[op] || !storyDecks[op].length) storyDecks[op] = A.shuffle([0,1,2,3,4,5,6,7,8,9]);
+    return storyDecks[op].pop();
+  }
+  function picnicStory(op,kind,a,b,food) {
+    var singular = { apples:'apple', strawberries:'strawberry', blueberries:'blueberry', carrots:'carrot' };
+    function amount(n) { return n+' '+(n===1 ? singular[food] : food); }
+    var first=amount(a), second=amount(b);
+    if(kind>=8){
+      const pair=pick([['spoons','forks'],['cups','plates'],['apples','pears'],['ducks','frogs']]);
+      const plus=op==='+', diff=!plus && kind===9;
+      const r=compareStory(plus?a+b:a,plus?a:diff?b:a-b,plus?b:diff?a-b:b,pair[0],pair[1],
+        plus?'large':diff?'difference':'small',plus?kind===9:diff);
+      return [r.text,r.hint];
+    }
+    // Use the singular form for one piece, including original scenarios.
+    if(kind===0 && (a===1 || b===1)) return op==='+' ?
+      ['Jammy found '+first+' in a bag and '+second+' under a leaf. How many '+food+' did Jammy find?', 'Count what was in the bag, then count on.'] :
+      ['Crisp had '+first+'. He ate '+second+'. How many '+food+' are left?', 'Start with '+a+' and count back '+b+'.'];
+    if(kind===1 && (a===1 || b===1)) return op==='+' ?
+      ['Bloop put '+first+' on a plate. Jammy added '+second+'. How many '+food+' are on the plate now?', 'The pile grew. Count both bunches.'] :
+      ['Bloop had '+first+' on a plate. Jammy took '+second+'. How many '+food+' are left?', 'The pile got smaller. Take away '+b+'.'];
+    if(kind===6) return op==='+' ?
+      ['A basket holds '+first+'. It needs '+b+' more to be full. How many '+food+' fit in the basket?', 'Start with what is inside. Count one more for each empty spot.'] :
+      ['Crisp had some '+food+'. Jammy added '+second+'. Now there are '+a+'. How many did Crisp have at first?', 'Undo what Jammy did. Take the new ones out of the total.'];
+    if(kind===7) return op==='+' ?
+      ['Bloop has '+first+'. That is '+b+' fewer than Jammy has. How many '+food+' does Jammy have?', 'Jammy has more. Match Bloop’s pile, then add the extras.'] :
+      ['Jammy picked '+first+'. Bloop picked '+b+' fewer. How many '+food+' did Bloop pick?', 'Match Jammy’s pile. Take away '+b+' to make Bloop’s smaller pile.'];
+    if (op === '+') {
+      switch(kind) {
+        case 2: return ['Bloop packs '+first+'. Crisp packs '+second+'. How many '+food+' do they pack together?',
+          'Put both packs together. Start at '+Math.max(a,b)+' and count on '+Math.min(a,b)+'.'];
+        case 3: return ['Jammy needs '+first+' for lunch and '+second+' for dinner. How many '+food+' does he need in all?',
+          'One pile is for lunch and one is for dinner. Count both piles.'];
+        case 4: return ['Niblet picks '+first+'. Bloop picks '+b+' more than Niblet. How many '+food+' does Bloop pick?',
+          'Match Niblet’s '+a+' first. Then give Bloop '+b+' extra.'];
+        case 5: return ['Crisp gave away '+first+'. He still has '+second+'. How many '+food+' did he start with?',
+          'Imagine putting back the '+a+' he gave away. Count those and the '+b+' he kept.'];
+      }
+    }
+    switch(kind) {
+      case 2: return ['Bloop needs '+first+'. She has '+second+'. How many more '+food+' does she need?',
+        'Count up from '+b+' to '+a+'. How many steps did you take?'];
+      case 3: return ['Jammy has '+first+'. Crisp has '+second+'. How many more '+food+' does Jammy have than Crisp?',
+        'Pair each of Crisp’s '+b+' with one of Jammy’s '+a+'. Count the extras.'];
+      case 4: return ['Niblet packed '+first+' in two bags. One bag holds '+second+'. How many '+food+' are in the other bag?',
+        'Start with all '+a+'. Set aside the '+b+' in the first bag.'];
+      case 5: return ['Bloop had '+first+'. She gave some to Jammy and kept '+second+'. How many '+food+' did she give away?',
+        'The '+b+' left stayed in the basket. Take them out of the total to find the missing part.'];
+    }
+  }
   // L: 0 = within 10, 1 = within 20. Returns a Munch rule (good cells = the answer) with .wp = { a, b, op, ans, food, em, text }
   function wordProblem(L, forceOp) {
-    var P = pet(), f = pick(WP_FOODS), op = forceOp || (Math.random() < .5 ? '+' : '-'), max = L ? 20 : 10, a, b, ans, text, say, kind = rnd(0, 1);
+    var P = pet(), f = pick(WP_FOODS), op = forceOp || (Math.random() < .5 ? '+' : '-'), max = L ? 20 : 10, a, b, ans, text, say, kind = nextSetup(op);
     if (op === '+') { ans = L ? rnd(11, 20) : rnd(3, 10); a = rnd(Math.max(1, ans - (L ? 10 : 9)), Math.min(L ? 10 : 9, ans - 1)); b = ans - a; }
     else { a = L ? rnd(11, 20) : rnd(3, 10); b = rnd(1, L ? Math.min(10, a - 1) : a - 1); ans = a - b; }
+    // Keep plural comparison sentences grammatical.
+    if(kind>=8){
+      if(op==='+'){ans=Math.max(ans,4);a=Math.max(2,Math.min(ans-2,a));b=ans-a;}
+      else {a=Math.max(a,4);b=Math.max(2,Math.min(a-2,b));ans=a-b;}
+    }
     var food = f.id;
-    if (op === '+' && kind === 0) { text = P.name + ' found ' + a + ' ' + food + ' in the picnic basket and ' + b + ' more under the blanket. How many ' + food + '?';
+    var story = picnicStory(op,kind,a,b,food);
+    if (story) { text = story[0]; say = [{text:text}]; }
+    else if (op === '+' && kind === 0) { text = P.name + ' found ' + a + ' ' + food + ' in the picnic basket and ' + b + ' more under the blanket. How many ' + food + '?';
       say = [P.part, 'wp_found', a, 'wp_f_' + food, 'wp_in_basket_and', b, 'wp_more_blanket', 'wp_how_many', 'wp_f_' + food]; }
     else if (op === '+') { text = a + ' ' + food + ' sat on the picnic blanket. ' + b + ' more came to the picnic. How many ' + food + ' are there now?';
       say = [a, 'wp_f_' + food, { id: 'wp_friends_sat_named', text: 'sat on the picnic blanket.' }, b, 'wp_more_came', 'wp_how_many', 'wp_f_' + food]; }
@@ -372,10 +450,11 @@
     function mk(v) { return { label: String(v), fact: v === ans ? ['w_thats', v] : ['w_thats', v, 'w_not', ans] }; }
     var foodOpt = { item: f.em, noun: food }, petIcon = (A.Icons && A.Icons.html) ? A.Icons.html(P.em, { size: 40, decorative: true, cls: 'pp-pic', context: 'question' }) : '';
     function foodsOf(n) { return A.CountVisual ? A.CountVisual.html(n, foodOpt) : Array(Math.min(n, 20) + 1).join(f.em); }
-    var pic = '<span class="wp-pic" aria-hidden="true">' + (petIcon ? '<span class="pet">' + petIcon + '</span>' : '') +
+    var pic = '<span class="wp-pic" aria-hidden="true">' + (!story && petIcon ? '<span class="pet">' + petIcon + '</span>' : '') +
       (op === '+' ? foodsOf(a) + '<i class="pb-op">+</i>' + foodsOf(b) : foodsOf(a)) + '</span>';
-    return { text: '<span class="wp-text">' + A.esc(text) + '</span>', plain: text, pic: pic, hint: (op === '+' && ans > 10 ? ('Make 10, then add the rest. ' + a + ' + ' + b + '.') : (op === '+' ? ('Start at ' + a + ' and count on ' + b + ' more.') : ('Start at ' + a + ' and take away ' + b + '.'))), say: say, story: true,
-      wp: { a: a, b: b, op: op, ans: ans, food: f.id, em: f.em, text: text, pet: P.name },
+    return { text: '<span class="wp-text">' + A.esc(text) + '</span>', plain: text, pic: kind>=8 ? '' : pic, hint: story ? story[1] : (op === '+' && ans > 10 ? ('Make 10, then add the rest. ' + a + ' + ' + b + '.') : (op === '+' ? ('Start at ' + a + ' and count on ' + b + ' more.') : ('Start at ' + a + ' and take away ' + b + '.'))), say: say, story: true,
+      worked:kind>=8 ? function(){return '<div class="worked story-math"><p>'+A.esc(story[1])+'</p><p>'+a+(op==='+'?' + ':' − ')+b+' = '+ans+'</p></div>';} : undefined,
+      wp: { comparison:kind>=8 ? (op==='+'?'large':kind===9?'difference':'small') : null, setup:kind, a: a, b: b, op: op, ans: ans, food: f.id, em: f.em, text: text, pet: P.name },
       good: function () { return mk(ans); },
       bad: function () { var r = Math.random(), v; if (r < .3 && wrongOp !== ans && wrongOp <= max + 10 && wrongOp >= 0) return mk(wrongOp); do { v = ans + pick([-2, -1, 1, 2, 3]); } while (v < 0 || v === ans); return mk(v); } };
   }
@@ -588,7 +667,19 @@
     var st = state(p, id); st.status = 'mastered'; st.introduced = true; st.level = Math.max(BY[id].levels.length, BY[id].subLevels || 0) - 1; st.placed = st.attempts === 0;
     var T = track(p, subjOf(BY[id])), nx = nextSkill(id); if (nx) { var ns = state(p, nx.id); if (ns.status === 'locked') ns.status = 'open'; if (T.current === id && !p.math.pin) T.current = nx.id; }
   }
-  function resetSkill(p, id) { var T = track(p, subjOf(BY[id])), L = list(subjOf(BY[id])); p.skills[id] = blankState(); p.skills[id].status = T.current === id ? 'open' : 'locked'; if (L[0] && L[0].id === id) p.skills[id].status = 'open'; }
+  function resetSkill(p, id) {
+    A.PracticeEvidence?.reset(p,id);
+    // Keep the subject rating and other skills. Clear this skill's old pending
+    // review and item evidence so a reset cannot award it again on one answer.
+    const rate=p.learn?.rate?.[subjOf(BY[id])];
+    if(rate){
+      for(const field of ['independent','mast','cnt','by','flags','gday']) delete rate[field]?.[id];
+      if(rate.srv?.skill===id) rate.srv=null;
+      if(rate.newMast) rate.newMast=rate.newMast.filter(k=>k!==id);
+    }
+    for(const field of ['items','log','theta']) delete p.coach?.[field]?.[id];
+    if(A.Coach) delete A.Coach.session(p).stepWin?.[id];
+    var T = track(p, subjOf(BY[id])), L = list(subjOf(BY[id])); p.skills[id] = blankState(); p.skills[id].status = T.current === id ? 'open' : 'locked'; if (L[0] && L[0].id === id) p.skills[id].status = 'open'; }
   // the next / previous skill in the same subject's ladder
   function nextSkill(id) { var L = list(subjOf(BY[id])), i = L.findIndex(function (s) { return s.id === id; }); return i >= 0 ? L[i + 1] || null : null; }
   function prevSkill(id) { var L = list(subjOf(BY[id])), i = L.findIndex(function (s) { return s.id === id; }); return i > 0 ? L[i - 1] : null; }
@@ -788,7 +879,7 @@
     return skill;
   }
   A.Curriculum = {
-    register: register, wordProblem: wordProblem, pet: pet, PET_EMOJI: PET_EMOJI, SUBJECTS: SUBJECTS, subjectOf: subjOf, list: list, track: track, mixWeights: mixWeights, chooseSubject: chooseSubject,
+    register: register, compareStory:compareStory, wordProblem: wordProblem, pet: pet, PET_EMOJI: PET_EMOJI, SUBJECTS: SUBJECTS, subjectOf: subjOf, list: list, track: track, mixWeights: mixWeights, chooseSubject: chooseSubject,
     current: function (p, subj) { ensure(p); return BY[track(p, subj || 'math').current]; },
     SKILLS: SKILLS, ACTIVE: ACTIVE, byId: BY, frame: frame,
     ensure: ensure, state: state, place: place, setCurrent: setCurrent, markMastered: markMastered, resetSkill: resetSkill,

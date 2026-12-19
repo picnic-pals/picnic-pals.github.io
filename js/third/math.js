@@ -51,21 +51,44 @@
   const den=[2,3,4,6,8];
   unit('parts','Fraction strips','3.NF.1, 3.G.2','Equal pieces matter. The bottom number counts all equal parts. The top counts the shaded parts.',i=>{
     const d=den[i%5],n=1+Math.floor(i/5)%d;
+    if([10,15,16,20,21,22].includes(i)){
+      const k=[10,15,16,20,21,22].indexOf(i)+1;
+      return q('What fraction of the strip is NOT shaded?',(8-k)+'/8','Count the empty squares. There are '+(8-k)+' out of 8.',strip(k,8),
+        [k+'/8',(7-k)+'/8',(9-k)+'/8','8/8']);
+    }
     return q('What fraction of this strip is shaded?',n+'/'+d,'There are '+d+' equal pieces and '+n+' shaded.',strip(n,d),[(n-1)+'/'+d,n+'/'+(d+1),(n+1)+'/'+d]);
   });
   unit('line','Fractions on a line','3.NF.2','Count spaces from zero. The number of equal spaces in one whole gives the denominator.',i=>{
     const d=den[i%5],n=1+Math.floor(i/5)%(d-1);
+    const back=[5,10,11,15,16,17,20,21,22].indexOf(i);
+    if(back>=0){
+      const size=back<5?6:8, jumps=1+back%5, left=size-jumps;
+      return q('How far is it from the dot to 1?',left+'/'+size,
+        'Count the '+left+' spaces to the right. Each is 1/'+size+'.',
+        '0'+'─┊'.repeat(jumps-1)+'─●'+'─┊'.repeat(left-1)+'─1',
+        [jumps+'/'+size,(left-1)+'/'+size,(left+1)+'/'+size,'0/'+size,'1/'+size]);
+    }
     return q('Which number is at the dot?',n+'/'+d,'Move '+n+' jumps of 1/'+d+' from zero.', '0'+'─┊'.repeat(n-1)+'─●'+'─┊'.repeat(d-n-1)+'─1',[(n-1)+'/'+d,(n+1)+'/'+d,n+'/'+(d+1)]);
   });
   unit('whole','Past one whole','3.NF.2b, 3c','A full trip from 0 to 1 is one whole. Keep counting equal jumps past 1.',i=>{
-    const d=[2,3,4][i%3], extra=1+Math.floor(i/3)%d;
+    const d=i===6?4:[2,3,4][i%3], extra=i===6?4:1+Math.floor(i/3)%d;
     return q('How far is the dot from zero in jumps of 1/'+d+'?',(d+extra)+'/'+d,'One whole is '+d+'/'+d+'. Add '+extra+' more jumps.', '0'+'─┊'.repeat(d-1)+'─1'+'─┊'.repeat(extra-1)+'─●',[extra+'/'+d,(d+extra-1)+'/'+d,(d+extra+1)+'/'+d]);
   },9);
   unit('equal','Equivalent fractions','3.NF.3a–c','Use equal-sized wholes. Split each part into two smaller parts. The shaded amount stays the same.',i=>{
     const d=2+i%3,n=1+Math.floor(i/3)%d;
-    return q('Which fraction equals '+n+'/'+d+'?',2*n+'/'+(2*d),'Double both counts. The two strips show the same amount.',strip(n,d)+'\n'+strip(2*n,2*d),[n+'/'+(2*d),(2*n-1)+'/'+(2*d),(2*n+1)+'/'+(2*d)]);
+    if([6,9,10].includes(i)){
+      const k=[6,9,10].indexOf(i)+1;
+      return q('Which fraction equals '+2*k+'/8?',k+'/4','Pair the eighths. Two eighths make one fourth.',strip(2*k,8),
+        [k+'/8',(k+1)+'/4',(k-1)+'/4']);
+    }
+    return q('Which fraction equals '+n+'/'+d+'?',2*n+'/'+(2*d),'Split each part in two. Double both counts to keep the same amount.',strip(n,d).split('').map(x=>x+x).join(''),[n+'/'+(2*d),(2*n-1)+'/'+(2*d),(2*n+1)+'/'+(2*d)]);
   },12);
   unit('compare','Compare fractions','3.NF.3d','For the same whole, more equal pieces means smaller pieces. With equal denominators, count shaded pieces.',i=>{
+    const j=[8,12,13,16,17,20,21,22].indexOf(i);
+    if(j>=0){
+      const [a,b]=[[2,1],[3,2],[4,1],[5,5],[6,4],[7,3],[8,7],[1,6]][j];
+      return q(a+'/8  ?  '+b+'/8',a===b?'=':a>b?'>':'<','Each piece is one eighth. Compare '+a+' pieces with '+b+'.',strip(a,8)+'\n'+strip(b,8),['=','<','>']);
+    }
     const d=[3,4,6,8][i%4],a=1+Math.floor(i/4)%(d-1), b=i%6===5?a:i%2?a+1:a, e=i%2?d:8;
     return q(a+'/'+d+'  ?  '+b+'/'+e,a*e===b*d?'=':a*e>b*d?'>':'<',d===e?'Both have the same size parts. Compare the top numbers.':'Both take '+a+' pieces. Eighths are smaller.','',['=','<','>']);
   });
@@ -82,7 +105,7 @@
     return q('Each square means '+n+' votes. How many more votes for pears?',(a-b)*n,(a-b)+' extra squares × '+n+' votes.', 'Pears  '+'■'.repeat(a)+'\nPlums  '+'■'.repeat(b));
   });
   unit('plot','Measure and plot','3.MD.4','Each dot is one measurement. Each step on this ruler is a quarter inch.',i=>{
-    const k=1+i%4,n=1+Math.floor(i/4)%5;
+    const k=1+i%4,n=1+Math.floor(i/4);
     return q('How many ribbons measure '+['¼','½','¾','1'][k-1]+' inch?',n,'Count only the dots beside that length.', ['¼','½','¾','1'].map((v,j)=>v+' in  '+ '●'.repeat(j+1===k?n:1+(j+i)%5)).join('\n'));
   });
   unit('area','Area and perimeter','3.MD.5–8','Area counts square tiles inside. Perimeter is the distance around all four edges.',i=>{

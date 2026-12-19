@@ -97,7 +97,7 @@
   function pals(p) { var h = hero(p), o = STARTERS.filter(function (x) { return x !== h; }).map(heroName); if (STARTERS.indexOf(h) < 0) return 'the picnic pals'; return o.slice(0, -1).join(', ') + ' and ' + o[o.length - 1]; }
   function fill(t, p) { return String(t).replace(/\{hero\}/g, heroName(hero(p))).replace(/\{food\}/g, foodName(hero(p))).replace(/\{pals\}/g, pals(p)); }
   function flavor(p) { return FLAVOR[hero(p)] || FLAVOR.other; }
-  var SHARED = ['introSeen', 'bookMode', 'path'];
+  var SHARED = ['introSeen', 'introSkipped', 'introFinished', 'bookMode', 'path'];
   function copyObj(s) { var o = {}; if (!s) return o; Object.keys(s).forEach(function (k) { o[k] = s[k]; }); return o; }
   function mergeStop(a, b) {
     if (!b) return a; if (!a) return copyObj(b);
@@ -256,7 +256,7 @@
     { simple: '{hero} and the friends are sad. "We can find them," said {hero}. "Let\'s go!"', rich: '{hero} and the other friends stared at the empty blanket. Then {hero} stood tall. "Let\'s go! We will follow the paths and find every single friend."' }
   ];
   // toddlers (the simple version) play every story level as Munch: one game to learn, no Slugger/Stand/Bubble rules
-  var baseGameOf = ST.gameOf; ST.gameOf = function (p, i) { if (ST.ON2 && isBoss(i) && PLACES[BOSS[i]].art) return 'munch'; if (ST.ON2 && simple(p) && A.toddler && A.toddler(p)) return 'munch'; return baseGameOf(p, i); };
+  var baseGameOf = ST.gameOf; ST.gameOf = function (p, i) { if (ST.ON2 && isBoss(i) && PLACES[BOSS[i]].art) return 'munch'; if (ST.ON2 && simple(p) && A.toddler && A.toddler(p)) return 'munch'; if (ST.ON2 && !simple(p) && i===LEVELS[1][4]) return 'stand'; return baseGameOf(p, i); };
   // the old island map (?map=1, remembered for the tab) keeps the old play rules; ?map=2 goes back to places
   ST.ON2 = true; try { var q = (window.location && location.search) || ''; if (/[?&]map=2\b/.test(q)) ST.ON2 = true; else if (/[?&]map=1\b/.test(q) || (window.sessionStorage && sessionStorage.getItem('blobArcade.map1') === '1')) ST.ON2 = false; } catch (e) {}
 })(window.Arcade);

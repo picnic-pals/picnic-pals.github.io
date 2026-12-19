@@ -1,0 +1,100 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ try {
+  const page=await browser.newPage();
+  await page.goto(process.env.TEST_URL);
+  const result=await page.evaluate(()=>{
+    const {Grade1Words:G,Curriculum:C,VoiceLines:V}=Arcade;
+    const verify=(ok,msg)=>{if(!ok) throw Error(msg);};
+    const counts=[];
+    for(const level of [0,1]){
+      const size=G.RC[level].length-G.RC_RETIRED[level].length;
+      counts.push(size);
+      let previous;
+      for(let cycle=0;cycle<2;cycle++){
+        const seen=new Set();
+        for(let j=0;j<size;j++){
+          const id=G.rcPick(level);
+          verify(id!==previous&&!seen.has(id)&&!G.RC_RETIRED[level].includes(id),'Story rotation');
+          seen.add(id);previous=id;
+        }
+      }
+      G.RC[level].forEach(([story,question,answer],i)=>{
+        if(!G.RC_RETIRED[level].includes(i)){
+          for(const prefix of ['rc','rcq'])verify(Arcade.Voice.ttsFor(prefix+'_'+level+'_'+i),'Missing story audio '+level+'/'+i);
+        }
+        if(i<G.clueStart[level])return;
+        verify(G.RC[level][i][5] && !story.includes("undefined"),question);
+        const key='rc_'+level+'_'+i;
+        window.__forceRC=key;
+        const q=C.byId.comprehension.ask(level,4);
+        verify(q.choices[q.answer].label===answer && new Set(q.choices.map(c=>c.label)).size===4,key);
+        verify(V.byId[key].text===story+' '+question && V.byId['rcq_'+level+'_'+i].text===question,key+' narration');
+      });
+      delete window.__forceRC;
+      for(const op of ['+','-']){
+        for(let cycle=0;cycle<25;cycle++){
+          const setups=new Set();
+          for(let j=0;j<10;j++){
+            const r=C.wordProblem(level,op);
+            const {a,b,ans,setup}=r.wp;
+            setups.add(setup);
+            verify(ans===(op==='+'?a+b:a-b)&&ans>0&&Math.max(a,b,ans)<=(level?20:10),r.plain);
+            verify(+r.good().label===ans && +r.bad().label!==ans,r.plain);
+            if(setup>=2)verify(r.say[0].text===r.plain && r.hint && !/undefined/.test(r.plain),r.plain);
+          }
+          verify(setups.size===10,'Missing story type');
+        }
+      }
+    }
+    for(const fewer of [false,true]){
+      for(const [missing,key] of [['large',12],['small',5],['difference',7]]){
+        const r=C.compareStory(12,5,7,'spoons','forks',missing,fewer);
+        verify(r.answer===key && r.text.includes(fewer?'fewer':'more') && r.hint,r.text);
+      }
+    }
+    const sets=Arcade.MathG2Games.variations;
+    verify(Object.values(sets).flat().length===40,'Missing Grade 2 examples');
+    for(const [key,items] of Object.entries(sets))for(const item of items){
+      const [a,b]=item.prompt.match(/\d+/g).map(Number);
+      const target={g2_bb_10more:b+10,g2_bb_100less:b-100,g2_bb_array:a*b,g2_bb_addreg:a+b,g2_bb_skip5:b+15}[key];
+      verify(item.answer===target && item.hint && new Set(item.choices).size===4 && item.choices.includes(target),item.prompt);
+    }
+    function hasAudio(text){
+      const parts=Arcade.Voice.lessonParts(text);
+      verify(parts.every(x=>x.id && Arcade.Voice.ttsFor(x.id)) && Arcade.Voice.text(parts)===text,text);
+    }
+    const bank=Arcade.PicnicProblems, texts=new Set();
+    for(let sequence=0;sequence<110;sequence++){
+      for(const missing of ['large','small','difference'])for(const fewer of [false,true]){
+        const q=bank.comparisonCard({sequence,missing,fewer});
+        const {small,extra,big,largeName}=q;
+        verify(q.answer===({large:big,small,difference:extra})[missing]&&big===small+extra,q.text);
+        texts.add(q.text);
+        hasAudio(q.text);
+        hasAudio(q.hint);
+        hasAudio('That is how many extra. '+q.hint);
+        hasAudio('Match '+small+' pairs. The '+extra+' extra '+largeName+' make the difference.');
+      }
+    }
+    verify(texts.size===660,'Comparison coverage '+texts.size);
+    const expected=[7,5,9,7,8,8,12,7,8,15,8,9,7,16,11,12,9,18];
+    verify(bank.count===expected.length,'Two-step coverage');
+    const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
+    expected.forEach((answer,i)=>{
+      const q=bank.twoStepCard(i);
+      const line=key=>Object.keys(lines).find(t=>lines[t]==='lagoon_'+key);
+      const text=line(q.id);
+      verify(text.match(/\d+/g).join() === [q.a,Math.abs(q.b),Math.abs(q.c)].join(),text);
+      verify(q.answer===answer&&new Set([answer,q.first,q.a+q.c]).size===3,text);
+      hasAudio(text);
+      hasAudio(line(q.cue));
+    });
+    return counts;
+  });
+  assert.equal(result.length,2);
+  console.log('Active stories per level',result,'and 1000 math draws passed');
+ }finally{await browser.close();}
+})();

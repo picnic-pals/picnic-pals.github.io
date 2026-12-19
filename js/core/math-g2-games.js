@@ -46,6 +46,40 @@
       pic: function () { return arrayPic(3, 4); } },
     { id: 'g2_bb_addreg', prompt: '38 + 25 = ?', choices: [53, 63, 73, 13], answer: 63 }
   ];
+  // Keep each prerequisite gate equally likely, then rotate examples within it.
+  const variations={};
+  function addExample(id,prompt,answer,wrong,hint,pic){
+    (variations[id] ||= []).push({id,prompt,answer,choices:[answer,...wrong],hint,pic});
+  }
+  for(const n of [126,183,294,368,457,539,672,891]){
+    addExample('g2_bb_10more','What is 10 more than '+n+'?',n+10,[n+1,n-10,n+100],
+      'Add one ten. The ones digit stays the same.');
+    addExample('g2_bb_100less','What is 100 less than '+n+'?',n-100,[n-10,n+100,n-1],
+      'Take away one hundred. Keep the tens and ones.');
+  }
+  for(const [a,b] of [[27,15],[36,18],[45,27],[19,14],[56,26],[37,24],[48,35],[28,44]]){
+    const sum=a+b,ones=a%10+b%10;
+    addExample('g2_bb_addreg',a+' + '+b+' = ?',sum,[sum-10,sum+10,ones],
+      'The ones make '+ones+'. Trade 10 ones for a ten. Add that ten to the other tens.');
+  }
+  for(const [r,c] of [[2,4],[2,5],[3,5],[4,3],[4,5],[5,3],[5,4],[3,3]]){
+    addExample('g2_bb_array',r+' rows of '+c+'. How many in all?',r*c,[...new Set([r+c,c,r,r*c+1])].slice(0,3),
+      'Trace each row. Add '+c+' once for each row.',()=>arrayPic(r,c));
+  }
+  for(const a of [5,15,20,30,45,55,65,80]){
+    addExample('g2_bb_skip5','Count by 5s. '+[a,a+5,a+10,'?'].join(', '),a+15,[a+11,a+20,a+5],
+      'Start at '+(a+10)+'. Count five more.');
+  }
+  const decks={};
+  function rotate(it){
+    if(!variations[it.id]) return it;
+    const deck=decks[it.id] ||= {items:[]};
+    if(!deck.items.length){
+      deck.items=A.shuffle([it,...variations[it.id]]);
+      if(deck.items[deck.items.length-1]===deck.last) deck.items.unshift(deck.items.pop());
+    }
+    return deck.last=deck.items.pop();
+  }
   var MU = [
     { id: 'g2_mu_4tens', rule: 'Munch the numbers with 4 tens.', targets: [40, 43, 47, 49], distractors: [14, 34, 4, 54] },
     { id: 'g2_mu_skip10', rule: 'Munch the count-by-10s: 20, 30, 40, …', targets: [20, 30, 40, 50, 60], distractors: [21, 25, 35, 45, 52] },
@@ -96,9 +130,10 @@
   function ask(level, n, opt) {
     var p = profile(opt), pool = openBB(p), it = (opt && opt.id && pool.filter(function (x) { return x.id === opt.id; })[0]) || (pool.length ? pick(pool) : null);
     if (!it) return { text: 'Which is true?', choices: [{ label: '602 > 598' }, { label: '602 < 598' }, { label: '602 = 598' }, { label: '598 > 602' }], answer: 0, pictures: true };
+    if(!opt?.id) it=rotate(it);
     var ch = A.shuffle(it.choices.slice()), pic = it.pic ? it.pic() : null;
     return {
-      text: it.prompt + (pic ? '<span class="st-pic">' + pic + '</span>' : ''), plain: it.prompt, pic: pic,
+      text: it.prompt + (pic ? '<span class="st-pic">' + pic + '</span>' : ''), plain: it.prompt, hint:it.hint, pic: pic,
       say: [], answer: ch.indexOf(it.answer), pictures: true, skill: 'g2_bb', meta: { id: it.id },
       choices: ch.map(function (v) { return { label: String(v), fact: v === it.answer ? ['w_thats', String(v)] : [], k: String(v) }; })
     };
@@ -132,7 +167,7 @@
     gen: gen, ask: ask
   }, 'g2_bb');
 
-  A.MathG2Games = { gateOk: gateOk, openBB: openBB, openMU: openMU, BB: BB, MU: MU, clockPic: clockPic, arrayPic: arrayPic };
+  A.MathG2Games = { gateOk: gateOk, openBB: openBB, openMU: openMU, BB: BB, variations, MU: MU, clockPic: clockPic, arrayPic: arrayPic };
 
   /* Do not start these steps until at least one item's gate is met. */
   var basePick = C.pickRound;

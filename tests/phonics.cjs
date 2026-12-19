@@ -14,6 +14,10 @@ const assert=require('node:assert/strict');
    await p.fill('#nkName','Trial');
    await p.tap('#nkGo');
    await p.tap('#modeFree');
+   await p.evaluate(()=>{
+     window.lessonEvents=[];
+     document.addEventListener('picnic:lesson',e=>window.lessonEvents.push(e.detail.type));
+   });
    await p.tap('#wordTile');
    const dialog=p.locator('#wordPicnic');
    const close=p.locator('#wordPicnic header button').last();
@@ -30,11 +34,20 @@ const assert=require('node:assert/strict');
     await p.waitForFunction(()=>document.querySelector('#wordPicnic section button:nth-child(2).active'));
     await p.waitForFunction(()=>document.querySelectorAll('#wordPicnic section .active').length===2);
     await tap('Try a new word');
+    const snacks=dialog.locator('.ppSnacks img');
+    const before=await snacks.count();
     await tap(wrong);
+    assert.equal(await snacks.count(),before);
     assert.match(await dialog.locator('p').innerText(),/Check the/);
     await tap(target);
+    assert.equal(await snacks.count(),before+1);
+    if(target==='net') await tap('Keep playing');
     await tap('Next word');
    }
+   assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).map(x=>[x.ok,x.retry])),
+     Array(6).fill([[false,false],[true,true]]).flat());
+   assert.deepEqual(await p.evaluate(()=>window.lessonEvents),
+     ['open',...Array(6).fill(['miss','correct']).flat(),'set-complete']);
    await p.evaluate(()=>{Arcade.Store.settings.voice=false;});
    for(const [target,place] of [['mat','first'],['man','first'],['fit','last'],['sat','middle'],['net','first'],['sun','last']]) {
     await tap('Try a new word');

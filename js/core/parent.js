@@ -107,7 +107,10 @@
         if ((k.needsPractice || (k.recall && k.recall.revisit)) && !k.placed) support.push(skill);
       });
       due.sort(function (a,b) { return reviews[a.id].due - reviews[b.id].due; });
-      var focus = support[0] || due[0] || current;
+      const follow = rate ? list.map(skill=>({skill, plan:p.skills[skill.id]?.recall?.follow}))
+        .filter(x=>x.plan).sort((a,b)=>a.plan.due-b.plan.due) : [];
+      const next = follow[0];
+      var focus = next && !next.plan.passed ? next.skill : support[0] || due[0] || current;
       var html = '<article data-family="'+subject+'"><h4>'+title+'</h4><div>Current skill · <b>'+
         (current ? A.esc(current.name) : 'No starting skill yet')+'</b></div>';
       if (log) {
@@ -120,13 +123,51 @@
       html += '<div class="famRecent">Skills mastered in play · '+earned.length+'</div>';
       if (earned.length) html += '<details><summary>See mastered skills</summary>'+earned.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
       if (tested.length) html += '<details><summary>Tested out · '+tested.length+'</summary>'+tested.map(function (k) {return A.esc(k.name);}).join(' · ')+'</details>';
+      if (follow.length) {
+        html += '<div class="famRecent">Personalized review</div>';
+        for (const {skill,plan} of follow.slice(0,3)) {
+          const days = plan.due-today;
+          const when = days<=0 ? 'Due now' : days===1 ? 'Due tomorrow' : 'Due in '+days+' days';
+          const why = plan.passed ? 'Remembered independently on '+plan.passed+(plan.passed===1?' later day':' later days') :
+            plan.reason==='miss' ? 'Two incorrect first tries' :
+            plan.reason==='help' ? 'Three tries with support' : 'Needed another look after a break';
+          html += '<p><b>'+A.esc(skill.name)+'</b> · '+when+'<br>'+why+'</p>';
+        }
+        html += '<small>Reviews come up during regular play when the skill fits the current level.</small>';
+      }
       if (rate) html += delayed(list);
-      if (focus) html += '<div class="famIdea"><b>'+(support.length?'Needs practice':due.length?'Due for review':'Try together')+' · '+
+      if (focus) html += '<div class="famIdea"><b>'+(support.length || (next && !next.plan.passed)?'Needs practice':due.length?'Due for review':'Try together')+' · '+
         A.esc(focus.name)+'</b><p>'+idea(subject,focus)+'</p></div>';
       return html+'</article>';
     }
     return '<div class="familyView"><h3>Learning at a glance · '+A.esc(p.name)+'</h3><div class="famGrid">'+
-      card('math','Math')+card('reading','Reading')+'</div><small>Each subject shows up to 20 recent adaptive practice answers, including retries. Review questions and unscored activities are excluded. Starting placements do not count as earned mastery.</small></div>';
+      card('math','Math')+card('reading','Reading')+'</div><small>Each subject shows up to 20 recent adaptive practice answers. Retries, review questions and unscored activities are excluded. Starting placements do not count as earned mastery.</small></div>';
+  }
+
+  function practiceSummary(p) {
+    const evidence=A.PracticeEvidence, rows=evidence?.history(p);
+    if(!rows?.length) return '';
+    const games={math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
+    const seen=new Set(), lines=[];
+    for(const x of rows.slice().reverse()){
+      const key=JSON.stringify([x.game,x.skill]);
+      if(seen.has(key)) continue;
+      seen.add(key);
+      const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
+      let label=unit?.name || C().byId[x.skill]?.name || String(x.skill).replace(/^math:/,'');
+      if(x.skill.startsWith('math:compare:')){
+        const target={large:'Find the larger group',small:'Find the smaller group',difference:'Find the difference'};
+        label=target[x.skill.split(':')[2]] || 'Compare groups';
+      }
+      if(x.game==='hoops') label='Spelling stage '+x.level;
+      if(x.skill.startsWith('word:story')) label='Reading comprehension';
+      else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
+      const stats=evidence.report(p,x.skill,x.game,x.level);
+      const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
+      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+stats.helped+' with support</p>');
+      if(lines.length===5) break;
+    }
+    return '<details class="mixbox practiceEvidence"><summary>Recent practice by game</summary><small>Up to 20 first tries per activity at the most recent difficulty. Guided answers are separate. Retries and arcade scores are excluded.</small>'+lines.join('')+'</details>';
   }
 
   function renderProgress(b) {
@@ -143,7 +184,7 @@
       '<div><b>' + nStk + ' / ' + A.Rewards.STICKERS.length + '</b><span>stickers</span></div>' +
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
-    h += familySummary(p);
+    h += familySummary(p)+practiceSummary(p);
     if (A.Third) h += A.Third.report(p);
     h += '<div class="mixbox exportbox"><b>Progress snapshot</b> <button class="sbtn pri" data-exp="copy">📋 Copy progress summary</button> <button class="sbtn" data-exp="json">⬇ Download .json</button>' +
       ' <label class="anon"><input type="checkbox" data-anon' + (st.anon ? ' checked' : '') + '> Use “Player 1” instead of the name</label>' +
@@ -434,6 +475,7 @@
       tog('voice', 'Voice (master switch)', 'Off: no voice for anyone. On: each child follows their “How much talking” setting above.', s.voice) +
       tog('recorded', 'Use your recordings', 'Play the lines you recorded in the Voice recorder, when there is one.', s.recorded !== false) +
       tog('ttsClips', 'Use the built-in voice', 'A friendly recorded computer voice that comes with the game. Off: your device’s own reading voice is used instead.', s.ttsClips !== false) +
+      tog('deviceChatter', 'Device voice for extra chatter', 'When built-in clips are on, let the device read greetings and cheers without a clip. Turn off for quieter play. Questions and Listen still work.', s.deviceChatter !== false) +
       tog('mixVoice', 'Mix voices in one sentence', 'Off (recommended): a sentence uses your recordings only when you recorded every part of it, so the voice never switches halfway.', s.mixVoice) +
       '<button class="tog" data-x="rate"><span>Computer voice speed<small>For your device’s own reading voice only.</small></span><select data-rate><option value="0.8">Slow</option><option value="0.9">Normal</option><option value="1">Quick</option></select></button>' +
       '</div><h3>Music & games</h3><div class="togs">' +
@@ -473,7 +515,7 @@
     b.querySelector('[data-rate]').addEventListener('change', function (e) { s.rate = +e.target.value; save(); });
     A.$$('.tog[data-k]', b).forEach(function (t) { t.addEventListener('click', function () {
       var k = t.dataset.k; if (k === 'muteAll' || k === 'breakReminder') { s[k] = !s[k]; save(); t.classList.toggle('on'); if (A.Music) { A.Music.apply(); A.emit('music:changed'); } if (k === 'muteAll') A.Voice.stop(); return; }
-      s[k] = (k === 'recorded' || k === 'ttsClips' || k === 'music' || k === 'timer' || k === 'padRumble' || k === 'placement' || k === 'breaks') ? s[k] === false : !s[k]; save(); t.classList.toggle('on'); if (k === 'sound' && s.sound) A.Audio.sfx('tap'); if (k === 'orientFree' && A.Orient) A.Orient.refresh();
+      s[k] = (k === 'deviceChatter' || k === 'recorded' || k === 'ttsClips' || k === 'music' || k === 'timer' || k === 'padRumble' || k === 'placement' || k === 'breaks') ? s[k] === false : !s[k]; save(); t.classList.toggle('on'); if (k === 'sound' && s.sound) A.Audio.sfx('tap'); if (k === 'orientFree' && A.Orient) A.Orient.refresh();
       if (k === 'music' && A.Music) { A.Music.apply(); A.emit('music:changed'); }
     }); });
     b.querySelector('[data-test]').addEventListener('click', function () { A.Voice.say(['hub_im', 'blob_strawberry'], { force: true }); });

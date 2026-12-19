@@ -238,10 +238,102 @@
      ['Niblet pulled the wagon up the hill. At the top he sat inside and pushed off with his feet.', 'What will happen next?', 'the wagon will roll down the hill', 'the wagon will fly away|Niblet will walk home|the hill will move', 'inf'],
      ['On Monday it rained. On Tuesday it was cloudy. On Wednesday the sun came out, and Bloop rode her bike.', 'When did Bloop ride her bike?', 'Wednesday', 'Monday|Tuesday|rained', 'lit'],
      ['Crisp told Dora a secret and made her promise not to tell. The next day Dora kept it to herself, even when others asked.', 'What does this show about Dora?', 'she can keep a promise', 'she told the secret to others|she forgot the secret|she likes to tell secrets', 'inf']]];
+  // Append only. Existing recordings use the level and position as their ID.
+  G.RC[0].push(
+    ['Bloop put a cup on the mat and a map in the bag. A hat sat on the log.', 'What was in the bag?', 'a map', 'a cup|a hat|a mat', 'lit'],
+    ['Crisp ran to the pond. Niblet and Jammy sat by the tent. Bloop was on the dock.', 'Who ran to the pond?', 'Crisp', 'Niblet|Jammy|Bloop', 'lit'],
+    ['The red flag is by the gate. The green flag is by the tree. The blue flag is by the pond.', 'Which flag is by the tree?', 'green', 'red|blue|yellow', 'lit'],
+    ['Jammy got a bun. Then he cut it. Last, he put jam on it.', 'What did Jammy do just before adding jam?', 'cut the bun', 'got the bun|ate the bun|put on jam', 'lit'],
+    ['Niblet set a bell on the bench. He set a drum on the rug and a horn on the step.', 'Where did he put the drum?', 'on the rug', 'on the bench|on the step|in the bag', 'lit'],
+    ['A duck swam past Bloop. A frog hopped past her. A bee flew by.', 'Which animal hopped?', 'the frog', 'the duck|the bee|the fish', 'lit'],
+    ['Crisp heard a pop. His big red balloon was now a tiny scrap.', 'What happened to the balloon?', 'It burst.', 'It grew.|It flew away.|It got wet.', 'inf'],
+    ['Bloop saw a flash and heard thunder. She ran inside with the picnic rug.', 'Why did she run inside?', 'A storm was near.', 'It was bedtime.|The sun came out.|The rug was lost.', 'inf'],
+    ['Jammy put on mittens. He blew on his hands and zipped up his coat.', 'How did Jammy feel?', 'cold', 'hot|hungry|sleepy', 'inf'],
+    ['Niblet put a seed in a pot of soil. He set the pot in the sun and got some water.', 'What will he most likely do next?', 'water the seed', 'hide the pot|eat the seed|dump the soil', 'inf'],
+    ['Bloop ran up the hill twice. She sat down and took big, fast breaths.', 'Why did Bloop sit down?', 'to rest', 'to race|to eat lunch|to tie a knot', 'inf'],
+    ['Crisp held a net over the pond. A fish swam in. The net had a big hole in the bottom.', 'What could the fish do?', 'slip out', 'climb a tree|build a nest|fix the hole', 'inf']
+  );
+  G.RC[1].push(
+    ['Jammy drew a map. Bloop marked the bridge on it. Crisp added the pond, and Niblet drew a path around the pond.', 'Who added the bridge?', 'Bloop', 'Crisp|Niblet|Jammy', 'lit'],
+    ['First Bloop folded a paper boat. Next she drew a star on it. She put it in the stream and watched it drift away.', 'What did Bloop do just after drawing the star?', 'set the boat in water', 'folded the boat|watched it drift|drew a star', 'lit'],
+    ['Crisp checked the tent before he checked the dock. Then he found his missing scarf under the picnic table.', 'Where did Crisp look second?', 'at the dock', 'in the tent|under the table|on the trail', 'lit'],
+    ['The park sign says boats may use the lake in the morning. Swimmers may use it after lunch. The lake closes at dusk.', 'When may friends swim?', 'after lunch', 'in the morning|after dusk|before breakfast', 'lit'],
+    ['Niblet made two signs. The one with a leaf pointed to the woods. The one with a shell pointed to the beach.', 'Which sign led to the beach?', 'the shell sign', 'the leaf sign|both signs|neither sign', 'lit'],
+    ['Bloop brought cups for juice and bowls for soup. Jammy used a big spoon to fill the bowls and a jug to fill the cups.', 'What did Jammy use to serve the soup?', 'a big spoon', 'a jug|a cup|a fork', 'lit'],
+    ['The wind kept lifting the corners of the picnic blanket. Crisp set a smooth stone on each corner. The blanket stayed flat.', 'How did the stones help?', 'They held it down.', 'They dried it.|They made it wider.|They blocked the sun.', 'inf'],
+    ['Bloop saw a row of tiny muddy paw prints. They led from the pond to a basket. A wet puppy poked its nose out of the basket.', 'What best explains the prints?', 'The puppy walked there.', 'Rain filled the pond.|The basket fell.|Bloop washed her shoes.', 'inf'],
+    ['Niblet tried to carry every cup at once. Two fell. On the next trip he took only three cups, and none fell.', 'What did Niblet learn?', 'Carry fewer at once.', 'Use bigger cups.|Walk much faster.|Fill every cup.', 'inf'],
+    ['A bee visited a yellow flower. Yellow dust stuck to its legs. At the next flower, some dust rubbed off.', 'How did the dust reach the second flower?', 'The bee carried it.', 'Rain washed it there.|The stem grew taller.|The flower moved.', 'inf'],
+    ['Jammy put one ice cube in the sun and one in the shade. Soon the sunny plate held only water. The other still held ice.', 'Which cube melted faster?', 'the one in the sun', 'the one in the shade|both at once|neither cube', 'inf'],
+    ['Crisp had never read to a crowd. His hands shook as he opened his book. Bloop smiled at him, and his voice grew steady.', 'Which clue shows Crisp was nervous at first?', 'His hands shook.', 'His voice grew steady.|Bloop smiled.|He had a book.', 'inf']
+  );
+  // Append only. Existing story IDs also identify audio and saved practice.
+  G.RC[0].push(
+    ['Jammy put a plum in a cup. He set the cup on a log.', 'What was in the cup?', 'a plum', 'a log|a nut|a leaf', 'lit', 'Look at what Jammy put inside. The log holds the cup.'],
+    ['Bloop had a red hat. A gust blew it into a bush.', 'Where is the hat now?', 'in a bush', 'on Bloop|in a bag|on a log', 'lit', 'Read the last sentence. Where did the wind move the hat?'],
+    ['Crisp ran to the dock. Bloop sat in a boat and waved.', 'Who was in the boat?', 'Bloop', 'Crisp|Jammy|Bramble', 'lit', 'Find the friend who waved.'],
+    ['A bee landed on a pink bud. Then it flew to a white rose.', 'Where did the bee land first?', 'on a bud', 'on a rose|on a twig|on a rock', 'lit', 'Find the place before the word “then.”'],
+    ['Bloop put on boots. She jumped in a puddle. Splash!', 'What kept her feet dry?', 'her boots', 'her hat|the puddle|the sun', 'inf', 'What did she put on before she jumped?'],
+    ['Jammy ran up a hill. At the top he sat down and took a long drink.', 'How did Jammy most likely feel?', 'thirsty', 'cold|angry|scared', 'inf', 'Think of why someone takes a long drink.'],
+    ['Crisp felt a drop on his nose. He opened his umbrella.', 'What most likely started?', 'rain', 'a race|a picnic|a song', 'inf', 'What can fall from the sky and make you wet?'],
+    ['Bloop cut an apple in half. She gave one piece to Jammy and kept one.', 'What did Bloop share?', 'an apple', 'a plum|a pear|a peach', 'lit', 'Find the fruit Bloop cut.']
+  );
+  G.RC[1].push(
+    ['Bloop set a cup of ice in the sun. She set another in the shade. The sunny cup filled with water first.', 'What happened faster in the sun?', 'Ice melted.', 'Water froze.|Ice grew.|The cup broke.', 'inf', 'Think about how ice turns into water.'],
+    ['Crisp tied a bell to the gate. From the kitchen he heard a ring. He looked out and saw Jammy walking up the path.', 'Why did the bell ring?', 'Jammy opened the gate.', 'Crisp left the kitchen.|Jammy called out.|Crisp tied a knot.', 'inf', 'What would move the bell when a friend came in?'],
+    ['Jammy planted two seeds. He watered them each day. On Friday a green tip poked out of the soil.', 'What did Jammy do before he watered the seeds?', 'He planted them.', 'He saw a sprout.|He picked a leaf.|He moved the pot.', 'lit', 'Find his first action.'],
+    ['Bloop read the map. The bridge was closed, so she followed the path around the pond. She reached the picnic just in time.', 'Why did Bloop go around the pond?', 'The bridge was closed.', 'She lost her map.|She wanted to swim.|The path was closed.', 'lit', 'Find the reason just before “so.”'],
+    ['The soup was too hot to taste. Crisp poured a little into a wide bowl and waited. Soon he took a bite.', 'Why did Crisp wait?', 'To let the soup cool.', 'To heat the soup.|To find a bowl.|To make more soup.', 'inf', 'What needed to change before he could eat?'],
+    ['A rabbit ate the lettuce in Jammy’s garden. Jammy put a fence around the plants. The next day the rabbit stayed outside.', 'What problem did the fence solve?', 'It kept the rabbit out.', 'It watered the plants.|It fed the rabbit.|It made more shade.', 'inf', 'Compare where the rabbit was before and after.'],
+    ['Bloop drew a star on the bag of nuts and a moon on the bag of seeds. Crisp wanted to feed seeds to the birds.', 'Which bag should Crisp take?', 'the moon bag', 'the star bag|both bags|neither bag', 'inf', 'Match what the birds need to the mark on its bag.'],
+    ['Jammy made a paper boat. Water leaked through a small hole. He covered the hole with tape and tried again. This time the boat stayed dry inside.', 'Which detail shows the repair worked?', 'The inside stayed dry.', 'He found a hole.|He got some tape.|He made a boat.', 'inf', 'Look for the result after Jammy used tape.']
+  );
+  // Append only. Saved sequences and narration files use these indices.
+  G.clueStart = G.RC.map(level=>level.length);
+  G.RC[0].push(
+    ["Jammy set a red cup by the jug. A blue cup sat on the rug.", "Which cup was by the jug?", "the red cup", "the blue cup|both cups|neither cup", "lit", "Read the line with the word jug."],
+    ["Bloop hung a hat on a peg. Then she put her wet boots in a tub.", "What went in the tub?", "the boots", "the hat|the peg|the rug", "lit", "Find the word wet."],
+    ["Crisp dug a hole. He put a seed in it. Then he covered the seed with dirt.", "What did Crisp do just before he put in the seed?", "He dug a hole.", "He covered it.|He picked a leaf.|He got a cup.", "lit", "Go back one step from planting the seed."],
+    ["A gust blew the map off the mat. Bloop put a rock on each end of the map.", "Why did Bloop use rocks?", "to hold the map down", "to draw a road|to clean the mat|to hide the trail", "inf", "What did the wind do?"],
+    ["Jammy saw tiny tracks in the mud. A duck waddled away, leaving more of the same tracks.", "Who made the tracks?", "a duck", "a cat|a dog|a frog", "inf", "Who left more tracks?"],
+    ["Crisp packed a pan and a pot. The pot had a lid. The pan did not.", "What had a lid?", "the pot", "the pan|both items|neither item", "lit", "Look at the second sentence."],
+    ["The bell rang. Bloop ran to the gate. Jammy waved from the path.", "Who waved?", "Jammy", "Bloop|Crisp|Crunch", "lit", "Find the action word waved."],
+    ["Crisp put a scarf on his snow pal. At noon only the scarf and a puddle were left.", "What happened to the snow pal?", "It melted.", "It grew taller.|It ran home.|It put on a hat.", "inf", "Think about where the water came from."],
+    ["Bloop cut a pear. She gave a slice to Crisp. She put the rest in a tin.", "What did Crisp get?", "a slice of pear", "a tin|a whole pear|a cup of juice", "lit", "Find the part about giving."],
+    ["Jammy held a net over the pond. A frog leaped out with a splash. Drops ran down his face.", "Why was Jammy wet?", "The frog splashed him.", "He took a bath.|It snowed.|He spilled milk.", "inf", "Which action moved the water?"],
+    ["Crunch set out a kite. Its tail lay still. Even the leaves on the trees did not move.", "What did Crunch need to fly the kite?", "wind", "rain|a new tail|more leaves", "inf", "Why were the leaves still?"],
+    ["The pals ate near a log. They played tag by the pond. They read under a tree.", "Where did they play tag?", "by the pond", "near the log|under the tree|in a tent", "lit", "Look for the words played tag."]
+  );
+  G.RC[1].push(
+    ["Bloop marked the trail with bits of bread. On the way back she found birds pecking at the last bit. Next time she used bright stones.", "Why were stones a better choice?", "Birds would leave them.", "Birds could eat them.|They would float.|They would grow.", "inf", "What happened to the bread?"],
+    ["Jammy rinsed the berries before he sliced them. He mixed the slices into yogurt and put the bowl on ice.", "What happened right after he sliced the berries?", "He mixed them in.", "He rinsed them.|He picked them.|He chilled the bowl.", "lit", "Find the step between slicing and chilling."],
+    ["Two signs stood at the fork. The short trail crossed a stream. The long trail stayed dry. Crisp had a hole in his boot and took the long trail.", "What did Crisp want to avoid?", "a wet foot", "a long walk|a dry path|a fork in the trail", "inf", "How could a hole in a boot cause trouble?"],
+    ["Crunch set out a bowl of water for a pup. The pup sniffed it and ran to the shade. Crunch moved the bowl there. The pup drank.", "Where did the pup drink?", "in the shade", "on the trail|in a stream|by the gate", "lit", "What place does there mean?"],
+    ["Bloop and Jammy each made a paper fan. Bloop folded her paper many times. Jammy rolled his into a tube. Only Bloop could spread hers wide.", "How were the two fans alike?", "Both used paper.", "Both spread wide.|Both were tubes.|Both had folds.", "lit", "Read the first sentence to see what they shared."],
+    ["Crisp saw a long line at the lemonade stand. He set out another jug and helped fill cups. Soon the last pal had a drink.", "What problem did Crisp help solve?", "a long wait", "a lost cup|a broken jug|a sour drink", "inf", "Why would a second helper be useful?"],
+    ["Jammy put a dry cloth under the basket. After lunch the cloth was sticky. A jar of honey lay on its side with the lid off.", "What most likely made the cloth sticky?", "Honey leaked out.", "Rain fell on it.|The cloth dried.|The basket moved.", "inf", "Which container was open?"],
+    ["Bloop heard a tapping inside the tent. She peeked in and saw a branch brushing the cloth each time the wind blew.", "What made the tapping sound?", "a branch", "a bird|a tent peg|a falling cup", "lit", "What touched the tent?"],
+    ["Crunch practiced a new pass. His first throw fell short. He tried again and again. At last the ball sailed into Bloop’s paws.", "Which detail shows Crunch kept trying?", "He threw it many times.", "Bloop had paws.|The ball fell short.|He had a ball.", "inf", "Look for a phrase that means he repeated an action."],
+    ["The pals planned to eat outside. Dark clouds rolled in. They carried the food onto a covered porch just before the rain began.", "Why did the pals change their plan?", "They expected rain.", "The food was gone.|The sun was hot.|The porch was wet.", "inf", "What warning did the sky give them?"],
+    ["Jammy sent a note asking for a spoon. Crisp brought a fork instead. Jammy pointed to the soup and Crisp hurried back to the basket.", "What will Crisp probably bring next?", "a spoon", "another fork|a kite|a blanket", "inf", "Reread the request in the note."],
+    ["Bloop planted beans in two pots. She watered both each day. One pot stood in the sun and one stood in a dark shed.", "What was different about the two pots?", "the light they got", "the kind of seed|how often she watered|who planted them", "lit", "Compare the places where the pots stood."]
+  );
   G.rcWrong = function (r) { return r[3].split('|'); };
   // 12/14: two older stories mention a cake / eggs; their recorded clips stay (numbers are kept) but the stories are no longer picked
   G.RC_RETIRED = { 0: [7], 1: [5] };
-  G.rcPick = function (L) { var n = G.RC[L].length, i, g = 0, bad = G.RC_RETIRED[L] || []; do { i = A.rnd(0, n - 1); } while (bad.indexOf(i) >= 0 && g++ < 50); return i; };
+  // One deck per level for this play session. No new saved player data.
+  var decks = [], lastStory = [];
+  G.rcPick = function (L) {
+    if (!decks[L] || !decks[L].length) {
+      var ids = G.RC[L].map(function (_,i) { return i; }).filter(function (i) {
+        return G.RC_RETIRED[L].indexOf(i) < 0;
+      });
+      decks[L] = A.shuffle(ids);
+      if (ids.length > 1 && ids[ids.length-1] === lastStory[L]) ids.unshift(ids.pop());
+    }
+    return (lastStory[L] = decks[L].pop());
+  };
+
 
   add('skill_longvowel', 'Long vowels! A silent e at the end makes the vowel say its name: cap, cape. Two vowels can team up too: rain, tree, boat.');
   add('skill_sight3', 'Big kid sight words! Second and third grade words.');

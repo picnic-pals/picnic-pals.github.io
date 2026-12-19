@@ -370,7 +370,8 @@
   function boot() {
     adoptHomes();
     adoptTitles();
-    intro();
+    // Story has its own book and map. Never show the host game's title over them.
+    if (document.documentElement.dataset.pageTitle!=='story') intro();
     try {
       window.addEventListener('resize', function () { stackTitles(); });
       window.addEventListener('orientationchange', function () { setTimeout(stackTitles, 80); });

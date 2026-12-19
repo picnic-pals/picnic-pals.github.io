@@ -19,8 +19,13 @@
 
   /* ---------- who is playing ---------- */
   var qs = {}; location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) qs[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
+  if (qs.mode !== "story") document.title = "Chomp Champ · Picnic Pals";
   if (!qs.mode) { A.MunchMenu.show(P1, qs.menu); return; }          // no mode yet: the start menu (Story / Free Play / 2 Players)
   var STORY = qs.mode === 'story', MODE = qs.mode === 'team' || qs.mode === 'versus' ? qs.mode : null, P2 = null;
+  if (STORY) {
+    document.documentElement.dataset.pageTitle='story';
+    document.title='Picnic World · Picnic Pals';
+  } else $('#game').classList.add('on');
   var GUEST = { easy: ['count10', 1], medium: ['add10', 1], hard: ['add20', 1] };
   function makeGuest(kind) {
     var g = A.Store.blank('Guest', 'carrot'); g.id = 'guest'; g.color = 'sky'; g.guest = true; g.age = kind === 'easy' ? 4 : null; C.ensure(g);
@@ -171,6 +176,14 @@
       if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier, two: TWO, mine: mine, little: littleGrid() });
       if (!R) R = hard ? harderRule(pl.round.skill, pl.round.level) : (pl.round.tier && easierRule(pl.round.skill, pl.round.level, pl.round.tier)) || pl.round.skill.gen(pl.round.level);
       if (R && A.MunchSteady && A.MunchSteady.band) R = A.MunchSteady.band(R, { skill: pl.round.skill && pl.round.skill.id });   // munch-polish-1210: one board, one size band (number sentences)
+      if (STORY && SR && !SR.ch && A.Story2 && A.Story2.placeOfStop(SR.i)===0) {
+        if (pl.round.skill.id==='counting_visual_p' && SR.i===0) R=A.Meadow.countingBoard(pl.P);
+        if (R.text==='How many more dots to fill the five-frame?') {
+          R.text='How many empty spaces?'; R.say=[{id:'berry_empty',text:R.text}];
+        } else if (R.text==='Which two plates make five dots?') {
+          R.text='Which two plates make five?'; R.say=[{id:'berry_five',text:R.text}];
+        }
+      }
       if (R && R.maxOk != null && nOk > R.maxOk) nOk = Math.max(1, R.maxOk);
       if (R && R.lib && R.libCount) nOk = R.libCount(mine, littleGrid(), TWO, cpb);   // library-1129 caps (single 1-3; multi <=8 / 3-4 / 2P share)
       if (nOk > mine) nOk = mine;
@@ -183,7 +196,7 @@
         g.ok = true; g.owner = pl.i; cells.push(g);
       }
       for (i = nOk; i < mine; i++) { var b = fresh(R.bad); b.ok = false; b.owner = pl.i; cells.push(b); }
-      pl.workedShown = false; pl.easedOff = false; pl.workedOpen = false; pl.lastAns = 0; pl.diag = null; pl.diagSeen = {}; pl.lastMiss = null;
+      pl.workedShown = false; pl.easedOff = false; pl.freeHinted = false; pl.workedOpen = false; pl.lastAns = 0; pl.diag = null; pl.diagSeen = {}; pl.lastMiss = null;
       pl.rule = R; pl.nOk = nOk; pl.remaining = nOk; pl.correct = 0; pl.wrong = 0; pl.done = false; pl.doneAt = 0; pl.busy = false;
       pl.target = null; clearTimeout(pl.walkT); pl.walkT = null; if (!cont) pl.bonusStar = false;
     });
@@ -351,7 +364,7 @@
     var lock = G.geom && G.geom.sig === geomSig() ? G.geom : null;
     if (lock) {
       var lbw = lock.cols * lock.cw + lock.gap * (lock.cols - 1), lbh = lock.rows * lock.cs + lock.gap * (lock.rows - 1);
-      if (lbw > W + 1 || lbh > H + 1) lock = null;   // the box got smaller than the locked grid: fall back to a fresh fit
+      if (lbw > W + 1 || lbh > H + 1 || (lock.cs < 60 && Math.min(W / lock.cols, H / lock.rows) > lock.cs + 20)) lock = null;   // Refit on shrink or when a hidden map transition left a tiny grid.
     }
     if (!lock) G.geom = null;
     // Solo 20-cell boards: pick 5×4 or 4×5, whichever yields larger square tiles that still fit with no scroll.
@@ -605,7 +618,7 @@
   function armSkipGuard() { skipGuard = Date.now() + 500; }
   function blocked() {
     // Stage may move/remove a body-appended overlay without going through close(); don't let a stale flag eat movement keys.
-    if (UI.cardOpen && !document.querySelector('.overlay.on, .cutscene')) UI.cardOpen = false;
+    if (UI.cardOpen && !document.querySelector('.overlay.on, .cutscene, #berryBeat[open]')) UI.cardOpen = false;
     return UI.cardOpen || B.open || (A.Orient && A.Orient.blocked()) || A.Parent.isOpen() || !!A.$('#gate') || !!A.$('.cutscene') || !!(DEMO && DEMO.on) || Date.now() < (G.tapGuard || 0);
   }
 
@@ -708,7 +721,9 @@
     pl.el.classList.remove('happy', 'wobble');
     anim(pl, 'chomp', 460); SFX.chomp();
     if (cell.ok) {
-      cell.eaten = true; pl.correct++; pl.remaining--; var sig = C.recordAnswer(P, sid, true, ansOpt(pl, cell)); if (pl.rule.lib) sig = null; A.Pad.rumble(pl.i, 'light');   // library boards count as practice (key lib:<board>) but trigger no coach pop-ups
+      cell.eaten = true; pl.correct++; pl.remaining--;
+      if (STORY && SR && SR.cfg && SR.cfg.boss) A.Meadow.progress(pl.correct,pl.nOk);
+      var sig = C.recordAnswer(P, sid, true, ansOpt(pl, cell)); if (pl.rule.lib) sig = null; A.Pad.rumble(pl.i, 'light');   // library boards count as practice (key lib:<board>) but trigger no coach pop-ups
       // batch1: 3 right munches in a row give a lost heart back (max 3)
       if (!TWO && !GENTLE && !G.noRegen) { G.run = (G.run || 0) + 1; if (G.run >= (A.MUNCH_REGEN || 3)) { G.run = 0; if (G.hearts < 3) { G.hearts++; renderHearts(false, true); } } }
       setTimeout(function () { el.classList.add('eaten'); }, 160);
@@ -767,6 +782,7 @@
      item ids: a story passage, a homophone sentence, a word-reading target, else the cell itself (a fact like "3 + 4" or a number) */
   function itemKey(pl, cell) {
     var r = pl.rule;
+    if (r.wp) return 'wp_'+r.wp.setup+'_'+r.wp.a+r.wp.op+r.wp.b;
     if (r.rc) return r.rc;
     if (r.hom != null) return 'hom_' + r.hom;
     if (typeof r.target === 'string' && !/^(verb|noun)$/.test(r.target)) return r.target;
@@ -775,10 +791,19 @@
   function ansOpt(pl, cell) {
     var t = Date.now(), ms = t - (pl.lastAns || G.t0); pl.lastAns = t;
     var timed = !A.Age.little(pl.P);   // no fluency timing at 4 and under (A.Age)
-    var o = { key: itemKey(pl, cell), hint: pl.wrong > 0 || !!pl.workedShown, ms: ms, fast: timed && ms < FAST_MS };
+    // A miss has already incremented pl.wrong. Its own feedback came AFTER the choice.
+    // Several identical snacks can satisfy a single story prompt.
+    const repeated=!!(cell.again || ((pl.rule.wp || pl.rule.rc) && pl.correct+pl.wrong>1));
+    const helped=!!(pl.wrong > (cell.ok ? 0 : 1) || pl.workedShown || pl.freeHinted ||
+      pl.easedOff || pl.round?.guided || pl.round?.hint || pl.round?.tierHint || repeated);
+    var o = { key: itemKey(pl, cell), hint: helped, retry:repeated, ms: pl.rule.wp || pl.rule.rc ? null : ms, fast: timed && !pl.rule.wp && !pl.rule.rc && ms < FAST_MS };
     if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
+    if (!pl.rule.lib && pl.rule.bd == null && pl.round?.skill)
+      A.PracticeEvidence?.record(pl.P,'munch',pl.round.skill.id,o.key,!!cell.ok,{
+        level:pl.round.level||0, help:helped, retry:repeated, comparison:pl.rule.wp?.comparison
+      });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
-    var f = pl.round && pl.round.first; if (f && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: !!pl.workedShown || !!pl.easedOff, timed: timed });   // fast-track evidence
+    var f = pl.round && pl.round.first; if (f && !repeated && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: helped, timed: timed && o.ms!=null });   // fast-track evidence
     return o;
   }
   /* ---------- several boards per level (ux3a) ----------
@@ -973,6 +998,11 @@
       '<h2 class="qq">' + A.esc(q.q) + ' <button class="speak sm" data-again aria-label="Hear it again">' + (A.Icons ? A.Icons.html('ui.speaker', { size: 32, decorative: true, cls: 'pp-pic', slot: 'munch:bonusspeak' }) : '') + '</button></h2>' +
       '<div class="choices n' + order.length + '">' + order.map(function (ci, k) { var c = q.choices[ci]; var em = A.Icons ? A.Icons.html(c.emoji, { size: 64, decorative: true, cls: 'pp-pic', context: 'quiz', word: c.text }) : c.emoji; return '<button class="choice" data-k="' + k + '"><span class="em"' + (c.size ? ' style="font-size:' + c.size + 'em"' : '') + '>' + em + '</span><span class="lb">' + A.esc(c.hideText ? '' : c.text) + '</span></button>'; }).join('') + '</div>' +
       '<div class="res" aria-live="polite"></div></div></div>');
+    ov.querySelectorAll('.choice .em').forEach(function (el) {
+      if (!el.querySelector('img,svg') && /[a-z]{2}/i.test(el.textContent)) {
+        el.classList.add('wordBonus'); el.style.removeProperty('font-size');
+      }
+    });
     B.t0 = Date.now();
     document.body.appendChild(ov); B.el = ov; UI.cardOpen = true;
     A.$$('.choice', ov).forEach(function (b) { b.addEventListener('click', function () { answer(+b.dataset.k); }); b.addEventListener('pointerenter', function () { if (!B.answered) select(+b.dataset.k); }); });
@@ -1066,7 +1096,6 @@
     if (TWO && MODE === 'versus' && G.winner == null) { var f0 = PL[0].nOk ? PL[0].correct / PL[0].nOk : 0, f1 = PL[1].nOk ? PL[1].correct / PL[1].nOk : 0; G.winner = f0 > f1 ? 0 : f1 > f0 ? 1 : null; }
     var res = PL.map(function (pl) {
       var P = pl.P, fin = pl.done, frac = pl.nOk ? pl.correct / pl.nOk : 0, m = P.games.munch;
-      G.cells.forEach(function (c) { if (c.again && !c.tried && !c.eaten && (!TWO || c.owner === pl.i)) C.recordAnswer(P, pl.round.skill.id, true, { key: itemKey(pl, c), hint: true, untouched: true }); });
       var out = C.finishRound(P, pl.round, { correct: pl.correct, wrong: pl.wrong, ms: ms, timedOut: !fin, frac: frac, hinted: pl.wrong > 0 || !!pl.workedShown || !!(pl.round.tot && pl.round.tot.hinted), first10: first10(pl), boards: pl.round.board || 1 });
       // adapt the clock: slow-but-accurate gets more time next round; very fast finishes slowly give some back
       var sid = pl.round.skill.id, tb = P.math.timeBoost || (P.math.timeBoost = {}), acc = pl.correct + pl.wrong ? pl.correct / (pl.correct + pl.wrong) : 1;
@@ -1479,6 +1508,7 @@
     PL.forEach(setupBoards);
     buildLevel();
     G.grum = !TWO && !STORY && P1.games && P1.games.munch && P1.games.munch.grumbly ? { r: ROWS - 1, c: COLS - 1 } : null;
+    if (STORY && SR && SR.cfg && SR.cfg.boss) A.Meadow.progress(0,PL[0].nOk);
     renderBoard(); setHost('happy'); G.active = true; G.winner = null;
     var rule = $('#rule'); rule.classList.remove('pop'); void rule.offsetWidth; rule.classList.add('pop');
     if (TWO) bubble(MODE === 'team' ? 'Munch your own color — together!' : 'Munch your own color — go!');
@@ -1587,17 +1617,24 @@
   function playStop(i, retry) {
     {
       var cfg = ST.config(P1, i), R = ST.run(P1), stop = ST.STOPS[i], practice = !stop.side && (R.done || i !== R.stop);
+      if (!retry && A.Ladder?.storyPractice) cfg = A.Ladder.storyPractice(P1, i, cfg);
       SR = { i: i, cfg: cfg, practice: practice };
       PL[0].round = { skill: C.byId[cfg.skill], level: cfg.level, nOk: cfg.nOk, timeX: cfg.timeX, story: true, stop: stop, review: false, hard: !!(cfg.hard || cfg.bossHarder), tier: cfg.tier || 0 };
       var artBoss = cfg.boss && A.Story2 && A.Story2.PLACES[A.Story2.placeOfStop(i)].art;
       var oldBanner = document.querySelector('.s2-fight-banner'); if (oldBanner) oldBanner.remove(); document.body.classList.toggle('s2-fighting', !!artBoss);
       if (artBoss) { var place = A.Story2.PLACES[A.Story2.placeOfStop(i)];
         var banner = A.el('<div class="s2-fight-banner"><img alt="" src="' + A.Story2.artURL(place, A.Story2.bossBeaten(P1, place.ix) ? 'portrait_rematch' : 'portrait') + '"><b>Mini boss: ' + A.esc(place.boss) + '</b></div>');
+        if (place.id === 'meadow') {
+          banner.classList.add('meadow');
+          banner.querySelector('b').textContent='Bramble';
+          banner.insertAdjacentHTML('beforeend','<div class="jamTrail" role="progressbar" aria-label="Jam cleared"><span>'+A.Blobs.forProfile(P1)+'</span></div><output></output>');
+        }
         $('#game .top').insertAdjacentElement('afterend', banner);
       }
       var chain = artBoss && !retry ? A.StoryMap2.encounter(P1, i) : Promise.resolve(), sd0 = ST.data(P1); sd0.seen = sd0.seen || {};
       var slug = ST.gameOf(P1, i) === 'slugger';   // game mix: this stop is a Snack Slugger game (story.js gameOf)
       var stand = ST.gameOf(P1, i) === 'stand', bub = ST.gameOf(P1, i) === 'bubble';   // stand1: a Lemonade Stand stop (games/stand, ?mode=story&stop=i)
+      if (stand && A.Story2 && i===A.Story2.LEVELS[1][4]) return goStand(i);
       if (retry) { if (bub) return goBubble(i); if (stand) return goStand(i); if (slug) return goSlugger(i); M.play('game'); startLevel(); return Promise.resolve(); }
       if (!practice && !sd0.seen.prologue && (i === 0 || (ST.stopInfo(P1, i - 1) || {}).placed)) chain = chain.then(function () { sd0.seen.prologue = Date.now(); A.Store.save();
         return UI.card({ cls: 'storycard', tag: ST.WORLD, title: 'The Missing Star-Snacks', art: '<div class="jump">' + A.Blobs.svg({ blob: 'strawberry', expr: 'sad' }) + '</div>', sub: ST.PROLOGUE, btn: "Let's go ▶", voice: ['story_prologue'], minMs: 600 });
@@ -1615,16 +1652,13 @@
         if (gf !== a.friend) { beat = (beat.match(/[^.!?]+[.!?]*\s*/g) || [beat]).map(function (x) { return x.trim(); }).filter(function (x) { return x.indexOf(gName) < 0 && !/^(Hi|Hello)\b/.test(x); }).join(' ') || 'Let\'s find the star-snacks here!'; bv = ['area_' + a.id, { text: beat }]; }
         return UI.card({ cls: 'storycard beat', tag: a.emoji + ' ' + a.name, title: A.Blobs.byId[gf].name + ' says…', art: '<div class="jump">' + A.Blobs.svg({ blob: gf, expr: 'happy' }) + '</div>', sub: beat, btn: 'OK ▶', voice: bv, minMs: 600 });
       });
-      // quality1 (rule 2): the very first Munch stop of a subject runs the same quick check as free Munch (UI.placement), so a
-      // strong kid is never kept on below-band stops just because Story came first. The stop then re-reads its skill.
-      if (!artBoss && !slug && !stand && !bub && !(A.toddler && A.toddler(P1)) && A.Coach && A.Store.settings.placement !== false) chain = chain.then(function () {
-        var sk0 = C.byId[cfg.skill], subj0 = sk0 && C.subjectOf(sk0), cur0 = subj0 && C.current(P1, subj0);
-        if (!cur0 || !A.Coach.wantsPlacement(P1, cur0.id)) return;
-        return UI.placement(P1, cur0).then(function () { A.Store.save(); cfg = ST.config(P1, i); SR.cfg = cfg;
-          PL[0].round = { skill: C.byId[cfg.skill], level: cfg.level, nOk: cfg.nOk, timeX: cfg.timeX, story: true, stop: stop, review: false, hard: !!(cfg.hard || cfg.bossHarder), tier: cfg.tier || 0 }; });
-      });
+      // Story uses the fitted stop immediately. Free Play still offers placement.
       return chain.then(function () {
         if (artBoss) return;
+        if (s2place && A.Story2.placeOfStop(i)===0 && !A.Story2.passed(P1,i)) {
+          if (i===0 && A.Age.of(P1)>=6) return;
+          return A.Meadow.trail(P1,i,A.TITLES[slug?'baseball':stand?'stand':bub?'bubble':'munch']);
+        }
         var parts = stop.side ? ['area_' + stop.area.id].concat(cfg.helper ? ['story_helper'] : []) : ['story_stop', stop.n].concat(cfg.helper ? ['story_helper'] : practice ? ['story_practice'] : []);
         var where = (ST.placeName && ST.placeName(stop)) || stop.area.name;
         if (stop.side && cfg.boss) return cutscene({ title: where + '!', sub: 'Mini boss' + (C.byId[cfg.skill] ? ' · ' + C.byId[cfg.skill].name : ''), voice: ['s2_boss'], heroes: [P1], friends: met(A.Story2 ? [A.Story2.hero(P1)] : ['strawberry']) });

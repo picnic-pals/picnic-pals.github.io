@@ -196,7 +196,7 @@
     gen: function (L) {
       var fx = /^rc_(\d)_(\d+)$/.exec(window.__forceRC || ''), i = fx && +fx[1] === L && G.RC[L][+fx[2]] ? +fx[2] : G.rcPick(L), r = G.RC[L][i], T = r[2], wrong = G.rcWrong(r), id = 'rc_' + L + '_' + i;
       // say = passage + question (the speaker button); sayAuto = question only, used when "Read stories aloud" is off for this player
-      return { text: '<span class="ea-story">' + r[0] + '</span> ' + em(r[1]), hint: r[4] === 'inf' ? 'The story doesn’t say it. Use the clues in the story and think!' : 'Look back at the story. Find the sentence that tells you.',
+      return { text: '<span class="ea-story">' + r[0] + '</span> ' + em(r[1]), hint: r[5] || (r[4] === 'inf' ? 'The story doesn’t say it. Use the clues in the story and think!' : 'Look back at the story. Find the sentence that tells you.'),
         say: [vl(id)], sayAuto: [vl('rcq_' + L + '_' + i)], story: true, kind: r[4], target: T, rc: id, q: r[1],
         good: function () { return wordCell(T, [vl(id)]); }, bad: function () { return wordCell(pick(wrong), [vl(id)]); } };
     } });
@@ -204,7 +204,7 @@
     sk.ask = function (L, n) {
       var r = sk.gen(L), wrong = A.shuffle(G.rcWrong(G.RC[L][+r.rc.split('_')[2]])).slice(0, n - 1), cells = [r.good()].concat(wrong.map(function (w) { return wordCell(w, [r.rc]); }));
       var arr = A.shuffle(cells.slice());
-      return { text: r.text, say: [vl(r.rc)], sayAuto: r.sayAuto, story: true, kind: r.kind, fact: cells[0].fact, answer: arr.indexOf(cells[0]), target: r.target,
+      return { text: r.text, hint:r.hint, say: [vl(r.rc)], sayAuto: r.sayAuto, story: true, kind: r.kind, fact: cells[0].fact, answer: arr.indexOf(cells[0]), target: r.target,
         choices: arr.map(function (c) { return { label: c.label, html: c.html, say: [], k: c.k, long: String(c.label || '').length > 3 }; }) };
     };
   })(SK[SK.length - 1]);

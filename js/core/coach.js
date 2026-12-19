@@ -74,7 +74,7 @@
       if (!hint) { if (wasDue) r.b = Math.min(6, r.b + 1); var dk = dayKey(t); if (r.d.indexOf(dk) < 0) { r.d.push(dk); if (r.d.length > 6) r.d.shift(); } }
     } else { r.m++; r.b = 1; }
     r.due = t + BOX_DAYS[r.b] * DAY;
-    var lg = data(p).log[sid] || (data(p).log[sid] = []); lg.push({ t: t, d: dayKey(t), k: key, c: credit }); if (lg.length > 80) lg.splice(0, lg.length - 80);
+    var lg = data(p).log[sid] || (data(p).log[sid] = []); lg.push({ t: t, d: dayKey(t), k: key, c: credit, help: hint }); if (lg.length > 80) lg.splice(0, lg.length - 80);
     // session signals
     S.n++;
     var sig = { credit: credit, easeOff: false, worked: false, speedUp: false, streak: 0, reask: false };
@@ -98,9 +98,14 @@
   function reaskTake(p, key) { var S = sess(p); S.reask = S.reask.filter(function (q) { return q.k !== key; }); }
 
   /* ---------- mastery ---------- */
+  // Legacy partial credits mean assisted success. Old misses cannot be classified,
+  // so retain them. Hints still support coaching but cannot establish mastery.
+  function independentLog(p,sid) {
+    return (data(p).log[sid] || []).filter(x=>!x.help && (x.c===0 || x.c===1));
+  }
   // Is the skill ready to be mastered? { ok, acc, n, days, why }
   function ready(p, sid) {
-    var R = rule(sid), lg = (data(p).log[sid] || []).slice(-Math.max(R.min, 40)), n = lg.length;
+    var R = rule(sid), lg = independentLog(p,sid).slice(-Math.max(R.min, 40)), n = lg.length;
     var acc = n ? lg.reduce(function (a, x) { return a + x.c; }, 0) / n : 0, days = {}, keys = {};
     lg.forEach(function (x) { days[x.d] = 1; keys[x.k] = 1; });
     var nd = Object.keys(days).length, nk = Object.keys(keys).length, why = [];
@@ -117,7 +122,7 @@
 
   // Keep ~75-85% of questions winnable: -1 = make the next round easier, +1 = can be harder, 0 = fine
   function winnable(p, sid) {
-    var lg = (data(p).log[sid] || []).slice(-20); if (lg.length < 8) return 0;
+    var lg = independentLog(p,sid).slice(-20); if (lg.length < 8) return 0;
     var acc = lg.reduce(function (a, x) { return a + (x.c > 0 ? 1 : 0); }, 0) / lg.length;
     return acc < .75 ? -1 : acc > .9 ? 1 : 0;
   }
@@ -150,7 +155,7 @@
     DAY: DAY, BOX_DAYS: BOX_DAYS, TYPES: TYPES, HINT_CREDIT: HINT_CREDIT, MIX: MIX, typeOf: typeOf, rule: rule, dayKey: dayKey,
     setClock: function (fn) { clock = fn || function () { return Date.now(); }; }, now: now,
     data: data, item: item, items: items, answer: answer, session: sess, resetSession: resetSession, reaskDue: reaskDue, reaskTake: reaskTake,
-    ready: ready, winnable: winnable, dueItems: dueItems, nextDue: nextDue, lastSeen: lastSeen, mostMissed: mostMissed, boxShare: boxShare,
+    independentLog: independentLog, ready: ready, winnable: winnable, dueItems: dueItems, nextDue: nextDue, lastSeen: lastSeen, mostMissed: mostMissed, boxShare: boxShare,
     bucket: bucket, chooseSlot: chooseSlot, testOutPassed: testOutPassed, bumpItems: bumpItems
   };
   A.Coach = Coach;

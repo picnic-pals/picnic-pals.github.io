@@ -96,7 +96,7 @@
     if (!gid || !BY[gid] || BY[gid].boss) return; var b = bk(p), t = b.tmp[gid] || (b.tmp[gid] = [0, 0]); t[ok ? 0 : 1]++;
   }
   function tally(p, sid, ok, opt) {
-    if (!p || p.guest || !sid || (opt && opt.review)) return; add(p, SKILL_G[sid], ok);
+    if (!p || p.guest || !sid || (opt && (opt.review || opt.retry || opt.untouched))) return; add(p, SKILL_G[sid], ok);
   }
   /* Munch boards that are not the round's own skill (library science / social studies boards, new add/subtract and shape generators) */
   function munchBoard(p, R, ok) {
