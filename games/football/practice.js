@@ -40,7 +40,7 @@
         prompt.includes('×')?'Add equal groups.':'Start with the larger number. Count on.';
     }
     if(!prompt||prompt.length>65||choices.some(c=>!c.picture&&c.label.length>12))return;
-    const item=q.f?.label||[prompt,picture||'',correct].join('|');
+    const item=A.Questions.practiceKey(q);
     const assisted=!!(step.hint||step.guided||step.tierHint||q.tierHint);
     return {id:q.skill,kind:subject,skill:q.skill,level:q.level,prompt,picture,dots,say,hint,
       ask:reading?'Choose your play.':'Find the answer.',choices,answer:q.answer,item,assisted,
@@ -92,7 +92,7 @@
       const help=q.assisted||retry;
       const ms=help?null:q.clock?.()??null;
       E.record(p,'football',q.skill,q.item,ok,{help,retry,level:q.level,clock:()=>ms});
-      if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,ms,hint:help,guided:q.guided,
+      if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,level:q.level,ms,hint:help,guided:q.guided,
         review:q.review,choices:q.choices.length});
     }
   };

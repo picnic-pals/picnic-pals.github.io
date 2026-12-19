@@ -27,3 +27,15 @@ Math Picnic also looks for a comparison relationship that was difficult on two d
 On entry to a regular Chomp Champ Story stop, the game can revisit a due skill from the same subject that the player has already practiced. The oldest due date wins, with the closest difficulty breaking ties. The scheduled level must be within 0.4 of the planned board on the difficulty scale and inside the player's review range. The regular board stays when it already covers a due skill. Little Steps, bosses, helper boards, parent pins and other games keep their own plans.
 
 Opening a map or level grants no credit. The usual Story answer rules apply, including assistance and retry handling. This uses the existing recall schedule without adding a save field or a separate quiz. See tests/story-review.cjs.
+
+### Independent practice and Story selection
+
+The adaptive math and reading ladder keeps up to 20 recent independent answers per skill in `skills[id].recall.work`. Each row contains the item fingerprint (null when unavailable), correctness and level. This window includes reviews. The subject chart still excludes reviews. Old counts alone cannot establish variety. Previous awards remain in place. Skill reset removes the window.
+
+A new pending check needs at least ten attempts, 85% accuracy, six different items solved, a correct identified item at the top ladder level, and a subject rating at least 0.3 above that level. A later due review must meet the evidence gate again. The first due check controls the interval for that day. Hints leave the rating unchanged. A new skill with fewer than six identifiable items needs additional content or a separately validated rule before this ladder can award mastery. Classic game rules and Grade 3 checks are separate.
+
+Snack Slugger and Picnic Pass identify a question by the problem and target, ignoring distractor order. Chomp Champ marks its whole review board as review and treats picture-hint tiers as helped. A support turn never adds a distinct independent success.
+
+Story uses the comparison planner from Math Picnic. A miss, help or due comparison takes priority over a second operation. Advancement requires four different independent solves among the last five comparisons covering all three unknowns. When the 400-event log rolls over, `learn.trailPast` keeps up to 20 older comparison rows and six per supported lesson topic for planning only. Skill reset removes matching archived rows. No typed answers or new network requests are involved.
+
+Thresholds are provisional. Recheck them against later independent accuracy and retention across play sessions. See tests/learning-scenarios.cjs.

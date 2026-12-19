@@ -135,7 +135,20 @@
         }
         html += '<small>Reviews come up during regular play when the skill fits the current level.</small>';
       }
-      if (rate) html += delayed(list);
+      if (rate) {
+        const practiced = list.map(skill=>({skill,...A.Ladder.evidence(p.skills[skill.id])}))
+          .filter(row=>row.attempts);
+        if (practiced.length) {
+          html += '<details class="famEvidence"><summary>Independent practice by skill</summary>'+
+            '<small>Up to 20 recent first tries per skill, including reviews. Hints and retries are excluded.</small>';
+          for (const row of practiced) {
+            html += '<p><b>'+A.esc(row.skill.name)+'</b> · '+row.correct+' of '+row.attempts+' correct<br>'+
+              row.distinct+' different '+(row.distinct===1?'item':'items')+' solved</p>';
+          }
+          html += '</details>';
+        }
+        html += delayed(list);
+      }
       if (focus) html += '<div class="famIdea"><b>'+(support.length || (next && !next.plan.passed)?'Needs practice':due.length?'Due for review':'Try together')+' · '+
         A.esc(focus.name)+'</b><p>'+idea(subject,focus)+'</p></div>';
       return html+'</article>';
@@ -202,7 +215,7 @@
           (A.Levels.soon(p, x.id) ? ' <small class="soon" data-soon="' + x.id + '">starts at the top skill · more coming soon</small>' : '') + '</label>';
       }).join(' ') + '<p class="muted">Sets where each subject starts (earlier skills count as placed). <b>Auto</b> starts by age: 2–3 at counting to 3 and big letters; 4 at counting to 10 and beginning sounds; 5 at counting to 20 and first sight words; 6 at adding to 10 and short-vowel words; 7 at doubles and homophones; 8+ at doubles and prefixes &amp; suffixes. A short warm-up (a few questions, it stops at the first miss) then moves the start up. Skills stay in the grade band for the age unless you pick a grade here. Too easy or too hard? The game still moves up and down on its own.</p></div>';
     }
-    h += (A.Ladder && A.Ladder.on(p)) ? '<p class="muted">Smart levels: each subject is one fine ladder of small steps. A skill is <b>mastered</b> once she is well past it and then gets it right again in a review on a later day. About 1 question in 8 is a quick review of a different mastered skill.</p>' : '<p class="muted">Each subject is its own ladder. A skill is <b>mastered</b> after 2 rounds of 80%+ at its top level; then the next skill in that subject unlocks. Every 4th round of a subject is a quick review of a mastered skill. In ' + A.TITLES.baseball + ' each half-inning counts as one round.</p>';
+    h += (A.Ladder && A.Ladder.on(p)) ? '<p class="muted">Smart levels: each subject is one fine ladder of small steps. New mastery checks require at least 10 independent attempts, 85% recent accuracy and six different items solved. When the level fits, a correct independent review on a later day confirms mastery.</p>' : '<p class="muted">Each subject is its own ladder. A skill is <b>mastered</b> after 2 rounds of 80%+ at its top level; then the next skill in that subject unlocks. Every 4th round of a subject is a quick review of a mastered skill. In ' + A.TITLES.baseball + ' each half-inning counts as one round.</p>';
     h += '<div class="togs" style="margin-bottom:12px">' +
       tog('pin', 'Stay on the chosen skill', 'Turns off automatic moving to new skills (levels still adjust).', p.math.pin) +
       (A.ReadAloud ? tog('readstories', 'Read stories aloud', 'Reading stories: read the story out loud by itself. Auto: on for age 5 and under, off for 6+ (they read it, and only the question is spoken). The 🔊 button always reads it.', A.ReadAloud.on(p)) : '') +
