@@ -38,7 +38,7 @@ const assert=require('node:assert/strict');
     for(let i=0;i<3;i++){
       for(const u of [p,q]){
         const sk=L.pick(u,'math',{mc:true});
-        L.answer(u,'math',sk.skill,u===p);
+        L.answer(u,'math',sk.skill,u===p,{key:'pair'+i});
       }
     }
     topics.push(plan());

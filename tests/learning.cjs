@@ -25,7 +25,7 @@ async function run() {
         for (let i=0;i<80;i++) {
           const q = L.pick(p,subject,{mc:true});
           if (q.guided) guided++;
-          C.recordAnswer(p,q.skill,pattern(i),{ms,choices:q.choices || 4,hint:q.hint,guided:q.guided});
+          C.recordAnswer(p,q.skill,pattern(i),{key:i,ms,choices:q.choices || 4,hint:q.hint,guided:q.guided});
         }
         if (!Number.isFinite(state.th) || !state.n) throw Error('Missing learning events');
         return {gain:state.th-start,guided,pending:Object.values(state.mast).filter(m=>!m.done).length};
@@ -51,7 +51,7 @@ async function run() {
         s.th=L.topRung('math',sid).d+3;
         delete s.mast[sid];
         p.skills[sid].status='open';
-        for(let i=0;i<L.CFG.mastMin;i++) C.recordAnswer(p,sid,correct,options);
+        for(let i=0;i<L.CFG.mastMin;i++) C.recordAnswer(p,sid,correct,{key:i,...options});
         return p;
       }
       const retryKid=learner(), rate=L.state(retryKid,'math');
@@ -78,9 +78,9 @@ async function run() {
       checks.guidedOnly = !pending(practice({guided:true}));
       checks.errorsOnly = !pending(practice({},false));
       const supported = practice({hint:true});
-      for(let i=1;i<L.CFG.mastMin;i++) C.recordAnswer(supported,sid,true);
+      for(let i=1;i<L.CFG.mastMin;i++) C.recordAnswer(supported,sid,true,{key:i});
       checks.partialEvidence = !pending(supported);
-      C.recordAnswer(supported,sid,true);
+      C.recordAnswer(supported,sid,true,{key:0});
       checks.independentRecovery = !!pending(supported);
       const legacy = practice({hint:true});
       delete L.state(legacy,'math').independent;
@@ -97,7 +97,7 @@ async function run() {
       checks.saveRoundTrip = pending(restore())?.due === L.dayN()+1;
       function review(ok, hint=false) {
         const p=restore();
-        C.recordAnswer(p,sid,ok,{review:true,hint});
+        C.recordAnswer(p,sid,ok,{review:true,hint,key:'return'});
         return pending(p);
       }
       checks.sameDay = !review(true).done;

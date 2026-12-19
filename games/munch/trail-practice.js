@@ -2,7 +2,7 @@
 (function(A){
   'use strict';
   function plan(p){
-    const rows=A.PracticeEvidence.history(p).filter(x=>!x.retry);
+    const rows=A.PracticeEvidence.trailHistory(p);
     const recent=key=>rows.filter(x=>x.skill.startsWith(key)||
       (key==='math:compare:'&&x.comparison));
     function ready(key,n=3){
@@ -21,22 +21,18 @@
     }
     const earned=id=>p.skills?.[id]?.status==='mastered'&&!p.skills[id].placed;
     // Carry independent arcade work into the next lesson without calling it mastery.
-    const practiced=(subject,id)=>earned(id)||(p.learn?.rate?.[subject]?.independent?.[id]||0)>=3;
+    const practiced=id=>earned(id)||A.Ladder.evidence(p.skills?.[id]).practiced;
     const math=band('math'),reading=band('reading');
     const bonds='math:Number bonds', tens='math:Place value', compare='math:compare:', steps='math:Two steps';
     const comparisons=recent(compare);
-    const kinds=new Set(comparisons.slice(-5).filter(x=>x.ok&&!x.help)
-      .map(x=>x.comparison||x.skill.split(':').pop()));
-    const strong=ready(compare,4)&&kinds.size>=2;
     const latestStory=rows.filter(x=>x.skill===steps||x.skill.startsWith(compare)||x.comparison).at(-1);
     const review=support(steps)&&latestStory?.skill===steps;
     let topic='Compare groups';
-    if(strong&&!review&&!A.PracticeEvidence.comparisonPlan(p).overdue)topic='Two steps';
-    else if(support(compare)&&!ready(tens))topic='Place value';
+    if(!review&&A.PracticeEvidence.comparisonPlan(p).readyForTwoSteps)topic='Two steps';
     else if(!comparisons.length&&math!=null){
-      const counting=math===0&&!ready('math:Counting')&&!practiced('math','count10');
-      const needsBonds=math<2&&!ready(bonds)&&!practiced('math','make10');
-      if(!ready(tens)&&!practiced('math','teen')){
+      const counting=math===0&&!ready('math:Counting')&&!practiced('count10');
+      const needsBonds=math<2&&!ready(bonds)&&!practiced('make10');
+      if(!ready(tens)&&!practiced('teen')){
         if(needsBonds)topic=counting?'Counting':'Number bonds';
         else topic='Place value';
       }
@@ -45,10 +41,17 @@
     const last=sounds.slice(-6);
     const fluent=new Set(last.filter(x=>x.ok&&!x.help).map(x=>x.item)).size>=5;
     const stories=recent('word:story');
-    const lastWord=rows.filter(x=>x.game==='word').at(-1);
-    const revisitSounds=support('word:story0')&&lastWord?.skill==='word:story0';
-    const read=!revisitSounds&&(fluent||practiced('reading','cvc')||reading>=2||stories.length>0);
-    const reviewStory=support('word:story1')&&lastWord?.skill==='word:story1';
+    // Return from a support set after varied independent practice. A single
+    // unrelated word or an assisted answer cannot erase the support need.
+    function recovering(key,match){
+      if(!support(key))return false;
+      const since=rows.slice(rows.lastIndexOf(recent(key).at(-1))+1).filter(match).slice(-4);
+      return !since.at(-1)?.ok || since.at(-1).help ||
+        new Set(since.filter(x=>x.ok&&!x.help).map(x=>x.item)).size<3;
+    }
+    const revisitSounds=recovering('word:story0',x=>sounds.includes(x));
+    const read=!revisitSounds&&(fluent||practiced('cvc')||reading>=2||stories.length>0);
+    const reviewStory=recovering('word:story1',x=>x.skill==='word:story0');
     const level=ready('word:story0')&&!reviewStory?1:0;
     return {topic,guide:support('math:'+topic)&&!recent('math:'+topic).at(-1)?.help,
       sounds,read,level,stories,offset:recent('math:'+topic).length};

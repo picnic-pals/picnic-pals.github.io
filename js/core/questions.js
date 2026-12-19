@@ -286,5 +286,13 @@
     if (nx && (!little || nx.skill.id === sid)) return { skill: nx.skill, level: nx.level, atLevel: false, offset: 1, hard: nx.skill.id !== sid ? false : false };
     return { skill: here.skill, level: here.level, hard: true, atLevel: true, offset: 1 };
   }
-  A.Questions = { make: make, ASK: ASK, fromGen: fromGen, ladder: ladder, step: step, size: size, spread: spread, easySize: easySize };
+  // A new order or set of distractors is still the same problem. Include
+  // the target for repeated prompts such as "Which word is this?".
+  function practiceKey(q) {
+    const text = String(q.text || '').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+    const fact = /^(?:What[’']s )?(\d+)\s*([+−-])\s*(\d+)\s*=?\s*\??$/i.exec(text);
+    if (fact) return fact[1]+' '+(fact[2]==='-'?'−':fact[2])+' '+fact[3];
+    return [text,ansLabel(q)].filter(Boolean).join(' → ');
+  }
+  A.Questions = { practiceKey, make: make, ASK: ASK, fromGen: fromGen, ladder: ladder, step: step, size: size, spread: spread, easySize: easySize };
 })(window.Arcade);
