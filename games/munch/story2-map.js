@@ -18,10 +18,10 @@
   function img(id, pose) { return A.Blobs.art(id, pose || 'front', 256); }
   function say(parts, kind) { try { return V.say(parts, { kind: kind || 'name' }); } catch (e) { return Promise.resolve(); } }
   /* tiny place sounds (WebAudio, no files) */
-  var AC = null;
-  function tone(f0, f1, dur, type, vol, at) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime + (at || 0), o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .15, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + .05); } catch (e) {} }
+  // Use the same unlocked context and volume controls as Chomp Champ.
+  function tone(f0, f1, dur, type, vol, at) {
+    A.Audio.tone(f0, dur, { to: f1, type: type, vol: vol, when: at });
+  }
   var SOUNDS = {
     chirp: function () { tone(2400, 3200, .08, 'sine', .08); tone(2600, 3600, .08, 'sine', .08, .12); },
     ribbit: function () { tone(220, 160, .12, 'square', .06); tone(240, 170, .14, 'square', .06, .16); },
@@ -435,11 +435,13 @@
         return '<button class="bigbtn' + go + hit + '" data-action="' + b[0] + '">' + A.esc(b[1]) + '</button>';
       }).join('');
       var ov = A.el('<div class="' + cls + '" role="dialog" aria-modal="true" aria-label="' + A.esc(o.title) + '"><div class="s2-story-card"><h2>' + A.esc(o.silTitle || o.title) + '</h2>' + o.art + '<p>' + A.esc(o.text) + '</p><div class="s2-story-actions">' + btns + '<button class="s2-read s2-hit" data-action="read">Hear again</button></div></div></div>');
+      var footfalls = [];
+      function stopSteps() { footfalls.forEach(clearTimeout); footfalls = []; }
       var done = false, unveiled = !o.reveal || reduceMotion(), revealTimer = 0;
       function setTitle(s) { var h = ov.querySelector('h2'); if (h) h.textContent = s; ov.setAttribute('aria-label', s); }
       function unveil() {
         if (unveiled) return;
-        unveiled = true;
+        stopSteps(); unveiled = true;
         if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; }
         ov.classList.remove('is-sil'); ov.classList.add('is-on');
         if (o.title) setTitle(o.title);
@@ -452,7 +454,7 @@
         V.stop();
         say([{id:o.clip, text:(unveiled ? o.title : (o.silTitle || o.title))+'. '+o.text}],requested?'tap':'name');
       }
-      function finish(value) { if (done) return; done = true; unveiled = true; if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; } V.stop(); if (o.reveal) A.StoryMap2.revealState = null; document.removeEventListener('keydown', key, true); ov.remove(); UI.cardOpen = !!document.querySelector('.overlay.on'); if (prior && prior.isConnected) prior.focus({ preventScroll: true }); resolve(value); }
+      function finish(value) { if (done) return; stopSteps(); done = true; unveiled = true; if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; } V.stop(); if (o.reveal) A.StoryMap2.revealState = null; document.removeEventListener('keydown', key, true); ov.remove(); UI.cardOpen = !!document.querySelector('.overlay.on'); if (prior && prior.isConnected) prior.focus({ preventScroll: true }); resolve(value); }
       function key(e) {
         if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return finish(o.buttons.some(function (b) { return b[0] === 'skip'; }) ? 'skip' : o.buttons.some(function (b) { return b[0] === 'map'; }) ? 'map' : o.buttons[0][0]); }
         if (e.key === 'Tab') { var bs = A.$$('button', ov), at = bs.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); bs[(at + (e.shiftKey ? bs.length - 1 : 1)) % bs.length].focus(); }
@@ -470,7 +472,16 @@
       });
       if (o.reveal && !reduceMotion()) {
         ov.classList.add('is-sil'); A.StoryMap2.revealState = 'sil';
-        revealTimer = setTimeout(unveil, REVEAL_MS);
+        if (o.entry) {
+          [260, 990, 1710].forEach(function (ms, i) {
+            footfalls.push(setTimeout(function () {
+              if (done || unveiled) return;
+              tone(o.entry[1][i], o.entry[1][i] * o.entry[2], .24, 'triangle', .13 + .03*i);
+              if (i === 1) setTitle('Who’s there?');
+            }, ms));
+          });
+        }
+        revealTimer = setTimeout(unveil, o.entry ? 2480 : REVEAL_MS);
       } else if (o.reveal) { ov.classList.add('is-on'); A.StoryMap2.revealState = 'on'; }
       document.body.appendChild(ov); UI.cardOpen = true; document.addEventListener('keydown', key, true);
       if (ov.classList.contains('is-on')) requestAnimationFrame(function () { fitFaceoff(ov); });
@@ -514,12 +525,22 @@
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow
     if (rematch) return '<img class="s2-portrait" alt="' + A.esc(pl.boss) + ' is ready for a rematch" src="' + S2.artURL(pl, 'portrait_rematch') + '"><div class="s2-vs"><img class="s2-reveal-hero" alt="" src="' + img(heroId, 'happy') + '"><img class="s2-reveal-boss" alt="' + A.esc(pl.boss) + '" src="' + S2.artURL(pl, 'portrait_rematch') + '"></div>';
-    var sil = A.StoryArt ? A.StoryArt.silhouetteURL(pl.id) : S2.artURL(pl, 'locked_scene');
+    var sil = S2.artURL(pl, 'portrait');
     return '<div class="s2-reveal-frame">' +
       '<div class="s2-sil-wrap"><img class="s2-reveal-sil" alt="A silhouette is waiting" src="' + sil + '"></div>' +
       faceoffArt(pl, heroId) +
       '</div>';
   }
+  // Opening caption, three beats and pitch sweep for each entrance.
+  var entries = {
+    meadow: ['Thump…', [165,150,135], .48],
+    lagoon: ['Splash!', [300,480,660], 1.55],
+    hills: ['Up, up…', [262,330,392], 1.1],
+    woods: ['Rustle…', [330,247,330], .8],
+    peaks: ['Flip!', [294,440,588], 1.5],
+    bay: ['Roll…', [220,185,147], .7],
+    caves: ['Rumble…', [196,147,98], .55]
+  };
   function encounter(p, i) {
     var k = S2.placeOfStop(i), pl = S2.PLACES[k], rematch = S2.bossBeaten(p, k), heroId = S2.hero(p);
     if (rematch) {
@@ -528,10 +549,12 @@
         clip:pl.id==='meadow'?'bramble_rematch':undefined, text: pl.boss + ' is ready to play again! Same skills, a few more snacks. Take your time.',
         buttons: [['next', 'Go']] });
     }
-    return bossPanel({ cls: 's2-reveal', reveal: true, silTitle: 'Look!', title: pl.boss,
+    var meadow = pl.id === 'meadow';
+    return bossPanel({ cls: 's2-reveal boss-entry enter-' + pl.id, reveal: true,
+      entry: entries[pl.id], silTitle: entries[pl.id][0], title: pl.boss,
       art: revealArt(pl, heroId, false),
-      clip:pl.id==='meadow'?'bramble_start':undefined, text: k===0 ? S2.heroName(heroId)+', I spilled my jam! Each right answer clears a step. Help me free our friend!' : 'A picnic friend is waiting. Take your time, then tap Go!',
-      buttons: [['next', 'Go'], ['skip', 'Skip']] });
+      clip:meadow?'meadow_rescue':undefined, text: meadow ? 'Dora Dumpling calls out: “Help! Bramble’s jam blocks the path. Each right answer clears a step. Can you reach me?”' : 'A picnic friend is waiting. Take your time, then tap Go!',
+      buttons: [['next', meadow ? 'Help Dora' : 'Go'], ['skip', 'Skip']] });
   }
   function retryBoss(p, i) {
     var pl = S2.PLACES[S2.placeOfStop(i)];

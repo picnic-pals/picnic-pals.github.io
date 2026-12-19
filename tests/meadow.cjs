@@ -24,6 +24,10 @@ const assert=require('node:assert/strict');
       const pg=a.StoryBook.pageOf(i,v);
       if(!a.Voice.ttsFor(pg.id))missing.push(pg.id);
     }
+    for(const {id} of a.Blobs.CAST) for(const i of [1,5]) for(const v of ['simple','rich']){
+      const key='storybook_'+i+'_'+v+'_'+id;
+      if(!a.Voice.ttsFor(key))missing.push(key);
+    }
     return missing;
   }),[]);
   assert.equal(await page.evaluate(()=>Arcade.StoryBook.seen(Arcade.Store.active())),false);
@@ -33,6 +37,20 @@ const assert=require('node:assert/strict');
   await tap('#sbkDots [data-p="3"]');
   assert.match(await page.innerText('#sbkTxt'),/Whoosh!/);
   await tap('#sbkDots [data-p="4"]');
+  for(const [width,height] of [[820,1060],[1180,820],[667,375],[320,568],[1024,768]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>{
+      const tx=document.querySelector('#sbkTxt'),line=tx.firstChild;
+      const img=document.querySelector('#sbkImg').getBoundingClientRect();
+      const text=tx.getBoundingClientRect();
+      return img.width>=innerWidth*.45 && (img.right<=text.left+1 || img.bottom<=text.top+1) &&
+        line.offsetHeight<=tx.clientHeight && line.scrollWidth<=tx.clientWidth &&
+        ['#sbkNext','#sbkPrev','#sbkSkip','#sbkStage'].every(sel=>{
+          const r=document.querySelector(sel).getBoundingClientRect();
+          return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth;
+        });
+    });
+  }
   await page.waitForSelector('#sbkNext:not(.pace-wait)');
   await tap('#sbkNext');
   await page.waitForFunction(()=>!!Arcade.Store.active().story.introFinished);
@@ -131,7 +149,7 @@ const assert=require('node:assert/strict');
   await tap('.s2-place');
   await page.waitForSelector('.meadowLife');
   await tap('.s2-lv.boss');
-  await page.getByText(/I spilled my jam/).waitFor();
+  await page.getByText(/Dora Dumpling calls out/).waitFor();
   await tap('.s2-reveal [data-action="next"]');
   await page.waitForFunction(()=>window.__munch.G.active);
   await page.evaluate(()=>{

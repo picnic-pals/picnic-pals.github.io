@@ -20,13 +20,23 @@
   function ctx(force) {
     if (!force && !S().sound) return null;
     try {
-      if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
-      if (AC.state === 'suspended') AC.resume();
+      if (!AC || AC.state === 'closed') { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+      // iPad Safari may interrupt Web Audio while the narration element still plays.
+      if (AC.state === 'suspended' || AC.state === 'interrupted') {
+        var pending = AC.resume();
+        if (pending && pending.catch) pending.catch(function () {}); // retry on the next gesture
+      }
     } catch (e) { return null; }
     return AC;
   }
+  // Touch activation can arrive at touchend, after the initial pointerdown.
+  function retryEffects() {
+    if (AC && AC.state !== 'running' && S().sound && lvl('sfxVol')) ctx();
+  }
+  document.addEventListener('touchend', retryEffects, { capture: true, passive: true });
+  document.addEventListener('keydown', retryEffects, true);
   function tone(f, dur, o) {
-    o = o || {}; var a = ctx(); if (!a) return; var t = a.currentTime + (o.when || 0);
+    o = o || {}; if (!lvl('sfxVol')) return; var a = ctx(); if (!a) return; var t = a.currentTime + (o.when || 0);
     var osc = a.createOscillator(), g = a.createGain(); osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f, t);
     if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
     var v = Math.max(0.0002, (o.vol || .18) * lvl('sfxVol')); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
