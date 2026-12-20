@@ -1809,6 +1809,9 @@
   var KEYS2 = { w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1] };
   function flashKey(sel) { var el = A.$('#keys kbd[data-k="' + sel + '"]'); if (!el) return; el.classList.add('hit'); setTimeout(function () { el.classList.remove('hit'); }, 140); }
   document.addEventListener('keydown', function (e) {
+    // The board listens in capture phase. Leave native dialog keys, including
+    // Enter and Space on a lesson answer, to the foreground activity.
+    if (e.target?.closest?.('dialog[open]')) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (DEMO && DEMO.on) {
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape' || (e.key && e.key.toLowerCase() === 'f')) {
