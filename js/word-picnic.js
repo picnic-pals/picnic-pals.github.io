@@ -95,7 +95,7 @@
     d.querySelector('header').firstChild.replaceWith(A.el('<span><span class="host" aria-hidden="true">'+A.Blobs.svg({blob:'apple',expr:'happy'})+'</span>Word Picnic</span>'));
     const parts=d.querySelector('section'), controls=d.querySelector('footer');
     const note=d.querySelector('small'), message=d.querySelector('p');
-    let index=start, solved=0, advance, generation=0, source, delay;
+    let index=start, solved=0, generation=0, source, delay;
     const clips=new Map();
     (trail ? document.getElementById('s2map') : document.getElementById('games')).appendChild(d);
     d.querySelector('button').onclick=()=>d.close();
@@ -104,7 +104,7 @@
     }
     d.onkeydown=A.cycleDialogButtons;
     window.addEventListener('keydown',escape,true);
-    d.onclose=()=>{stop();window.removeEventListener('keydown',escape,true);signal('close'); d.remove();clearTimeout(advance);
+    d.onclose=()=>{stop();window.removeEventListener('keydown',escape,true);signal('close'); d.remove();
       if(trail)trail.close(solved===trail.count);};
     d.showModal();
     const signal=type=>d.dispatchEvent(new CustomEvent('picnic:lesson',{
@@ -256,12 +256,12 @@
           if(trail){
             solved++;
             note.textContent=solved===trail.count?'Trail clues found!':'Clue '+solved+' of '+trail.count;
-            play(target,[2]);
-            advance=setTimeout(()=>{
-              if(!d.open)return;
+            const clip=['pw_','c_','spell_'].map(prefix=>prefix+target).find(id=>A.Voice.ttsFor(id));
+            const voice=voiced && clip && A.Voice.say([{id:clip,text:target}],{kind:'tap',bubble:false});
+            A.afterStoryAnswer(d,voice,()=>{
               if(solved===trail.count)d.close();
               else { index=order[solved]; challenge(); }
-            },1800);
+            },controls);
             return;
           }
           if(index===5)signal('set-complete');
@@ -277,7 +277,7 @@
           }
           cluePath.insertAdjacentHTML('beforeend',A.Icons.html('object.basket',{size:36,decorative:true}));
           note.prepend(cluePath);
-          button(parts,target,()=>play(target,[2]));
+          button(parts,target,()=>play(target,[2])).dataset.readHelp='';
           button(controls,'Next word',()=>{
             index=(index+1)%rounds.length;
             if(!index) rounds=freeSet();
@@ -287,7 +287,7 @@
         });
       }
       if(trail)note.textContent='Find the lost clues · '+(solved+1)+' of '+trail.count;
-      if(voiced) button(controls,'Hear clue',readClue);
+      if(voiced) button(controls,'Hear clue',readClue).dataset.readHelp='';
       parts.firstChild.focus();
       button(controls,'Help me',help);
       if(guided)help();
@@ -330,9 +330,7 @@
           controls.replaceChildren();
           note.textContent='You got it! '+answer;
           solved++;
-          advance=setTimeout(()=>{
-            if(d.open)solved===trail.count?d.close():passage();
-          },1800);
+          A.afterStoryAnswer(d,null,()=>solved===trail.count?d.close():passage(),controls);
         });
       }
       function readStory(){

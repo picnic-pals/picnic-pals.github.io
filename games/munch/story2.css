@@ -584,3 +584,8 @@ html[data-stage="landscape"] .boss-entry .s2-story-card p { max-width:none; font
 html[data-stage="landscape"] .boss-entry .s2-story-actions { grid-row:4; width:100%; }
 html[data-stage="landscape"] .boss-entry .s2-story-card { position:relative; padding-bottom:14px; }
 html[data-stage="landscape"] .boss-entry .s2-story-actions button { font-size:26px; padding-inline:24px; }
+
+/* Optional controls share the answer area. Ordinary play advances hands-free. */
+:is(#wordPicnic,#makeTen) footer button.trailNext {background:#126956;color:white;box-shadow:0 3px #084737}
+:is(#wordPicnic,#makeTen) footer button.trailPause {background:#ede4ff;color:#382d59;box-shadow:0 3px #d6bfef}
+:is(#wordPicnic,#makeTen) footer .trailPause[hidden] {display:none}

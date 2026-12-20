@@ -63,9 +63,16 @@
 #makeTen button.appleBasket:disabled {background:#daf6dc;box-shadow:inset 0 0 0 2px #388862}
 
 #makeTen .compareStory {font-size:clamp(18px,4vw,22px);line-height:1.35;text-align:left;padding:10px 12px;background:white;border-radius:14px}
-#makeTen .pairedBars {display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;text-align:left;margin:12px 0;font-size:16px}
-#makeTen .pairedBars b,#makeTen .pairedBars strong {display:inline-block;width:50%;padding:4px 0;text-align:center;border-radius:6px;color:#193c39;background:#b5eedb}
+#makeTen .compareStory strong {color:#215c50}
+#makeTen .pairedBars {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;margin:10px 0;font-size:16px}
+#makeTen .pairLine {display:grid;position:relative;align-items:center;justify-items:center;row-gap:2px}
+#makeTen .pairLine img {width:100%;max-width:29px;height:26px;object-fit:contain}
+#makeTen .pairedBars b,#makeTen .pairedBars strong {grid-row:2;width:100%;text-align:center;border-radius:6px;line-height:1.35;color:#193c39;background:#b5eedb}
 #makeTen .pairedBars strong {background:#ffe09b;color:#603715}
+@media (prefers-reduced-motion:no-preference) {
+  #makeTen .pairLine img {animation:pairIn .2s ease-out var(--beat) backwards}
+  @keyframes pairIn {from{transform:translateY(-5px);opacity:0}}
+}
 #makeTen:has(.compareStory) footer {flex-wrap:wrap}
 #makeTen:has(.compareStory) footer button {flex:1 0 auto}
 #makeTen:has(.compareStory) .sum {font-size:24px}
@@ -86,8 +93,6 @@
 }
 #makeTen:has(.compareStory) > .ppStrip .ppBasketWrap {flex-basis:128px;width:128px}
 #makeTen:has(.compareStory) > .ppStrip {margin:2px 0;padding-top:4px}
-#makeTen .pairedBars b {width:var(--paired,50%)}
-#makeTen .pairedBars strong {width:calc(100% - var(--paired,50%))}
 #makeTen button.compareListen {float:right;margin:0 0 4px 8px;font-size:16px;padding:6px 10px;min-height:44px;background:#dceeff;color:#203965;box-shadow:0 2px #95c2ea}
 @media (max-width:360px) and (orientation:portrait){
   #makeTen:has(.compareStory) .pairedBars {margin:6px 0}
@@ -107,3 +112,16 @@
 }
 #makeTen.trailPack:has(.choice) h2::after {content:"Tap or drag to the basket";display:block;font-size:13px;color:#37614e;line-height:1.2}
 #makeTen.trailPack:has(.compareStory) footer .choice {min-width:50px;padding-inline:8px}
+#makeTen .pairLine img[src*="spoon_"],#makeTen .pairLine img[src*="/fork."] {filter:brightness(.68) contrast(1.45)}
+@media(max-width:370px) {
+  dialog#makeTen:has(.compareStory) {padding:10px;max-height:96dvh}
+  #makeTen:has(.compareStory) > .ppStrip {min-height:45px}
+  #makeTen:has(.compareStory) > .ppStrip .ppBuddy {width:44px;height:44px}
+  #makeTen:has(.compareStory) > .ppStrip .ppBasketWrap {flex-basis:78px;width:78px}
+  #makeTen:has(.compareStory) .ppBubble {font-size:12px;left:39px;top:4px;padding:4px}
+  #makeTen:has(.compareStory) .sum {margin:4px auto}
+  #makeTen:has(.compareStory) footer {gap:6px}
+  #makeTen:has(.compareStory) footer button {font-size:16px;padding-inline:6px}
+  #makeTen:has(.compareStory) footer button.choice {font-size:22px;min-width:46px}
+  #makeTen .compareStory {font-size:17px}
+}
