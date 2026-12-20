@@ -36,6 +36,7 @@ const assert=require('node:assert/strict');
     assert.equal(mask.replace('_',base[mask.indexOf('_')]),base);
     const question=await dialog.locator('p strong').innerText();
     assert.match(question,/\?$/);
+    assert.doesNotMatch(await dialog.locator('p').textContent(),/change the/i);
     assert.doesNotMatch(question,new RegExp('\\b'+target+'\\b','i'));
     return question;
    }
@@ -75,7 +76,7 @@ const assert=require('node:assert/strict');
     await checkQuestion(target);
     if(target==='cat'){await tap('Help me');assert.match(await dialog.locator('small').innerText(),/Keep/);}
     const prompt=await dialog.locator('p,small,footer').allTextContents();
-    assert.ok(prompt[0].includes(place+' letter'));
+    assert.equal((await dialog.locator('.swapModel span').last().textContent()).indexOf('_'),['first','middle','last'].indexOf(place));
     assert.doesNotMatch(prompt.join(' '),new RegExp('\\b'+target+'\\b|hear|listen','i'));
     await tap(target);
     await tap('Next word');

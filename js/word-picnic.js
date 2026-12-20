@@ -202,16 +202,19 @@
       const i=[0,1,2].find(n=>word[n]!==target[n]);
       const place=['first','middle','last'][i];
       const id='swap_'+word+'_'+target;
-      const instruction='Change the '+place+' letter in '+word+'.';
-      const clue=instruction+' '+questions[id];
+      const clue=questions[id];
       const settings=A.Store.settings;
       const voiced=settings.voice && !settings.muteAll && A.vol.voice()>0 && settings.ttsClips && A.Voice.ttsFor(id);
-      reset(instruction);
+      reset('');
       d.classList.add('swapping');
       const pattern=word.slice(0,i)+'_'+word.slice(i+1);
       const question=document.createElement('strong');
-      question.textContent=questions[id];
-      message.append(model(word,i,pattern),question);
+      question.textContent=clue;
+      const tiles=model(word,i,pattern);
+      tiles.removeAttribute('aria-hidden');
+      tiles.setAttribute('role','img');
+      tiles.setAttribute('aria-label',word+' to '+[...pattern].map(c=>c==='_'?'blank':c).join(', '));
+      message.append(tiles,question);
       parts.setAttribute('aria-label','Choose the new word');
       note.textContent='Tap the word that fits.  ·  '+(trail?solved+1:index+1)+' of '+(trail?trail.count:rounds.length);
       const keep=['Keep the ending “'+word.slice(1)+'”.',
