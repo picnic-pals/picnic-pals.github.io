@@ -282,7 +282,7 @@
   var hb = $('#homeBtn');
   if (A.UI && A.UI.bindHome) A.UI.bindHome(hb, goHome);
   else hb.addEventListener('click', function () { A.Audio.sfx('tap'); goHome(); });
-  function sayAgain() { if (G.t && G.phase === 'play') { PZ.hints++; say(G.t.say, 'tap'); } }
+  function sayAgain() { if (G.t && G.phase === 'play') { PZ.hints++; G.t.practiceHelp=true; say(G.t.say, 'tap'); } }
   $('#sayBtn').addEventListener('click', sayAgain); $('#target').addEventListener('click', sayAgain);
   document.addEventListener('keydown', function (e) {
     if (UI.cardOpen || A.Parent.isOpen()) return;

@@ -9,7 +9,7 @@
     rhymes:'Listen for the same ending sound.',nounverb:'A verb tells what someone does.',
     opposites:'Look for the opposite meaning.'
   };
-  const recent=[];
+  const byPlayer=new WeakMap();
   function parse(html){
     const el=document.createElement('template');
     el.innerHTML=html||'';
@@ -43,7 +43,7 @@
     const item=A.Questions.practiceKey(q);
     const assisted=!!(step.hint||step.guided||step.tierHint||q.tierHint);
     return {id:q.skill,kind:subject,skill:q.skill,level:q.level,prompt,picture,dots,say,hint,
-      ask:reading?'Choose your play.':'Find the answer.',choices,answer:q.answer,item,assisted,
+      ask:reading?'Choose your play.':'Find the answer.',choices,answer:q.answer,item,assisted,link:E.question(q),
       review:!!step.review,guided:!!step.guided};
   }
   function provide(p,{track,seq}){
@@ -56,7 +56,10 @@
     const original=L.state(p,subject);
     const trial={...p,learn:{...p.learn,rate:{...p.learn.rate,[subject]:JSON.parse(JSON.stringify(original))}}};
     const step=L.pick(trial,subject,{mc:true});
-    let card;
+    const recent=byPlayer.get(p)||[];
+    byPlayer.set(p,recent);
+    const plan=!step.review&&!step.guided&&!step.hint&&!step.tierHint&&E.planner(p,'football',subject);
+    let card, best=-Infinity;
     for(let i=0;i<32;i++){
       const q=A.Questions.make(step.skill,step.level,{choices:step.guided?2:track==='pk'?3:4,tier:step.tier});
       const candidate=compact(q,step,subject);
@@ -64,8 +67,9 @@
         if(subject==='reading')return;
         continue;
       }
-      card=candidate;
-      if(!recent.includes(card.item))break;
+      const score=(recent.includes(candidate.item)?-10:0)+(plan?plan.rank(candidate.link):0);
+      if(score>best){card=candidate;best=score;}
+      if(best>0 || (best===0 && (!plan?.due || i>=5)) || (best>=-1 && i>=7))break;
     }
     if(!card){
       // A review for a different format must not block all later questions.
@@ -91,7 +95,7 @@
       if(!q.skill||p.guest)return;
       const help=q.assisted||retry;
       const ms=help?null:q.clock?.()??null;
-      E.record(p,'football',q.skill,q.item,ok,{help,retry,level:q.level,clock:()=>ms});
+      E.record(p,'football',q.skill,q.item,ok,{help,retry,link:q.link,level:q.level,clock:()=>ms});
       if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,level:q.level,ms,hint:help,guided:q.guided,
         review:q.review,choices:q.choices.length});
     }

@@ -600,10 +600,13 @@
       var ok = all.filter(function (k) { return Ln.gl(k, 0) >= f; }); return ok.length ? ok : ['bb_where', 'bb_towin', 'bb_totie']; };
     // first-try answers in Bubble Pop (one per target) and Lemonade Stand (one per order) nudge the rating
     if (A.Bubble && A.Bubble.record && !A.Bubble.record._ladder) { var bRec = A.Bubble.record; A.Bubble.record = function (p, t, r) {
-      try { if (t && !t._lr && t.step) { t._lr = 1; var q = A.Bubble.state(p, t.step); rateSide(p, t.step, q && q.sub, !!(r && r.ok)); } } catch (e) {}
+      try { if (t && !t._lr && t.step && (!t.seq || !r?.ok || t.got+1===t.need)) {
+        t._lr = 1;
+        if(!t.practiceHelp && t.why!=='warmup')rateSide(p,t.step,t.sub ?? A.Bubble.state(p,t.step)?.sub,!!r?.ok);
+      } } catch (e) {}
       return bRec.apply(this, arguments); }; A.Bubble.record._ladder = true; }
     if (A.Stand && A.Stand.record && !A.Stand.record._ladder) { var sRec = A.Stand.record; A.Stand.record = function (p, o, r) {
-      try { if (o && o.step && r) { var q = A.Stand.state ? A.Stand.state(p, o.step) : null; rateSide(p, o.step, q && q.sub, !!r.first); } } catch (e) {}
+      try { if (o && o.step && r && !r.peek && o.why!=='warmup') { var q = A.Stand.state ? A.Stand.state(p, o.step) : null; rateSide(p, o.step, q && q.sub, !!r.first); } } catch (e) {}
       return sRec.apply(this, arguments); }; A.Stand.record._ladder = true; }
   }
   wireSide();

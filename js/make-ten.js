@@ -138,9 +138,9 @@
     signal('open');
 
 
-    function observe(name,item,guided,retry=false) {
+    function observe(name,item,guided,retry=false,link=null) {
       return ok=>{
-        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry});
+        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link});
         A.Store.save();
         retry=true;
       };
@@ -210,14 +210,20 @@
         actions.lastChild.dataset.lesson=name;
         actions.lastChild.prepend(badge);
       }
-      topic('Make Ten','7 + 5',start);
+      topic('Make Ten','7 + 5',()=>{
+        const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'math','math');
+        if(plan)round=pairs.indexOf(plan.best(pairs,pair=>E.fact(pair.join('+')))[0]);
+        start();
+      });
       lessons.forEach(l=>topic(l.name,l.icon,()=>{
         const p=A.Store.active(), skill='math:'+l.name;
         const recent=A.PracticeEvidence.history(p).filter(x=>x.skill===skill && !x.retry);
         const next=A.PracticeEvidence.report(p,skill,'math').next;
         // A stronger track starts unaided within the SAME skill. Keep Help me available.
-        const solo=next==='probe'||next==='stretch'||next==='try unaided';
-        practice(l,recent.length%l.values.length,!solo);
+        const E=A.PracticeEvidence;
+        const solo=!E.lessonSupport(p,l.name) && (next==='probe'||next==='stretch'||next==='try unaided'||
+          (!recent.length && E.familiar(p,l.name)));
+        practice(l,opening(l,recent.length),!solo);
       }));
       topic('Compare groups','More or fewer',compare);
       topic('Multiply','3 × 4',()=>baskets(0,0,false));
@@ -409,16 +415,27 @@
       button(sharing?'Give one to each':'Fill one basket',step,'primary');
       helpButton('Show me',()=>{watching=true;actions.replaceChildren();draw();timer=setInterval(step,950);});
     }
+    const takeAway=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3];
+    function factFor(l,i){
+      const n=l.values[i];
+      return A.PracticeEvidence?.fact(l.name==='Place value'?'10+'+n:
+        l.name==='Subtraction'?n+'-'+takeAway[i]:l.question(n));
+    }
+    function opening(l,offset){
+      const plan=A.PracticeEvidence?.planner(A.Store.active(),'math','math');
+      const order=l.values.map((_,i)=>(i+offset)%l.values.length);
+      return plan ? plan.best(order,i=>factFor(l,i))[0] : order[0];
+    }
     function practice(l,index,guided,retrying=false) {
       clearLesson(l.name);
       if(l.name==='Subtraction'){
-        const take=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3][index];
+        const take=takeAway[index];
         l={...l,question:n=>n+' − '+take+' = ?',answer:n=>n-take,steps:()=>take,
           intro:'Take away '+take+'. How many dots will stay?',
           hint:'Start at '+l.values[index]+'. Count back '+take+' steps.',
           explain:n=>'Check by adding back. '+(n-take)+' + '+take+' = '+n+'.'};
       }
-      const note=observe(l.name,index,guided,retrying);
+      const note=observe(l.name,index,guided,retrying,factFor(l,index));
       const n=l.values[index], answer=l.answer(n);
       let k=0;
       equation(l.question(n));
@@ -455,7 +472,10 @@
           equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
           const feedback=prompt(l.explain(n));
           actions.replaceChildren();
-          if(trail)return trailNext(()=>practice(l,(index+1)%l.values.length,A.TrailPractice.plan(A.Store.active()).guide),feedback);
+          if(trail)return trailNext(()=>{
+            const next=A.TrailPractice.plan(A.Store.active());
+            practice(l,(index+1)%l.values.length,!guided && next.topic===l.name && next.guide);
+          },feedback);
           button(guided?'Try on my own':'Play again',()=>{
             const next=A.PracticeEvidence.report(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
@@ -516,7 +536,7 @@
     } else if(trail){
       const {topic,offset,guide}=trail.plan;
       const lesson=lessons.find(l=>l.name===topic);
-      if(lesson)practice(lesson,offset%lesson.values.length,guide);
+      if(lesson)practice(lesson,opening(lesson,offset),guide);
       else if(topic==='Two steps')twoSteps(offset);
       else compare();
     } else menu();
@@ -642,7 +662,7 @@
       choices(true);
     }
     function choices(guided) {
-      const note=observe('Make Ten',a+'+'+b,guided);
+      const note=observe('Make Ten',a+'+'+b,guided,false,A.PracticeEvidence?.fact(a+'+'+b));
       var total = a+b;
       A.shuffle([total-1,total,total+1]).forEach(function (n) {
         button(n,function () {

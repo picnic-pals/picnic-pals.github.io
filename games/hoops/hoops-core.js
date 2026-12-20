@@ -390,7 +390,7 @@
   }
   // Keep the rotation across visits. A scheduled review has its own slot,
   // even if the child has already moved on to a harder pattern.
-  function draw(d, stage, R) {
+  function draw(d, stage, R, plan) {
     var seen = d.seen[stage] || (d.seen[stage] = []);
     var available = STAGES[stage].words.filter(function (o) { return !R.used[o.w]; });
     var normal = available.filter(function (o) { return !d.revisit[o.w]; });
@@ -398,7 +398,8 @@
     var pool = available.filter(function (o) { return seen.indexOf(o.w) < 0; });
     if (!pool.length) { seen.length = 0; pool = available; }
     var fresh = pool.filter(function (o) { return d.recent.indexOf(o.w) < 0; });
-    var o = pick(fresh.length ? fresh : pool);
+    const candidates=fresh.length ? fresh : pool;
+    var o = pick(plan ? plan.best(candidates,x=>A.PracticeEvidence.word(x.w,true)) : candidates);
     seen.push(o.w);
     return o;
   }
@@ -420,7 +421,9 @@
     var d = data(p);
     for (var i = 0; i < R.retry.length; i++) if (R.retry[i].due <= R.idx) { var r = R.retry.splice(i, 1)[0]; return { w: r.w, o: BY[r.w], hint: true, stage: BY[r.w].stage }; }
     var a = A.Progress && p && !p.guest ? (A.Progress.sync(p, 'hoops', d.stage), A.Progress.ask(p, 'hoops')) : null, st = a ? Math.max(1, Math.min(MAXST, a.lvl)) : d.stage;
-    var o = (!(a && a.warm) && review(d, st, R)) || draw(d, st, R); R.used[o.w] = 1;
+    var o = (!(a && a.warm) && review(d, st, R)) ||
+      draw(d,st,R,!a?.warm && A.PracticeEvidence?.planner(p,'hoops','reading'));
+    R.used[o.w] = 1;
     d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
     return { w: o.w, o: o, hint: false, stage: o.stage, warm: !!(a && a.warm) };
   }
