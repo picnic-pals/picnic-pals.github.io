@@ -162,6 +162,7 @@
   function isOpen() { return !!root && root.classList.contains('on'); }
   function heroChip() { var h = S2.hero(P), b = root.querySelector('#s2Hero'); b.querySelector('img').src = img(h); b.querySelector('.nm').textContent = S2.heroName(h); b.dataset.hero = h; }
   function render() {
+    if (A.MeadowCinematic) A.MeadowCinematic.teardownMap();
     var note = root.querySelector('.s2-pan-note'); if (note) note.remove();
     heroChip(); var stg = root.querySelector('#s2Stage'); stg.innerHTML = ''; stg.classList.remove('s2-art-stage'); root.dataset.view = view;
     if (view === 'world') return renderWorld(stg);
@@ -190,6 +191,7 @@
   }
   function renderWorld(stg) {
     var R = S2.reachedList(P), cur = S2.currentPlace(P);
+    if (A.MeadowCinematic) A.MeadowCinematic.preloadMeadow(P, { includeBoss: false });
     root.querySelector('#s2Title').innerHTML = '<span class="worldWelcome">Welcome to Picnic World</span>';
     root.style.removeProperty('--s2a'); root.style.removeProperty('--s2b'); root.dataset.place = '';
     lastOrient = (A.StoryArt && A.StoryArt.orient()) || 'portrait';
@@ -304,6 +306,7 @@
         if (pl.id==='meadow') stg.scrollTop = stg.scrollHeight - stg.clientHeight;
       });
     }
+    if (pl.id === 'meadow' && A.MeadowCinematic) A.MeadowCinematic.enhanceMeadowMap(stg, board, { pl: pl, L: L, cur: cur, P: P, choose: choose, sound: sound });
     sel = Math.max(0, L.indexOf(cur)); focusSel();
   }
   function items() { return A.$$(view === 'world' ? '.s2-place' : '.s2-lv', root); }
@@ -361,7 +364,7 @@
   function choose(i) {
     busy = true; sound('pop'); var boss = S2.isBoss(i), pl = S2.PLACES[S2.placeOfStop(i)];
     if (trailActivity(i) && i!==S2.LEVELS[1][4]) return trailStop(i);
-    var go = function () { busy = false; close(); var f = resolveFn; resolveFn = null; if (f) f(i); };
+    var go = function () { busy = false; close(); if (pl.id === 'meadow' && A.MeadowCinematic) A.MeadowCinematic.transitionToGame(document.getElementById('game')); var f = resolveFn; resolveFn = null; if (f) f(i); };
     if (!boss || pl.art) return go();
     // the mini boss: a bigger fun challenge, never scary, no pressure (any result is fine; try again any time)
     UI.card({ cls: 'storycard s2boss', tag: pl.emoji + ' ' + pl.name, title: 'Mini boss: ' + pl.boss + '!', art: '<div class="jump"><img src="' + img(S2.hero(P), 'happy') + '" alt="" style="width:150px"></div><div class="s2-bossart">' + pl.bossEmoji + '</div>',
@@ -404,7 +407,7 @@
     else used = false;
     if (used) { e.preventDefault(); e.stopPropagation(); }
   }
-  function close() { clearZoom(); if (root) root.classList.remove('on'); }
+  function close() { clearZoom(); if (A.MeadowCinematic) A.MeadowCinematic.teardownMap(); if (root) root.classList.remove('on'); }
   function TOD() { return !!(P && A.toddler && A.toddler(P)); }   // toddler mode: straight to the current place, big buttons
   function open(p, o) {
     o = o || {}; P = p; S2.migrate(p); if (!root) build(); busy = false; root.classList.toggle('s2-tod', TOD());
@@ -434,7 +437,8 @@
         var go = (b[0] === 'next' || b[0] === 'retry' || b[0] === 'rematch') ? ' s2-go' : (b[0] === 'skip' ? ' s2-skip' : '');
         return '<button class="bigbtn' + go + hit + '" data-action="' + b[0] + '">' + A.esc(b[1]) + '</button>';
       }).join('');
-      var ov = A.el('<div class="' + cls + '" role="dialog" aria-modal="true" aria-label="' + A.esc(o.title) + '"><div class="s2-story-card"><h2>' + A.esc(o.silTitle || o.title) + '</h2>' + o.art + '<p>' + A.esc(o.text) + '</p><div class="s2-story-actions">' + btns + '<button class="s2-read s2-hit" data-action="read">Hear again</button></div></div></div>');
+      var spk = o.speaker ? '<div class="mc-speaker-pill" aria-label="Speaker: ' + A.esc(o.speaker.name) + '">' + (o.speaker.img ? '<img class="mc-speaker-ico" alt="" src="' + o.speaker.img + '">' : '') + '<span class="mc-speaker-name">' + A.esc(o.speaker.name) + '</span></div>' : '';
+      var ov = A.el('<div class="' + cls + '" role="dialog" aria-modal="true" aria-label="' + A.esc(o.title) + '"><div class="s2-story-card"><h2>' + A.esc(o.silTitle || o.title) + '</h2>' + o.art + spk + '<p>' + A.esc(o.text) + '</p><div class="s2-story-actions">' + btns + '<button class="s2-read s2-hit" data-action="read">Hear again</button></div></div></div>');
       var footfalls = [];
       function stopSteps() { footfalls.forEach(clearTimeout); footfalls = []; }
       var done = false, unveiled = !o.reveal || reduceMotion(), revealTimer = 0;
@@ -546,10 +550,14 @@
     if (rematch) {
       return bossPanel({ cls: 's2-reveal s2-reveal-on s2-rematch', title: 'Rematch: ' + pl.boss,
         art: revealArt(pl, heroId, true),
+        speaker: pl.id === 'meadow' ? { name: pl.boss, img: S2.artURL(pl, 'portrait_rematch') } : null,
         clip:pl.id==='meadow'?'bramble_rematch':undefined, text: pl.boss + ' is ready to play again! Same skills, a few more snacks. Take your time.',
         buttons: [['next', 'Go']] });
     }
     var meadow = pl.id === 'meadow';
+    if (meadow && A.MeadowCinematic) {
+      return A.MeadowCinematic.playBrambleIntro({ pl: pl, heroId: heroId, profile: p, fitFaceoff: fitFaceoff, faceoffHTML: faceoffArt(pl, heroId) });
+    }
     return bossPanel({ cls: 's2-reveal boss-entry enter-' + pl.id, reveal: true,
       entry: entries[pl.id], silTitle: entries[pl.id][0], title: pl.boss,
       art: revealArt(pl, heroId, false),
