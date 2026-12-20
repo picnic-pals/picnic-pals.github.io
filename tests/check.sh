@@ -25,6 +25,7 @@ node tests/retention.cjs
 node tests/story-review.cjs
 node tests/third.cjs
 node tests/meadow.cjs
+node tests/meadow-cinematic.cjs
 node tests/starts.cjs
 node tests/evidence.cjs
 node tests/football.cjs

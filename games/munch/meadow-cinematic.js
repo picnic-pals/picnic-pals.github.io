@@ -446,16 +446,28 @@
       var done = false;
       var unveiled = reduced;
 
+      // Only visible time counts toward the next beat. Keep the same timeline
+      // as the CSS animations when a tablet is locked or the app is hidden.
+      var paused = document.hidden;
+      var reading = null, interrupted = null;
+      function schedule(beat) {
+        beat.due = performance.now() + beat.left;
+        beat.id = setTimeout(function () {
+          if (done || paused) return;
+          if (document.hidden) return onVis();
+          timers.splice(timers.indexOf(beat), 1);
+          beat.fn();
+        }, beat.left);
+      }
+
       function addTimer(fn, ms) {
-        var id = setTimeout(function () {
-          if (!done) fn();
-        }, ms);
-        timers.push(id);
-        return id;
+        var beat = { fn: fn, left: ms };
+        timers.push(beat);
+        if (!paused) schedule(beat);
       }
 
       function clearAllTimers() {
-        for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+        timers.forEach(function (beat) { clearTimeout(beat.id); });
         timers = [];
       }
 
@@ -473,10 +485,18 @@
       }
 
       function readDialogue(requested) {
+        var kind = requested ? 'tap' : 'name';
+        if (paused) { interrupted = kind; return; }
+        // The global voice handler stops playback on hide. Only restart a line
+        // that was still playing, keeping the player's original talking mode.
+        var current = { kind: kind };
+        reading = current;
+        function ended() { if (reading === current) reading = null; }
         try {
           V.stop();
-          V.say([{ id: 'meadow_rescue', text: 'Bramble. ' + dialogueText }], { kind: requested ? 'tap' : 'name' });
-        } catch (e) {}
+          Promise.resolve(V.say([{ id: 'meadow_rescue', text: 'Bramble. ' + dialogueText }],
+            { kind: kind })).then(ended, ended);
+        } catch (e) { ended(); }
       }
 
       function unveil(skipVoice) {
@@ -533,7 +553,24 @@
 
       function onVis() {
         if (!ov || !ov.isConnected) return;
-        ov.classList.toggle('mc-paused', !!document.hidden);
+        if (paused === document.hidden) return;
+        paused = document.hidden;
+        ov.classList.toggle('mc-paused', paused);
+        if (paused) {
+          var now = performance.now();
+          timers.forEach(function (beat) {
+            clearTimeout(beat.id);
+            beat.left = Math.max(0, beat.due - now);
+          });
+          if (reading) { interrupted = reading.kind; reading = null; }
+        } else {
+          timers.forEach(schedule);
+          if (interrupted) {
+            var requested = interrupted === 'tap';
+            interrupted = null;
+            readDialogue(requested);
+          }
+        }
       }
 
       function onKey(e) {
@@ -588,6 +625,7 @@
         if (!unveiled) unveil(false);
       });
 
+      ov.classList.toggle('mc-paused', paused);
       introCleanup = cleanupOnly;
       document.body.appendChild(ov);
       if (UI) UI.cardOpen = true;
@@ -611,7 +649,7 @@
 
         // 7-beat ~4.0s cinematic sequence (GPU-composited transform/opacity only)
         // Beat 1 (0ms): Berry bushes rustle
-        SFX.rustle();
+        if (paused) addTimer(SFX.rustle, 0); else SFX.rustle();
 
         // Beat 2 (650ms): Small birds & leaves scatter
         addTimer(function () {

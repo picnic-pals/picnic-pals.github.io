@@ -181,6 +181,13 @@
     var frame = ov && ov.querySelector('.s2-reveal-frame');
     var board = ov && ov.querySelector('.s2-faceoff');
     if (!frame || !board || getComputedStyle(board).display === 'none') return;
+    // A rotation needs the other painting and its own hero anchor. Keep
+    // the ongoing animation, dialogue and focused controls in place.
+    if (board.dataset.place === 'meadow' && A.StoryArt && board.dataset.orient !== A.StoryArt.orient()) {
+      var updated = A.el(faceoffArt(S2.PLACES[0], board.dataset.hero));
+      board.replaceWith(updated);
+      board = updated;
+    }
     var sw = frame.clientWidth, sh = frame.clientHeight;
     if (!sw || !sh) return;
     var o = board.getAttribute('data-orient') || (A.StoryArt && A.StoryArt.orient()) || 'portrait';
@@ -541,7 +548,7 @@
       }
       heroStyle = 'left:' + (p.a / W * 100) + '%;top:' + (ground / H * 100) + '%;height:' + (Math.max(p.s, 80) / H * 100) + '%';
     }
-    return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '">' +
+    return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '" data-hero="' + A.esc(heroId) + '">' +
       '<img class="s2-faceoff-bg" alt="" src="' + src + '">' +
       '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, pl.id === 'meadow' ? 'oops' : 'happy') + '" style="' + heroStyle + '"></div>';
   }
