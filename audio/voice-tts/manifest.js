@@ -914,32 +914,32 @@ Object.assign(window.ARCADE_TTS_MANIFEST.lessonLines,{
   "Add the first two groups. Then add the last group to that total.": "lagoon_join"
 });
 
-// Word change clues, read without the answer.
+// Word Picnic questions. Keep the answer silent until the child solves it.
 Object.assign(window.ARCADE_TTS_MANIFEST.files,{
-  "riddle_sat_mat": "riddle_sat_mat.mp3",
-  "riddle_fan_man": "riddle_fan_man.mp3",
-  "riddle_fin_fit": "riddle_fin_fit.mp3",
-  "riddle_sit_sat": "riddle_sit_sat.mp3",
-  "riddle_set_net": "riddle_set_net.mp3",
-  "riddle_sum_sun": "riddle_sum_sun.mp3",
-  "riddle_sat_cat": "riddle_sat_cat.mp3",
-  "riddle_fan_fin": "riddle_fan_fin.mp3",
-  "riddle_fin_pin": "riddle_fin_pin.mp3",
-  "riddle_sit_sip": "riddle_sit_sip.mp3",
-  "riddle_set_vet": "riddle_set_vet.mp3",
-  "riddle_sum_hum": "riddle_sum_hum.mp3",
-  "riddle_sat_sad": "riddle_sat_sad.mp3",
-  "riddle_fan_pan": "riddle_fan_pan.mp3",
-  "riddle_fin_fan": "riddle_fin_fan.mp3",
-  "riddle_sit_kit": "riddle_sit_kit.mp3",
-  "riddle_set_wet": "riddle_set_wet.mp3",
-  "riddle_sum_gum": "riddle_sum_gum.mp3",
-  "riddle_sat_bat": "riddle_sat_bat.mp3",
-  "riddle_fan_van": "riddle_fan_van.mp3",
-  "riddle_fin_tin": "riddle_fin_tin.mp3",
-  "riddle_sit_hit": "riddle_sit_hit.mp3",
-  "riddle_set_sit": "riddle_set_sit.mp3",
-  "riddle_sum_yum": "riddle_sum_yum.mp3"
+  "swap_sat_mat": "swap_sat_mat.mp3",
+  "swap_fan_man": "swap_fan_man_b.mp3",
+  "swap_fin_fit": "swap_fin_fit_b.mp3",
+  "swap_sit_sat": "swap_sit_sat_b.mp3",
+  "swap_set_net": "swap_set_net.mp3",
+  "swap_sum_sun": "swap_sum_sun.mp3",
+  "swap_sat_cat": "swap_sat_cat.mp3",
+  "swap_fan_fin": "swap_fan_fin.mp3",
+  "swap_fin_pin": "swap_fin_pin.mp3",
+  "swap_sit_sip": "swap_sit_sip.mp3",
+  "swap_set_vet": "swap_set_vet.mp3",
+  "swap_sum_hum": "swap_sum_hum.mp3",
+  "swap_sat_sad": "swap_sat_sad.mp3",
+  "swap_fan_pan": "swap_fan_pan.mp3",
+  "swap_fin_fan": "swap_fin_fan.mp3",
+  "swap_sit_kit": "swap_sit_kit_b.mp3",
+  "swap_set_wet": "swap_set_wet.mp3",
+  "swap_sum_gum": "swap_sum_gum.mp3",
+  "swap_sat_bat": "swap_sat_bat.mp3",
+  "swap_fan_van": "swap_fan_van.mp3",
+  "swap_fin_tin": "swap_fin_tin.mp3",
+  "swap_sit_hit": "swap_sit_hit.mp3",
+  "swap_set_sit": "swap_set_sit.mp3",
+  "swap_sum_yum": "swap_sum_yum.mp3"
 });
 
 // Spelling Basketball and Word Picnic. Kokoro, Bella / Heart voice mix.

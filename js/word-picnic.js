@@ -3,62 +3,77 @@
 (function (A) {
   'use strict';
   const decks = [[
-    ['sat', .17, 'mat', 'sit', 'map'],
-    ['fan', .14, 'man', 'fin', 'mat'],
-    ['fin', .15, 'fit', 'fan', 'sit'],
-    ['sit', .17, 'sat', 'sip', 'mat'],
-    ['set', .17, 'net', 'sit', 'not'],
-    ['sum', .19, 'sun', 'sat', 'run']
+    ['sat', .17, 'mat', 'sit', 'cat'],
+    ['fan', .14, 'man', 'fin', 'pan'],
+    ['fin', .15, 'fit', 'fan', 'fig'],
+    ['sit', .17, 'sat', 'sip', 'set'],
+    ['set', .17, 'net', 'sit', 'pet'],
+    ['sum', .19, 'sun', 'sat', 'sub']
   ], [
-    ['sat', .17, 'cat', 'cap', 'sit'],
+    ['sat', .17, 'cat', 'cap', 'bat'],
     ['fan', .14, 'fin', 'fun', 'man'],
-    ['fin', .15, 'pin', 'pit', 'fan'],
-    ['sit', .17, 'sip', 'tip', 'sat'],
-    ['set', .17, 'vet', 'sit', 'van'],
-    ['sum', .19, 'hum', 'him', 'sun']
+    ['fin', .15, 'pin', 'pit', 'win'],
+    ['sit', .17, 'sip', 'tip', 'six'],
+    ['set', .17, 'vet', 'sit', 'jet'],
+    ['sum', .19, 'hum', 'him', 'gum']
   ], [
-    ['sat', .17, 'sad', 'sit', 'mad'],
-    ['fan', .14, 'pan', 'pin', 'fin'],
+    ['sat', .17, 'sad', 'sit', 'sag'],
+    ['fan', .14, 'pan', 'pin', 'can'],
     ['fin', .15, 'fan', 'fit', 'fun'],
-    ['sit', .17, 'kit', 'kin', 'sip'],
-    ['set', .17, 'wet', 'win', 'sit'],
-    ['sum', .19, 'gum', 'sun', 'get']
+    ['sit', .17, 'kit', 'kin', 'pit'],
+    ['set', .17, 'wet', 'win', 'get'],
+    ['sum', .19, 'gum', 'sun', 'hum']
   ], [
-    ['sat', .17, 'bat', 'bit', 'sad'],
-    ['fan', .14, 'van', 'fin', 'vet'],
-    ['fin', .15, 'tin', 'tan', 'fit'],
-    ['sit', .17, 'hit', 'hat', 'sip'],
+    ['sat', .17, 'bat', 'bit', 'hat'],
+    ['fan', .14, 'van', 'fin', 'ran'],
+    ['fin', .15, 'tin', 'tan', 'win'],
+    ['sit', .17, 'hit', 'hat', 'bit'],
     ['set', .17, 'sit', 'sat', 'net'],
-    ['sum', .19, 'yum', 'yam', 'sun']
+    ['sum', .19, 'yum', 'yam', 'gum']
   ]];
-  const riddles={
-    "riddle_sat_mat": "Change the first letter in sat. Wipe your feet on it.",
-    "riddle_fan_man": "Change the first letter in fan. A grown-up boy.",
-    "riddle_fin_fit": "Change the last letter in fin. These shoes are just my size.",
-    "riddle_sit_sat": "Change the middle letter in sit. Yesterday we rested on a bench.",
-    "riddle_set_net": "Change the first letter in set. Catch a butterfly with it.",
-    "riddle_sum_sun": "Change the last letter in sum. It lights the sky by day.",
-    "riddle_sat_cat": "Change the first letter in sat. It purrs and has whiskers.",
-    "riddle_fan_fin": "Change the middle letter in fan. It helps a fish swim.",
-    "riddle_fin_pin": "Change the first letter in fin. It holds a badge on your shirt.",
-    "riddle_sit_sip": "Change the last letter in sit. Take a tiny drink.",
-    "riddle_set_vet": "Change the first letter in set. A doctor for pets.",
-    "riddle_sum_hum": "Change the first letter in sum. Sing with your lips closed.",
-    "riddle_sat_sad": "Change the last letter in sat. How you might feel when you lose a toy.",
-    "riddle_fan_pan": "Change the first letter in fan. Cook eggs in it.",
-    "riddle_fin_fan": "Change the middle letter in fin. It blows cool air.",
-    "riddle_sit_kit": "Change the first letter in sit. A set of tools.",
-    "riddle_set_wet": "Change the first letter in set. How you feel after a splash.",
-    "riddle_sum_gum": "Change the first letter in sum. You chew it but do not swallow it.",
-    "riddle_sat_bat": "Change the first letter in sat. Swing it to hit a ball.",
-    "riddle_fan_van": "Change the first letter in fan. A big car with sliding doors.",
-    "riddle_fin_tin": "Change the first letter in fin. A metal used in cans.",
-    "riddle_sit_hit": "Change the first letter in sit. What you do to a ball with a bat.",
-    "riddle_set_sit": "Change the middle letter in set. Take a seat.",
-    "riddle_sum_yum": "Change the first letter in sum. What you might say after a tasty bite."
-};
+  const questions={
+    "swap_sat_mat": "What do you wipe your feet on?",
+    "swap_fan_man": "Which word describes a grown-up like Grandpa?",
+    "swap_fin_fit": "Which word means to be the right size?",
+    "swap_sit_sat": "Which word means you took a seat yesterday?",
+    "swap_set_net": "What could you use to catch a butterfly?",
+    "swap_sum_sun": "What lights up the sky during the day?",
+    "swap_sat_cat": "Which pet purrs and has whiskers?",
+    "swap_fan_fin": "What part of a fish helps it swim?",
+    "swap_fin_pin": "What holds a badge on your shirt?",
+    "swap_sit_sip": "What do you call a tiny drink?",
+    "swap_set_vet": "Who helps a sick pet?",
+    "swap_sum_hum": "How can you sing with your lips closed?",
+    "swap_sat_sad": "How might you feel if you lost your favorite toy?",
+    "swap_fan_pan": "What can you cook eggs in?",
+    "swap_fin_fan": "What blows air to keep you cool?",
+    "swap_sit_kit": "What do you call a set of supplies, like a first aid box?",
+    "swap_set_wet": "How do you feel after a big splash?",
+    "swap_sum_gum": "What do you chew to blow bubbles?",
+    "swap_sat_bat": "What do you swing to hit a baseball?",
+    "swap_fan_van": "Which vehicle can have sliding doors?",
+    "swap_fin_tin": "Which word names a metal used to make cans?",
+    "swap_sit_hit": "What do you do to a ball with a bat?",
+    "swap_set_sit": "What do you do when you take a seat?",
+    "swap_sum_yum": "What might you say after a tasty bite?"
+  };
+  // A second example for a child who matched the letters but missed the meaning.
+  const hints={
+    mat:'Look on the floor by the door.', man:'Think of a grown-up who was once a boy.',
+    fit:'Think of shoes that are just your size.', sat:'Today I sit. Yesterday I ___.',
+    net:'It has a handle and tiny holes.', sun:'It rises in the morning.',
+    cat:'This animal says meow.', fin:'Look for a flat part on its back.',
+    pin:'It has a sharp point.', sip:'Take a little water at a time.',
+    vet:'Think of a doctor for animals.', hum:'Try making music with an mmm sound.',
+    sad:'You might start to cry.', pan:'It has a handle and goes on the stove.',
+    fan:'Its blades spin around.', kit:'Think of bandages and tape packed together.',
+    wet:'Think of your clothes in the rain.', gum:'You chew it and spit it out.',
+    bat:'Hold it with both hands at home plate.', van:'A family can ride in it.',
+    tin:'Think of a shiny, silver metal.', hit:'Swing and make the ball fly!',
+    sit:'Think of resting in a chair.', yum:'Say it when you love the food!'
+  };
   A.wordTile = function () {
-    const tile=A.el('<button class="tile" id="wordTile" data-nav><div class="scene"><strong aria-hidden="true"><b>s</b>at</strong></div><span class="play">Play</span><span class="tn">Word Picnic</span><span class="tsub">Blend sounds</span></button>');
+    const tile=A.el('<button class="tile" id="wordTile" data-nav><div class="scene"><strong aria-hidden="true"><b>s</b>at</strong></div><span class="play">Play</span><span class="tn">Word Picnic</span><span class="tsub">Change one letter</span></button>');
     tile._say=[{text:'Word Picnic'}];
     tile.addEventListener('click',()=>open());
     return tile;
@@ -101,52 +116,37 @@
       clearTimeout(delay);
       if (source) {source.stop();source=null;}
       A.Voice.stop();
-      for (const el of parts.children) el.classList.remove('active');
+      for(const el of d.querySelectorAll('.swapHelp .active'))el.classList.remove('active');
     }
     function button(parent,text,click) {
       const el=document.createElement('button');
       el.textContent=text; el.onclick=click; parent.appendChild(el);
       return el;
     }
-    function reset(text,split) {
+    function reset(text) {
+      note.setAttribute("role","status");
       stop();
       parts.replaceChildren(); controls.replaceChildren();
-      parts.className=split?'parts':'';
+      parts.className='';
+      d.classList.remove('swapping');
+      d.querySelector('.swapHelp')?.remove();
+      message.className='';
       message.textContent=text;
       note.textContent='';
-    }
-    function visualPrompt() {
-      const replay=controls.querySelector('[data-replay]');
-      if (!replay) return;
-      const [word,,target]=rounds[index];
-      const i=[0,1,2].find(n=>word[n]!==target[n]);
-      message.textContent='Change the '+['first','middle','last'][i]+' letter in '+word+' to '+target[i]+'. Which word did you make?';
-      if (document.activeElement===replay) parts.firstChild.focus();
-      replay.remove();
     }
     function play(word,sequence) {
       stop();
       const token=generation, settings=A.Store.settings;
-      if (!settings.voice || !settings.ttsClips) {
-        if (parts.classList.contains('parts')) note.textContent='Sound is off. Read the parts together.';
-        else visualPrompt();
-        return;
-      }
-
+      if (!settings.voice || settings.muteAll || !settings.ttsClips || !A.vol.voice()) return;
+      const sounds=d.querySelector('.swapHelp');
       const ctx=A.Audio.context();
       const files=window.ARCADE_TTS_MANIFEST?.files || {};
       const file=['pw_','c_','spell_'].map(prefix=>prefix+word).find(id=>files[id]);
       function fallback() {
         if (token!==generation) return;
-        if (parts.classList.contains('parts')) note.textContent='Sound parts unavailable. Read together.';
-        else visualPrompt();
         A.Voice.say([file],{bubble:false});
       }
-      if (!file) {
-        if (parts.classList.contains('parts')) note.textContent='Sound parts unavailable. Read together.';
-        else visualPrompt();
-        return;
-      }
+      if (!file) return;
       if (!ctx || location.protocol==='file:') return fallback();
       if (!clips.has(file)) {
         clips.set(file,fetch(A.ROOT+'audio/voice-tts/'+files[file]).then(r=>{
@@ -163,17 +163,17 @@
           const rate=item===2?1:0.9;
           const gain=ctx.createGain(), now=ctx.currentTime;
           gain.gain.setValueAtTime(0,now);
-          gain.gain.linearRampToValueAtTime(1,now+.006);
-          gain.gain.setValueAtTime(1,now+(end-start)/rate-.006);
+          gain.gain.linearRampToValueAtTime(A.vol.voice(),now+.006);
+          gain.gain.setValueAtTime(A.vol.voice(),now+(end-start)/rate-.006);
           gain.gain.linearRampToValueAtTime(0,now+(end-start)/rate);
           source=ctx.createBufferSource();
           source.buffer=buffer; source.playbackRate.value=rate;
           source.connect(gain); gain.connect(ctx.destination);
-          if (parts.classList.contains('parts')) Array.from(parts.children).forEach((b,i)=>b.classList.toggle('active',item===2 || item===i));
+          if (sounds) Array.from(sounds.children).forEach((b,i)=>b.classList.toggle('active',i<2 && (item===2 || item===i)));
           source.onended=()=>{
             if(token!==generation) return;
             source=null;
-            for (const b of parts.children) b.classList.remove('active');
+            if(sounds)for (const b of sounds.children)b.classList.remove('active');
             if (sequence.length) delay=setTimeout(next,350);
           };
           source.start(now,start,end-start);
@@ -181,26 +181,52 @@
         next();
       }).catch(fallback);
     }
-    function lesson() {
-      const [word]=rounds[index];
-      reset('Help Crisp read the picnic clues. Tap both parts, then Blend.',true);
-      button(parts,word[0],()=>play(word,[0])).focus();
-      button(parts,word.slice(1),()=>play(word,[1]));
-      button(controls,'Blend',()=>play(word,[0,1,2]));
-      button(controls,'Try a new word',challenge);
-      note.textContent='Word '+(index+1)+' of '+rounds.length;
-      A.Voice.say([{id:'picnic_word',text:message.textContent}],{bubble:false});
+    function model(word,position,result) {
+      const line=A.el('<span class="swapModel" aria-hidden="true"></span>');
+      for(const text of [word,result]){
+        if(line.childElementCount)line.append(' → ');
+        const group=document.createElement('span');
+        [...text].forEach((letter,j)=>{
+          const tile=document.createElement('b');
+          if(j===position)tile.className=letter==='_'?'blank':'changed';
+          tile.textContent=letter;
+          group.append(tile);
+        });
+        line.append(group);
+      }
+      return line;
     }
-    let supported=false;
-    function challenge() {
-      let retry=false;
+    function challenge(guided=false) {
+      let retry=false, supported=false;
       const [word,,target,...others]=rounds[index];
       const i=[0,1,2].find(n=>word[n]!==target[n]);
       const place=['first','middle','last'][i];
-      const id='riddle_'+word+'_'+target, clue=riddles[id];
+      const id='swap_'+word+'_'+target;
+      const instruction='Change the '+place+' letter in '+word+'.';
+      const clue=instruction+' '+questions[id];
       const settings=A.Store.settings;
-      const voiced=settings.voice && !settings.muteAll && settings.ttsClips && A.Voice.ttsFor(id);
-      reset(clue,false);
+      const voiced=settings.voice && !settings.muteAll && A.vol.voice()>0 && settings.ttsClips && A.Voice.ttsFor(id);
+      reset(instruction);
+      d.classList.add('swapping');
+      const pattern=word.slice(0,i)+'_'+word.slice(i+1);
+      const question=document.createElement('strong');
+      question.textContent=questions[id];
+      message.append(model(word,i,pattern),question);
+      parts.setAttribute('aria-label','Choose the new word');
+      note.textContent='Tap the word that fits.  ·  '+(trail?solved+1:index+1)+' of '+(trail?trail.count:rounds.length);
+      const keep=['Keep the ending “'+word.slice(1)+'”.',
+        'Keep “'+word[0]+'” and “'+word[2]+'” at the ends.',
+        'Keep the start “'+word.slice(0,2)+'”.'][i];
+      function help(){
+        if(!supported){supported=true;signal('help-used');}
+        note.textContent=keep+' Try a different '+place+' letter.';
+        if(!voiced || d.querySelector('.swapHelp'))return;
+        const sounds=A.el('<div class="swapHelp" role="group" aria-label="Sound out '+word+'"></div>');
+        controls.before(sounds);
+        button(sounds,word[0],()=>play(word,[0]));
+        button(sounds,word.slice(1),()=>play(word,[1]));
+        button(sounds,'Blend',()=>play(word,[0,1,2]));
+      }
       function readClue(){
         stop();
         if(voiced)A.Voice.say([{id,text:clue}],{kind:'tap',bubble:false});
@@ -211,15 +237,19 @@
           if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
           retry=true;
-          if(answer===target) supported=false;
+
           if(trail)trail.answer(answer===target);
           signal(answer===target?'correct':'miss');
           if(answer!==target) {
-            const mismatch=[0,1,2].find(n=>answer[n]!==target[n]);
-            message.textContent='Check the '+['first','middle','last'][mismatch]+' letter. Look for '+target[mismatch]+'.';
+            stop();
+            note.textContent=keep+' Change only the '+place+' letter.';
+            if([...answer].every((letter,j)=>j===i||letter===word[j]))
+              note.textContent=answer+' fits the letters. '+hints[target];
             return;
           }
-          reset(word+' → '+target+'. You changed the '+place+' letter!',false);
+          reset(word+' becomes '+target+'. You changed '+word[i]+' to '+target[i]+'.');
+          message.append(model(word,i,target));
+          parts.removeAttribute('aria-label');
           if(trail){
             solved++;
             note.textContent=solved===trail.count?'Trail clues found!':'Clue '+solved+' of '+trail.count;
@@ -248,7 +278,7 @@
           button(controls,'Next word',()=>{
             index=(index+1)%rounds.length;
             if(!index) rounds=freeSet();
-            lesson();
+            challenge();
           }).focus();
           play(target,[2]);
         });
@@ -256,7 +286,8 @@
       if(trail)note.textContent='Find the lost clues · '+(solved+1)+' of '+trail.count;
       if(voiced) button(controls,'Hear clue',readClue);
       parts.firstChild.focus();
-      button(controls,'Back to sounds',()=>{supported=true;signal('help-used');lesson();});
+      button(controls,'Help me',help);
+      if(guided)help();
       readClue();
     }
     function passage(){
@@ -272,7 +303,7 @@
       const id=pool[(pool.indexOf(previous?.sequence)+1+solved)%pool.length];
       const row=bank.RC[level][id], [story,question,answer]=row;
       let help=false,retry=false;
-      reset(story,false);
+      reset(story);
       parts.className='passage';
       const q=document.createElement('strong');
       q.textContent=question;
@@ -314,7 +345,7 @@
       note.textContent='Story '+(solved+1)+' of '+trail.count;
       parts.querySelector('button').focus();
     }
-    if(!trail)return lesson();
+    if(!trail)return challenge();
     if(trail.plan.read)return passage();
     // Continue from the next clue, preferring fresh examples of missed sounds.
     const history=trail.plan.sounds;
@@ -326,8 +357,7 @@
     };
     order.sort((a,b)=>priority(b)-priority(a));
     index=order[0];
-    if(weak.length>=2){supported=true;lesson();}
-    else challenge();
+    challenge(weak.length>=2);
 
   }
 })(window.Arcade);
