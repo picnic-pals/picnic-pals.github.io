@@ -10,9 +10,6 @@
 #wordPicnic button:focus-visible {outline:3px solid #1662bb;outline-offset:4px}
 #wordPicnic section {padding:14px 0 24px}
 #wordPicnic section button {font-size:clamp(23px,7vw,32px);min-width:72px;background:white;box-shadow:0 4px #d6bfef,inset 0 0 0 2px #e2d2fa}
-#wordPicnic section.parts button {font-size:46px;min-width:95px}
-#wordPicnic section.parts button:first-child {color:#126956;background:#d3f6e8}
-#wordPicnic section.parts button:last-child {color:#803a19;background:#ffe1bd}
 #wordPicnic section button.active {outline:4px solid #126956;transform:translateY(-4px)}
 #wordPicnic footer button:first-child {background:#126956;color:white;box-shadow:0 4px #084737}
 #wordPicnic small {display:block;margin:14px auto 0;font-size:15px}
@@ -29,3 +26,42 @@
 #wordPicnic .clueTrail .visited {background:#198461}
 #wordPicnic section.passage {display:grid;gap:9px;padding:0 0 12px}
 #wordPicnic section.passage button {font-size:18px;white-space:normal;line-height:1.25}
+
+/* Keep the starting word, missing letter and meaning together. */
+#wordPicnic .swapModel {display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto;font-size:27px;color:#65439c}
+#wordPicnic .swapModel span {display:flex;gap:3px}
+#wordPicnic .swapModel b {display:grid;place-items:center;width:clamp(30px,8.6vw,44px);height:1.55em;border-radius:10px;background:#e5f8ed;color:#105f50;box-shadow:0 3px #addcc9}
+#wordPicnic .swapModel .changed {background:#ffe6ac;color:#783b10;box-shadow:0 3px #edbe70}
+#wordPicnic .swapModel .blank {background:#fff9eb;border:2px dashed #9c5316;color:#783b10;box-shadow:none}
+#wordPicnic.swapping > p {margin:8px auto 0;font-size:18px}
+#wordPicnic.swapping > p strong {display:block;font-size:22px;line-height:1.18;text-wrap:balance}
+#wordPicnic.swapping section {flex-wrap:nowrap;padding:12px 0 17px}
+#wordPicnic.swapping section button {flex:1;min-width:0;padding:8px 4px;line-height:1.25}
+#wordPicnic.swapping footer button {padding:8px 12px;font-size:16px}
+#wordPicnic.swapping small {font-size:16px;font-weight:600;line-height:1.23;color:#503a76;margin-top:12px}
+#wordPicnic .swapHelp {display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 12px}
+#wordPicnic .swapHelp button {padding:6px 14px;min-width:48px}
+#wordPicnic .swapHelp button.active {outline:3px solid #197051;background:#d4f8e9}
+@media (max-height: 500px) and (min-width: 520px) {
+  dialog#wordPicnic.swapping {width:min(96vw,710px);padding:8px 14px 12px}
+  #wordPicnic.swapping > p {font-size:16px;margin:4px auto}
+  #wordPicnic.swapping > p strong {font-size:19px}
+  #wordPicnic.swapping .swapModel {font-size:20px;margin:5px auto 8px}
+  #wordPicnic.swapping section {padding:4px 0 10px}
+  #wordPicnic.swapping section button {padding:4px;font-size:24px}
+  #wordPicnic.swapping small {margin-top:8px;font-size:15px}
+  #wordPicnic.swapping .swapHelp, #wordPicnic.swapping:has(.swapHelp) footer {display:inline-flex;gap:6px;margin:0 4px}
+}
+@media (max-width: 380px), (max-width: 519px) and (max-height: 680px) {
+  dialog#wordPicnic.swapping {padding:10px 12px 14px;max-height:96dvh}
+  #wordPicnic.swapping header {font-size:18px}
+  #wordPicnic.swapping header .host {display:none}
+  #wordPicnic.swapping .ppStrip {margin:4px 0 0;padding:0;min-height:54px}
+  #wordPicnic.swapping .ppBasketWrap {flex-basis:96px;width:96px}
+  #wordPicnic.swapping .ppBuddy {width:52px;height:52px}
+  #wordPicnic.swapping > p {font-size:16px;margin-top:4px}
+  #wordPicnic.swapping > p strong {font-size:19px}
+  #wordPicnic.swapping .swapModel {margin:6px auto 9px;font-size:23px}
+  #wordPicnic.swapping section {padding:8px 0 12px}
+  #wordPicnic.swapping small {font-size:15px;margin-top:9px}
+}
