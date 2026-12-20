@@ -1,7 +1,7 @@
 {
   "world": "lagoon",
   "boss": "Zest",
-  "notes": "Option C Citrus Waterfall Ridge, picked by Alex on Dec 20, 2026. Zest is painted into both faceoff scenes, standing hands on hips on the grassy ridge on the upper-right beside the giant lemon-slice waterfall. The lower-left foreground ground spot is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. The hero should use the oops pose, as in Berry Meadow. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
+  "notes": "Option C Citrus Waterfall Ridge, locked by owner on Dec 20, 2026. Zest is painted into both faceoff scenes, standing hands on hips on the grassy ridge on the upper-right beside the giant lemon-slice waterfall. The lower-left foreground ground spot is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. The hero should use the oops pose, as in Berry Meadow. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
   "portrait": {
     "file": "faceoff_lagoon_portrait.webp",
     "size": [

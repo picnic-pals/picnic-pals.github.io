@@ -1,7 +1,7 @@
 {
   "world": "hills",
   "boss": "Tower",
-  "notes": "Option C Golden Oven-Glow Summit, picked by Alex on Dec 20, 2026. Tower is painted into both faceoff scenes, standing hands on hips on the cooling rack on the top tier of the bakery terrace on the upper-right. The lower-left foreground sprinkle path is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. The hero should use the oops pose, as in Berry Meadow and Lemonade Lagoon. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
+  "notes": "Option C Golden Oven-Glow Summit, locked by owner on Dec 20, 2026. Tower is painted into both faceoff scenes, standing hands on hips on the cooling rack on the top tier of the bakery terrace on the upper-right. The lower-left foreground sprinkle path is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. The hero should use the oops pose, as in Berry Meadow and Lemonade Lagoon. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
   "portrait": {
     "file": "faceoff_hills_portrait.webp",
     "size": [
