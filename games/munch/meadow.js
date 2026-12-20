@@ -66,11 +66,7 @@
       A.Audio.sfx('pop');prompt.textContent=message;cue='win'+stage;
       const voice=A.Voice.say([{id:'berry_'+cue,text:end[stage]}],{bubble:false,kind:'chatter'});
       // A child can continue early or use Listen to pause automatic travel.
-      let cancelled=false;
-      find('.read').onclick=()=>{cancelled=true;read(true);};
-      Promise.all([voice,new Promise(done=>setTimeout(done,1400))]).then(()=>{
-        if(dialog.open&&!cancelled)dialog.close();
-      });
+      A.afterStoryAnswer(dialog,voice,()=>dialog.close());
     }
     if(stage<2){
       const start=stage?goal-2:0;

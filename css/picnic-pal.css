@@ -211,3 +211,7 @@ button.ppGhost[data-pp-hands="piece"]:not(.ppApple) { border-radius: 50%; backgr
   dialog#wordPicnic.ppIsPacked > small { display: none; }
   dialog#wordPicnic.ppIsPacked { padding-bottom: 14px; }
 }
+/* Leave Close visible when the friend and basket share a short header. */
+@media (max-height:620px) and (orientation:landscape) {
+  :is(#makeTen,#wordPicnic) .ppStrip.ppShort .ppBubble {left:auto;right:100%;width:max-content;max-width:21vw;white-space:normal;font-size:12px;padding:4px}
+}
