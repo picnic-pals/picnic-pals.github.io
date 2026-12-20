@@ -183,7 +183,7 @@
     if (!frame || !board || getComputedStyle(board).display === 'none') return;
     // A rotation needs the other painting and its own hero anchor. Keep
     // the ongoing animation, dialogue and focused controls in place.
-    if ((board.dataset.place === 'meadow' || board.dataset.place === 'lagoon') && A.StoryArt && board.dataset.orient !== A.StoryArt.orient()) {
+    if ((board.dataset.place === 'meadow' || board.dataset.place === 'lagoon' || board.dataset.place === 'bay') && A.StoryArt && board.dataset.orient !== A.StoryArt.orient()) {
       var updated = A.el(faceoffArt(S2.PLACES.filter(function (q) { return q.id === board.dataset.place; })[0], board.dataset.hero));
       board.replaceWith(updated);
       board = updated;
@@ -193,12 +193,14 @@
     var o = board.getAttribute('data-orient') || (A.StoryArt && A.StoryArt.orient()) || 'portrait';
     var place = board.getAttribute('data-place');
     var meadow = place === 'meadow';
-    // Berry Meadow and Lemonade Lagoon landscape faceoff art is 2048x1152 (16:9); the other worlds keep 2048x1280.
-    var wide = meadow || place === 'lagoon';
+    // Berry Meadow, Lemonade Lagoon and Melon Bay landscape faceoff art is 2048x1152 (16:9); the other worlds keep 2048x1280.
+    var wide = meadow || place === 'lagoon' || place === 'bay';
     var iw = o === 'landscape' ? 2048 : 800, ih = o === 'landscape' ? (wide ? 1152 : 1280) : 1440;
     // Jam-Spill Overlook (16:9 landscape): fill the cinematic stage so no empty side bars show; the stage clips any overflow evenly.
     // Citrus Waterfall Ridge (lagoon, 16:9 landscape): same tight frame inside the lagoon reveal card.
-    var lagoonWide = place === 'lagoon' && o === 'landscape' && ov.classList.contains('is-on') && frame.closest('.enter-lagoon');
+    // Tropical Watermelon-Wave Surf Reef (bay, 16:9 landscape): same tight frame inside the bay reveal card.
+    var lagoonWide = o === 'landscape' && ov.classList.contains('is-on') &&
+      ((place === 'lagoon' && frame.closest('.enter-lagoon')) || (place === 'bay' && frame.closest('.enter-bay')));
     var cine = (meadow && ov.querySelector('.mc-stage')) || lagoonWide ? frame : null;
     if (!lagoonWide && frame.dataset.lagoonFit) { frame.style.width = ''; frame.style.height = ''; frame.style.justifySelf = ''; frame.style.alignSelf = ''; delete frame.dataset.lagoonFit; }
     if (lagoonWide) frame.dataset.lagoonFit = '1';
@@ -545,8 +547,8 @@
         return { a: a, s: sz };
       }
       var p;
-      if (pl.id === 'meadow' || pl.id === 'lagoon') {
-        // Jam-Spill Overlook / Citrus Waterfall Ridge: draw the hero at exactly the JSON recommended_height, feet on the anchor.
+      if (pl.id === 'meadow' || pl.id === 'lagoon' || pl.id === 'bay') {
+        // Jam-Spill Overlook / Citrus Waterfall Ridge / Tropical Watermelon-Wave Surf Reef: draw the hero at exactly the JSON recommended_height, feet on the anchor.
         p = { a: ax0, s: rec };
       } else {
         p = fit(maxH, preferGap);
@@ -557,7 +559,7 @@
     }
     return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '" data-hero="' + A.esc(heroId) + '">' +
       '<img class="s2-faceoff-bg" alt="" src="' + src + '">' +
-      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, (pl.id === 'meadow' || pl.id === 'lagoon') ? 'oops' : 'happy') + '" style="' + heroStyle + '"></div>';
+      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, (pl.id === 'meadow' || pl.id === 'lagoon' || pl.id === 'bay') ? 'oops' : 'happy') + '" style="' + heroStyle + '"></div>';
   }
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow

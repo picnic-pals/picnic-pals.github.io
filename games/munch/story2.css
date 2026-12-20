@@ -630,3 +630,41 @@ html[data-stage="landscape"] .s2-faceoff[data-place="lagoon"] { aspect-ratio: 20
     margin: 0 14px 8px 0; padding: 4px 8px; border-radius: 999px; background: rgba(255, 249, 238, 0.88);
   }
 }
+
+/* Melon Bay Tropical Watermelon-Wave Surf Reef: the landscape faceoff art is 2048x1152, so never stretch it to the older 2048x1280 ratio. */
+html[data-stage="landscape"] .s2-faceoff[data-place="bay"] { aspect-ratio: 2048 / 1152; }
+
+/* Wide landscape stage: the bay card fills the stage, the line floats as a compact bubble in the open sky at the
+   upper left of the scene, and the buttons float over the lower right foreground. The 16:9 faceoff then spans the
+   full stage width with no side bars, no stretching and no covered characters (same pattern as Berry Meadow). */
+@media (orientation: landscape) and (min-height: 451px) {
+  html[data-stage="landscape"] .enter-bay.s2-reveal.s2-story { padding: 0; }
+  html[data-stage="landscape"] .enter-bay .s2-story-card,
+  html.stage-on[data-stage="landscape"] .enter-bay .s2-story-card {
+    position: relative;
+    width: 100%; max-width: none; height: 100% !important; max-height: 100% !important; margin: 0;
+    border-radius: 0; border-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 4px 8px 6px;
+    gap: 4px;
+  }
+  html[data-stage="landscape"] .enter-bay .s2-reveal-frame { grid-row: 2 / 4; grid-column: 1; width: 100%; max-width: none; height: 100%; }
+  html[data-stage="landscape"] .enter-bay.is-on .s2-reveal-frame[data-bay-fit] { min-height: 0; }
+  html[data-stage="landscape"] .enter-bay.is-on .s2-faceoff[data-place="bay"] { border-radius: 0; }
+  html[data-stage="landscape"] .enter-bay.is-on p {
+    position: absolute; z-index: 3;
+    left: 22px; top: 50px;
+    width: 31%; max-width: 320px;
+    margin: 0; padding: 8px 12px;
+    font-size: 15px; line-height: 1.28;
+    text-align: center;
+    border-radius: 16px;
+    background: rgba(255, 249, 238, 0.9);
+    box-shadow: 0 3px 0 rgba(120, 80, 60, 0.12);
+  }
+  html[data-stage="landscape"] .enter-bay.is-on .s2-story-actions {
+    grid-row: 3; grid-column: 1; z-index: 3; width: auto; justify-self: end;
+    margin: 0 14px 8px 0; padding: 4px 8px; border-radius: 999px; background: rgba(255, 249, 238, 0.88);
+  }
+}
