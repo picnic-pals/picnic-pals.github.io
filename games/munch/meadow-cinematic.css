@@ -1,0 +1,1064 @@
+/* Picnic Pals — Cinematic Berry Meadow & Bramble Boss Entrance Styles.
+   GPU-composited transform/opacity animations only for smooth iPad Safari performance. */
+
+/* ================= LIVING BERRY MEADOW MAP ================= */
+.mc-living-board {
+  isolation: isolate;
+}
+
+.mc-living-board.mc-paused *,
+.mc-cinematic.mc-paused * {
+  animation-play-state: paused !important;
+}
+
+/* Trail footsteps between completed stops & leading to the next playable destination */
+.mc-trail-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mc-step {
+  opacity: 0.72;
+}
+
+.mc-step-done {
+  opacity: 0.62;
+}
+
+.mc-step-lead {
+  opacity: 0.85;
+}
+
+/* Enriched meadow life layer: butterflies, drifting leaves, swaying grass tufts */
+.mc-meadow-life {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.mc-bf {
+  position: absolute;
+  width: 34px;
+  height: 28px;
+  will-change: transform;
+}
+
+.mc-bf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-bf-1 { left: 11%; top: 24%; }
+.mc-bf-2 { left: 53%; top: 17%; width: 30px; height: 24px; }
+.mc-bf-3 { left: 86%; top: 56%; width: 32px; height: 26px; }
+
+.mc-wing-l { transform-origin: 21px 19px; }
+.mc-wing-r { transform-origin: 23px 19px; }
+
+.mc-leaf {
+  position: absolute;
+  width: 22px;
+  height: 16px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-leaf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-leaf-1 { left: 8%; top: 12%; }
+.mc-leaf-2 { left: 36%; top: 9%; width: 18px; height: 13px; }
+.mc-leaf-3 { left: 68%; top: 14%; width: 20px; height: 15px; }
+.mc-leaf-4 { left: 84%; top: 22%; width: 18px; height: 13px; }
+
+/* Gentle grass & berry sprig sway along meadow edges (never covering stops or text) */
+.mc-grass {
+  position: absolute;
+  width: 48px;
+  height: 36px;
+  transform-origin: 50% 95%;
+  opacity: 0.9;
+}
+
+.mc-grass svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-grass-1 { left: 4%; top: 38%; }
+.mc-grass-2 { left: 40%; top: 40%; width: 42px; height: 32px; }
+.mc-grass-3 { left: 73%; top: 43%; width: 40px; height: 30px; }
+.mc-grass-4 { left: 91%; top: 38%; width: 44px; height: 34px; }
+
+/* Calm inviting visual emphasis on the next playable stop (no noisy constant bouncing) */
+.mc-living-board .s2-lv {
+  z-index: 3;
+}
+
+.mc-living-board .s2-art-lv.cur.mc-next-stop {
+  border-color: #d14d7c;
+  box-shadow: 0 3px 0 #8a3a58, 0 0 0 5px rgba(255, 224, 130, 0.72);
+}
+
+.mc-beacon {
+  position: absolute;
+  inset: -11px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 210, 102, 0.85);
+  box-shadow: 0 0 14px rgba(255, 196, 94, 0.45);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Selected player character idle + interactive reactions */
+.mc-living-board .s2-art-hero {
+  z-index: 4;
+  cursor: pointer;
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+
+.mc-hero-sparkle {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  transform: translate(-115%, -195%) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.mc-hero-sparkle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-hero-sparkle.on {
+  animation: mcSparklePop 0.6s ease-out both;
+}
+
+/* Smooth game screen entry (eliminates abrupt pop/flash) */
+#game.mc-game-enter {
+  animation: mcGameFadeIn 0.28s ease-out both;
+}
+
+@keyframes mcGameFadeIn {
+  from { opacity: 0.72; transform: scale(0.992); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ================= AMBIENT MAP KEYFRAMES (MOTION ALLOWED) ================= */
+@media (prefers-reduced-motion: no-preference) {
+  .mc-living-board:not(.mc-reduced) .mc-bf-1 {
+    animation: mcBfDriftA 11s ease-in-out infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-bf-2 {
+    animation: mcBfDriftB 13s ease-in-out -4s infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-bf-3 {
+    animation: mcBfDriftC 12s ease-in-out -7s infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-wing-l {
+    animation: mcWingL 0.36s ease-in-out infinite alternate;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-wing-r {
+    animation: mcWingR 0.36s ease-in-out infinite alternate;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-leaf-1 {
+    animation: mcLeafDrift 14s linear 0.5s infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-leaf-2 {
+    animation: mcLeafDrift 16s linear 4.5s infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-leaf-3 {
+    animation: mcLeafDrift 15s linear 8.5s infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-leaf-4 {
+    animation: mcLeafDrift 17s linear 11.5s infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-grass-1 {
+    animation: mcGrassSway 4.8s ease-in-out infinite alternate;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-grass-2 {
+    animation: mcGrassSway 5.4s ease-in-out -1.6s infinite alternate;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-grass-3 {
+    animation: mcGrassSway 5.1s ease-in-out -2.9s infinite alternate;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-grass-4 {
+    animation: mcGrassSway 4.6s ease-in-out -0.8s infinite alternate;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-step-lead {
+    animation: mcStepLead 2.6s ease-in-out var(--mc-step-d, 0s) infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-step-done {
+    animation: mcStepDone 4.4s ease-in-out var(--mc-step-d, 0s) infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .mc-beacon {
+    animation: mcBeaconPulse 2.4s ease-in-out infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .s2-art-hero.mc-hero-idle {
+    animation: mcHeroIdle 3.2s ease-in-out infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .s2-art-hero.mc-hero-near-boss {
+    animation: mcHeroCurious 2.8s ease-in-out infinite;
+  }
+  .mc-living-board:not(.mc-reduced) .s2-art-hero.mc-react-hop {
+    animation: mcHeroHop 0.56s cubic-bezier(0.28, 1.35, 0.48, 1) both !important;
+  }
+  .mc-living-board:not(.mc-reduced) .s2-art-hero.mc-react-wave {
+    animation: mcHeroWave 0.6s ease-in-out both !important;
+  }
+  .mc-living-board:not(.mc-reduced) .s2-art-hero.mc-react-look {
+    animation: mcHeroLook 0.5s ease-in-out both !important;
+  }
+}
+
+@keyframes mcBfDriftA {
+  0%, 100% { transform: translate(0, 0) rotate(-6deg); }
+  35% { transform: translate(62px, -26px) rotate(10deg); }
+  70% { transform: translate(24px, 14px) rotate(-12deg); }
+}
+
+@keyframes mcBfDriftB {
+  0%, 100% { transform: translate(0, 0) rotate(8deg); }
+  40% { transform: translate(-54px, -20px) rotate(-12deg); }
+  75% { transform: translate(-18px, 16px) rotate(6deg); }
+}
+
+@keyframes mcBfDriftC {
+  0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+  45% { transform: translate(-44px, -32px) rotate(12deg); }
+  80% { transform: translate(16px, -10px) rotate(-4deg); }
+}
+
+@keyframes mcWingL {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.45); }
+}
+
+@keyframes mcWingR {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.45); }
+}
+
+@keyframes mcLeafDrift {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: 0.72; }
+  50% { transform: translate(54px, 110px) rotate(28deg); opacity: 0.68; }
+  85% { opacity: 0.45; }
+  100% { transform: translate(96px, 210px) rotate(-16deg); opacity: 0; }
+}
+
+@keyframes mcGrassSway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4.5deg); }
+}
+
+@keyframes mcStepLead {
+  0%, 100% { opacity: 0.34; }
+  45% { opacity: 0.96; }
+}
+
+@keyframes mcStepDone {
+  0%, 100% { opacity: 0.38; }
+  50% { opacity: 0.68; }
+}
+
+@keyframes mcBeaconPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.55; }
+  50% { transform: scale(1.1); opacity: 0.95; }
+}
+
+@keyframes mcHeroIdle {
+  0%, 100% { transform: translate(-110%, -125%) scale(1, 1); }
+  50% { transform: translate(-110%, -131%) scale(1.03, 0.97); }
+}
+
+@keyframes mcHeroCurious {
+  0%, 100% { transform: translate(-110%, -125%) rotate(0deg); }
+  35% { transform: translate(-110%, -131%) rotate(5deg); }
+  70% { transform: translate(-110%, -128%) rotate(-4deg); }
+}
+
+@keyframes mcHeroHop {
+  0% { transform: translate(-110%, -125%) scale(1, 1); }
+  25% { transform: translate(-110%, -121%) scale(1.08, 0.9); }
+  55% { transform: translate(-110%, -148%) scale(0.95, 1.08) rotate(-4deg); }
+  82% { transform: translate(-110%, -123%) scale(1.04, 0.96); }
+  100% { transform: translate(-110%, -125%) scale(1, 1); }
+}
+
+@keyframes mcHeroWave {
+  0% { transform: translate(-110%, -125%) rotate(0deg) scale(1); }
+  25% { transform: translate(-110%, -138%) rotate(-10deg) scale(1.08); }
+  55% { transform: translate(-110%, -140%) rotate(10deg) scale(1.08); }
+  80% { transform: translate(-110%, -130%) rotate(-5deg) scale(1.03); }
+  100% { transform: translate(-110%, -125%) rotate(0deg) scale(1); }
+}
+
+@keyframes mcHeroLook {
+  0%, 100% { transform: translate(-110%, -125%) rotate(0deg); }
+  30% { transform: translate(-116%, -127%) rotate(-8deg); }
+  65% { transform: translate(-106%, -127%) rotate(7deg); }
+}
+
+@keyframes mcSparklePop {
+  0% { transform: translate(-115%, -185%) scale(0.4) rotate(-12deg); opacity: 0; }
+  35% { transform: translate(-115%, -205%) scale(1.08) rotate(8deg); opacity: 1; }
+  100% { transform: translate(-115%, -218%) scale(0.85) rotate(22deg); opacity: 0; }
+}
+
+/* ================= BRAMBLE CINEMATIC INTRODUCTION ================= */
+.mc-cinematic {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 246, 224, 0.94), rgba(226, 212, 238, 0.96));
+  transition: opacity 0.2s ease;
+}
+
+.mc-cinematic.mc-closing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mc-cinematic .mc-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  height: min(96%, 820px);
+  max-height: 96%;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  background: #fff9ee;
+}
+
+.mc-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mc-head .mc-title {
+  margin: 0;
+  font-size: clamp(20px, 3.2vw, 30px);
+  color: #3c2654;
+}
+
+.mc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f5e6ff;
+  border: 2px solid #d9bdf4;
+  color: #5b337d;
+  font-size: clamp(12px, 1.6vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.mc-cinematic .mc-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  max-width: none;
+  flex: none;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #f2dec4;
+  background: linear-gradient(180deg, #cdefff 0%, #eaf9ff 48%, #c9ebb2 48.5%, #b4df9b 100%);
+}
+
+.mc-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+
+/* Official faceoff layer sits smoothly underneath so there is zero black flash */
+.mc-faceoff-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 0.45s ease, transform 0.55s ease;
+}
+
+.mc-cinematic.is-on .mc-faceoff-layer {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.mc-cinematic.is-on .s2-faceoff {
+  display: block;
+}
+
+.mc-cinematic.is-sil .s2-faceoff {
+  display: block;
+}
+
+/* Layered scenery for Beats 1–6 */
+.mc-cine-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+
+.mc-cinematic.is-on .mc-cine-layer {
+  opacity: 0;
+}
+
+.mc-sky-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #bfe8ff 0%, #e5f7ff 52%, #d0f0b9 52.5%, #b6e09a 100%);
+  transition: opacity 0.5s ease;
+}
+
+.mc-meadow-ground {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: -14%;
+  height: 46%;
+  border-radius: 50% 50% 0 0;
+  background: radial-gradient(ellipse at 50% 24%, #d6f3be 0%, #a8da8c 65%, #93cb78 100%);
+  border-top: 3px solid rgba(114, 174, 92, 0.45);
+}
+
+/* Mysterious approaching shadow */
+.mc-shadow-blob {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  width: min(56%, 340px);
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(66, 32, 74, 0.58) 0%, rgba(66, 32, 74, 0.28) 55%, rgba(66, 32, 74, 0) 78%);
+  transform: translate(-50%, 0) scale(0.25);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Ground dust puffs on footstep */
+.mc-dust {
+  position: absolute;
+  bottom: 18%;
+  width: 66px;
+  height: 28px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(255, 245, 224, 0.9) 0%, rgba(235, 218, 190, 0.45) 60%, rgba(235, 218, 190, 0) 80%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-dust-l { left: 32%; }
+.mc-dust-r { right: 32%; }
+
+/* Bramble rising expressively from behind the berry bushes */
+.mc-bramble-rise {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  width: min(54%, 300px);
+  height: 76%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translate(-50%, 58%) scale(0.62);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-bramble-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 96%;
+  height: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 165, 0.75) 0%, rgba(255, 168, 206, 0.35) 55%, rgba(255, 168, 206, 0) 75%);
+  transform: translate(-50%, 0) scale(0.5);
+  opacity: 0;
+}
+
+.mc-bramble-img {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px rgba(68, 30, 70, 0.25));
+}
+
+/* Berry jam splash blocking the path */
+.mc-jam-splash {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: min(74%, 420px);
+  height: 22%;
+  transform: translate(-50%, 30%) scale(0.35);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-jam-splash svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Dora Dumpling peeking out and calling for help */
+.mc-dora-peek {
+  position: absolute;
+  left: 14%;
+  bottom: 16%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: translate(-30px, 24px) scale(0.75);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-dora-peek img {
+  width: clamp(54px, 11vw, 84px);
+  height: clamp(54px, 11vw, 84px);
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(60, 35, 70, 0.22));
+}
+
+.mc-dora-call {
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2.5px solid #e478a0;
+  color: #5b264d;
+  font-size: clamp(14px, 2.2vw, 18px);
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgba(91, 38, 77, 0.16);
+}
+
+/* Scattering birds & leaves */
+.mc-birds, .mc-cine-leaves {
+  position: absolute;
+  inset: 0;
+}
+
+.mc-bird {
+  position: absolute;
+  width: 38px;
+  height: 28px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-bird svg, .mc-cl svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-bird-1 { left: 22%; bottom: 26%; }
+.mc-bird-2 { left: 46%; bottom: 28%; width: 34px; height: 25px; }
+.mc-bird-3 { right: 24%; bottom: 24%; width: 36px; height: 26px; }
+
+.mc-cl {
+  position: absolute;
+  width: 24px;
+  height: 17px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-cl-1 { left: 18%; bottom: 22%; }
+.mc-cl-2 { left: 38%; bottom: 18%; }
+.mc-cl-3 { right: 36%; bottom: 20%; }
+.mc-cl-4 { right: 16%; bottom: 24%; }
+
+/* Foreground berry bushes framing the left & right */
+.mc-bush {
+  position: absolute;
+  bottom: -6%;
+  width: 46%;
+  max-width: 310px;
+  height: 54%;
+  transform-origin: 50% 95%;
+  will-change: transform;
+}
+
+.mc-bush svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-bush-l { left: -4%; }
+.mc-bush-r { right: -4%; }
+
+/* ================= BEAT-BY-BEAT CINEMATIC STATES ================= */
+@media (prefers-reduced-motion: no-preference) {
+  /* Beat 1: Berry bushes rustle */
+  .mc-stage[data-beat="rustle"] .mc-bush-l {
+    animation: mcBushRustleL 0.62s ease-in-out infinite;
+  }
+  .mc-stage[data-beat="rustle"] .mc-bush-r {
+    animation: mcBushRustleR 0.62s ease-in-out 0.08s infinite;
+  }
+
+  /* Beat 2: Birds & leaves scatter */
+  .mc-stage[data-beat="scatter"] .mc-bush-l {
+    animation: mcBushRustleL 0.45s ease-in-out 2;
+  }
+  .mc-stage[data-beat="scatter"] .mc-bush-r {
+    animation: mcBushRustleR 0.45s ease-in-out 2;
+  }
+  .mc-stage[data-beat="scatter"] .mc-bird-1,
+  .mc-stage[data-beat="thump"] .mc-bird-1 {
+    animation: mcBirdFlyL 1.15s ease-out both;
+  }
+  .mc-stage[data-beat="scatter"] .mc-bird-2,
+  .mc-stage[data-beat="thump"] .mc-bird-2 {
+    animation: mcBirdFlyMid 1.1s ease-out 0.08s both;
+  }
+  .mc-stage[data-beat="scatter"] .mc-bird-3,
+  .mc-stage[data-beat="thump"] .mc-bird-3 {
+    animation: mcBirdFlyR 1.2s ease-out 0.14s both;
+  }
+  .mc-stage[data-beat="scatter"] .mc-cl-1,
+  .mc-stage[data-beat="thump"] .mc-cl-1 {
+    animation: mcScatterLeafL 1.05s ease-out both;
+  }
+  .mc-stage[data-beat="scatter"] .mc-cl-2,
+  .mc-stage[data-beat="thump"] .mc-cl-2 {
+    animation: mcScatterLeafUp 1.0s ease-out 0.06s both;
+  }
+  .mc-stage[data-beat="scatter"] .mc-cl-3,
+  .mc-stage[data-beat="thump"] .mc-cl-3 {
+    animation: mcScatterLeafR 1.05s ease-out 0.1s both;
+  }
+  .mc-stage[data-beat="scatter"] .mc-cl-4,
+  .mc-stage[data-beat="thump"] .mc-cl-4 {
+    animation: mcScatterLeafR 0.95s ease-out 0.16s both;
+  }
+
+  /* Beat 3: Heavy playful footstep + subtle camera nudge + dust puffs */
+  .mc-stage[data-beat="thump"] {
+    animation: mcCameraThump 0.42s ease-out both;
+  }
+  .mc-stage[data-beat="thump"] .mc-bush-l {
+    animation: mcBushTremble 0.36s ease-out both;
+  }
+  .mc-stage[data-beat="thump"] .mc-bush-r {
+    animation: mcBushTremble 0.36s ease-out 0.04s both;
+  }
+  .mc-stage[data-beat="thump"] .mc-dust-l {
+    animation: mcDustL 0.62s ease-out both;
+  }
+  .mc-stage[data-beat="thump"] .mc-dust-r {
+    animation: mcDustR 0.62s ease-out 0.04s both;
+  }
+  .mc-stage[data-beat="thump"] .mc-shadow-blob {
+    opacity: 0.42;
+    transform: translate(-50%, 0) scale(0.55);
+    transition: transform 0.55s ease-out, opacity 0.45s ease-out;
+  }
+
+  /* Beat 4: Large mysterious shadow approaches */
+  .mc-stage[data-beat="shadow"] {
+    animation: mcCameraThumpSoft 0.4s ease-out both;
+  }
+  .mc-stage[data-beat="shadow"] .mc-shadow-blob {
+    opacity: 0.88;
+    transform: translate(-50%, 0) scale(1.12);
+    transition: transform 0.62s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.45s ease;
+  }
+  .mc-stage[data-beat="shadow"] .mc-bush-l {
+    transform: translateX(-10%) rotate(-5deg);
+    transition: transform 0.55s ease;
+  }
+  .mc-stage[data-beat="shadow"] .mc-bush-r {
+    transform: translateX(10%) rotate(5deg);
+    transition: transform 0.55s ease;
+  }
+  .mc-stage[data-beat="shadow"] .mc-bramble-rise {
+    opacity: 0.45;
+    transform: translate(-50%, 28%) scale(0.76);
+    filter: brightness(0.18);
+    transition: transform 0.58s ease-out, opacity 0.42s ease;
+  }
+
+  /* Beat 5: Bramble emerges expressively */
+  .mc-stage[data-beat="emerge"] {
+    animation: mcCameraZoomReveal 0.65s ease-out both;
+  }
+  .mc-stage[data-beat="emerge"] .mc-shadow-blob,
+  .mc-stage[data-beat="jam"] .mc-shadow-blob {
+    opacity: 0.55;
+    transform: translate(-50%, 0) scale(0.95);
+    transition: transform 0.4s ease, opacity 0.4s ease;
+  }
+  .mc-stage[data-beat="emerge"] .mc-bush-l,
+  .mc-stage[data-beat="jam"] .mc-bush-l {
+    transform: translateX(-24%) rotate(-8deg);
+    transition: transform 0.45s ease-out;
+  }
+  .mc-stage[data-beat="emerge"] .mc-bush-r,
+  .mc-stage[data-beat="jam"] .mc-bush-r {
+    transform: translateX(24%) rotate(8deg);
+    transition: transform 0.45s ease-out;
+  }
+  .mc-stage[data-beat="emerge"] .mc-bramble-rise,
+  .mc-stage[data-beat="jam"] .mc-bramble-rise {
+    opacity: 1;
+    filter: none;
+    animation: mcBrambleEmerge 0.68s cubic-bezier(0.24, 1.38, 0.46, 1) both;
+  }
+  .mc-stage[data-beat="emerge"] .mc-bramble-glow,
+  .mc-stage[data-beat="jam"] .mc-bramble-glow {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.08);
+    transition: transform 0.5s ease-out, opacity 0.4s ease;
+  }
+
+  /* Beat 6: Jam blocks the path & Dora peeks out calling for help */
+  .mc-stage[data-beat="jam"] .mc-jam-splash {
+    animation: mcJamSplash 0.52s cubic-bezier(0.25, 1.35, 0.5, 1) both;
+  }
+  .mc-stage[data-beat="jam"] .mc-dora-peek {
+    animation: mcDoraPeek 0.5s ease-out 0.1s both;
+  }
+}
+
+@keyframes mcBushRustleL {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  25% { transform: rotate(-4.5deg) translateX(-4px); }
+  60% { transform: rotate(3.8deg) translateX(5px); }
+}
+
+@keyframes mcBushRustleR {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  25% { transform: rotate(4.5deg) translateX(4px); }
+  60% { transform: rotate(-3.8deg) translateX(-5px); }
+}
+
+@keyframes mcBushTremble {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(5px) scale(1.03, 0.96); }
+  70% { transform: translateY(-2px) scale(0.99, 1.02); }
+}
+
+@keyframes mcBirdFlyL {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translate(-150px, -155px) rotate(-18deg) scale(1); opacity: 0; }
+}
+
+@keyframes mcBirdFlyMid {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translate(45px, -175px) rotate(12deg) scale(1); opacity: 0; }
+}
+
+@keyframes mcBirdFlyR {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translate(160px, -145px) rotate(20deg) scale(1); opacity: 0; }
+}
+
+@keyframes mcScatterLeafL {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.92; }
+  100% { transform: translate(-95px, -110px) rotate(-85deg); opacity: 0; }
+}
+
+@keyframes mcScatterLeafUp {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.92; }
+  100% { transform: translate(20px, -125px) rotate(65deg); opacity: 0; }
+}
+
+@keyframes mcScatterLeafR {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.92; }
+  100% { transform: translate(100px, -105px) rotate(90deg); opacity: 0; }
+}
+
+@keyframes mcCameraThump {
+  0% { transform: translateY(0) scale(1); }
+  28% { transform: translateY(5px) scale(1.018); }
+  62% { transform: translateY(-2px) scale(1.006); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes mcCameraThumpSoft {
+  0% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(4px) scale(1.022); }
+  100% { transform: translateY(0) scale(1.015); }
+}
+
+@keyframes mcCameraZoomReveal {
+  0% { transform: scale(1.02); }
+  55% { transform: scale(1.055); }
+  100% { transform: scale(1.01); }
+}
+
+@keyframes mcDustL {
+  0% { transform: translate(0, 8px) scale(0.4); opacity: 0; }
+  30% { opacity: 0.85; }
+  100% { transform: translate(-48px, -12px) scale(1.3); opacity: 0; }
+}
+
+@keyframes mcDustR {
+  0% { transform: translate(0, 8px) scale(0.4); opacity: 0; }
+  30% { opacity: 0.85; }
+  100% { transform: translate(48px, -12px) scale(1.3); opacity: 0; }
+}
+
+@keyframes mcBrambleEmerge {
+  0% { transform: translate(-50%, 36%) scale(0.74, 0.86); opacity: 0.7; }
+  45% { transform: translate(-50%, -8%) scale(0.95, 1.07); opacity: 1; }
+  74% { transform: translate(-50%, 4%) scale(1.06, 0.94); opacity: 1; }
+  100% { transform: translate(-50%, 0%) scale(1, 1); opacity: 1; }
+}
+
+@keyframes mcJamSplash {
+  0% { transform: translate(-50%, 36%) scale(0.35, 0.6); opacity: 0; }
+  55% { transform: translate(-50%, -4%) scale(1.05, 0.92); opacity: 0.96; }
+  100% { transform: translate(-50%, 0%) scale(1, 1); opacity: 0.94; }
+}
+
+@keyframes mcDoraPeek {
+  0% { transform: translate(-28px, 24px) scale(0.72); opacity: 0; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+/* ================= SPEAKER IDENTIFICATION & DIALOGUE ================= */
+.mc-dialogue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: #fff4df;
+  border: 2px solid #f0d7b5;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.mc-cinematic.is-sil .mc-dialogue {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  visibility: hidden;
+  display: none;
+}
+
+.mc-cinematic.is-on .mc-dialogue {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  display: flex;
+}
+
+.mc-speaker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 12px 3px 5px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #e796b7;
+  box-shadow: 0 2px 0 rgba(120, 48, 84, 0.14);
+}
+
+.mc-speaker-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #fff3f8;
+}
+
+.mc-speaker-name {
+  font-size: clamp(13px, 1.8vw, 16px);
+  font-weight: 800;
+  color: #7c2451;
+}
+
+.mc-cinematic .mc-speech {
+  margin: 0;
+  font-size: clamp(15px, 2.2vw, 20px);
+  line-height: 1.32;
+  max-width: 700px;
+  color: #3b2d55;
+}
+
+/* Override story2.css landscape rules cleanly for .mc-cinematic so grid stays crisp on every screen */
+html[data-stage="landscape"] .mc-cinematic .mc-card,
+html.stage-on .mc-cinematic .mc-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  flex-direction: unset;
+  flex-wrap: unset;
+  padding: 10px 14px;
+  gap: 6px;
+}
+
+html[data-stage="landscape"] .mc-cinematic .mc-frame {
+  width: 100%;
+  max-width: none;
+  flex: none;
+}
+
+html[data-stage="landscape"] .mc-cinematic .mc-speech {
+  max-width: 760px;
+  font-size: clamp(15px, 2vw, 20px);
+  margin: 0;
+}
+
+html[data-stage="landscape"] .mc-cinematic .s2-story-actions {
+  grid-row: 4;
+  width: 100%;
+}
+
+/* Compact phone landscape (e.g. 844x390) */
+@media (max-height: 450px) {
+  .mc-cinematic .mc-card {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .mc-head .mc-title {
+    font-size: 18px;
+  }
+  .mc-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+  .mc-cinematic .mc-frame {
+    min-height: 120px;
+  }
+  .mc-dialogue {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .mc-speaker-ico {
+    width: 22px;
+    height: 22px;
+  }
+  .mc-speaker-name {
+    font-size: 12px;
+  }
+  .mc-cinematic .mc-speech {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .mc-cinematic .s2-story-actions button {
+    min-height: 40px !important;
+    padding: 4px 12px !important;
+    font-size: 15px !important;
+  }
+}
+
+/* Rematch speaker pill */
+.s2-rematch .mc-speaker-pill {
+  margin: 4px auto 2px;
+}
+
+/* Reduced motion: calm, crisp, static presentation with full clarity */
+@media (prefers-reduced-motion: reduce) {
+  .mc-bf, .mc-wing-l, .mc-wing-r, .mc-leaf, .mc-grass,
+  .mc-step, .mc-beacon, .s2-art-hero, .mc-hero-sparkle,
+  .mc-stage, .mc-stage *, #game.mc-game-enter {
+    animation: none !important;
+    transition: none !important;
+  }
+  .mc-leaf {
+    display: none;
+  }
+  .mc-beacon {
+    opacity: 0.9;
+    transform: scale(1.03);
+  }
+}
+
+/* Jam-Spill Overlook faceoff: 16:9 landscape art fills the stage (no side bars), hero keeps its ground contact. */
+.mc-cinematic .s2-faceoff[data-place="meadow"] { border-radius: 0; }
+html[data-stage="landscape"] .mc-cinematic .s2-faceoff[data-place="meadow"][data-orient="landscape"] { aspect-ratio: 2048 / 1152; }
+.mc-cinematic .mc-faceoff-layer { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .mc-cinematic.is-on .s2-faceoff-hero {
+    animation: mcHeroGasp 0.62s cubic-bezier(0.3, 1.3, 0.5, 1) 0.12s both;
+    transform-origin: 50% 100%;
+  }
+}
+@keyframes mcHeroGasp {
+  0% { transform: translate(-50%, -100%) scale(1, 1); }
+  32% { transform: translate(-50%, -106%) scale(0.95, 1.07); }
+  62% { transform: translate(-50%, -99%) scale(1.04, 0.95); }
+  100% { transform: translate(-50%, -100%) scale(1, 1); }
+}
+/* Tight frame: fitFaceoff sizes the cinematic frame to the faceoff art ratio, and the board fills it. */
+.mc-cinematic .mc-frame[style*="justify-self"] { min-height: 0; }
+
+/* Wide landscape stage (1024x640 design units): the card fills the stage, and Dora's line floats as a compact
+   bubble in the open sky at the upper left of the scene while the buttons float over the lower right foreground.
+   The 16:9 faceoff then spans the full stage width with no side space and no covered characters. */
+@media (orientation: landscape) and (min-height: 451px) {
+  html[data-stage="landscape"] .mc-cinematic.s2-story { padding: 0; }
+  html[data-stage="landscape"] .mc-cinematic .mc-card,
+  html.stage-on[data-stage="landscape"] .mc-cinematic .mc-card {
+    position: relative;
+    width: 100%; max-width: none; height: 100% !important; max-height: 100% !important; margin: 0;
+    border-radius: 0; border-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 4px 8px 6px;
+    gap: 4px;
+  }
+  html[data-stage="landscape"] .mc-cinematic.is-on .mc-frame { grid-row: 2 / 4; grid-column: 1; }
+  html[data-stage="landscape"] .mc-cinematic.is-on .mc-dialogue {
+    position: absolute; z-index: 3;
+    left: 22px; top: 50px;
+    width: 31%; max-width: 320px;
+    padding: 6px 10px; gap: 4px;
+    background: rgba(255, 249, 238, 0.9);
+    box-shadow: 0 3px 0 rgba(120, 80, 60, 0.12);
+  }
+  html[data-stage="landscape"] .mc-cinematic.is-on .mc-dialogue .mc-speech { font-size: 15px; line-height: 1.28; max-width: none; }
+  html[data-stage="landscape"] .mc-cinematic.is-on .s2-story-actions {
+    grid-row: 3; grid-column: 1; z-index: 3; width: auto; justify-self: end;
+    margin: 0 14px 8px 0; padding: 4px 8px; border-radius: 999px; background: rgba(255, 249, 238, 0.88);
+  }
+}

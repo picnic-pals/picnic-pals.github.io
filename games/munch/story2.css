@@ -589,3 +589,6 @@ html[data-stage="landscape"] .boss-entry .s2-story-actions button { font-size:26
 :is(#wordPicnic,#makeTen) footer button.trailNext {background:#126956;color:white;box-shadow:0 3px #084737}
 :is(#wordPicnic,#makeTen) footer button.trailPause {background:#ede4ff;color:#382d59;box-shadow:0 3px #d6bfef}
 :is(#wordPicnic,#makeTen) footer .trailPause[hidden] {display:none}
+
+/* Berry Meadow Jam-Spill Overlook: the landscape faceoff art is 2048x1152, so never stretch it to the older 2048x1280 ratio. */
+html[data-stage="landscape"] .s2-faceoff[data-place="meadow"] { aspect-ratio: 2048 / 1152; }
