@@ -1,0 +1,118 @@
+/* The sky gives way to the player's real island. Everything except the
+   moving hero fades out before touchdown. */
+dialog.storyWelcome {
+  --size:min(35vw,39vh,335px); --ground:13%;
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  padding:0; margin:0; border:0; background:transparent; color:#392847;
+  font:inherit; overflow:hidden; isolation:isolate;
+}
+.storyWelcome::backdrop { background:transparent }
+.sw-world,.sw-weather,.sw-leaves { position:absolute; inset:0; overflow:hidden; pointer-events:none }
+.sw-world {
+  background:#c8edfc url('../../art/backgrounds/bubble_1920x1080.webp') center bottom/cover no-repeat;
+  transition:opacity .55s ease;
+}
+.sw-weather {
+  background:linear-gradient(#63538e88,#8da6d733 54%,transparent);
+  opacity:0; transition:opacity .45s;
+}
+[data-beat="wind"] .sw-weather {opacity:1}
+.sw-cloth {
+  position:absolute; left:50%; bottom:6%; width:min(76vw,1060px); height:21%;
+  transform:translateX(-50%) perspective(50vh) rotateX(54deg);
+  border:4px solid #fff4dc; border-radius:5%;
+  background-color:#fff6e6;
+  background-image:repeating-linear-gradient(90deg,#eb395977 0 50%, transparent 50% 100%),
+    repeating-linear-gradient(0deg,#eb395977 0 50%, transparent 50% 100%);
+  background-size:clamp(38px,7vmin,84px) clamp(38px,7vmin,84px);
+  box-shadow:0 6px 0 #c26158,0 15px 18px #62611a55;
+}
+.sw-cloth::after {
+  content:""; position:absolute; inset:5%; border:3px dashed #fff9dd; border-radius:3%;
+}
+.sw-wind {position:absolute; left:-6%; width:113%; height:60%; top:22%; opacity:0; stroke-dasharray:360 1220}
+[data-beat="wind"] .sw-wind { animation:swGust 1.9s .15s ease-out both }
+@keyframes swGust {
+  0% { stroke-dashoffset:430; opacity:0 }
+  28% { opacity:.95 }
+  100% { stroke-dashoffset:-1130; opacity:0 }
+}
+.sw-leaves i {
+  position:absolute; left:-8%; width:clamp(13px,3.8vmin,42px); aspect-ratio:1.8;
+  border-radius:5% 95% 5% 95%; background:currentColor; box-shadow:inset 0 -4px #69260a22;
+  animation:swTumble 1.22s ease-in both;
+}
+@keyframes swTumble {
+  0% {transform:translate(0,8vh) rotate(0)}
+  44% {transform:translate(46vw,-5vh) rotate(255deg)}
+  72% {transform:translate(79vw,2vh) rotate(388deg)}
+  100% {transform:translate(117vw,-24vh) rotate(610deg)}
+}
+.sw-hero,.sw-pal {
+  position:absolute; width:var(--size); height:var(--size); object-fit:contain;
+  left:calc(50% - var(--size)/2); bottom:var(--ground); pointer-events:none;
+}
+.sw-hero {transition:left .48s ease-in-out}
+[data-beat="wind"] .sw-hero {left:calc(50% - var(--size)*1.08); animation:swStartle .72s ease-out}
+@keyframes swStartle {35% {transform:translateY(-16%) rotate(-9deg)} 70% {transform:rotate(4deg)}}
+.sw-pal {left:calc(50% + var(--size)*.08); opacity:0}
+[data-beat="wind"] .sw-pal {animation:swLift 2.15s ease-in both}
+@keyframes swLift {
+  0% {opacity:1}
+  18% {transform:translate(-5%,-8%) rotate(-14deg)}
+  42% {transform:translate(10%,-35%) rotate(14deg)}
+  62% {transform:translate(20%,-31%) rotate(-8deg);opacity:1}
+  100% {transform:translate(51vw,-66vh) rotate(134deg) scale(.55);opacity:0}
+}
+.sw-copy {
+  position:absolute; top:23%; left:50%; transform:translate(-50%,-50%);
+  width:max-content; max-width:min(82%,840px); text-align:center;
+  background:#fffae9; border:4px solid #fff; border-radius:clamp(22px,4vmin,42px);
+  padding:clamp(12px,2.5vmin,32px) clamp(22px,5vmin,64px);
+  box-shadow:0 6px 0 #e6ba77,0 10px 19px #5c34532b;
+}
+.sw-copy::before { content:""; position:absolute; inset:5px; border:2px dashed #f2b37e; border-radius:inherit }
+.sw-copy strong,.sw-copy span {display:block;line-height:1.1}
+.sw-copy strong {color:#af2046;font-size:clamp(28px,6.7vmin,64px);font-weight:700}
+.sw-copy span {font-size:clamp(18px,4.2vmin,38px);margin-top:.23em;font-weight:600}
+[data-beat="trail"] .sw-copy {animation:swPop .34s ease-out}
+@keyframes swPop {from {opacity:0;transform:translate(-50%,-30%) scale(.92)}}
+.storyWelcome button {
+  position:absolute; right:max(14px,env(safe-area-inset-right)); top:max(14px,env(safe-area-inset-top));
+  padding:0 18px; min-height:48px; border:2px solid white; background:#fffdf4;
+  color:#412949; font-size:clamp(18px,3vmin,24px); border-radius:36px;
+  box-shadow:0 4px #88644155; font-weight:650;
+}
+.storyWelcome button:focus-visible {outline:4px solid #773899;outline-offset:3px}
+[data-beat="land"] .sw-world, [data-beat="land"] .sw-copy, .storyWelcome[data-beat="land"] button {opacity:0;transition:opacity .42s}
+.sw-landing .mm-cur .mm-hero {visibility:hidden}
+.s2-overview-board .s2-place.cur .nm {background:#fff4b7;color:#542644}
+@media (orientation:portrait) {
+  dialog.storyWelcome {--size:min(41vw,32vh); --ground:19%}
+  .sw-world {background-position:29% bottom}
+  .sw-copy {top:29%;max-width:92%;padding:22px 20px}
+  .sw-cloth {width:88%;bottom:11%;height:16%}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .sw-copy {max-width:66%;top:22%;padding:12px 22px}
+  .sw-copy strong {font-size:25px}
+  .sw-copy span {font-size:17px}
+  .storyWelcome button {right:8px;top:8px;padding:0 12px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #storybook.on[data-auto="1"] {animation:none}
+  #storybook.on[data-auto="1"] .sbk-stage {animation:swBookOpen .38s ease-out}
+  /* Sweep a few leaves across the storm illustration, behind its text. */
+  #storybook .sbk-txt {z-index:1}
+  #storybook[data-page="4"] .sbk-stage::after {
+    content:""; position:absolute; top:32%; left:-10%;
+    width:3.6%; aspect-ratio:1.8; border-radius:5% 95% 5% 95%;
+    background:#ffa032; box-shadow:6vmin 5vmin #b1dc39, -9vmin -3vmin #ec6448;
+    animation:swTumble 1.75s ease-in both;
+  }
+  @keyframes swBookOpen {from{opacity:0;transform:translateY(12px)}}
+}
+/* The last island is close to the edge of the landscape painting. */
+html[data-stage="landscape"] .s2-overview-board .s2-place.cur .nm {
+  width:max-content; max-width:18cqw; white-space:normal; line-height:1.1; text-align:center;
+}
