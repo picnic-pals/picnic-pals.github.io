@@ -184,7 +184,20 @@
     var sw = frame.clientWidth, sh = frame.clientHeight;
     if (!sw || !sh) return;
     var o = board.getAttribute('data-orient') || (A.StoryArt && A.StoryArt.orient()) || 'portrait';
-    var iw = o === 'landscape' ? 2048 : 800, ih = o === 'landscape' ? 1280 : 1440;
+    var meadow = board.getAttribute('data-place') === 'meadow';
+    var iw = o === 'landscape' ? 2048 : 800, ih = o === 'landscape' ? (meadow ? 1152 : 1280) : 1440;
+    // Jam-Spill Overlook (16:9 landscape): fill the cinematic stage so no empty side bars show; the stage clips any overflow evenly.
+    var cine = meadow && ov.querySelector('.mc-stage') ? frame : null;
+    if (cine) {
+      // Tight frame: size the cinematic frame to the faceoff art ratio so the art fills it with no side bars and nothing is cropped.
+      cine.style.width = ''; cine.style.height = '';
+      var fw = cine.clientWidth, fh = cine.clientHeight;
+      var fs = Math.min(fw / iw, fh / ih);
+      cine.style.width = Math.max(1, Math.round(iw * fs)) + 'px';
+      cine.style.height = Math.max(1, Math.round(ih * fs)) + 'px';
+      cine.style.justifySelf = 'center'; cine.style.alignSelf = 'center';
+      sw = cine.clientWidth; sh = cine.clientHeight;
+    }
     var s = Math.min(sw / iw, sh / ih);
     board.style.width = Math.max(1, Math.round(iw * s)) + 'px';
     board.style.height = Math.max(1, Math.round(ih * s)) + 'px';
@@ -517,14 +530,20 @@
         if (a < VIS * sz + margin) { sz = (bossLeft - g - margin) / (2 * VIS); a = VIS * sz + margin; }
         return { a: a, s: sz };
       }
-      var p = fit(maxH, preferGap);
-      if (p.s < rec) p = fit(maxH, minGap);
-      if (p.s < rec) p = fit(rec, minGap);
+      var p;
+      if (pl.id === 'meadow') {
+        // Jam-Spill Overlook: draw the meadow hero at exactly the JSON recommended_height, feet on the anchor.
+        p = { a: ax0, s: rec };
+      } else {
+        p = fit(maxH, preferGap);
+        if (p.s < rec) p = fit(maxH, minGap);
+        if (p.s < rec) p = fit(rec, minGap);
+      }
       heroStyle = 'left:' + (p.a / W * 100) + '%;top:' + (ground / H * 100) + '%;height:' + (Math.max(p.s, 80) / H * 100) + '%';
     }
     return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '">' +
       '<img class="s2-faceoff-bg" alt="" src="' + src + '">' +
-      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, 'happy') + '" style="' + heroStyle + '"></div>';
+      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, pl.id === 'meadow' ? 'oops' : 'happy') + '" style="' + heroStyle + '"></div>';
   }
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow

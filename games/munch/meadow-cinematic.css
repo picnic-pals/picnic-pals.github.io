@@ -1012,3 +1012,53 @@ html[data-stage="landscape"] .mc-cinematic .s2-story-actions {
     transform: scale(1.03);
   }
 }
+
+/* Jam-Spill Overlook faceoff: 16:9 landscape art fills the stage (no side bars), hero keeps its ground contact. */
+.mc-cinematic .s2-faceoff[data-place="meadow"] { border-radius: 0; }
+html[data-stage="landscape"] .mc-cinematic .s2-faceoff[data-place="meadow"][data-orient="landscape"] { aspect-ratio: 2048 / 1152; }
+.mc-cinematic .mc-faceoff-layer { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .mc-cinematic.is-on .s2-faceoff-hero {
+    animation: mcHeroGasp 0.62s cubic-bezier(0.3, 1.3, 0.5, 1) 0.12s both;
+    transform-origin: 50% 100%;
+  }
+}
+@keyframes mcHeroGasp {
+  0% { transform: translate(-50%, -100%) scale(1, 1); }
+  32% { transform: translate(-50%, -106%) scale(0.95, 1.07); }
+  62% { transform: translate(-50%, -99%) scale(1.04, 0.95); }
+  100% { transform: translate(-50%, -100%) scale(1, 1); }
+}
+/* Tight frame: fitFaceoff sizes the cinematic frame to the faceoff art ratio, and the board fills it. */
+.mc-cinematic .mc-frame[style*="justify-self"] { min-height: 0; }
+
+/* Wide landscape stage (1024x640 design units): the card fills the stage, and Dora's line floats as a compact
+   bubble in the open sky at the upper left of the scene while the buttons float over the lower right foreground.
+   The 16:9 faceoff then spans the full stage width with no side space and no covered characters. */
+@media (orientation: landscape) and (min-height: 451px) {
+  html[data-stage="landscape"] .mc-cinematic.s2-story { padding: 0; }
+  html[data-stage="landscape"] .mc-cinematic .mc-card,
+  html.stage-on[data-stage="landscape"] .mc-cinematic .mc-card {
+    position: relative;
+    width: 100%; max-width: none; height: 100% !important; max-height: 100% !important; margin: 0;
+    border-radius: 0; border-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 4px 8px 6px;
+    gap: 4px;
+  }
+  html[data-stage="landscape"] .mc-cinematic.is-on .mc-frame { grid-row: 2 / 4; grid-column: 1; }
+  html[data-stage="landscape"] .mc-cinematic.is-on .mc-dialogue {
+    position: absolute; z-index: 3;
+    left: 22px; top: 50px;
+    width: 31%; max-width: 320px;
+    padding: 6px 10px; gap: 4px;
+    background: rgba(255, 249, 238, 0.9);
+    box-shadow: 0 3px 0 rgba(120, 80, 60, 0.12);
+  }
+  html[data-stage="landscape"] .mc-cinematic.is-on .mc-dialogue .mc-speech { font-size: 15px; line-height: 1.28; max-width: none; }
+  html[data-stage="landscape"] .mc-cinematic.is-on .s2-story-actions {
+    grid-row: 3; grid-column: 1; z-index: 3; width: auto; justify-self: end;
+    margin: 0 14px 8px 0; padding: 4px 8px; border-radius: 999px; background: rgba(255, 249, 238, 0.88);
+  }
+}
