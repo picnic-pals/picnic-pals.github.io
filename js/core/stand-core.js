@@ -344,6 +344,12 @@
   function okBuilt(p, it) { if (!it) return false; var all = (it.bins || []).concat(Object.keys(it.need || {}), it.no || []); return all.every(function (id) { return BY[id] && menuOk(p, BY[id]); }); }
   function makeOrder(p, lad, o) {
     var ns = nextStep(p, lad, o); if (!ns) return null; var s = ns.step, cx = ctxFor(p, s, o), T = track(p, lad), P = ns.params || s.params(cx), it = null;
+    // Only reorder ordinary orders. Preserve scheduled recalls and probes.
+    if((s.id==='m_add'||s.id==='m_change') && (ns.why==='cur'||ns.why==='rotate')){
+      const E=A.PracticeEvidence, plan=E?.planner(p,'stand','math');
+      if(plan)P=plan.best([P,...Array.from({length:5},()=>s.params(cx))],
+        x=>E.fact(s.id==='m_add'?x.a+'+'+x.b:x.paid+'-'+x.cost))[0];
+    }
     // a review order saved before stand-r1 (old menu ids) is retired instead of crashing
     if (ns.params) { try { it = s.build(JSON.parse(JSON.stringify(P)), cx); } catch (e) { it = null; } if (!okBuilt(p, it)) { var mm = data(p).missed[ns.key]; if (mm) mm.grad = true; ns = { step: s, why: ns.why === 'missed' ? 'cur' : ns.why }; P = s.params(cx); it = null; } }
     // never the same order twice in a row (same step + numbers, or the same ingredients and counts on any step)
@@ -381,6 +387,12 @@
   /* record one answer (one customer's order or payment). r: { ok, first (right with no oops), ms }. Returns events. */
   function record(p, o, r) {
     var lad = o.ladder, L = LADDERS[lad], T = track(p, lad), s = sst(p, o.step), ev = {}; s.id = o.step;
+    if(o.why!=='warmup' && p.levels?.math!=='off' && A.Ladder?.on(p)){
+      const E=A.PracticeEvidence;
+      const link=o.step==='m_add'?E?.fact(o.prices?.join('+')):
+        o.step==='m_change'?E?.fact(o.change.paid+'-'+o.change.cost):null;
+      if(link)E.record(p,'stand',o.step,link.key,!!r.first,{link,help:!!r.peek});
+    }
     var credit = r.first ? (r.peek ? .9 : 1) : r.ok ? .5 : 0;   // stand2: a right order after a peek at the flipped ticket still counts (a little less)
     s.n++; s.ok += credit; s.days[today()] = 1; s.hist.push(r.first ? 1 : 0); if (s.hist.length > 20) s.hist.shift();
     s.win = s.win || []; s.win.push(r.first ? 1 : 0); if (s.win.length > 20) s.win.shift();   // stand2: plateau window (never cut by an easier customer)

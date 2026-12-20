@@ -47,12 +47,116 @@
     for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619);
     return h>>>0;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null}={}){
+  // Shared practice changes the order of eligible items, never grade or mastery.
+  // Keep the original item, skill and response format for the assessment record.
+  function fact(text){
+    const q=String(text).replace(/^What[’']s /i,'').replace(/\s/g,'').replace('−','-');
+    const bond=/^([1-9])\+\?=10$/.exec(q);
+    if(bond)return {topic:'Number bonds',key:'bond:'+bond[1]};
+    const m=/^(\d{1,2})([+-])(\d{1,2})=?\??$/.exec(q);
+    if(!m)return null;
+    const a=+m[1], b=+m[3];
+    if(m[2]==='-')return a>=b ? {topic:a<=10?'Subtraction':'Subtract',key:a+'-'+b} : null;
+    const x=Math.min(a,b),y=Math.max(a,b);
+    const topic=x===y?'Doubles':y===10 && x>0?'Place value':y<10 && x+y>10?'Make Ten':'Add';
+    return {topic,key:x+'+'+y};
+  }
+  // Recognizing a true equation and producing its answer are separate tasks.
+  function match(text){
+    const item=fact(text);
+    return item && {topic:'Match',key:item.key};
+  }
+  function word(value,spell=false){
+    if(typeof value!=='string')return null;
+    const key=value.toLowerCase();
+    return /^[a-z]{2,12}$/.test(key)?{topic:spell?'Spell':'Read',key}:null;
+  }
+  function question(q){
+    const answer=q.choices?.[q.answer]?.label;
+    if(q.skill==='cvc')return word(q.target)||word(answer);
+    const text=String(q.text||'').replace(/<[^>]*>/g,' ').trim();
+    // A counter, picture or comparison may ask for something other than a sum.
+    if(q.pic || q.passage || q.listen || !/^\d+$/.test(String(answer)))return null;
+    return fact(text);
+  }
+  function enabled(p){
+    return !!p && !p.guest && !!A.Ladder?.on(p);
+  }
+  function channel(topic){
+    return ['Read','Spell','Letter'].includes(topic)?'reading':'math';
+  }
+  function linked(p,subject){
+    if(!enabled(p)||p.levels?.[subject]==='off')return [];
+    const start=new Date();
+    start.setDate(start.getDate()-14);
+    const since=A.today(start),today=A.today();
+    return history(p).filter(r=>!r.retry && r.link!=null && r.topic &&
+      channel(r.topic)===subject && r.day>=since && r.day<=today).slice(-60);
+  }
+  // Wait for other first attempts or a new day. Do not let reading a word
+  // discharge a spelling need, or count an assisted correction as a solve.
+  function planner(p,game,subject){
+    const rows=linked(p,subject);
+    if(!rows.some(r=>r.game!==game))return null;
+    const today=A.today(), recent=new Set(), latest=new Map();
+    rows.forEach((r,i)=>{
+      if(r.day===today && i>=rows.length-3)recent.add(r.link);
+      if(!r.help)latest.set(r.topic+':'+r.link,i);
+    });
+    const due=new Map();
+    for(const i of latest.values()){
+      const r=rows[i];
+      if(r.game===game || r.ok || recent.has(r.link))continue;
+      due.set(r.link,Math.max(i,due.get(r.link)??-1));
+    }
+    return {
+      due:due.size>0,
+      rank(item){
+        if(!item || channel(item.topic)!==subject)return 0;
+        const key=fingerprint(item.key);
+        if(recent.has(key))return -1;
+        const i=due.get(key);
+        // A later independent success in this format clears its own prompt.
+        if(i==null || latest.get(item.topic+':'+key)>i)return 0;
+        return rows[i].day===today?1:2;
+      },
+      // Keep the game's preferred order and random tie breaking.
+      best(items,identify){
+        let best=[],score=-Infinity;
+        for(const item of items){
+          const n=this.rank(identify(item));
+          if(n>score){best=[];score=n;}
+          if(n===score)best.push(item);
+        }
+        return best;
+      }
+    };
+  }
+  // Two different first-try misses warrant a model. A completed model gets
+  // a fresh independent check. A single miss never changes the lesson.
+  function lessonSupport(p,topic){
+    const rows=linked(p,'math').filter(r=>r.topic===topic);
+    const last=rows.at(-1);
+    if(!last || last.game==='math' || last.help)return false;
+    const tries=rows.filter(r=>!r.help).slice(-2);
+    return tries.length===2 && tries.every(r=>!r.ok) && tries[0].link!==tries[1].link;
+  }
+  function familiar(p,topic){
+    const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
+    return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
+  }
+  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null,link=null}={}){
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
     list.push({game,skill,item:fingerprint(item),level,ok,help:!!help,retry:!!retry,ms,day:A.today()});
     const row=list[list.length-1];
+    if(!link && game==='hoops' && skill==='spelling')link=word(item,true);
+    if(!link && game==='word' && /^word:(first|middle|last)$/.test(skill))link=word(item);
+    if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
+      row.link=fingerprint(link.key);
+      row.topic=link.topic;
+    }
     if(['large','small','difference'].includes(comparison)) row.comparison=comparison;
     if(['given','operation','near'].includes(pattern)) row.pattern=pattern;
     if(Number.isSafeInteger(sequence)) row.sequence=sequence;
@@ -126,5 +230,5 @@
     return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

@@ -528,7 +528,12 @@
       if (!G.recent.includes(key)) pool.set(key,candidate);
       else if (!q || G.recent.indexOf(key) < G.recent.indexOf(itemKey(q))) q = candidate;
     }
-    const cands = Array.from(pool.values());
+    let cands = Array.from(pool.values());
+    const E=A.PracticeEvidence;
+    if(cands.length>1 && !stretch && !G.missLast && !st.review && !st.hint && !st.guided && !st.tierHint){
+      const plan=E?.planner(pl.P,'baseball',C.subjectOf(st.skill));
+      if(plan)cands=plan.best(cands,E.question);
+    }
     if (cands.length) q = cands[0];
     if (cands.length > 1) {
       if (stretch && st.offset === 0) {   // the hardest fact by the coach's model
@@ -826,7 +831,7 @@
     const assisted=!!(q.retry || q.ladderHint || q.tierShow || q.guided);
     const measured=assisted || A.Age.little(pl.P) ? null : G.practiceClock?.() ?? null;
     A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
-      level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
+      link:A.PracticeEvidence.question(q), level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
       help:assisted, retry:q.retry, clock:()=>measured, comparison:q.comparison
     });
     pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), level:q.level, retry:!!q.retry, ms: measured, hint: assisted, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });

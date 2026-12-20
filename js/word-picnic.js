@@ -356,7 +356,9 @@
       const [word,,target]=rounds[i];
       return Number(weak.includes('word:'+['first','middle','last'].find((_,j)=>word[j]!==target[j])));
     };
-    order.sort((a,b)=>priority(b)-priority(a));
+    const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'word','reading');
+    const score=i=>plan ? plan.rank(E.word(rounds[i][2])) : 0;
+    order.sort((a,b)=>priority(b)-priority(a)||score(b)-score(a));
     index=order[0];
     challenge(weak.length>=2);
 

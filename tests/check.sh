@@ -28,6 +28,7 @@ node tests/meadow.cjs
 node tests/meadow-cinematic.cjs
 node tests/starts.cjs
 node tests/evidence.cjs
+node tests/cross-game.cjs
 node tests/football.cjs
 node tests/bubble-pace.cjs
 node tests/friend-storybook.cjs

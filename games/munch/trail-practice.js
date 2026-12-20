@@ -53,7 +53,9 @@
     const read=!revisitSounds&&(fluent||practiced('cvc')||reading>=2||stories.length>0);
     const reviewStory=recovering('word:story1',x=>x.skill==='word:story0');
     const level=ready('word:story0')&&!reviewStory?1:0;
-    return {topic,guide:support('math:'+topic)&&!recent('math:'+topic).at(-1)?.help,
+    const guide=A.PracticeEvidence.lessonSupport(p,topic) ||
+      (support('math:'+topic)&&!recent('math:'+topic).at(-1)?.help);
+    return {topic,guide,
       sounds,read,level,stories,offset:recent('math:'+topic).length};
   }
   A.TrailPractice={plan};

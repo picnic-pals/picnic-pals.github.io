@@ -165,6 +165,11 @@
     }
     return best;
   }
+  function equationBoard(round,rule){
+    return !rule.lib && rule.bd==null && !rule.wp &&
+      ['add10','sub10','make10','add20','sub20'].includes(round.skill?.id) &&
+      (!rule.deckKind || rule.deckKind===round.skill.id);
+  }
   function buildLevel(cont) {
     var cells = [];
     PL.forEach(function (pl) {
@@ -188,11 +193,20 @@
       if (R && R.lib && R.libCount) nOk = R.libCount(mine, littleGrid(), TWO, cpb);   // library-1129 caps (single 1-3; multi <=8 / 3-4 / 2P share)
       if (nOk > mine) nOk = mine;
       var pickable = A.Coach && A.Coach.pickItem && !R.rc && R.hom == null && typeof R.target !== 'string' && !pl.P.guest;
+      const E=A.PracticeEvidence;
+      const transfer=pickable && !hard && !pl.round.review && !pl.round.guided &&
+        !pl.round.tier && !pl.round.hint && equationBoard(pl.round,R) && E?.planner(pl.P,'munch','math');
       var seen = {}, ck = function (c) { return String((c.k || c.label || '') + (R && R.rhymes ? '' : '|' + (c.html || ''))); };
       var fresh = function (fn) { var c, t = 0; do { c = fn(); } while (seen[ck(c)] && ++t < 12); seen[ck(c)] = 1; return c; };
       for (i = 0; i < nOk; i++) {
         var g = fresh(R.good);
-        if (pickable) { var cands = [g, R.good(), R.good()].filter(function (c, k) { return !k || !seen[ck(c)]; }).map(function (c) { return { key: c.label, cell: c }; }); g = A.Coach.pickItem(pl.P, pl.round.skill.id, cands).cell; }   // coach v2: expected success near 80-85%
+        if (pickable) {
+          let cands = [g, R.good(), R.good()].filter((c,k)=>!k || !seen[ck(c)])
+            .map(c=>({key:c.label,cell:c}));
+          if(transfer)cands=transfer.best(cands,c=>E.match(c.key));
+          g=A.Coach.pickItem(pl.P,pl.round.skill.id,cands).cell;
+          seen[ck(g)]=1;
+        }   // coach v2: expected success near 80-85%
         g.ok = true; g.owner = pl.i; cells.push(g);
       }
       for (i = nOk; i < mine; i++) { var b = fresh(R.bad); b.ok = false; b.owner = pl.i; cells.push(b); }
@@ -800,6 +814,9 @@
     if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
     if (!pl.rule.lib && pl.rule.bd == null && pl.round?.skill)
       A.PracticeEvidence?.record(pl.P,'munch',pl.round.skill.id,o.key,!!cell.ok,{
+        // Only the first choice on a board is unaided by earlier feedback.
+        link:pl.correct+pl.wrong!==1 ? null : equationBoard(pl.round,pl.rule) ? A.PracticeEvidence.match(cell.label) :
+          pl.round.skill.id==='cvc' ? A.PracticeEvidence.word(pl.rule.target) : null,
         level:pl.round.level||0, help:helped, retry:repeated, comparison:pl.rule.wp?.comparison
       });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
