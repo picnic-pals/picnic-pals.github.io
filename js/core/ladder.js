@@ -551,10 +551,18 @@
       var subj0 = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]);
       if (boss && little) { var lr = SUBJ[subj0] ? rungOf(subj0, c.skill, c.level || 0) || rungOf(subj0, c.skill) : null; if (!lr || lr.d - rungs(subj0)[st(p, subj0).cur].d <= .5) return c; }   // 1205: the little path's own boss, unless it is more than 0.5 grade over her rung (then the capped ladder boss)
       var subj = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]); if (!SUBJ[subj]) return c;
-      var P = stopTarget(i), r = peek(p, subj, P, boss ? CFG.bossUp : 1);
-      if (boss) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
+      // A child already in guided practice should not also get a harder
+      // tier for entering a boss stop. Keep the rescue and reward rules.
+      const learner=st(p,subj);
+      const support=!!(learner.hint || learner.guided || learner.teach);
+      var P = support ? CFG.story0 : stopTarget(i);
+      var r = peek(p, subj, P, support ? 0 : boss ? CFG.bossUp : 1);
+      if (boss && !support) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
       c.skill = r.skill; c.level = r.level; c.hard = false; c.tier = r.tier || 0; c.ladder = { subj: subj, i: r.i, d: r.d, target: P };
-      if (boss) {   // boss rules stay (free miss, no regen, the snack ramp). The small step = the harder tier of her ladder skill
+      if (support) {
+        c.bossHarder=false;
+        c.ladder.support=true;
+      } else if (boss) {   // boss rules stay (free miss, no regen, the snack ramp). The small step = the harder tier of her ladder skill
         c.hard = true; c.tier = 0; c.bossHarder = true; c.ladderBoss = true; c.ladder.d = r.d + CFG.gap;
         var sb = st(p, subj).by[r.skill]; if (sb) sb.d = c.ladder.d;   // her answers are rated at the stepped difficulty
       }

@@ -305,6 +305,262 @@
       ['button', null, 'A round fastener on a shirt.']
     ] }
   ];
+  STAGES[1].words.push(
+    ["bug", null, "A tiny crawling insect."],
+    ["bun", null, "A small bread roll."],
+    ["can", null, "A metal soup container."],
+    ["cot", null, "A little camp bed."],
+    ["cub", null, "A baby bear."],
+    ["cut", null, "Use scissors."],
+    ["dig", null, "Make a hole in soil."],
+    ["fin", null, "A fish uses it to steer."],
+    ["fit", null, "Be the right size."],
+    ["fix", null, "Repair a broken toy."],
+    ["fog", null, "A cloud near the ground."],
+    ["ham", null, "Meat from a pig."],
+    ["hid", null, "Stayed out of sight."],
+    ["hip", null, "Joint above your thigh."],
+    ["hit", null, "Strike a ball."],
+    ["hop", null, "Jump on one foot."],
+    ["hot", null, "The opposite of cold."],
+    ["hum", null, "Sing with lips closed."],
+    ["kit", null, "A set of tools."],
+    ["man", null, "A grown-up boy."],
+    ["mop", null, "Clean a wet floor."],
+    ["mud", null, "Wet, sticky dirt."],
+    ["peg", null, "A hook for your coat."],
+    ["pup", null, "A young dog."],
+    ["ran", null, "Moved fast yesterday."],
+    ["rug", null, "A small floor covering."],
+    ["run", null, "Move faster than a walk."],
+    ["sip", null, "Take a tiny drink."],
+    ["tap", null, "Touch very lightly."],
+    ["tub", null, "A place for a bath."]
+  );
+  STAGES[2].words.push(
+    ["black", null, "The color of coal."],
+    ["cold", null, "How snow feels."],
+    ["left", null, "The opposite of right."],
+    ["plant", null, "A living thing with roots."],
+    ["sand", null, "Tiny grains on a beach."],
+    ["small", null, "The opposite of big."],
+    ["spring", null, "Season after winter."],
+    ["flat", null, "Level like a tabletop."],
+    ["last", null, "After all the others."],
+    ["print", null, "Put words on paper."],
+    ["sent", null, "Mailed a letter."],
+    ["slap", null, "Hit with an open hand."],
+    ["slid", null, "Moved down a chute."],
+    ["slip", null, "Lose your footing."],
+    ["snap", null, "A quick finger click."],
+    ["soft", null, "How a pillow feels."],
+    ["street", null, "A road in town."],
+    ["blend", null, "Mix things together."],
+    ["grab", null, "Take hold quickly."],
+    ["skip", null, "Step and hop along."],
+    ["grip", null, "Hold on tightly."],
+    ["crust", null, "The edge of a pizza."],
+    ["swing", null, "A seat that moves in an arc."],
+    ["smash", null, "Break into pieces."],
+    ["twin", null, "One of two born together."],
+    ["best", null, "Better than all others."],
+    ["desk", null, "A table for schoolwork."],
+    ["belt", null, "Holds up your pants."],
+    ["mask", null, "A cover for your face."],
+    ["dust", null, "Fine dirt on a shelf."]
+  );
+  STAGES[3].words.push(
+    ["bench", null, "A long seat in a park."],
+    ["chest", null, "A box for treasure."],
+    ["chop", null, "Cut into pieces."],
+    ["kick", null, "Strike with your foot."],
+    ["long", null, "The opposite of short."],
+    ["shed", null, "A hut for tools."],
+    ["shin", null, "Front of your lower leg."],
+    ["shut", null, "Close a door."],
+    ["sing", null, "Make music with your voice."],
+    ["thumb", null, "Your widest finger."],
+    ["tick", null, "A sound a clock makes."],
+    ["catch", null, "Grab a flying ball."],
+    ["lunch", null, "The midday meal."],
+    ["pink", null, "A mix of red and white."],
+    ["this", null, "The one right here."],
+    ["that", null, "The one over there."],
+    ["then", null, "Next in time."],
+    ["them", null, "Give it to both of ___."],
+    ["flash", null, "A sudden burst of light."],
+    ["rush", null, "Move in a hurry."],
+    ["crash", null, "A loud smash."],
+    ["rich", null, "Having lots of money."],
+    ["much", null, "How ___ milk is left?"],
+    ["fresh", null, "Just picked from a tree."],
+    ["math", null, "The study of numbers."],
+    ["moth", null, "A winged insect near a lamp."],
+    ["when", null, "At what time?"],
+    ["back", null, "The opposite of front."],
+    ["sack", null, "A bag for potatoes."],
+    ["neck", null, "Joins your head to your body."]
+  );
+  STAGES[4].words.push(
+    ["bake", null, "Cook in an oven."],
+    ["bite", null, "Use teeth to take a piece."],
+    ["cake", null, "A sweet birthday treat."],
+    ["cane", null, "A stick to help you walk."],
+    ["cone", null, "A holder for ice cream."],
+    ["cute", null, "Sweet and adorable."],
+    ["fine", null, "Very thin, like a thread."],
+    ["flute", null, "A silver pipe you play."],
+    ["hide", null, "Go out of sight."],
+    ["hole", null, "An opening in the ground."],
+    ["hope", null, "Wish for a good outcome."],
+    ["hose", null, "A long watering tube."],
+    ["like", null, "Enjoy something."],
+    ["line", null, "A row of people."],
+    ["make", null, "Build or create."],
+    ["pine", null, "A tree with needles."],
+    ["ride", null, "Travel on a bike."],
+    ["robe", null, "A coat worn after a bath."],
+    ["side", null, "An edge of a square."],
+    ["take", null, "Carry something away."],
+    ["tame", null, "Used to living with people."],
+    ["tape", null, "A sticky strip."],
+    ["tube", null, "A hollow pipe."],
+    ["game", null, "Something you play."],
+    ["time", null, "What a clock tells."],
+    ["dime", null, "A coin worth ten cents."],
+    ["five", null, "One more than four."],
+    ["nine", null, "One less than ten."],
+    ["name", null, "What friends call you."],
+    ["face", null, "Where your nose is."]
+  );
+  STAGES[5].words.push(
+    ["beat", null, "A steady drum sound."],
+    ["day", null, "Sunrise to sunset."],
+    ["deer", null, "An animal with antlers."],
+    ["each", null, "Every one of a group."],
+    ["eat", null, "Chew and swallow food."],
+    ["feel", null, "Sense by touching."],
+    ["free", null, "It costs nothing."],
+    ["goal", null, "A target in soccer."],
+    ["grain", null, "One tiny bit of rice."],
+    ["greet", null, "Say hello."],
+    ["lean", null, "Tilt to one side."],
+    ["main", null, "Most important."],
+    ["pain", null, "A feeling that hurts."],
+    ["rail", null, "A bar to hold on stairs."],
+    ["seat", null, "A place to sit."],
+    ["sweet", null, "Tastes like honey."],
+    ["tea", null, "A drink made from leaves."],
+    ["toast", null, "Bread made crisp by heat."],
+    ["trail", null, "A path in the woods."],
+    ["tray", null, "A flat holder for dishes."],
+    ["wheel", null, "A round part of a bike."],
+    ["peel", null, "Remove a banana skin."],
+    ["queen", null, "A royal woman with a crown."],
+    ["meet", null, "Come together."],
+    ["keep", null, "Hold on to something."],
+    ["deep", null, "A long way down."],
+    ["week", null, "Seven days."],
+    ["play", null, "Have fun with toys."],
+    ["stay", null, "Remain in one place."],
+    ["hay", null, "Dried grass for animals."]
+  );
+  STAGES[6].words.push(
+    ["air", null, "What we breathe."],
+    ["fair", null, "A place with rides and games."],
+    ["bore", null, "Drill a hole."],
+    ["hard", null, "The opposite of soft."],
+    ["heart", null, "It pumps your blood."],
+    ["morning", null, "The first part of the day."],
+    ["pear", null, "Fruit with a narrow top."],
+    ["short", null, "The opposite of tall."],
+    ["card", null, "A folded birthday greeting."],
+    ["cart", null, "A basket on wheels."],
+    ["art", null, "Drawing and painting."],
+    ["start", null, "Begin a race."],
+    ["far", null, "A long way away."],
+    ["smart", null, "Quick to learn."],
+    ["sharp", null, "Able to cut easily."],
+    ["charm", null, "A tiny decoration on a bracelet."],
+    ["harm", null, "Damage or injury."],
+    ["march", null, "Walk in steady steps."],
+    ["yarn", null, "Thread for knitting."],
+    ["form", null, "Shape clay with your hands."],
+    ["store", null, "A place to buy things."],
+    ["shore", null, "Land beside water."],
+    ["more", null, "A larger amount."],
+    ["sort", null, "Put into groups."],
+    ["worn", null, "Used so much it looks old."],
+    ["stir", null, "Mix with a spoon."],
+    ["girl", null, "A young female child."],
+    ["skirt", null, "Clothing that hangs from the waist."],
+    ["burn", null, "What fire can do to paper."],
+    ["nurse", null, "A person who cares for patients."]
+  );
+  STAGES[7].words.push(
+    ["cook", null, "Prepare a meal."],
+    ["took", null, "Picked up and carried away."],
+    ["hook", null, "A curved hanger."],
+    ["shook", null, "Moved quickly back and forth."],
+    ["brook", null, "A little stream."],
+    ["wool", null, "Soft fiber from a sheep."],
+    ["stood", null, "Was up on two feet."],
+    ["crook", null, "A curved staff for a shepherd."],
+    ["zoo", null, "A place to see wild animals."],
+    ["noon", null, "Twelve in the daytime."],
+    ["tool", null, "Something used to do a job."],
+    ["broom", null, "Sweep the floor with it."],
+    ["stool", null, "A seat without a back."],
+    ["school", null, "A place to learn."],
+    ["smooth", null, "The opposite of rough."],
+    ["root", null, "Plant part under the soil."],
+    ["loop", null, "A circle of string."],
+    ["loose", null, "Not tight."],
+    ["spoil", null, "Go bad, like old fruit."],
+    ["join", null, "Connect two things."],
+    ["soil", null, "Dirt where plants grow."],
+    ["oil", null, "A liquid used to fry food."],
+    ["foil", null, "A thin shiny metal sheet."],
+    ["point", null, "Show where with a finger."],
+    ["toy", null, "Something to play with."],
+    ["boy", null, "A young male child."],
+    ["joy", null, "Great happiness."],
+    ["how", null, "In what way?"],
+    ["now", null, "At this moment."],
+    ["crowd", null, "A large group of people."]
+  );
+  STAGES[8].words.push(
+    ["candy", null, "A sugary treat."],
+    ["honey", null, "Bees make it."],
+    ["orange", null, "A citrus fruit."],
+    ["paper", null, "What you draw on."],
+    ["purple", null, "Red and blue mixed."],
+    ["silly", null, "Funny and playful."],
+    ["summer", null, "The season after spring."],
+    ["sunny", null, "Bright with lots of light."],
+    ["winter", null, "The coldest season."],
+    ["yellow", null, "The color of a lemon."],
+    ["balloon", null, "A rubber bag filled with air."],
+    ["banana", null, "A long curved fruit."],
+    ["bottom", null, "The lowest part."],
+    ["clover", null, "A plant with three leaflets."],
+    ["cookie", null, "A small baked treat."],
+    ["happy", null, "Feeling glad."],
+    ["lemon", null, "A sour yellow fruit."],
+    ["mushroom", null, "A fungus with a cap."],
+    ["planet", null, "A world that orbits a star."],
+    ["popcorn", null, "A snack made of puffed kernels."],
+    ["salad", null, "A bowl of mixed greens."],
+    ["sandwich", null, "Filling between bread slices."],
+    ["taco", null, "A folded tortilla with filling."],
+    ["apple", null, "Fruit that grows in an orchard."],
+    ["pillow", null, "A cushion for your head."],
+    ["jacket", null, "A light coat."],
+    ["muffin", null, "A small bread baked in a cup."],
+    ["forest", null, "A large area of trees."],
+    ["kitten", null, "A baby cat."],
+    ["garden", null, "A place to grow flowers."]
+  );
   var MAXST = 8, BY = {};
   STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; BY[o.w] = o; return o; }); });
   function clipFiles() { var M = window.ARCADE_TTS_MANIFEST; return (M && M.files) || {}; }
@@ -390,6 +646,15 @@
   }
   // Keep the rotation across visits. A scheduled review has its own slot,
   // even if the child has already moved on to a harder pattern.
+  // Prefer a different example of the same spelling pattern between
+  // an unaided miss and the assisted retry. Stay inside the current stage.
+  function spellingPattern(w,stage) {
+    if(stage===1)return w.slice(1);
+    if(stage===4)return w.endsWith('e') ? w.slice(-3) : '';
+    const re=[null,null,/^(?:bl|cl|fl|pl|sl|gr|dr|cr|st|sp|sw|sn|tr)|(?:nd|nt|mp|sk|st)$/,
+      /sh|ch|th|ck|ng|wh|nk/,null,/ee|ea|ai|ay|oa|ie|ey/,/air|ear|ar|or|ir|ur|er/,/oo|ou|ow|oi|oy/][stage];
+    return re ? (w.match(re)||[])[0] : '';
+  }
   function draw(d, stage, R, plan) {
     var seen = d.seen[stage] || (d.seen[stage] = []);
     var available = STAGES[stage].words.filter(function (o) { return !R.used[o.w]; });
@@ -399,7 +664,11 @@
     if (!pool.length) { seen.length = 0; pool = available; }
     var fresh = pool.filter(function (o) { return d.recent.indexOf(o.w) < 0; });
     const candidates=fresh.length ? fresh : pool;
-    var o = pick(plan ? plan.best(candidates,x=>A.PracticeEvidence.word(x.w,true)) : candidates);
+    const preferred=plan ? plan.best(candidates,x=>A.PracticeEvidence.word(x.w,true)) : candidates;
+    const last=R.slots[R.idx-1];
+    const pattern=last && !last.ok && !last.hint && BY[last.w]?.stage===stage && spellingPattern(last.w,stage);
+    const related=pattern && preferred.filter(x=>spellingPattern(x.w,stage)===pattern);
+    var o = pick(related?.length ? related : preferred);
     seen.push(o.w);
     return o;
   }

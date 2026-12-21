@@ -12,6 +12,9 @@ const assert=require('node:assert/strict');
     for(const level of [0,1]){
       const size=G.RC[level].length-G.RC_RETIRED[level].length;
       counts.push(size);
+      const trail=G.storyDeck(level);
+      verify(size>=62 && trail.length===size && new Set(trail).size===size &&
+        trail.every(i=>G.RC[level][i]&&!G.RC_RETIRED[level].includes(i)),'Story coverage');
       let previous;
       for(let cycle=0;cycle<2;cycle++){
         const seen=new Set();

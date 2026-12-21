@@ -318,6 +318,37 @@
     ["Jammy sent a note asking for a spoon. Crisp brought a fork instead. Jammy pointed to the soup and Crisp hurried back to the basket.", "What will Crisp probably bring next?", "a spoon", "another fork|a kite|a blanket", "inf", "Reread the request in the note."],
     ["Bloop planted beans in two pots. She watered both each day. One pot stood in the sun and one stood in a dark shed.", "What was different about the two pots?", "the light they got", "the kind of seed|how often she watered|who planted them", "lit", "Compare the places where the pots stood."]
   );
+  G.RC[0].push(
+    ["Pip put a cup on a log. A bug fell in. Pip tipped the cup and the bug ran off.", "How did Pip help the bug?", "tipped the cup", "hid the cup|moved the log|ran off", "lit", "Read the last line. Which action let the bug get out?"],
+    ["A red flag hung on a pole. It did not move. Then it flapped and a hat blew off.", "What made the flag flap?", "the wind", "the pole|the hat|the sun", "inf", "Look for another thing that moved at the same time."],
+    ["Bloop got a bag. She put a plum in it. Then she sat on the rug.", "What did Bloop do just before she sat down?", "packed a plum", "got a bag|ate a plum|rolled the rug", "seq", "Find the action between getting the bag and sitting down."],
+    ["Jammy set out two bowls. One was for soup. The small one was for dip.", "What went in the small bowl?", "dip", "soup|a spoon|a cup", "lit", "Find the line that tells you the size."],
+    ["Crisp saw a wet path. He took off his socks and rolled up his pants.", "What will Crisp likely do next?", "walk in water", "put on socks|go to bed|read a book", "inf", "Think about what he is trying to keep dry."],
+    ["Pip saw a nest in a tree. A bird flew out of it and landed on a rock.", "Where was the bird at the end?", "on a rock", "in the nest|under a leaf|in a pond", "seq", "Follow the bird to the place where it landed."],
+    ["Bloop put ice in a cup. She left it in the sun. Soon the cup held only water.", "What happened to the ice?", "It melted.", "It froze.|It grew.|It fell out.", "inf", "Think about what heat does to ice."],
+    ["Jammy had a blue pen and a red pen. The red pen ran out of ink. She wrote with the other pen.", "Which pen did Jammy use to write?", "the blue pen", "the red pen|both pens|neither pen", "inf", "Rule out the pen that could no longer make marks."]
+  );
+  G.RC[1].push(
+    ["Crisp hung a bell over the path to the stand. He could hear it from the kitchen each time a pal came in.", "Why did Crisp hang the bell?", "to hear visitors", "to call birds|to stir juice|to tell the time", "inf", "What happens each time the bell rings?"],
+    ["Pip filled a jar with sand. Bloop filled a jar of the same size with pebbles. Water slipped into the spaces between the pebbles.", "What let water into the second jar?", "gaps in the rocks", "a hole in the lid|sand in the jar|a larger jar", "lit", "Look for a word that means gaps."],
+    ["Jammy set a timer before baking the rolls. When it rang, she checked the rolls. They were still pale, so she gave them more time.", "Why did Jammy keep baking?", "They looked raw.", "The timer broke.|She lost a roll.|She forgot them.", "inf", "Which detail describes how the rolls looked?"],
+    ["Bloop drew a map of the trail. First she marked the bridge. She drew the pond next and added the cave last.", "What did Bloop draw just after the bridge?", "the pond", "the cave|the bridge|the gate", "seq", "Use the words first, next and last to order the places."],
+    ["Pip tried to carry all the cups at once. They tumbled into the grass. On the next trip, Pip carried just three.", "What did Pip learn?", "Take smaller loads.", "Use taller cups.|Walk faster.|Avoid the grass.", "inf", "Compare the two trips. What changed?"],
+    ["The path by the lake was short but muddy. The hill path was longer and dry. Crisp wanted to keep his new shoes clean.", "Which path will Crisp probably choose?", "the hill path", "the lake path|both paths|a muddy trail", "inf", "Which feature of a path matters most to Crisp?"],
+    ["Jammy poured juice into a tall cup. Then she poured all of it into a wide bowl. No juice spilled, but the juice looked lower.", "What stayed the same?", "how much juice", "the container|the liquid level|the cup shape", "inf", "Did Jammy add any juice or take any away?"],
+    ["Bloop made a sign for the picnic. From across the field, Pip could not read it. Bloop painted the words again with a wider brush.", "What problem was Bloop trying to solve?", "hard to see words", "a missing brush|a wet field|a crooked sign", "inf", "What could Pip tell from far away?"]
+  );
+  // Interleave old and new passages, including any beyond the last group.
+  G.storyDeck = function(level) {
+    const pool=[], start=G.clueStart[level], size=G.RC[level].length;
+    let next=start;
+    for(let i=0;i<start;i++){
+      if(i%3===0 && next<size)pool.push(next++);
+      pool.push(i);
+    }
+    while(next<size)pool.push(next++);
+    return pool.filter(i=>!G.RC_RETIRED[level].includes(i));
+  };
   G.rcWrong = function (r) { return r[3].split('|'); };
   // 12/14: two older stories mention a cake / eggs; their recorded clips stay (numbers are kept) but the stories are no longer picked
   G.RC_RETIRED = { 0: [7], 1: [5] };

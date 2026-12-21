@@ -6,6 +6,20 @@ require('../games/hoops/hoops-core.js');
 const K = Arcade.Hoops;
 const words = K.allWords();
 assert.equal(new Set(words.map(o=>o.w)).size, words.length);
+assert.ok(words.length>=500);
+for(const [stage,miss,pattern] of [[1,'cat',/at$/],[3,'ship',/sh/],[4,'cake',/ake$/],[5,'boat',/oa/]]){
+  const p={};
+  K.data(p).stage=stage;
+  const r=K.newRound(p);
+  r.used[miss]=1;
+  K.wordDone(p,r,{w:miss,stage},false);
+  const bridge=K.nextWord(p,r);
+  assert.notEqual(bridge.w,miss);
+  assert.match(bridge.w,pattern);
+  K.wordDone(p,r,bridge,true);
+  const retry=K.nextWord(p,r);
+  assert.ok(retry.hint && retry.w===miss);
+}
 for(const o of words){
   assert.match(o.w,/^[a-z]+$/);
   assert.ok(o.clue && !o.clue.toLowerCase().split(/\W+/).includes(o.w),o.w);

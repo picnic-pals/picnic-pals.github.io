@@ -379,11 +379,7 @@
     function passage(){
       const {level,stories}=trail.plan, bank=A.Grade1Words;
       // Mix the new clues into the trail without changing any saved passage IDs.
-      const pool=[], start=bank.clueStart[level];
-      for(let i=0;i<start;i++){
-        if(i%3===0 && start+i/3<bank.RC[level].length)pool.push(start+i/3);
-        if(!bank.RC_RETIRED[level].includes(i))pool.push(i);
-      }
+      const pool=bank.storyDeck(level);
       const key='word:story'+level;
       const previous=stories.filter(x=>x.skill===key).at(-1);
       const id=pool[(pool.indexOf(previous?.sequence)+1+solved)%pool.length];
