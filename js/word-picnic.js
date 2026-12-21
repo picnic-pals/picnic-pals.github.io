@@ -30,8 +30,61 @@
     ['sit', .17, 'hit', 'hat', 'bit'],
     ['set', .17, 'sit', 'sat', 'net'],
     ['sum', .19, 'yum', 'yam', 'gum']
+  ], [
+    ["bag", null, "bug", "big", "bat"],
+    ["cap", null, "can", "cat", "cup"],
+    ["dig", null, "dug", "dog", "dip"],
+    ["hip", null, "hid", "hit", "hop"],
+    ["pen", null, "peg", "pet", "pin"],
+    ["bun", null, "bus", "but", "sun"]
+  ], [
+    ["hat", null, "hot", "hit", "ham"],
+    ["bat", null, "bad", "bag", "bit"],
+    ["hen", null, "pen", "pin", "ten"],
+    ["pit", null, "pot", "pet", "pin"],
+    ["log", null, "leg", "lag", "dog"],
+    ["fin", 0.15, "fix", "fit", "fan"]
+  ], [
+    ["cat", null, "cot", "cut", "cap"],
+    ["man", null, "map", "mad", "men"],
+    ["tap", null, "top", "tip", "tan"],
+    ["cub", null, "cup", "cut", "tub"],
+    ["rug", null, "run", "rub", "rag"],
+    ["pig", null, "pit", "pin", "big"]
+  ], [
+    ["bug", null, "big", "bag", "bun"],
+    ["red", null, "bed", "led", "rid"],
+    ["hit", null, "hip", "his", "hat"],
+    ["pin", null, "pig", "pit", "pan"],
+    ["cop", null, "cap", "cup", "cot"],
+    ["fog", null, "fox", "for", "fin"]
   ]];
   const questions={
+    "swap_bag_bug": "What tiny creature might crawl on a leaf?",
+    "swap_cap_can": "What metal container might hold soup?",
+    "swap_dig_dug": "Yesterday I made a hole. What did I do?",
+    "swap_hip_hid": "What did you do if you went where nobody could see you?",
+    "swap_pen_peg": "What small hook can you hang a coat on?",
+    "swap_bun_bus": "What takes many children to school?",
+    "swap_hat_hot": "How does soup feel straight from the stove?",
+    "swap_bat_bad": "What is the opposite of good?",
+    "swap_hen_pen": "What can you write with that uses ink?",
+    "swap_pit_pot": "What do you use to boil soup on a stove?",
+    "swap_log_leg": "Which body part bends at the knee?",
+    "swap_fin_fix": "What do you do to a broken toy to make it work again?",
+    "swap_cat_cot": "What small bed might you sleep on at camp?",
+    "swap_man_map": "What shows you where the trails go?",
+    "swap_tap_top": "What toy spins on a point?",
+    "swap_cub_cup": "What can you drink water from?",
+    "swap_rug_run": "What do you do when you move faster than a walk?",
+    "swap_pig_pit": "What hard part is in the middle of a peach?",
+    "swap_bug_big": "What is the opposite of small?",
+    "swap_red_bed": "Where do you sleep at night?",
+    "swap_hit_hip": "Which body part is just below your waist?",
+    "swap_pin_pig": "Which farm animal might roll in mud?",
+    "swap_cop_cap": "What can you wear to shade your eyes?",
+    "swap_fog_fox": "Which animal has a bushy tail and pointed ears?",
+
     "swap_sat_mat": "What do you wipe your feet on?",
     "swap_fan_man": "Which word describes a grown-up like Grandpa?",
     "swap_fin_fit": "Which word means to be the right size?",
@@ -59,6 +112,31 @@
   };
   // A second example for a child who matched the letters but missed the meaning.
   const hints={
+    bug: "Look for six little legs.",
+    can: "You may need an opener.",
+    dug: "Think of using a shovel yesterday.",
+    hid: "Think of playing hide and seek.",
+    peg: "It sticks out from a wall.",
+    bus: "Look for a big yellow vehicle.",
+    hot: "Let it cool before eating.",
+    bad: "Think of spoiled food.",
+    pen: "It often has a cap.",
+    pot: "It is deep and may have a lid.",
+    leg: "It helps you walk.",
+    fix: "Find the part that needs repair.",
+    cot: "You can put a sleeping bag on it.",
+    map: "Follow the lines to find a path.",
+    top: "Give it a twist to make it spin.",
+    cup: "It might have a handle.",
+    run: "Both feet leave the ground.",
+    pit: "It holds the seed.",
+    big: "Think of the size of an elephant.",
+    bed: "Look for a pillow and blanket.",
+    hip: "Rest your hand on your side.",
+    pig: "Listen for an oink.",
+    cap: "Its brim blocks the sun.",
+    fox: "It often has reddish fur.",
+
     mat:'Look on the floor by the door.', man:'Think of a grown-up who was once a boy.',
     fit:'Think of shoes that are just your size.', sat:'Today I sit. Yesterday I ___.',
     net:'It has a handle and tiny holes.', sun:'It rises in the morning.',
@@ -226,6 +304,11 @@
         if(!voiced || d.querySelector('.swapHelp'))return;
         const sounds=A.el('<div class="swapHelp" role="group" aria-label="Sound out '+word+'"></div>');
         controls.before(sounds);
+        // Only split clips with a measured onset. Other words use the full recording.
+        if(rounds[index][1]==null){
+          button(sounds,'Hear '+word,()=>play(word,[2]));
+          return;
+        }
         button(sounds,word[0],()=>play(word,[0]));
         button(sounds,word.slice(1),()=>play(word,[1]));
         button(sounds,'Blend',()=>play(word,[0,1,2]));
@@ -351,14 +434,34 @@
     // Continue from the next clue, preferring fresh examples of missed sounds.
     const history=trail.plan.sounds;
     const weak=history.slice(-4).filter(x=>!x.ok||x.help).map(x=>x.skill);
-    const order=rounds.map((_,i)=>(i+history.length)%rounds.length);
+    // Look beyond the current deck for an under-practiced sound.
+    // Keep the first visit predictable and Free Play in full rotations.
+    if(history.length)rounds=bank;
+    const order=rounds.map((_,i)=>(i+cursor)%rounds.length);
+    const recent=history.slice(-6);
+    const practiced=new Set(recent.filter(x=>x.ok&&!x.help).map(x=>x.skill));
     const priority=i=>{
       const [word,,target]=rounds[i];
-      return Number(weak.includes('word:'+['first','middle','last'].find((_,j)=>word[j]!==target[j])));
+      const skill='word:'+['first','middle','last'].find((_,j)=>word[j]!==target[j]);
+      if(!recent.length)return 0;
+      return Number(weak.includes(skill))+Number(!practiced.has(skill));
     };
     const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'word','reading');
     const score=i=>plan ? plan.rank(E.word(rounds[i][2])) : 0;
-    order.sort((a,b)=>priority(b)-priority(a)||score(b)-score(a));
+    const seen=new Set(recent.map(x=>x.item));
+    const repeated=i=>Number(seen.has(E.wordFingerprint(rounds[i][2])));
+    order.sort((a,b)=>repeated(a)-repeated(b)||priority(b)-priority(a)||score(b)-score(a));
+    // Follow one focused example with a mix of sound positions.
+    if(history.length){
+      const used=new Set();
+      const position=i=>[0,1,2].find(j=>rounds[i][0][j]!==rounds[i][2][j]);
+      const mixed=order.filter(i=>{
+        if(used.has(position(i)))return false;
+        used.add(position(i));
+        return true;
+      });
+      order.splice(0,order.length,...mixed,...order.filter(i=>!mixed.includes(i)));
+    }
     index=order[0];
     challenge(weak.length>=2);
 

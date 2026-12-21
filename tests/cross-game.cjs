@@ -27,6 +27,21 @@ const assert=require('node:assert/strict');
       const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return A.today(d);};
       const record=(p,game,text,ok,extra={})=>E.record(p,game,'add10',text,ok,{link:E.fact(text),...extra});
       const rank=()=>E.planner(kid,'football','math').rank(E.fact('5 + 7'));
+      function recall(days,speed,age){
+        const p=learner();
+        for(let i=0;i<15;i++){
+          const last=i===14;
+          record(p,'baseball',last||(i===0 && days>1)?'5+7':(i+1)+'+3',true,{clock:()=>i<10?4000:speed});
+          E.history(p).at(-1).day=ago(age+(days>1&&!last?1:0));
+        }
+        return E.planner(p,'football','math').rank(E.fact('5+7'));
+      }
+      checks.spaced=recall(1,4000,2)===0 && recall(1,4000,3)===0.5;
+      checks.frequency=recall(2,4000,3)===0 && recall(2,4000,4)===0.5;
+      checks.speed=recall(2,1800,4)===0 && recall(2,1800,5)===0.5;
+      const repeated=learner();
+      for(const x of ['7+5','5+7','1+3','2+4','4+3'])record(repeated,'baseball',x,true);
+      checks.rotate=E.planner(repeated,'football','math').rank(E.fact('5+7'))===-1;
       const before=JSON.stringify(kid.skills);
       record(kid,'baseball','7 + 5',false);
       checks.spacing=rank()===-1;

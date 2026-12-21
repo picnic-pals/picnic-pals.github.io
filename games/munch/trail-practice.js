@@ -39,7 +39,9 @@
     }
     const sounds=rows.filter(x=>/^word:(first|middle|last)$/.test(x.skill));
     const last=sounds.slice(-6);
-    const fluent=new Set(last.filter(x=>x.ok&&!x.help).map(x=>x.item)).size>=5;
+    const independent=last.filter(x=>x.ok&&!x.help);
+    const fluent=new Set(independent.map(x=>x.item)).size>=5 &&
+      new Set(independent.map(x=>x.skill)).size===3;
     const stories=recent('word:story');
     // Return from a support set after varied independent practice. A single
     // unrelated word or an assisted answer cannot erase the support need.
