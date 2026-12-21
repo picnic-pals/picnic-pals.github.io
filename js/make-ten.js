@@ -1,8 +1,10 @@
 // Untimed practice. Demonstrations and retries never enter the skill record.
 (function (A) {
   'use strict';
-  const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']];
+  const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones'],['lemons','peaches'],['muffins','cookies']];
   const pictures={
+    lemons:'food/lemon_48',peaches:'food/peach_48',
+    muffins:'food/muffin_48',cookies:'food/cookie_48',
     spoons:'objects/spoon_48',forks:'picture_words/words2/fork',
     cups:'food/cup_with_straw_48',plates:'objects/plate_48',
     pears:'food/pear_48',apples:'food/red_apple_48',
@@ -47,6 +49,20 @@
   // All parts, totals and differences have matching spoken sentences.
   const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4],
     [4,5],[6,4],[6,7],[7,5],[7,6],[8,4],[8,7],[9,3],[9,5],[12,3],[13,4]];
+  // A response suggests what to show next, never a permanent learner label.
+  function comparisonHint(q,pattern,value){
+    if(pattern==='near')return 'Check the last pair. Is there one too many or one too few?';
+    if(pattern==='given'){
+      if(value===q.extra && q.missing!=='difference')return 'That is how many extra. '+q.hint;
+      return 'That number is in the story. Look for the group with the question mark.';
+    }
+    if(pattern==='operation'){
+      if(q.missing==='large')return 'Find the larger group. Start with one for each pair. Then add the extras.';
+      if(q.missing==='small')return 'We need the smaller group. Take away the extras first.';
+      return 'Find the difference. Count just the extras in the longer row.';
+    }
+    return q.hint;
+  }
   function comparisonCard({sequence,missing,fewer,easier,harder}){
     const pool=amounts.filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
     const cycle=Math.floor(sequence/(pool.length*pairs.length));
@@ -112,7 +128,7 @@
     }
     return fresh[0] ?? candidates[0];
   }
-  A.PicnicProblems={comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
+  A.PicnicProblems={comparisonHint,comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
   A.makeTenTile = function () {
     var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
@@ -328,8 +344,8 @@
         if(trail)trail.answer(ok);
         if(!ok){
           retry=true;showBars(false);
-          if(pattern==='near') equation(q.equation+' = ?');
-          prompt(value===extra?'That is how many extra. '+q.hint:q.hint);
+          if(pattern==='near'||pattern==='operation')equation(q.equation+' = ?');
+          prompt(comparisonHint(q,pattern,value));
           return;
         }
         actions.replaceChildren();showBars(true);

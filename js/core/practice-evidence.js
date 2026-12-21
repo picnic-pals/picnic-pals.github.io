@@ -219,6 +219,20 @@
   }
   // Share the mathematical relationship across formats, never their response times.
   // A model is followed by a fresh independent check, even after a long run of misses.
+  // Revisit the relationship in a different game, only inside a
+  // word-problem slot. Never transfer reaction times between games.
+  function comparisonReview(p,game){
+    if(!enabled(p)||p.levels?.math==='off')return null;
+    const rows=trailHistory(p);
+    const last=rows.findLast(x=>x.comparison || x.skill.startsWith('math:compare:'));
+    if(!last || last.game===game)return null;
+    const since=new Date();
+    since.setDate(since.getDate()-14);
+    if(!last.day || last.day<A.today(since) || last.day>A.today())return null;
+    if(!last.ok || last.help)return last.comparison || last.skill.split(':').pop();
+    const plan=comparisonPlan(p);
+    return plan.overdue ? plan.missing : null;
+  }
   function comparisonPlan(p){
     const kinds=['large','small','difference'];
     const rows=trailHistory(p).filter(x=>x.comparison || x.skill.startsWith('math:compare:'));
@@ -245,11 +259,13 @@
     const needsSupport=['hint','model','check prerequisite'].includes(next);
     // A corrected retry cannot clear a gap. Sample every unknown before adding
     // a second operation, including the smaller group and the difference.
-    const solo=rows.slice(-5).filter(x=>x.ok&&!x.help);
+    const recent=rows.slice(-5);
+    const solo=recent.filter((x,i)=>x.ok&&!x.help &&
+      !recent.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
     const readyForTwoSteps=!revisit && !overdue && !needsSupport &&
       new Set(solo.map(x=>x.item)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
     return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

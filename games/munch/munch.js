@@ -180,6 +180,11 @@
       if (nOk > mine) nOk = mine;
       if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier, two: TWO, mine: mine, little: littleGrid() });
       if (!R) R = hard ? harderRule(pl.round.skill, pl.round.level) : (pl.round.tier && easierRule(pl.round.skill, pl.round.level, pl.round.tier)) || pl.round.skill.gen(pl.round.level);
+      if (!TWO && !hard && pl.round.skill.id==='wordprob' && R?.wp &&
+          !pl.round.tier && !pl.round.hint && !pl.round.guided && !pl.round.review) {
+        const focus=A.PracticeEvidence?.comparisonReview(pl.P,'munch');
+        if(focus && R.wp.comparison!==focus)R=C.wordProblem(pl.round.level,null,focus);
+      }
       if (R && A.MunchSteady && A.MunchSteady.band) R = A.MunchSteady.band(R, { skill: pl.round.skill && pl.round.skill.id });   // munch-polish-1210: one board, one size band (number sentences)
       if (STORY && SR && !SR.ch && A.Story2 && A.Story2.placeOfStop(SR.i)===0) {
         if (pl.round.skill.id==='counting_visual_p' && SR.i===0) R=A.Meadow.countingBoard(pl.P);
@@ -1763,7 +1768,8 @@
         return Promise.resolve(ptGate()).then(function () {
           if (action === 'retry') { $('#game').classList.add('on'); return playStop(bossI, true); }
           if (action === 'rematch') { $('#game').classList.add('on'); return playStop(bossI); }
-          return storyMap(null, bossI);
+          // Only the new world's invitation starts the map journey.
+          return storyMap(action==='next' ? bossI : null, bossI);
         });
       });
     }
