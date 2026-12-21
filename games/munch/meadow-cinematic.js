@@ -362,6 +362,8 @@
     }
     return new Promise(function (resolve) {
       var pl = opts.pl;
+      const fullQuest=!S2.simple(opts.profile) && ST.path(opts.profile)!=='little' &&
+        opts.profile.levels?.math!=='off' && opts.profile.levels?.reading!=='off';
       var heroId = opts.heroId;
       var fitFaceoff = opts.fitFaceoff;
       var faceoffHTML = opts.faceoffHTML;
@@ -372,7 +374,6 @@
 
       var doraName = S2.heroName(pl.art.friend || 'mochi');
       var doraArt = A.Blobs.art(pl.art.friend || 'mochi', 'happy', 256);
-      var bramblePortrait = S2.artURL(pl, 'portrait');
       var dialogueText = 'Dora Dumpling calls out: “Help! Bramble’s jam blocks the path. Each right answer clears a step. Can you reach me?”';
 
       var ov = A.el(
@@ -380,7 +381,7 @@
           '<div class="s2-story-card mc-card">' +
             '<div class="mc-head">' +
               '<h2 class="mc-title">' + (reduced ? 'Bramble' : 'Something rustles...') + '</h2>' +
-              '<span class="mc-badge" aria-hidden="true">' + (reduced ? 'Berry Meadow' : 'Berry Meadow') + '</span>' +
+              '<span class="mc-badge" aria-hidden="true">Berry Meadow</span>' +
             '</div>' +
             '<div class="s2-reveal-frame mc-frame">' +
               '<div class="mc-stage" data-beat="' + (reduced ? 'ready' : 'rustle') + '">' +
@@ -388,21 +389,6 @@
                 '<div class="mc-faceoff-layer">' + faceoffHTML + '</div>' +
                 // Layered meadow scenery for the 7-beat cinematic entrance
                 '<div class="mc-cine-layer" aria-hidden="true">' +
-                  '<div class="mc-sky-wash"></div>' +
-                  '<div class="mc-meadow-ground"></div>' +
-                  '<div class="mc-shadow-blob"></div>' +
-                  '<div class="mc-dust mc-dust-l"></div><div class="mc-dust mc-dust-r"></div>' +
-                  '<div class="mc-bramble-rise">' +
-                    '<div class="mc-bramble-glow"></div>' +
-                    '<img class="mc-bramble-img" alt="" src="' + bramblePortrait + '">' +
-                  '</div>' +
-                  '<div class="mc-jam-splash">' +
-                    '<svg viewBox="0 0 360 80" preserveAspectRatio="none">' +
-                      '<path d="M24 54 C48 22, 118 14, 180 28 C236 12, 308 24, 336 52 C348 64, 314 74, 246 70 C196 76, 132 76, 82 70 C36 74, 12 66, 24 54 Z" fill="#c9366f" stroke="#7d1c45" stroke-width="3"/>' +
-                      '<ellipse cx="132" cy="42" rx="34" ry="8" fill="#f078a6" opacity="0.55"/>' +
-                      '<ellipse cx="238" cy="48" rx="22" ry="6" fill="#f078a6" opacity="0.45"/>' +
-                    '</svg>' +
-                  '</div>' +
                   '<div class="mc-dora-peek">' +
                     '<img alt="" src="' + doraArt + '">' +
                     '<span class="mc-dora-call">Help!</span>' +
@@ -494,7 +480,10 @@
         function ended() { if (reading === current) reading = null; }
         try {
           V.stop();
-          Promise.resolve(V.say([{ id: 'meadow_rescue', text: 'Bramble. ' + dialogueText }],
+          const parts=[{ id: 'meadow_rescue', text: 'Bramble. ' + dialogueText }];
+          if(fullQuest)
+            parts.push({id:'bramble_quest',text:'Three challenges! Solve them with me to clear the jam.'});
+          Promise.resolve(V.say(parts,
             { kind: kind })).then(ended, ended);
         } catch (e) { ended(); }
       }
@@ -505,7 +494,7 @@
         unveiled = true;
         ov.classList.remove('is-sil');
         ov.classList.add('is-on');
-        setBeat('ready', 'Bramble', doraName + ' needs help');
+        setBeat('ready', 'Bramble', fullQuest?'Words · Math · Chomp':doraName + ' needs help');
         if (A.StoryMap2) A.StoryMap2.revealState = 'on';
         requestAnimationFrame(function () {
           if (fitFaceoff) fitFaceoff(ov);
@@ -638,7 +627,7 @@
 
       if (reduced) {
         if (A.StoryMap2) A.StoryMap2.revealState = 'on';
-        setBeat('ready', 'Bramble', doraName + ' needs help');
+        setBeat('ready', 'Bramble', fullQuest?'Words · Math · Chomp':doraName + ' needs help');
         var goBtn = ov.querySelector('.s2-go');
         if (goBtn) goBtn.focus({ preventScroll: true });
         readDialogue(false);

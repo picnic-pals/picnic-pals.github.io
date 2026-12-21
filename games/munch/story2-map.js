@@ -569,7 +569,15 @@
       if (!o.reveal || reduceMotion()) read();
     });
   }
-  function sceneArt(pl, which, freed) {
+  function sceneArt(pl, which, freed, player) {
+    if(pl.id==='meadow' && which==='defeat' && player){
+      const friends=new Set([S2.hero(player)]);
+      if(freed)friends.add(pl.art.friend);
+      return '<div class="s2-scene meadowClear"><img alt="Bramble at the overlook" src="'+
+        A.StoryArt.faceoffURL('meadow','landscape')+'"><div class="friendsHome">'+
+        [...friends].map(id=>'<img alt="'+A.esc(S2.heroName(id))+'" src="'+img(id,'happy')+'">').join('')+
+        '</div></div>';
+    }
     var html = '<div class="s2-scene"><img alt="' + (which === 'locked_scene' ? 'A friend waits as a faceless silhouette' : 'The way is open') + '" src="' + S2.artURL(pl, which) + '">';
     if (freed) { var q = pl.art.freedSlot; html += '<img class="s2-freed" alt="' + A.esc(S2.heroName(pl.art.friend)) + '" src="' + img(pl.art.friend, 'happy') + '" style="left:' + (q.x / 16) + '%;top:' + ((q.ground_y - q.h) / 10) + '%;width:' + (q.w / 16) + '%;height:' + (q.h / 10) + '%">'; }
     return html + '</div>';
@@ -646,7 +654,7 @@
     const onward=rescue.first && S2.done(p,k) && S2.reached(p,k+1) && S2.PLACES[k+1];
     if(rescue.first){
       const meadow=pl.id==='meadow';
-      await bossPanel({cls:'s2-win',title:pl.boss+' steps aside!',art:sceneArt(pl,'defeat'),
+      await bossPanel({cls:'s2-win',title:pl.boss+' steps aside!',art:sceneArt(pl,'defeat',false,p),
         clip:meadow?'bramble_win':'trail_cleared',
         text:meadow?'The jam is gone! '+S2.heroName(S2.hero(p))+' and Bramble cleared the path together!':
           'You did it! The way is open. Our picnic friend can come out!',buttons:[['next','Continue']]});
@@ -656,7 +664,7 @@
     const invite=onward || (rescue.first && S2.finished(p));
     const clip=invite?'trail_'+pl.id:'trail_replay';
     return bossPanel({cls:'s2-win s2-reunion',title:invite?name+' says…':name+' is safe!',
-      art:sceneArt(pl,'defeat',true),clip,
+      art:sceneArt(pl,'defeat',true,p),clip,
       text:invitations[clip] || 'Our friend is safe. Play again or head back to the map.',
       buttons:[[onward?'next':'map',onward?'Go to '+onward.name:'Back to map'],['rematch','Rematch']]});
   }

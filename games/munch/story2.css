@@ -642,3 +642,20 @@ html[data-stage="landscape"] .boss-entry .s2-story-actions button { font-size:26
     100% { transform: none; }
   }
 }
+
+.jamStep {display:block;color:#75324e;font-size:16px;line-height:1.2}
+.s2-win .s2-story-card {background:linear-gradient(#fff2d5,#fffaf3);border:5px solid #fff;
+  box-shadow:0 7px #ebbf89,0 16px 50px #291d5259;max-height:98%;overflow:auto}
+.s2-win .s2-story-card h2 {color:#77385c}
+.s2-win .s2-story-actions {display:grid;grid-template-columns:1fr 1fr;max-width:580px;margin:auto}
+.s2-win .s2-story-actions button:first-child {grid-column:1/-1;background:#196852;color:white;box-shadow:0 4px #0b483d}
+.s2-win .s2-story-actions button:not(:first-child) {background:#f0e7fa;color:#4c3769;box-shadow:0 4px #c7b4de}
+.s2-win .s2-story-actions button:only-of-type,.s2-win .s2-story-actions button:first-child:nth-last-child(2) {grid-column:auto}
+.s2-win .meadowClear {aspect-ratio:16/9;width:100%;max-height:44vh}
+.s2-win .meadowClear img:first-child {object-fit:cover;object-position:center 55%}
+.meadowClear .friendsHome {position:absolute;left:5%;bottom:6%;height:57%;display:flex;align-items:flex-end;width:57%}
+.meadowClear .friendsHome img {height:100%;max-width:50%;object-fit:contain!important;object-position:center bottom!important}
+html[data-stage="landscape"] .s2-win .s2-story-card {display:grid;grid-template-columns:49% 1fr;gap:12px;align-items:center;width:97%;max-width:1200px;padding:18px}
+html[data-stage="landscape"] .s2-win .s2-scene {width:100%;max-height:none;grid-column:1;grid-row:1/4}
+html[data-stage="landscape"] .s2-win .s2-story-card > :not(.s2-scene) {grid-column:2;margin:0}
+html[data-stage="landscape"] .s2-win .s2-story-actions button {padding:9px;font-size:24px}

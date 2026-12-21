@@ -125,3 +125,9 @@
   #makeTen:has(.compareStory) footer button.choice {font-size:22px;min-width:46px}
   #makeTen .compareStory {font-size:17px}
 }
+
+@media (prefers-reduced-motion:no-preference) {
+  #makeTen .pairedBars b {animation:tracePair 1.4s .5s}
+  #makeTen .pairedBars strong {animation:tracePair 1.8s 2s}
+  @keyframes tracePair {35%,75% {box-shadow:0 0 0 3px currentColor}}
+}

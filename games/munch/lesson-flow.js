@@ -35,7 +35,7 @@
     // or asking to hear the question again, even if playback was interrupted.
     let timer,limit;
     const explanation=dialog.querySelector('p')?.textContent || '';
-    const minMs=explanation.length>45 ? 3000 : 1600;
+    const minMs=dialog.id==="makeTen" ? 5200 : explanation.length>45 ? 3000 : 1600;
     const wait=new Promise(resolve=>{timer=setTimeout(resolve,minMs);});
     const timeout=new Promise(resolve=>{limit=setTimeout(resolve,12000);});
     const playback=Promise.resolve(voice).catch(()=>{});
