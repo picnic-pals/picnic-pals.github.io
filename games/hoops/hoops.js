@@ -1102,6 +1102,15 @@
       row2.forEach(function (c) { var d = document.createElement('div'); d.className = 'sb-slot' + c; d.style.width = d.style.height = rd2 + 'px'; d.style.margin = '0 ' + v(4, 6) + 'px';
         d.innerHTML = '<img src="' + ART + (c.indexOf('star') >= 0 ? 'ball_gold_plain.webp' : 'ball.webp') + '" alt="" draggable="false">'; rp2.appendChild(d); });
     }
+    if(meadow && info.fresh){
+      const card=stkL||stk;
+      const size=card.offsetHeight*.86;
+      const x=card.offsetLeft+(card.offsetWidth-size)/2;
+      const book=I('collection',A.ROOT+'art/stickerbook/toast_1x.webp','sb-arrival',x,card.offsetTop+card.offsetHeight-size,size,size);
+      book.alt='Basketball sticker added to your Sticker Book';
+      card.classList.add('sb-collect');
+      (bnL||bn).textContent='New sticker!';
+    }
     for (var i = 0; i < 24; i++) {
       var cc = ['#ff7fa8', '#ffd23c', '#6fdc8c', '#7bc4ff', '#b48cff'][i % 5], cxp = ((i * 97) % 100) / 100 * W, cyp = contentTop + ((i * 53) % 100) / 100 * (H * 0.55);
       var f = E('fx', 'sb-conf', cxp, cyp, v(8, 13), v(14, 22)); f.style.background = cc; f.style.transform = 'rotate(' + ((i * 47) % 180) + 'deg)'; f.style.animationDelay = ((i % 7) * 0.12) + 's';
@@ -1140,12 +1149,12 @@
     if (cleared) {
       A.Story.record(P, stop, { finished: true, correct: R.correct, wrong: R.idx - R.correct, stars: 1 });
       A.Store.save();
-      setTimeout(goHome, 2400);
+      setTimeout(goHome, fresh ? 3450 : 2400);
     }
     G.endInfo = { cleared: cleared, fresh: fresh, stars: res.stars, made: res.made, rewards: rewards };
     G.log.push({ ev: 'end', fresh: fresh, stars: res.stars, made: res.made, bonus: !!R.bonusOn, bonusShot: R.bonusShot });
     renderEnd(); stageIn(); sfx('win');
-    say([fresh ? 'hub_new_sticker' : 'fb_great_job'], 'prompt');
+    say([fresh && meadow ? 'book_arrival' : fresh ? 'hub_new_sticker' : 'fb_great_job'], 'prompt');
     try { A.Rewards.celebrate(P, rewards); } catch (e) {}
   }
   function start() {

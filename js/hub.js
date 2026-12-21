@@ -667,6 +667,7 @@
   function renderMode() {
     me = A.Store.active(); if (!me) return go('players');
     if (!wantsMode(me)) return go('games');
+    $('#modeBook').hidden=!Object.keys(me.stickers||{}).length && !Object.keys(me.book?.got||{}).length;
     $('#modeAv').innerHTML = B.forProfile(me); $('#modeAv').setAttribute('style', B.backdrop(me.color)); $('#modeAv').classList.add('bd'); setHi($('#modeHi'), me.name); $('#modeStars').textContent = me.stars; wireStars();
     var ST = A.Story, R = ST.run(me), sd = ST.data(me), sub = $('#modeStorySub');
     sub.textContent = sd.finished ? 'You finished it! Play again' : (R.stop ? 'Stop ' + (Math.min(R.stop, ST.mainCount() - 1) + 1) + ' on ' + ST.WORLD : ST.WORLD + ' adventure');
@@ -711,7 +712,12 @@
   A.UI.tip($('#stickBtn'), 'See all the stickers you earned!', { name: 'Sticker Book' }); A.UI.tip($('#closetBtn'), 'Pick a friend, a color and fun things to wear.', { name: 'Dress Up' });
   A.UI.tip($('#friendsBtn'), 'Meet your food friends!', { name: 'Friends' }); A.UI.tip($('#meBtn'), 'Pick a different player.', { name: 'Switch player' });
   A.UI.tip($('#editKids'), 'For grown-ups: change a name or delete a player.', { name: 'Edit players' });
-  $('#stickBtn').addEventListener('click', function () { A.Audio.sfx('pop'); go('stickers'); A.Voice.say(['hub_stickers']); });
+  let bookOrigin='games';
+  $('#modeBook').onclick=()=>{
+    bookOrigin='mode';
+    A.Audio.sfx('pop');go('stickers');A.Voice.say(['hub_stickers']);
+  };
+  $('#stickBtn').addEventListener('click', function () { bookOrigin='games'; A.Audio.sfx('pop'); go('stickers'); A.Voice.say(['hub_stickers']); });
   $('#friendsBtn').addEventListener('click', function () { A.Audio.sfx('pop'); go('friends'); A.Voice.say(['rm_friends']); });
   // pickerB keyboard: Right from the Play button goes to the picked pal's tile (not to whichever tile is nearest); the other arrows keep the usual geometry
   $('#pickHero').addEventListener('keydown', function (e) {
@@ -720,14 +726,15 @@
     e.preventDefault(); e.stopPropagation(); t.focus({ preventScroll: true }); A.Audio.sfx('step');
   });
   $('#closetBtn').addEventListener('click', function () { A.Audio.sfx('pop'); go('closet'); A.Voice.say(['hub_closet']); });
-  A.$$('[data-back]').forEach(function (b) { b.addEventListener('click', function () { A.Audio.sfx('tap'); if (A.$('#closet').classList.contains('on')) leaveCloset(); else go('games'); }); });
+  A.$$('[data-back]').forEach(function (b) { b.addEventListener('click', function () { A.Audio.sfx('tap'); if (A.$('#closet').classList.contains('on')) leaveCloset(); else go(A.$('#stickers').classList.contains('on')?bookOrigin:'games'); }); });
   document.addEventListener('keydown', function (e) {
     if (A.UI.cardOpen || A.Parent.isOpen() || A.$('#gate')) return;
     if (e.key === 'Escape' || e.key === 'Backspace') {
       if (e.target && e.target.tagName === 'INPUT') return;
       if (A.$('#newkid').classList.contains('on')) go('players');
       else if (editing && A.$('#players').classList.contains('on')) { editing = false; renderPlayers(); }
-      else if (A.$('#stickers').classList.contains('on') || A.$('#friends').classList.contains('on')) go('games');
+      else if (A.$('#stickers').classList.contains('on')) go(bookOrigin);
+      else if (A.$('#friends').classList.contains('on')) go('games');
       else if (A.$('#closet').classList.contains('on')) leaveCloset();
       else if (A.$('#games').classList.contains('on')) { if (wantsMode(A.Store.active())) go('mode'); else go('players'); }
       else if (A.$('#mode').classList.contains('on')) go('players');

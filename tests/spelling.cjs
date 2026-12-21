@@ -4,6 +4,11 @@ global.window = global;
 require('../audio/voice-tts/manifest.js');
 require('../games/hoops/hoops-core.js');
 const K = Arcade.Hoops;
+for(const [id,file] of Object.entries(ARCADE_TTS_MANIFEST.files)){
+  if(!/^(pw|c|word|num|lt)_/.test(id))continue;
+  assert.match(file,/^(reader|spell)_/,id);
+  assert.ok(fs.statSync('audio/voice-tts/'+file).size>1000,id);
+}
 const words = K.allWords();
 assert.equal(new Set(words.map(o=>o.w)).size, words.length);
 assert.ok(words.length>=500);
@@ -24,6 +29,7 @@ for(const o of words){
   assert.match(o.w,/^[a-z]+$/);
   assert.ok(o.clue && !o.clue.toLowerCase().split(/\W+/).includes(o.w),o.w);
   const file = ARCADE_TTS_MANIFEST.files[K.wordPart(o.w).id];
+  assert.match(file,/^(reader|spell)_/,o.w);
   assert.ok(file && fs.statSync('audio/voice-tts/'+file).size>1000,o.w);
   if(o.pic) assert.ok(fs.existsSync(o.pic),o.w);
   const tiles=K.tiles(o.w,null,o.stage);

@@ -550,7 +550,14 @@
       var boss = A.Story2 && A.Story2.isBoss ? A.Story2.isBoss(i) : !!c.boss, little = ST.path && ST.path(p) === 'little';
       var subj0 = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]);
       if (boss && little) { var lr = SUBJ[subj0] ? rungOf(subj0, c.skill, c.level || 0) || rungOf(subj0, c.skill) : null; if (!lr || lr.d - rungs(subj0)[st(p, subj0).cur].d <= .5) return c; }   // 1205: the little path's own boss, unless it is more than 0.5 grade over her rung (then the capped ladder boss)
-      var subj = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]); if (!SUBJ[subj]) return c;
+      var subj = subj0;
+      // Lagoon inherited a shapes slot outside the adaptive subjects. Carry
+      // the Meadow lesson into either arcade game, including on a fresh page.
+      const worlds=A.Story2?.LEVELS;
+      const bridge=worlds && !little && !A.Story2.simple(p) &&
+        (i===worlds[0].at(-1) || worlds[1].slice(0,2).includes(i));
+      if(bridge)subj=p.levels?.math==='off'?'reading':'math';
+      if (!SUBJ[subj] || (bridge && (!C.list(subj).length || p.levels?.[subj]==='off'))) return c;
       // A child already in guided practice should not also get a harder
       // tier for entering a boss stop. Keep the rescue and reward rules.
       const learner=st(p,subj);
@@ -558,6 +565,23 @@
       var P = support ? CFG.story0 : stopTarget(i);
       var r = peek(p, subj, P, support ? 0 : boss ? CFG.bossUp : 1);
       if (boss && !support) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
+      if(bridge && subj==='math' && !support && !p.math?.pin &&
+         !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {
+        // A new/age-unspecified profile can still be seeded at make-five.
+        // Require distinct, recent independent answers before lifting that floor.
+        const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:')).slice(-6);
+        const independent=recent.filter(x=>x.ok&&!x.help);
+        const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key)).map(x=>x.item)).size>=3;
+        const arithmetic=boss?'missing':i===worlds[1][0]?'a_ndbl':'s_teen1';
+        const floor=ready('math:compare:')||ready('math:Two steps')?arithmetic:
+          ready('math:Place value')?'teen':ready('math:Number bonds')?'make10':null;
+        const step=floor && rungOf('math',floor,0);
+        if(step && r.d<step.d && recent.at(-1)?.ok && !recent.at(-1).help &&
+            !learner.log?.endsWith('0') && step.i<=bounds(p,'math').hi){
+          r={skill:floor,level:step.level,i:step.i,d:step.d};
+          learner.by[floor]={level:step.level,d:step.d};
+        }
+      }
       c.skill = r.skill; c.level = r.level; c.hard = false; c.tier = r.tier || 0; c.ladder = { subj: subj, i: r.i, d: r.d, target: P };
       if (support) {
         c.bossHarder=false;

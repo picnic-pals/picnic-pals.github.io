@@ -57,7 +57,10 @@
   function firstPage() {
     var R = A.Rewards, ids = Object.keys((p && p.stickers) || {}).filter(function (id) { return R && R.stickerById[id]; });
     var h = '<div class="bk-paper"><h2 class="bk-ptitle">First Stickers</h2><div class="bk-old">';
-    ids.forEach(function (id, i) { var s = R.stickerById[id]; h += '<div class="bk-oldstk" style="--r:' + rot(i) + 'deg" data-name="' + esc(s.name) + '"><span>' + R.stickerSVG(s.art) + '</span><b>' + esc(s.name) + '</b></div>'; });
+    ids.forEach(function (id, i) { var s = R.stickerById[id];
+      const rounds=id==='hoops_1'?p.games?.hoops?.rounds:0;
+      const repeats=rounds>1?' ×'+rounds:'';
+      h += '<div class="bk-oldstk" style="--r:' + rot(i) + 'deg" data-name="' + esc(s.name) + '"><span>' + R.stickerSVG(s.art) + '</span><b>' + esc(s.name) + repeats + '</b></div>'; });
     return pageShell('first', h + '</div></div>', 'paper');
   }
   function hasOld() { return !!(p && p.stickers && Object.keys(p.stickers).length); }

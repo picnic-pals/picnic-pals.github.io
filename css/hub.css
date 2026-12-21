@@ -1364,3 +1364,9 @@ dialog .host {display:inline-block;width:42px;height:42px;vertical-align:middle;
   }
   @keyframes departStory { from { opacity:0 } to { opacity:1 } }
 }
+
+#modeBook:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:14px;flex:none;
+  background:#fff4d8;color:#523668;box-shadow:0 5px #e6b675;border:4px solid white;
+  padding:3px 32px;border-radius:60px;font:inherit;font-size:30px;font-weight:800;margin:2px auto 8px;cursor:pointer}
+#modeBook img {width:64px;height:64px;object-fit:contain}
+#modeBook:focus-visible {outline:5px solid #274879;outline-offset:5px}

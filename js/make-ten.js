@@ -171,7 +171,7 @@
     var dialog = A.el('<dialog id="makeTen" aria-labelledby="tenTitle"><header><h2 id="tenTitle">Make Ten</h2><button>Close</button></header><div class="sum"></div><div class="model"></div><p aria-live="polite"></p><footer></footer></dialog>');
     var model = dialog.querySelector('.model'), actions = dialog.querySelector('footer');
     var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8],[5,7],[9,8],[6,9],[4,8],[7,9],[8,4],[5,9],[9,3],[7,7],[8,9]], round = 0, a, b, moved, timer;
-    (trail ? document.getElementById('s2map') : document.getElementById(retry?'game':'games')).appendChild(dialog);
+    (trail ? trail.mount || document.getElementById('s2map') : document.getElementById(retry?'game':'games')).appendChild(dialog);
     dialog.querySelector('button').onclick = function () { dialog.close(); };
     function closeOnEscape(e) {
       if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); dialog.close(); }

@@ -1058,3 +1058,12 @@ html[data-stage="landscape"] .mc-cinematic .s2-faceoff[data-place="meadow"][data
     margin: 0 14px 8px 0; padding: 4px 8px; border-radius: 999px; background: rgba(255, 249, 238, 0.88);
   }
 }
+
+/* Keep the same painted overlook from the first rustle through the faceoff. */
+.mc-cinematic .mc-faceoff-layer {opacity:1;transform:none}
+.mc-cinematic.is-sil .mc-faceoff-layer {filter:brightness(.68) saturate(.8)}
+.mc-cinematic .mc-faceoff-layer {transition:filter .5s ease,transform .7s ease}
+@media(prefers-reduced-motion:no-preference) {
+  .mc-cinematic.mc-phase-rustle .mc-faceoff-layer {transform:scale(1.16);transform-origin:70% 60%}
+}
+.mc-cinematic .mc-cine-layer {background:linear-gradient(90deg,transparent 25%,#28193338)}

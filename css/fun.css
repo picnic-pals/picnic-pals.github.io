@@ -340,3 +340,12 @@ html.stage-on[data-stage="portrait"] .cl-tool .cl-ico, html.stage-on[data-stage=
   width: max(40px, calc(36px / var(--stage-scale, 1))); height: max(40px, calc(36px / var(--stage-scale, 1)));
 }
 html.stage-on[data-stage="portrait"] .cl-ts .cl-ico { width: 88%; height: 88%; margin: auto; }
+
+.colorWelcome {position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;gap:12px;padding:12px 24px;border-radius:28px;
+  background:#fff9e9;color:#442e5b;box-shadow:0 6px #dbb37f;font-size:clamp(22px,4vmin,38px);pointer-events:none}
+.colorWelcome > :first-child {width:clamp(75px,20vmin,170px);flex:none}
+@media(prefers-reduced-motion:no-preference){
+  .colorWelcome {animation:colorHello 2.1s both}
+  @keyframes colorHello {0%,100% {opacity:0;scale:.92} 14%,84% {opacity:1;scale:1}}
+}

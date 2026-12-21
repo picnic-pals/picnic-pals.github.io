@@ -3,12 +3,12 @@
 (function (A) {
   'use strict';
   const decks = [[
-    ['sat', .17, 'mat', 'sit', 'cat'],
-    ['fan', .14, 'man', 'fin', 'pan'],
-    ['fin', .15, 'fit', 'fan', 'fig'],
-    ['sit', .17, 'sat', 'sip', 'set'],
-    ['set', .17, 'net', 'sit', 'pet'],
-    ['sum', .19, 'sun', 'sat', 'sub']
+    ['sat', .24, 'mat', 'sit', 'cat'],
+    ['fan', .20, 'man', 'fin', 'pan'],
+    ['fin', .20, 'fit', 'fan', 'fig'],
+    ['sit', .22, 'sat', 'sip', 'set'],
+    ['set', .24, 'net', 'sit', 'pet'],
+    ['sum', .24, 'sun', 'sat', 'sub']
   ], [
     ['sat', .17, 'cat', 'cap', 'bat'],
     ['fan', .14, 'fin', 'fun', 'man'],
@@ -175,7 +175,7 @@
     const note=d.querySelector('small'), message=d.querySelector('p');
     let index=start, solved=0, generation=0, source, delay;
     const clips=new Map();
-    (trail ? document.getElementById('s2map') : document.getElementById('games')).appendChild(d);
+    (trail ? trail.mount || document.getElementById('s2map') : document.getElementById('games')).appendChild(d);
     d.querySelector('button').onclick=()=>d.close();
     function escape(e) {
       if (e.key==='Escape') {e.preventDefault();e.stopImmediatePropagation();d.close();}
