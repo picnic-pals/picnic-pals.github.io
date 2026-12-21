@@ -26,6 +26,7 @@ node tests/story-review.cjs
 node tests/third.cjs
 node tests/meadow.cjs
 node tests/meadow-cinematic.cjs
+node tests/world-faceoffs.cjs
 node tests/starts.cjs
 node tests/evidence.cjs
 node tests/cross-game.cjs

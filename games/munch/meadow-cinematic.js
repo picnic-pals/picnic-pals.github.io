@@ -627,7 +627,7 @@
 
       ov.classList.toggle('mc-paused', paused);
       introCleanup = cleanupOnly;
-      document.body.appendChild(ov);
+      (A.Stage?.root() || document.body).appendChild(ov);
       if (UI) UI.cardOpen = true;
       document.addEventListener('keydown', onKey, true);
       document.addEventListener('visibilitychange', onVis);

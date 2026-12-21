@@ -1,75 +1,75 @@
 {
   "world": "woods",
   "boss": "Knot",
-  "notes": "Official Knot portrait is front-facing and is composited on the right, matching the approved meadow pattern. The left side is reserved for a code-drawn hero (soft ground spot only). No friend characters are painted in. The background was rebuilt from the official woods scene renderer (background only): complete pretzel-gate and clearing, with no friend and no baked-in boss. Official front-facing Knot is composited on top at the locked-scene feet position, using a contact-shadow-only cutout so the ink smile stays opaque. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
+  "notes": "Option C Lantern-Lit Pretzel Canopy Overlook, locked by owner on Dec 20, 2026. Knot is painted into both faceoff scenes, standing proudly on top of the braided pretzel-branch bridge overlook on the upper-right, backed by lantern-lit grove trees and golden sunbeams. The lower-left foreground winding path is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. The hero should use the oops pose, as in Berry Meadow, Lemonade Lagoon and Muffin Hills. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
   "portrait": {
-    "file": "faceoff_woods_portrait.png",
+    "file": "faceoff_woods_portrait.webp",
     "size": [
       800,
       1440
     ],
     "hero": {
       "anchor": [
-        173,
-        1150
+        240,
+        1210
       ],
       "bbox": [
-        43,
-        810,
-        260,
-        340
+        85,
+        890,
+        310,
+        320
       ],
-      "ground_y": 1150,
-      "recommended_height": 340
+      "ground_y": 1210,
+      "recommended_height": 320
     },
     "boss": {
       "anchor": [
-        560,
-        1150
+        584,
+        812
       ],
       "bbox": [
-        331,
-        715,
-        460,
-        436
+        424,
+        516,
+        280,
+        296
       ],
-      "ground_y": 1150,
-      "height": 436
+      "ground_y": 812,
+      "height": 296
     }
   },
   "landscape": {
-    "file": "faceoff_woods_landscape.png",
+    "file": "faceoff_woods_landscape.webp",
     "size": [
       2048,
-      1280
+      1152
     ],
     "hero": {
       "anchor": [
-        652,
-        1159
+        430,
+        1060
       ],
       "bbox": [
-        492,
-        759,
-        320,
-        400
+        280,
+        750,
+        301,
+        310
       ],
-      "ground_y": 1159,
-      "recommended_height": 400
+      "ground_y": 1060,
+      "recommended_height": 310
     },
     "boss": {
       "anchor": [
-        1266,
-        1159
+        1408,
+        638
       ],
       "bbox": [
-        903,
-        469,
-        729,
-        691
+        1120,
+        66,
+        620,
+        572
       ],
-      "ground_y": 1159,
-      "height": 691
+      "ground_y": 638,
+      "height": 572
     }
   }
 }

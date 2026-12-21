@@ -1,7 +1,7 @@
 {
   "world": "meadow",
   "boss": "Bramble",
-  "notes": "Option C Jam-Spill Overlook, picked by Alex on Dec 20, 2026. Bramble is painted into both faceoff scenes, elevated on the wooden jam-stand overlook on the right. The lower-left sprinkle path is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. Alex asked for the player (Jammy) to look nervous or surprised, so the hero should use the oops pose. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
+  "notes": "Option C Jam-Spill Overlook, locked by owner on Dec 20, 2026. Bramble is painted into both faceoff scenes, elevated on the wooden jam-stand overlook on the right. The lower-left sprinkle path is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. Owner asked for the player (Jammy) to look nervous or surprised, so the hero should use the oops pose. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
   "portrait": {
     "file": "faceoff_meadow_portrait.webp",
     "size": [
