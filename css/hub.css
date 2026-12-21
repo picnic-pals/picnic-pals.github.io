@@ -1355,3 +1355,12 @@ dialog .host {display:inline-block;width:42px;height:42px;vertical-align:middle;
   .palScene:hover .host,dialog .host.cheering {animation:picnicHop .45s ease-out}
   @keyframes picnicHop {50%{transform:translateY(-7px) rotate(-9deg)}}
 }
+
+/* Carry the sky colour across Story's existing navigation delay. */
+@media (prefers-reduced-motion:no-preference) {
+  #mode.departing::after {
+    content:""; position:absolute; inset:0; z-index:50; pointer-events:none;
+    background:linear-gradient(#bde6ff,#fff9e6); animation:departStory .2s ease-in both;
+  }
+  @keyframes departStory { from { opacity:0 } to { opacity:1 } }
+}

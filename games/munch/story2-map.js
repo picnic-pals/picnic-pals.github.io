@@ -264,6 +264,12 @@
       board.appendChild(spot);
     });
     sel = Math.max(0, R.indexOf(cur)); focusSel();
+    const current=board.querySelector('.s2-place.cur');
+    if(current && !S2.done(P,cur)){
+      const pl=S2.PLACES[cur], name=current.querySelector('.nm');
+      name.textContent='Tap '+pl.name;
+      current.setAttribute('aria-label','Play '+pl.name+' with '+S2.heroName(S2.hero(P)));
+    }
   }
   function placeGuide(gd, nb, stg) {
     var r = nb.getBoundingClientRect(), s = stg.getBoundingClientRect(), g = gd.getBoundingClientRect(), gw = g.width || 60; if (!s.width || !r.width) return;
@@ -423,7 +429,7 @@
       .then(function (yes) { if (yes) { S2.switchHero(P, id); A.Store.save(); render(); } });
   }
   function onKey(e) {
-    if (!isOpen() || busy || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
+    if (!isOpen() || busy || A.StoryWelcome?.active() || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'a' || k === 'A') { sel = Math.max(0, sel - 1); focusSel(); }
@@ -434,24 +440,28 @@
     else used = false;
     if (used) { e.preventDefault(); e.stopPropagation(); }
   }
-  function close() { clearZoom(); if (A.MeadowCinematic) A.MeadowCinematic.teardownMap(); if (root) root.classList.remove('on'); }
+  function close() { A.StoryWelcome?.stop(); clearZoom(); if (A.MeadowCinematic) A.MeadowCinematic.teardownMap(); if (root) root.classList.remove('on'); }
   function TOD() { return !!(P && A.toddler && A.toddler(P)); }   // toddler mode: straight to the current place, big buttons
   function open(p, o) {
     o = o || {}; P = p; S2.migrate(p); if (!root) build(); busy = false; root.classList.toggle('s2-tod', TOD());
     var sd = ST.data(p); sd.seen = sd.seen || {}; sd.seen.prologue = sd.seen.prologue || Date.now();   // the picture book is the prologue in v2
     root.classList.add('on'); var to = o.to != null ? +o.to : null, k = to != null ? S2.placeOfStop(to) : -1;
+    const welcome=A.StoryWelcome?.takeEntry() && !TOD() && o.from==null && to==null;
     if (k >= 0 && S2.reached(p, k)) {
       var dest = S2.done(p, k) && S2.reached(p, k + 1) && o.from != null && S2.isBoss(+o.from) ? k + 1 : k;
       if (dest !== k) { view = 'world'; render(); say(['s2_new_place', { id:'map_'+S2.PLACES[dest].id, text: S2.PLACES[dest].name + '!' }]); switchWorld(k, dest); }
       else { placeK = dest; view = 'place'; openPlace(placeK, true); }
     }
     else if (TOD() && S2.currentPlace(p) >= 0) { openPlace(S2.currentPlace(p), true); say([{ id:'map_'+S2.PLACES[S2.currentPlace(p)].id, text: S2.PLACES[S2.currentPlace(p)].name + '!' }]); }
-    else { view = 'world'; render(); say(['s2_world']); }
+    else { view = 'world'; render(); if(!welcome)say(['s2_world']); }
     if (o.from != null && S2.isBoss(+o.from) && S2.waiting(p)) say(['s2_tomorrow']);
     A.Store.save();
     var chain = Promise.resolve();
     if (A.StoryBook && !A.StoryBook.seen(p)) chain = chain.then(function () { return A.StoryBook.maybeAuto(p); });
-    chain.then(askNew);
+    // A skip always means straight to the map. Never stack a second story
+    // on top of the first visit's book or interrupt a level return.
+    if(welcome)chain=chain.then(book=>isOpen() && view==='world' && A.StoryWelcome.play(root,p,book));
+    chain.then(()=>{if(isOpen())return askNew();});
     return new Promise(function (res) { resolveFn = res; });
   }
   /* Art boss panels: explicit buttons, optional narration, keyboard/touch parity. Locked art is never composited with a face. */

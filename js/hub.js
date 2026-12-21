@@ -185,6 +185,7 @@
     launchTimer = setTimeout(function () { launchTimer = 0; fn(); }, 200);
   }
   function show(id) {
+    $('#mode').classList.remove('departing');
     clearTimeout(launchTimer);
     launchTimer = 0;
     A.$$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
@@ -677,8 +678,10 @@
     if (launchTimer) return;
     A.Blobs.anim($('#modeStory'), 'jump', 600);
     A.Audio.sfx('pop'); A.Voice.say(['menu_story']); A.Store.save();
-    launch(function () { location.href = 'games/munch/index.html?mode=story'; });
+    $('#mode').classList.add('departing');
+    launch(function () { location.href = 'games/munch/index.html?mode=story&welcome=1'; });
   });
+  window.addEventListener('pageshow',()=>$('#mode').classList.remove('departing'));
   $('#modeFree').addEventListener('click', function () { A.Blobs.anim($('#modeFree'), 'jump', 600); A.Audio.sfx('pop'); A.Voice.say(['menu_free']); go('games'); });
   $('#modeBack').addEventListener('click', function () { A.Audio.sfx('tap'); go('players'); A.Voice.say(['hub_whos_playing']); });
   $('#modeMe').addEventListener('click', function () { A.Audio.sfx('tap'); go('players'); A.Voice.say(['hub_whos_playing']); });
