@@ -1630,12 +1630,32 @@
     var MAP = A.StoryMap2 && !OLDMAP ? A.StoryMap2 : A.MunchMap;
     return MAP.open(P1, { from: from, to: to }).then(function (i) {
       if (i === 'back') { location.href = A.ROOT + 'index.html' + (A.toddler && A.toddler(P1) ? '#games' : '#mode'); return; }   // toddlers have no Story / Free Play screen
+      if (MAP===A.StoryMap2 && typeof i==='number' && A.Story2.placeOfStop(i)>=0) {
+        const route={slugger:goSlugger,stand:goStand,bubble:goBubble}[ST.gameOf(P1,i)];
+        if(route)return route(i);
+      }
       $('#game').classList.add('on');
       if (typeof i === 'string') return startChallenge(+i.slice(1));
       return playStop(i);
     });
   }
   // play story stop i. retry: "Try again" straight back in (no story cards, no map)
+  async function jamQuest() {
+    const rounds=[];
+    if(P1.levels?.reading!=='off')rounds.push(A.storyWords);
+    if(P1.levels?.math!=='off')rounds.push(A.storyMath);
+    for(const [index,lesson] of rounds.entries()){
+      const done=await new Promise(resolve=>{
+        lesson({mount:$('#game'),plan:A.TrailPractice.plan(P1),count:2,
+          answer(){},close:resolve});
+        const dialog=$('#game dialog[open]');
+        const badge=A.el('<strong class="jamStep">Bramble · '+(index+1)+' of '+(rounds.length+1)+'</strong>');
+        dialog.prepend(badge);
+      });
+      if(!done)return false;
+    }
+    return true;
+  }
   function playStop(i, retry) {
     {
       var cfg = ST.config(P1, i), R = ST.run(P1), stop = ST.STOPS[i], practice = !stop.side && (R.done || i !== R.stop);
@@ -1654,6 +1674,8 @@
         $('#game .top').insertAdjacentElement('afterend', banner);
       }
       var chain = artBoss && !retry ? A.StoryMap2.encounter(P1, i) : Promise.resolve(), sd0 = ST.data(P1); sd0.seen = sd0.seen || {};
+      const quest=artBoss && place.id==='meadow' && !A.Story2.simple(P1) && ST.path(P1)!=='little';
+      if(quest)banner.querySelector('b').textContent='Bramble · Final';
       var slug = ST.gameOf(P1, i) === 'slugger';   // game mix: this stop is a Snack Slugger game (story.js gameOf)
       var stand = ST.gameOf(P1, i) === 'stand', bub = ST.gameOf(P1, i) === 'bubble';   // stand1: a Lemonade Stand stop (games/stand, ?mode=story&stop=i)
       if (stand && A.Story2 && i===A.Story2.LEVELS[1][4]) return goStand(i);
@@ -1686,7 +1708,9 @@
         if (stop.side && cfg.boss) return cutscene({ title: where + '!', sub: 'Mini boss' + (C.byId[cfg.skill] ? ' · ' + C.byId[cfg.skill].name : ''), voice: ['s2_boss'], heroes: [P1], friends: met(A.Story2 ? [A.Story2.hero(P1)] : ['strawberry']) });
         if (stop.side) return cutscene({ title: where + '!', sub: (C.byId[cfg.skill] ? C.byId[cfg.skill].name : 'Next stop') + (cfg.helper ? ' · a little easier' : ''), voice: parts, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
         return cutscene({ title: where + '!', sub: (slug ? A.TITLES.baseball + ' · ' : stand ? A.TITLES.stand + ' · ' : bub ? A.TITLES.bubble + ' · ' : '') + ((ST.placeLevelLabel && ST.placeLevelLabel(stop)) || ('Stop ' + stop.n)) + (cfg.helper ? ' · a little easier' : practice ? ' · practice' : ''), voice: parts, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
-      }).then(function () { if (bub) return goBubble(i); if (stand) return goStand(i); if (slug) return goSlugger(i); M.play('game'); startLevel(); });
+      }).then(async function () {
+        if(quest && !await jamQuest()){ SR=null; return storyMap(i,i); }
+        if (bub) return goBubble(i); if (stand) return goStand(i); if (slug) return goSlugger(i); M.play('game'); startLevel(); });
     }
   }
   // a Snack Slugger stop: the short story game lives on the Slugger page (games/baseball, ?mode=story&stop=i); it records the

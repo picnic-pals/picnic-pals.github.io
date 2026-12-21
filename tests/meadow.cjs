@@ -119,6 +119,7 @@ const assert=require('node:assert/strict');
     }
     endRound();
   });
+  await page.waitForSelector('.sb-arrival');
   await page.waitForSelector('.meadowLife');
   assert.equal(await current(),2);
   await tap('.s2-lv[data-i="2"]');
@@ -126,7 +127,10 @@ const assert=require('node:assert/strict');
   await page.waitForSelector('#wordPicnic',{state:'detached'});
   assert.equal(await current(),2);
   const words=async list=>{
-    for(const word of list)await page.locator('#wordPicnic section').getByRole('button',{name:word,exact:true}).tap();
+    for(const word of list){
+      const button=page.locator('#wordPicnic section').getByRole('button',{name:word,exact:true});
+      await button.tap();
+    }
   };
   const math=async list=>{
     for(const value of list){
@@ -157,7 +161,38 @@ const assert=require('node:assert/strict');
   await tap('.s2-lv.boss');
   await page.getByText(/Dora Dumpling calls out/).waitFor();
   await tap('.s2-reveal [data-action="next"]');
+  await page.waitForSelector('#wordPicnic .jamStep');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.meadowLife');
+  assert.equal(await current(),33);
+  await tap('.s2-lv.boss');
+  await tap('.s2-reveal [data-action="next"]');
+  // The rescue requires a reading and math review before the final board.
+  for(let turn=0;turn<2;turn++){
+    await page.waitForSelector('#wordPicnic .passage button:enabled');
+    const answer=await page.evaluate(()=>{
+      const d=document.querySelector('#wordPicnic'), A=Arcade;
+      return A.Grade1Words.RC.flat().find(row=>row[0]===d.querySelector('p').textContent && row[1]===d.querySelector('strong:not(.jamStep)').textContent)[2];
+    });
+    await words([answer]);
+    await tap('#wordPicnic .trailNext');
+  }
+  for(let turn=0;turn<2;turn++){
+    await page.waitForSelector('#makeTen .compareStory');
+    const answer=await page.evaluate(()=>{
+      const p=Arcade.Store.active(),problems=Arcade.PicnicProblems;
+      return problems.twoStepCard(problems.nextTwoStep(p)).answer;
+    });
+    await page.locator('#makeTen footer').getByRole('button',{name:String(answer),exact:true}).tap();
+    await tap('#makeTen .trailNext');
+  }
   await page.waitForFunction(()=>window.__munch.G.active);
+  assert.deepEqual(await page.evaluate(()=>{
+    const a=Arcade,p=a.Store.active(),lagoon=a.Story2.LEVELS[1];
+    return [__munch.PL[0].round.skill.id,...lagoon.slice(0,2).map(i=>a.Story.sluggerConfig(p,i).skill)];
+  }),['missing','a_ndbl','s_noX']);
+  // A whole inning of 18−8, 14−4, etc. would always have the same answer.
+  assert.ok(await page.evaluate(()=>new Set(Arcade.Steps.FAM.s_noX().map(f=>f.v)).size>=6));
   await page.evaluate(()=>{
     const m=window.__munch;
     m.B.plannedAt=-1;

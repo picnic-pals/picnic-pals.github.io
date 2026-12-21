@@ -65,3 +65,19 @@
   #wordPicnic.swapping section {padding:8px 0 12px}
   #wordPicnic.swapping small {font-size:15px;margin-top:9px}
 }
+
+#wordPicnic header .host {display:inline-block;vertical-align:middle;width:40px;height:40px;margin-right:6px}
+#wordPicnic header .host :is(svg,img) {width:100%;height:100%;object-fit:contain}
+@media(max-height:500px), (max-width:360px) {
+  #wordPicnic header .host {display:none}
+  #wordPicnic header {font-size:18px}
+  #wordPicnic header button,#wordPicnic footer button {min-height:44px;padding:5px 10px;font-size:16px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  dialog#wordPicnic {width:min(96vw,760px);padding:6px 14px 12px}
+  #wordPicnic section.passage {grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 0 8px}
+  #wordPicnic section.passage button {padding:4px;font-size:16px}
+  #wordPicnic:has(.passage) p {font-size:17px;margin:4px 0}
+}
+
+#wordPicnic .passage > strong {grid-column:1/-1}

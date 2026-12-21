@@ -259,7 +259,12 @@
     var pages = A.ColorPages.available(c.p), pg = shuffle(pages)[0], host = el('<div class="cb-host"></div>'); c.stage.appendChild(host);
     var cl = A.Coloring.mount(host, { p: c.p, page: pg.id, simple: true }); c.coloring = cl;
     c.onEnd = function () { if (!cl.empty()) cl.save(); };   // whatever was colored goes to the gallery (skip too)
-    c.say('br_color'); c.later(function () { c.ready(); }, 8000);
+    const welcome=el('<div class="colorWelcome" aria-hidden="true">'+A.Blobs.forProfile(c.p)+'<strong>Break time! Let’s color!</strong></div>');
+    c.stage.appendChild(welcome);
+    c.later(()=>welcome.remove(),2100);
+    c.say('color_pause','Break time! Let’s color!');
+    c.later(()=>c.say('br_color','Pick a color, then tap the picture.'),2200);
+    c.later(function () { c.ready(); }, 8000);
   };
   // ---------- hooks ----------
   function hook() {

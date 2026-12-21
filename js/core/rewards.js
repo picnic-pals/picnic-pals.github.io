@@ -418,7 +418,7 @@
   }
   function celebrateRescue(p, id) {
     var name = charName(id);
-    return A.UI.card({ tag: 'Friend freed!', title: name + ' is free!', art: revealHTML(id),
+    return A.UI.card({ tag: 'Friend freed!', title: name + ' is free!', art: revealHTML(id, true),
       sub: 'Welcome to the picnic! You can play as ' + name + '.', btn: 'Hooray!', sfx: 'unlock',
       voice: [{ text: name + ' is free! Welcome to the picnic, ' + name + '!' }], voiceKind: 'name',
       cls: 'reward newfriend s2-unlock', minMs: 1800 });
