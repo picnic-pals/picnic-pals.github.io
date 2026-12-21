@@ -310,7 +310,14 @@
     var current = stage.querySelector('.s2-art-lv.cur');
     if (!current) return;
     stage.scrollLeft = Math.max(0, current.offsetLeft - stage.clientWidth / 2);
-    stage.scrollTop = stage.scrollHeight - stage.clientHeight;
+    // On short landscape phones the Lagoon boss is near the top.
+    // Limit the pan using the hero's transformed position in board pixels.
+    const hero = stage.querySelector('.s2-art-hero');
+    if (!hero) return;
+    const board = hero.parentNode, rect = board.getBoundingClientRect();
+    if (!rect.height) return;
+    const top = (hero.getBoundingClientRect().top - rect.top) * board.offsetHeight / rect.height;
+    stage.scrollTop = Math.min(stage.scrollHeight - stage.clientHeight, Math.floor(top) - 8);
   }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {

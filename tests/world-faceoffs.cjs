@@ -10,7 +10,6 @@ const {chromium}=require('playwright');
     page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
     page.setDefaultTimeout(12000);
     await page.goto(process.env.TEST_URL||'http://127.0.0.1:8000/');
-    await page.tap('#bootPlay');
     await page.fill('#nkName','Trial');
     await page.tap('#nkGo');
     await page.tap('#modeStory');
@@ -88,26 +87,34 @@ const {chromium}=require('playwright');
         await overlay.waitFor({state:'detached'});
       }
     }
-    await page.setViewportSize({width:1024,height:768});
     for(const [index,{id}] of worlds.entries()){
-      const clipped=await page.evaluate(async index=>{
+      await page.evaluate(index=>{
         const A=Arcade,p=A.Store.active(),levels=A.Story2.LEVELS[index];
         p.age=7;
         for(const i of levels.slice(0,-1))A.Story.record(p,i,{finished:true,correct:5,wrong:0,stars:2});
         A.StoryMap2.open(p,{to:levels.at(-1)});
-        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-        const stage=document.querySelector('.s2-art-stage'),bounds=stage.getBoundingClientRect();
-        const labels=[...stage.querySelectorAll('.s2-stop-label,.s2-art-hero')];
-        const bad=labels.filter(el=>{
-          const r=el.getBoundingClientRect();
-          return r.top<bounds.top-1 || r.bottom>bounds.bottom+1;
-        }).map(el=>el.innerText||el.alt);
-        if(labels.length!==levels.length+1)bad.push('missing markers');
+      },index);
+      for(const [width,height] of [[1024,768],[844,390]]){
+        await page.setViewportSize({width,height});
+        const clipped=await page.evaluate(async index=>{
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const levels=Arcade.Story2.LEVELS[index];
+          const stage=document.querySelector('.s2-art-stage'),bounds=stage.getBoundingClientRect();
+          const labels=[...stage.querySelectorAll('.s2-stop-label,.s2-art-hero')];
+          const bad=labels.filter(el=>{
+            const r=el.getBoundingClientRect();
+            return r.top<bounds.top-1 || r.bottom>bounds.bottom+1;
+          }).map(el=>el.innerText||el.alt);
+          if(labels.length!==levels.length+1)bad.push('missing markers');
+          return bad;
+        },index);
+        assert.deepEqual(clipped,[],id+' map at '+width);
+      }
+      await page.evaluate(index=>{
+        const A=Arcade,p=A.Store.active(),levels=A.Story2.LEVELS[index];
         A.StoryMap2.close();
         A.Story.record(p,levels.at(-1),{finished:true,correct:5,wrong:0,stars:2});
-        return bad;
       },index);
-      assert.deepEqual(clipped,[],id+' map');
     }
     assert.deepEqual(errors,[]);
     console.log('Seven maps, portraits, anchors and 70 boss layouts passed');
