@@ -397,7 +397,7 @@ html[data-stage="portrait"] .s2-overview-board .s2-me { width: 44px; }
   overflow: hidden;
   border-radius: 16px;
 }
-html[data-stage="landscape"] .s2-faceoff { aspect-ratio: 2048 / 1280; }
+html[data-stage="landscape"] .s2-faceoff { aspect-ratio: 16 / 9; }
 .s2-faceoff-bg { display: block; width: 100%; height: 100%; object-fit: fill; }
 .s2-faceoff-hero {
   position: absolute;
@@ -590,19 +590,12 @@ html[data-stage="landscape"] .boss-entry .s2-story-actions button { font-size:26
 :is(#wordPicnic,#makeTen) footer button.trailPause {background:#ede4ff;color:#382d59;box-shadow:0 3px #d6bfef}
 :is(#wordPicnic,#makeTen) footer .trailPause[hidden] {display:none}
 
-/* Berry Meadow Jam-Spill Overlook: the landscape faceoff art is 2048x1152, so never stretch it to the older 2048x1280 ratio. */
-html[data-stage="landscape"] .s2-faceoff[data-place="meadow"] { aspect-ratio: 2048 / 1152; }
-
-/* Lemonade Lagoon Citrus Waterfall Ridge: the landscape faceoff art is 2048x1152, so never stretch it to the older 2048x1280 ratio. */
-html[data-stage="landscape"] .s2-faceoff[data-place="lagoon"] { aspect-ratio: 2048 / 1152; }
-
-/* Wide landscape stage: the lagoon card fills the stage, the line floats as a compact bubble in the open sky at the
-   upper left of the scene, and the buttons float over the lower right foreground. The 16:9 faceoff then spans the
-   full stage width with no side bars, no stretching and no covered characters (same pattern as Berry Meadow). */
+/* Bramble has a separate cinematic stage. The other six encounters
+   share a wide frame with the dialogue above the hero and controls opposite. */
 @media (orientation: landscape) and (min-height: 451px) {
-  html[data-stage="landscape"] .enter-lagoon.s2-reveal.s2-story { padding: 0; }
-  html[data-stage="landscape"] .enter-lagoon .s2-story-card,
-  html.stage-on[data-stage="landscape"] .enter-lagoon .s2-story-card {
+  html[data-stage="landscape"] .boss-entry:not(.mc-cinematic).s2-reveal.s2-story { padding: 0; }
+  html[data-stage="landscape"] .boss-entry:not(.mc-cinematic) .s2-story-card,
+  html.stage-on[data-stage="landscape"] .boss-entry:not(.mc-cinematic) .s2-story-card {
     position: relative;
     width: 100%; max-width: none; height: 100% !important; max-height: 100% !important; margin: 0;
     border-radius: 0; border-width: 0;
@@ -611,10 +604,10 @@ html[data-stage="landscape"] .s2-faceoff[data-place="lagoon"] { aspect-ratio: 20
     padding: 4px 8px 6px;
     gap: 4px;
   }
-  html[data-stage="landscape"] .enter-lagoon .s2-reveal-frame { grid-row: 2 / 4; grid-column: 1; width: 100%; max-width: none; height: 100%; }
-  html[data-stage="landscape"] .enter-lagoon.is-on .s2-reveal-frame[data-lagoon-fit] { min-height: 0; }
-  html[data-stage="landscape"] .enter-lagoon.is-on .s2-faceoff[data-place="lagoon"] { border-radius: 0; }
-  html[data-stage="landscape"] .enter-lagoon.is-on p {
+  html[data-stage="landscape"] .boss-entry:not(.mc-cinematic) .s2-reveal-frame { grid-row: 2 / 4; grid-column: 1; width: 100%; max-width: none; height: 100%; }
+  html[data-stage="landscape"] .boss-entry:not(.mc-cinematic).is-on .s2-reveal-frame[data-lagoon-fit] { min-height: 0; }
+  html[data-stage="landscape"] .boss-entry:not(.mc-cinematic).is-on .s2-faceoff { border-radius: 0; }
+  html[data-stage="landscape"] .boss-entry:not(.mc-cinematic).is-on p {
     position: absolute; z-index: 3;
     left: 22px; top: 50px;
     width: 31%; max-width: 320px;
@@ -625,7 +618,7 @@ html[data-stage="landscape"] .s2-faceoff[data-place="lagoon"] { aspect-ratio: 20
     background: rgba(255, 249, 238, 0.9);
     box-shadow: 0 3px 0 rgba(120, 80, 60, 0.12);
   }
-  html[data-stage="landscape"] .enter-lagoon.is-on .s2-story-actions {
+  html[data-stage="landscape"] .boss-entry:not(.mc-cinematic).is-on .s2-story-actions {
     grid-row: 3; grid-column: 1; z-index: 3; width: auto; justify-self: end;
     margin: 0 14px 8px 0; padding: 4px 8px; border-radius: 999px; background: rgba(255, 249, 238, 0.88);
   }

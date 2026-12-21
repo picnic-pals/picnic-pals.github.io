@@ -146,7 +146,11 @@
     root.querySelector('#s2Back').addEventListener('click', back);
     root.querySelector('#s2Hero').addEventListener('click', function () { if (!busy) friendPanel(); });
     var reGuide = function () {
-      var stage = root.querySelector('.s2-art-stage'); if (stage) stage.style.setProperty('--s2-map-width', Math.max(900, stage.clientHeight * 1.6) + 'px');
+      var stage = root.querySelector('.s2-art-stage');
+      if (stage) {
+        stage.style.setProperty('--s2-map-width', Math.max(900, stage.clientHeight * 1.6) + 'px');
+        frameTrail(stage);
+      }
       var gd = root.querySelector('.s2-guide'), nb = root.querySelector('.s2-lv.cur'); if (gd && nb) placeGuide(gd, nb, gd.parentNode);
       if (isOpen() && view === 'world' && !zooming) {
         if (A.StoryArt && A.StoryArt.orient() !== lastOrient) render();
@@ -183,25 +187,27 @@
     if (!frame || !board || getComputedStyle(board).display === 'none') return;
     // A rotation needs the other painting and its own hero anchor. Keep
     // the ongoing animation, dialogue and focused controls in place.
-    if ((board.dataset.place === 'meadow' || board.dataset.place === 'lagoon') && A.StoryArt && board.dataset.orient !== A.StoryArt.orient()) {
-      var updated = A.el(faceoffArt(S2.PLACES.filter(function (q) { return q.id === board.dataset.place; })[0], board.dataset.hero));
+    const place=board.dataset.place;
+    const orientation=A.StoryArt?.orient() || board.dataset.orient;
+    if (board.dataset.orient !== orientation) {
+      const pl=S2.PLACES.find(q=>q.id===place);
+      if(!pl)return;
+      const updated=A.el(faceoffArt(pl,board.dataset.hero));
       board.replaceWith(updated);
-      board = updated;
+      board=updated;
     }
-    var sw = frame.clientWidth, sh = frame.clientHeight;
-    if (!sw || !sh) return;
-    var o = board.getAttribute('data-orient') || (A.StoryArt && A.StoryArt.orient()) || 'portrait';
-    var place = board.getAttribute('data-place');
-    var meadow = place === 'meadow';
-    // Berry Meadow and Lemonade Lagoon landscape faceoff art is 2048x1152 (16:9); the other worlds keep 2048x1280.
-    var wide = meadow || place === 'lagoon';
-    var iw = o === 'landscape' ? 2048 : 800, ih = o === 'landscape' ? (wide ? 1152 : 1280) : 1440;
-    // Jam-Spill Overlook (16:9 landscape): fill the cinematic stage so no empty side bars show; the stage clips any overflow evenly.
-    // Citrus Waterfall Ridge (lagoon, 16:9 landscape): same tight frame inside the lagoon reveal card.
-    var lagoonWide = place === 'lagoon' && o === 'landscape' && ov.classList.contains('is-on') && frame.closest('.enter-lagoon');
-    var cine = (meadow && ov.querySelector('.mc-stage')) || lagoonWide ? frame : null;
+    // All seven paintings use the size and foot position from the same pack.
+    const pack=A.StoryArt?.face(place,orientation);
+    if(!pack)return;
+    const [iw,ih]=pack.size;
+    const meadowStage=place==='meadow' && ov.querySelector('.mc-stage');
+    const lagoonWide=!meadowStage && orientation==='landscape' && ov.classList.contains('is-on');
+    const cine=meadowStage || lagoonWide ? frame : null;
     if (!lagoonWide && frame.dataset.lagoonFit) { frame.style.width = ''; frame.style.height = ''; frame.style.justifySelf = ''; frame.style.alignSelf = ''; delete frame.dataset.lagoonFit; }
     if (lagoonWide) frame.dataset.lagoonFit = '1';
+    // Measure after clearing landscape dimensions when rotating to portrait.
+    var sw = frame.clientWidth, sh = frame.clientHeight;
+    if (!sw || !sh) return;
     if (cine) {
       // Tight frame: size the cinematic frame to the faceoff art ratio so the art fills it with no side bars and nothing is cropped.
       cine.style.width = ''; cine.style.height = '';
@@ -299,6 +305,20 @@
     var curB = stg.querySelector('.s2-lv[data-i="' + cur + '"]'); if (curB) { placeGuide(gd, curB, stg); if (window.requestAnimationFrame) requestAnimationFrame(function () { placeGuide(gd, curB, stg); }); }
     sel = cj; focusSel();
   }
+  // Keep the current stop in view and leave room below the trail for names and earned stars.
+  function frameTrail(stage) {
+    var current = stage.querySelector('.s2-art-lv.cur');
+    if (!current) return;
+    stage.scrollLeft = Math.max(0, current.offsetLeft - stage.clientWidth / 2);
+    // On short landscape phones the Lagoon boss is near the top.
+    // Limit the pan using the hero's transformed position in board pixels.
+    const hero = stage.querySelector('.s2-art-hero');
+    if (!hero) return;
+    const board = hero.parentNode, rect = board.getBoundingClientRect();
+    if (!rect.height) return;
+    const top = (hero.getBoundingClientRect().top - rect.top) * board.offsetHeight / rect.height;
+    stage.scrollTop = Math.min(stage.scrollHeight - stage.clientHeight, Math.floor(top) - 8);
+  }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {
     const mission=pl.id==='meadow' && !S2.simple(P) && [
@@ -333,11 +353,7 @@
     if (currentB) {
       var me = A.el('<img class="s2-art-hero" alt="Your friend is here" src="' + img(S2.hero(P), 'happy') + '">');
       me.style.left = currentB.style.left; me.style.top = currentB.style.top; board.appendChild(me);
-      requestAnimationFrame(function () {
-        stg.scrollLeft = Math.max(0, currentB.offsetLeft - stg.clientWidth / 2);
-        // Leave room below the lowest bushes for the game name and earned stars.
-        if (pl.id==='meadow') stg.scrollTop = stg.scrollHeight - stg.clientHeight;
-      });
+      requestAnimationFrame(function () { frameTrail(stg); });
     }
     if (pl.id === 'meadow' && A.MeadowCinematic) A.MeadowCinematic.enhanceMeadowMap(stg, board, { pl: pl, L: L, cur: cur, P: P, choose: choose, sound: sound });
     sel = Math.max(0, L.indexOf(cur)); focusSel();
@@ -523,8 +539,11 @@
           });
         }
         revealTimer = setTimeout(unveil, o.entry ? 2480 : REVEAL_MS);
-      } else if (o.reveal) { ov.classList.add('is-on'); A.StoryMap2.revealState = 'on'; }
-      document.body.appendChild(ov); UI.cardOpen = true; document.addEventListener('keydown', key, true);
+      } else if (o.reveal) { setTitle(o.title); ov.classList.add('is-on'); A.StoryMap2.revealState = 'on'; }
+      // Insert into the mounted stage directly. Reparenting a focused
+      // dialog after insertion would drop keyboard focus on the body.
+      (A.Stage?.root() || document.body).appendChild(ov);
+      UI.cardOpen = true; document.addEventListener('keydown', key, true);
       if (ov.classList.contains('is-on')) requestAnimationFrame(function () { fitFaceoff(ov); });
       var focusBtn = ov.querySelector(o.reveal && !unveiled ? '.s2-skip' : 'button'); if (focusBtn) focusBtn.focus();
       if (!o.reveal || reduceMotion()) read();
@@ -541,33 +560,14 @@
     var src = A.StoryArt ? A.StoryArt.faceoffURL(pl.id, o) : S2.artURL(pl, 'portrait');
     var heroStyle = '';
     if (pack && pack.hero && pack.size) {
-      var W = pack.size[0], H = pack.size[1], h = pack.hero, b = pack.boss;
-      var ground = h.ground_y != null ? h.ground_y : h.anchor[1];
-      var rec = h.recommended_height || (h.bbox && h.bbox[3]) || 340;
-      var ax0 = h.anchor[0], VIS = 0.4, margin = W * 0.025;
-      var bossLeft = (b && b.bbox) ? b.bbox[0] : W * 0.55;
-      var bossH = (b && (b.height || (b.bbox && b.bbox[3]))) || rec * 1.2;
-      var maxH = Math.min(rec * 1.2, ground - H * 0.06, bossH);
-      var preferGap = Math.max(rec * 0.16, W * 0.04), minGap = Math.max(32, W * 0.035);
-      function fit(sz, g) {
-        var a = Math.min(ax0, bossLeft - g - VIS * sz);
-        if (a < VIS * sz + margin) { sz = (bossLeft - g - margin) / (2 * VIS); a = VIS * sz + margin; }
-        return { a: a, s: sz };
-      }
-      var p;
-      if (pl.id === 'meadow' || pl.id === 'lagoon') {
-        // Jam-Spill Overlook / Citrus Waterfall Ridge: draw the hero at exactly the JSON recommended_height, feet on the anchor.
-        p = { a: ax0, s: rec };
-      } else {
-        p = fit(maxH, preferGap);
-        if (p.s < rec) p = fit(maxH, minGap);
-        if (p.s < rec) p = fit(rec, minGap);
-      }
-      heroStyle = 'left:' + (p.a / W * 100) + '%;top:' + (ground / H * 100) + '%;height:' + (Math.max(p.s, 80) / H * 100) + '%';
+      const [width,height]=pack.size, h=pack.hero;
+      const ground=h.ground_y ?? h.anchor[1];
+      heroStyle='left:'+(h.anchor[0]/width*100)+'%;top:'+(ground/height*100)+
+        '%;height:'+(h.recommended_height/height*100)+'%';
     }
     return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '" data-hero="' + A.esc(heroId) + '">' +
       '<img class="s2-faceoff-bg" alt="" src="' + src + '">' +
-      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, (pl.id === 'meadow' || pl.id === 'lagoon') ? 'oops' : 'happy') + '" style="' + heroStyle + '"></div>';
+      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, 'oops') + '" style="' + heroStyle + '"></div>';
   }
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow
