@@ -23,6 +23,19 @@ const assert=require('node:assert/strict');
         Store.startByAge(p);
         return p;
       }
+      const practice=learner();
+      const compare=(game,key,ok,extra={})=>E.record(practice,game,'wordprob',key,ok,{comparison:key,...extra});
+      compare('math','small',false);
+      compare('math','small',true,{retry:true});
+      checks.transfer=E.comparisonReview(practice,'munch')==='small' &&
+        E.comparisonReview(practice,'baseball')==='small' && !E.comparisonReview(practice,'math');
+      compare('munch','small',true,{help:true});
+      checks.transferHelp=E.comparisonReview(practice,'baseball')==='small';
+      compare('baseball','small',true);
+      checks.transferClear=!E.comparisonReview(practice,'munch');
+      compare('math','difference',false);
+      E.history(practice).at(-1).day='2000-01-01';
+      checks.transferExpire=!E.comparisonReview(practice,'munch');
       const kid=learner(), history=()=>E.history(kid);
       const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return A.today(d);};
       const record=(p,game,text,ok,extra={})=>E.record(p,game,'add10',text,ok,{link:E.fact(text),...extra});

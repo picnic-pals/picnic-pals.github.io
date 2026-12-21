@@ -531,6 +531,10 @@
     let cands = Array.from(pool.values());
     const E=A.PracticeEvidence;
     if(cands.length>1 && !stretch && !G.missLast && !st.review && !st.hint && !st.guided && !st.tierHint){
+      // Prefer a fresh comparison already in this pitch's eligible pool.
+      const focus=st.skill.id==='wordprob' && E?.comparisonReview(pl.P,'baseball');
+      const matches=focus && cands.filter(q=>q.comparison===focus);
+      if(matches?.length)cands=matches;
       const plan=E?.planner(pl.P,'baseball',C.subjectOf(st.skill));
       if(plan)cands=plan.best(cands,E.question);
     }

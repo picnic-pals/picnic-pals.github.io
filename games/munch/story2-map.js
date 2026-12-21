@@ -113,6 +113,18 @@
     zooming = true; busy = true; root.classList.add('s2-zooming');
     var fromPl = S2.PLACES[fromK], mid = 1.35;
     var z = startZoomOverlay('switch', dest);
+    const ribbon=z.querySelector('.s2-zoom-banner');
+    const hero=S2.hero(P), friend=fromPl.art?.friend;
+    for(const id of new Set([hero,friend])){
+      if(!id)continue;
+      const pal=new Image();
+      pal.src=img(id,'happy');
+      pal.alt='';
+      ribbon.insertBefore(pal,ribbon.querySelector('b'));
+    }
+    // Start loading the approved painting during the camera move.
+    const painting=new Image();
+    painting.src=S2.artURL(dest,'map');
     zoomTo(fromPl.id, mid, 0);
     setPhase('pan');
     requestAnimationFrame(function () {
@@ -146,6 +158,7 @@
     root.querySelector('#s2Back').addEventListener('click', back);
     root.querySelector('#s2Hero').addEventListener('click', function () { if (!busy) friendPanel(); });
     var reGuide = function () {
+      if(zooming)placeOverlay(root.querySelector('.s2-zoom'));
       var stage = root.querySelector('.s2-art-stage');
       if (stage) {
         stage.style.setProperty('--s2-map-width', Math.max(900, stage.clientHeight * 1.6) + 'px');
@@ -463,16 +476,23 @@
     var sd = ST.data(p); sd.seen = sd.seen || {}; sd.seen.prologue = sd.seen.prologue || Date.now();   // the picture book is the prologue in v2
     root.classList.add('on'); var to = o.to != null ? +o.to : null, k = to != null ? S2.placeOfStop(to) : -1;
     const welcome=A.StoryWelcome?.takeEntry() && !TOD() && o.from==null && to==null;
+    let arrival=Promise.resolve();
     if (k >= 0 && S2.reached(p, k)) {
       var dest = S2.done(p, k) && S2.reached(p, k + 1) && o.from != null && S2.isBoss(+o.from) ? k + 1 : k;
-      if (dest !== k) { view = 'world'; render(); say(['s2_new_place', { id:'map_'+S2.PLACES[dest].id, text: S2.PLACES[dest].name + '!' }]); switchWorld(k, dest); }
+      if (dest !== k) {
+        const next=S2.PLACES[dest];
+        say([{id:'map_'+next.id,text:next.name+'!'}]);
+        arrival=switchWorld(k,dest).then(()=>{
+          if(isOpen() && placeK===dest)root.querySelector('.s2-lv.cur')?.focus({preventScroll:true});
+        });
+      }
       else { placeK = dest; view = 'place'; openPlace(placeK, true); }
     }
     else if (TOD() && S2.currentPlace(p) >= 0) { openPlace(S2.currentPlace(p), true); say([{ id:'map_'+S2.PLACES[S2.currentPlace(p)].id, text: S2.PLACES[S2.currentPlace(p)].name + '!' }]); }
     else { view = 'world'; render(); if(!welcome)say(['s2_world']); }
     if (o.from != null && S2.isBoss(+o.from) && S2.waiting(p)) say(['s2_tomorrow']);
     A.Store.save();
-    var chain = Promise.resolve();
+    var chain = arrival;
     if (A.StoryBook && !A.StoryBook.seen(p)) chain = chain.then(function () { return A.StoryBook.maybeAuto(p); });
     // A skip always means straight to the map. Never stack a second story
     // on top of the first visit's book or interrupt a level return.
@@ -612,16 +632,33 @@
     return bossPanel({ title: 'Nice try with ' + pl.boss + '!', art: '<img class="s2-portrait" alt="' + pl.boss + '" src="' + S2.artURL(pl, S2.bossBeaten(p, pl.ix) ? 'portrait_rematch' : 'portrait') + '">',
       clip:pl.id==='meadow'?'bramble_retry':undefined, text: pl.id==='meadow' ? S2.flavor(p).boss+' We can clear the jam together!' : 'Every try is practice. Play again or explore the map!', buttons: [['retry', 'Try again'], ['map', 'Back to map']] });
   }
-  function victory(p, i, rescue) {
-    var pl = S2.PLACES[S2.placeOfStop(i)], name = S2.heroName(pl.art.friend), chain = Promise.resolve();
-    if (rescue.first) {
-      chain = bossPanel({ cls: 's2-win', title: pl.boss + ' steps aside!', art: sceneArt(pl, 'defeat'), clip:pl.id==='meadow'?'bramble_win':undefined, text: pl.id==='meadow' ? 'The jam is gone! '+S2.heroName(S2.hero(p))+' and Bramble cleared the path together!' : 'You did it! The way is open. Our picnic friend can come out!', buttons: [['next', 'Continue']] }).then(function () {
-        if (rescue.fresh) return A.Rewards.celebrateRescue(p, rescue.friend);
-        return bossPanel({ cls: 's2-win', title: name + ' is safe!', art: sceneArt(pl, 'defeat', true), text: name + ' is safe and says thanks!', buttons: [['next', 'Hooray!']] });
-      });
+  const invitations={
+    "trail_meadow": "I saw our picnic blanket sail toward Lemonade Lagoon. Follow those bubbles!",
+    "trail_lagoon": "A trail of crumbs leads up to Muffin Hills. Let's see who left it!",
+    "trail_hills": "Did you hear that crunch? Someone is calling from Pretzel Grove!",
+    "trail_woods": "Look up! Our picnic flag is waving over Pancake Peaks!",
+    "trail_peaks": "I spotted a little boat down in Melon Bay. Let's follow the river!",
+    "trail_bay": "Those tiny footprints lead right into Cookie Caves. Bring a light!",
+    "trail_caves": "We found our friends! Spread out the blanket. It's picnic time!"
+};
+  async function victory(p,i,rescue) {
+    const k=S2.placeOfStop(i), pl=S2.PLACES[k], name=S2.heroName(pl.art.friend);
+    const onward=rescue.first && S2.done(p,k) && S2.reached(p,k+1) && S2.PLACES[k+1];
+    if(rescue.first){
+      const meadow=pl.id==='meadow';
+      await bossPanel({cls:'s2-win',title:pl.boss+' steps aside!',art:sceneArt(pl,'defeat'),
+        clip:meadow?'bramble_win':'trail_cleared',
+        text:meadow?'The jam is gone! '+S2.heroName(S2.hero(p))+' and Bramble cleared the path together!':
+          'You did it! The way is open. Our picnic friend can come out!',buttons:[['next','Continue']]});
+      if(rescue.fresh)await A.Rewards.celebrateRescue(p,rescue.friend);
     }
-    return chain.then(function () { return bossPanel({ cls: 's2-win', title: rescue.first ? 'Back together!' : 'You did it!', art: sceneArt(pl, 'defeat', true),
-      clip:pl.id==='meadow'?'bramble_back':undefined, text: name + ' is safe. Play ' + pl.boss + ' again or explore the map.', buttons: [['map', 'Back to map'], ['rematch', 'Rematch']] }); });
+    // Use the final rescue card for the friend's invitation. No extra tap.
+    const invite=onward || (rescue.first && S2.finished(p));
+    const clip=invite?'trail_'+pl.id:'trail_replay';
+    return bossPanel({cls:'s2-win s2-reunion',title:invite?name+' says…':name+' is safe!',
+      art:sceneArt(pl,'defeat',true),clip,
+      text:invitations[clip] || 'Our friend is safe. Play again or head back to the map.',
+      buttons:[[onward?'next':'map',onward?'Go to '+onward.name:'Back to map'],['rematch','Rematch']]});
   }
   function resumeZoom() { var f = A.StoryMap2._resume; A.StoryMap2._resume = null; if (f) f(); }
   A.StoryMap2 = { retryBoss: retryBoss, encounter: encounter, victory: victory, open: open, close: close, isOpen: isOpen, render: function () { render(); }, openPlace: openPlace, friendPanel: friendPanel, back: back, choose: choose, sound: sound, view: function () { return view; }, place: function () { return placeK; }, lastSound: null, lastPlace: null, lastSwitch: null, lastZoom: null, lastZoomPhase: null, revealState: null, _resume: null, zooming: function () { return zooming; }, zoomIntoPlace: function (k, o) { return zoomIntoPlace(k, o); }, switchWorld: function (a, b, o) { return switchWorld(a, b, o); }, resumeZoom: resumeZoom, reduceMotion: reduceMotion };

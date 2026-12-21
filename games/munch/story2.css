@@ -623,3 +623,22 @@ html[data-stage="landscape"] .boss-entry .s2-story-actions button { font-size:26
     margin: 0 14px 8px 0; padding: 4px 8px; border-radius: 999px; background: rgba(255, 249, 238, 0.88);
   }
 }
+
+/* Travel with the rescued friend during the existing world pan. */
+.s2-zoom[data-kind="switch"] .s2-zoom-banner {
+  width: max-content;
+  gap: 5px;
+  padding: 6px 14px;
+  font-size: 19px;
+}
+.s2-zoom-banner img { width: 46px; height: 46px; object-fit: contain; }
+.s2-reunion .s2-story-actions [data-action="next"] { background: #276d54; color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .s2-zoom-banner img, .s2-reunion .s2-freed { animation: trailHop .48s ease-out both; }
+  .s2-zoom-banner img + img { animation-delay: .14s; }
+  @keyframes trailHop {
+    0% { transform: translateY(4px) scale(.94); }
+    45% { transform: translateY(-9px) rotate(-6deg); }
+    100% { transform: none; }
+  }
+}

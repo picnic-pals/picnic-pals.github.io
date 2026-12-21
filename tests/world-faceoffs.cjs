@@ -116,6 +116,36 @@ const {chromium}=require('playwright');
         A.Story.record(p,levels.at(-1),{finished:true,correct:5,wrong:0,stars:2});
       },index);
     }
+    // Reuse the completed trail to exercise each rescue and the final reunion.
+    for(const [i,world] of worlds.entries()){
+      const next=worlds[i+1];
+      await page.setViewportSize(i%2?{width:844,height:390}:{width:390,height:844});
+      await page.evaluate(i=>{
+        const A=Arcade,p=A.Store.active(),boss=A.Story2.LEVELS[i].at(-1);
+        for(const id of A.Story2.met(p))A.Story2.meta(p).asked[id]=1;
+        window.endScene=A.StoryMap2.victory(p,boss,{first:true,fresh:false});
+      },i);
+      await page.tap('.s2-win [data-action="next"]');
+      const panel=page.locator('.s2-reunion');
+      await panel.waitFor();
+      const result=await panel.evaluate(async (el,id)=>{
+        await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
+        const r=el.querySelector('.s2-story-actions').getBoundingClientRect();
+        return [!!Arcade.Voice.ttsFor('trail_'+id),r.bottom<=innerHeight+1,
+          el.contains(document.activeElement)];
+      },world.id);
+      assert.deepEqual(result,[true,true,true],world.id+' invitation');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(()=>window.endScene),next?'next':'map');
+      if(next){
+        await page.evaluate(i=>{
+          const A=Arcade,boss=A.Story2.LEVELS[i].at(-1);
+          A.StoryMap2.open(A.Store.active(),{from:boss,to:boss});
+        },i);
+        await page.waitForSelector('#s2map[data-place="'+next.id+'"] .s2-art-lv.cur');
+        await page.evaluate(()=>Arcade.StoryMap2.close());
+      }
+    }
     assert.deepEqual(errors,[]);
     console.log('Seven maps, portraits, anchors and 70 boss layouts passed');
   }finally{await browser.close();}

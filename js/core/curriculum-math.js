@@ -426,8 +426,9 @@
     }
   }
   // L: 0 = within 10, 1 = within 20. Returns a Munch rule (good cells = the answer) with .wp = { a, b, op, ans, food, em, text }
-  function wordProblem(L, forceOp) {
-    var P = pet(), f = pick(WP_FOODS), op = forceOp || (Math.random() < .5 ? '+' : '-'), max = L ? 20 : 10, a, b, ans, text, say, kind = nextSetup(op);
+  function wordProblem(L, forceOp, focus) {
+    if(focus)forceOp=focus==='large'?'+':'-';
+    var P = pet(), f = pick(WP_FOODS), op = forceOp || (Math.random() < .5 ? '+' : '-'), max = L ? 20 : 10, a, b, ans, text, say, kind = focus ? (focus==='difference'?9:8) : nextSetup(op);
     if (op === '+') { ans = L ? rnd(11, 20) : rnd(3, 10); a = rnd(Math.max(1, ans - (L ? 10 : 9)), Math.min(L ? 10 : 9, ans - 1)); b = ans - a; }
     else { a = L ? rnd(11, 20) : rnd(3, 10); b = rnd(1, L ? Math.min(10, a - 1) : a - 1); ans = a - b; }
     // Keep plural comparison sentences grammatical.
