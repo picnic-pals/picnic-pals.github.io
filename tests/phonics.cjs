@@ -27,40 +27,76 @@ const assert=require('node:assert/strict');
    await p.keyboard.press('Tab');
    assert.ok(await close.evaluate(b=>b===document.activeElement));
    const tap=name=>dialog.getByRole('button',{name,exact:true}).tap();
+   async function checkQuestion(target){
+    const [base,mask]=await dialog.locator('.swapModel span').allTextContents();
+    const choices=await dialog.locator('section button').allTextContents();
+    const matches=choices.filter(c=>new RegExp('^'+mask.replace('_','.')+'$').test(c));
+    assert.equal(matches.length,2);
+    assert.ok(matches.includes(target));
+    assert.equal(mask.replace('_',base[mask.indexOf('_')]),base);
+    const question=await dialog.locator('p strong').innerText();
+    assert.match(question,/\?$/);
+    assert.doesNotMatch(await dialog.locator('p').textContent(),/change the/i);
+    assert.doesNotMatch(question,new RegExp('\\b'+target+'\\b','i'));
+    return question;
+   }
    for(const [word,target,wrong] of [['sat','mat','sit'],['fan','man','fin'],['fin','fit','fan'],['sit','sat','sip'],['set','net','sit'],['sum','sun','sat']]) {
-    assert.equal(await dialog.locator('section').textContent(),word);
-    await tap('Blend');
-    await p.waitForFunction(()=>document.querySelectorAll('#wordPicnic section .active').length===1);
-    await p.waitForFunction(()=>document.querySelector('#wordPicnic section button:nth-child(2).active'));
-    await p.waitForFunction(()=>document.querySelectorAll('#wordPicnic section .active').length===2);
-    await tap('Try a new word');
+    assert.equal(await dialog.locator('.swapModel span').first().textContent(),word);
+    const question=await checkQuestion(target);
+    await tap('Hear clue');
+    assert.ok(await p.evaluate(id=>Arcade.Voice.last.urls.some(url=>url.includes(id)),'swap_'+word+'_'+target));
+    if(target==='mat'){
+     await tap('Help me');
+     await tap('Blend');
+     await p.waitForFunction(()=>document.querySelector('#wordPicnic .swapHelp button:first-child.active'));
+     await p.waitForFunction(()=>document.querySelector('#wordPicnic .swapHelp button:nth-child(2).active'));
+     await p.waitForFunction(()=>document.querySelectorAll('#wordPicnic .swapHelp .active').length===2);
+    }
     const snacks=dialog.locator('.ppSnacks img');
     const before=await snacks.count();
     await tap(wrong);
     assert.equal(await snacks.count(),before);
-    assert.match(await dialog.locator('p').innerText(),/Check the/);
+    assert.match(await dialog.locator('small').innerText(),/Keep/);
+    assert.equal(await dialog.locator('p strong').innerText(),question);
     await tap(target);
     assert.equal(await snacks.count(),before+1);
     if(target==='net') await tap('Keep playing');
+    if(target==='sun') await p.evaluate(()=>{Arcade.Store.settings.voice=false;});
     await tap('Next word');
    }
    assert.deepEqual(await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).map(x=>[x.ok,x.retry])),
      Array(6).fill([[false,false],[true,true]]).flat());
    assert.deepEqual(await p.evaluate(()=>window.lessonEvents),
-     ['open',...Array(6).fill(['miss','correct']).flat(),'set-complete']);
-   await p.evaluate(()=>{Arcade.Store.settings.voice=false;});
-   for(const [target,place] of [['mat','first'],['man','first'],['fit','last'],['sat','middle'],['net','first'],['sun','last']]) {
-    await tap('Try a new word');
+     ['open','help-used',...Array(6).fill(['miss','correct']).flat(),'set-complete']);
+   for(const [target,place] of [
+     ['cat','first'],['fin','middle'],['pin','first'],['sip','last'],['vet','first'],['hum','first'],
+     ['sad','last'],['pan','first'],['fan','middle'],['kit','first'],['wet','first'],['gum','first'],
+     ['bat','first'],['van','first'],['tin','first'],['hit','first'],['sit','middle'],['yum','first'],
+     ["bug", "middle"], ["can", "last"], ["dug", "middle"], ["hid", "last"], ["peg", "last"], ["bus", "last"],
+     ["hot", "middle"], ["bad", "last"], ["pen", "first"], ["pot", "middle"], ["leg", "middle"], ["fix", "last"],
+     ["cot", "middle"], ["map", "last"], ["top", "middle"], ["cup", "last"], ["run", "last"], ["pit", "last"],
+     ["big", "middle"], ["bed", "first"], ["hip", "last"], ["pig", "last"], ["cap", "middle"], ["fox", "last"]
+   ]) {
+    await checkQuestion(target);
+    if(target==='cat'){await tap('Help me');assert.match(await dialog.locator('small').innerText(),/Keep/);}
     const prompt=await dialog.locator('p,small,footer').allTextContents();
-    assert.ok(prompt[0].includes(place+' letter'));
-    assert.doesNotMatch(prompt.join(' '),new RegExp(target+'|hear|listen','i'));
+    assert.equal((await dialog.locator('.swapModel span').last().textContent()).indexOf('_'),['first','middle','last'].indexOf(place));
+    assert.doesNotMatch(prompt.join(' '),new RegExp('\\b'+target+'\\b|hear|listen','i'));
     await tap(target);
     await tap('Next word');
    }
+   // A quick visit after all eight decks starts the next rotation.
+   await tap('cat');
+   assert.match(await dialog.locator('small').innerText(),/floor by the door/);
+   await tap('mat');
+   await tap('Close');
+   await dialog.waitFor({state:'detached'});
+   await p.tap('#wordTile');
+   assert.equal(await dialog.locator('.swapModel span').first().textContent(),'fan');
    await tap('Close');
    await dialog.waitFor({state:'detached'});
    assert.deepEqual(errors,[]);
-   console.log(width,'six word changes passed');
+   console.log(width,'48 word changes passed');
   }
  } finally {await browser.close();}
 })();

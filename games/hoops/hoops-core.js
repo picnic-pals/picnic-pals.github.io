@@ -1,11 +1,11 @@
 /* Picnic Pals - Spelling Basketball (hoops, 12/11): words, spelling levels, the round plan and the shot rules. No DOM here
    (games/hoops/hoops.js draws it; _test/hoops-1211-test.js checks it).
    - A round is 8 words. Every 2nd right word earns one free throw, taken right away (up to 4 shots).
-   - A missed word has no penalty: "Let's try that one later". It comes back later in the round with a hint (the next right tile
-     glows). The miss still uses up its spot in the round.
+   - A missed word has no penalty: "Let's try that one later". When space permits, it comes back with a hint in the round.
+     The next independent checks are due tomorrow and three days after a successful return.
    - 7 or 8 of the 8 right at the first try: a bonus challenge word (one step harder). Spelling it earns the gold bonus shot.
-   - Spelling stages: 1 short-vowel words (cat), 2 beginning blends (frog), 3 sh / ch / th (and ck) words (fish), 4 silent-e words (kite),
-     5 vowel teams (rain), 6 r-controlled vowels (car), 7 ou / ow / oo (cow), 8 two-syllable words (window). Leveling runs through stages 1-8.
+   - Spelling stages: 1 short-vowel words (cat), 2 blends (frog), 3 sh / ch / th (and ck) words (fish), 4 silent-e words (kite),
+     5 vowel teams (rain), 6 r-controlled vowels (car), 7 ou / ow / oo (cow), 8 longer words (window). Leveling runs through stages 1-8.
      progress-1213: the stage follows the shared step rule (js/core/progress.js): up after 5 of the last 6 first tries, down one
      stage after 3 first-try misses in a row (or 4 of the last 6), and a short warm-up after a break of 3+ days.
    - Shot: two taps. A marker bounces on the distance bar, a tap locks it; then a marker bounces on the aim bar, a tap locks it.
@@ -19,78 +19,554 @@
   function pick(a) { return a[Math.floor(RNG() * a.length)]; }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(RNG() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  /* ---------- words ----------
-     pic = the picture under art/icons/ (picture_words first; three come from the matching object/animal pictures).
-     No egg or egg foods (so no cake). The word clip is found at run time (pw_<word>, else c_<word>); a word without a clip is
-     said by the browser voice. */
-  var PW = 'picture_words/';
+  // No egg or egg foods. Each entry has a spelling target, optional picture and a clue for its meaning.
   var STAGES = [null,
-    { id: 1, name: 'Short vowel words', words: [
-      ['cat', PW + 'rhymes/cat'], ['dog', PW + 'words/dog'], ['sun', PW + 'words/sun'], ['pig', PW + 'words/pig'], ['bus', PW + 'words/bus'],
-      ['map', PW + 'words/map'], ['fox', PW + 'words/fox'], ['bed', PW + 'words/bed'], ['hen', PW + 'words2/hen'], ['cup', PW + 'words2/cup'],
-      ['van', PW + 'words2/van'], ['bat', PW + 'rhymes/bat'], ['hat', PW + 'rhymes/hat'], ['fan', PW + 'words2/fan'], ['log', PW + 'words2/log'],
-      ['pan', PW + 'words2/pan'], ['net', PW + 'words2/net'], ['cap', PW + 'words2/cap'], ['jam', PW + 'words2/jam'], ['web', PW + 'words2/web'],
-      ['bag', PW + 'words2/bag'], ['pen', 'objects/pen'], ['pin', 'objects/pin'], ['box', 'objects/box'],
-      // 12/14 more words (art already in the game)
-      ['ant', 'animals/ant'], ['leg', 'body/leg'], ['pot', PW + 'words2/pot'], ['mat', PW + 'rhymes/mat'],
-      ['rat', PW + 'rhymes/rat'] ] },
-    { id: 2, name: 'Beginning blends', words: [
-      ['frog', PW + 'words2/frog'], ['star', PW + 'rhymes/star'], ['sled', PW + 'rhymes/sled'], ['drum', PW + 'words2/drum'], ['plum', PW + 'colors/plum'],
-      ['clock', PW + 'rhymes/clock'], ['spoon', PW + 'rhymes/spoon'],
-      ['tent', 'objects/tent'], ['milk', PW + 'words/milk'],
-      // 12/14 more words (art already in the game)
-      ['crab', 'animals/crab'], ['grass', PW + 'words2/grass'], ['lamp', PW + 'words2/lamp'], ['stop', 'ui/stop'],
-      ['gift', 'ui/gift'], ['wind', 'nature/wind'] ] },
-    { id: 3, name: 'sh, ch, th words', words: [
-      ['fish', PW + 'words/fish'], ['ship', 'objects/ship'], ['shell', PW + 'words/shell'], ['chick', 'animals/chick'], ['chain', PW + 'rhymes/chain'],
-      ['tooth', PW + 'words/tooth'], ['duck', PW + 'words/duck'], ['sock', PW + 'words/sock'],
-      ['sheep', 'animals/sheep'], ['shoe', 'objects/shoe'], ['shirt', 'objects/shirt'], ['whale', 'animals/whale'], ['rock', 'nature/rock'],
-      ['lock', 'objects/lock'], ['ring', 'objects/ring'],
-      // 12/14 more words (art already in the game)
-      ['brick', 'nature/brick'], ['wing', 'animals/wing'], ['trash', 'chrome/trash'] ] },
-    { id: 4, name: 'Silent e words', words: [
-      ['kite', PW + 'words/kite'], ['rose', PW + 'words/rose'], ['nose', PW + 'words/nose'], ['rake', PW + 'rhymes/rake'], ['bike', 'objects/bike'],
-      ['bone', 'body/bone'], ['plane', PW + 'rhymes/plane'], ['snake', PW + 'rhymes/snake'],
-      ['home', 'ui/home'],
-      // 12/14 more words (art already in the game)
-      ['slide', 'objects/slide'], ['tire', PW + 'colors/tire'], ['lime', PW + 'words2/lime'], ['plate', 'objects/plate'],
-      ['globe', 'nature/globe'], ['ice', 'nature/ice'], ['dice', 'objects/dice'], ['fire', PW + 'words/fire'] ] },
+    { id: 1, name: 'Short vowels', words: [
+      ['cat', 'picture_words/rhymes/cat', 'A pet that purrs.'],
+      ['dog', 'picture_words/words/dog', 'A pet that barks.'],
+      ['sun', 'picture_words/words/sun', 'It lights up the day.'],
+      ['pig', 'picture_words/words/pig', 'A farm animal that oinks.'],
+      ['bus', 'picture_words/words/bus', 'It takes kids to school.'],
+      ['map', 'picture_words/words/map', 'It shows where to go.'],
+      ['fox', 'picture_words/words/fox', 'A wild animal with a bushy tail.'],
+      ['bed', 'picture_words/words/bed', 'You sleep in it.'],
+      ['hen', 'picture_words/words2/hen', 'A chicken that lays eggs.'],
+      ['cup', 'picture_words/words2/cup', 'You drink from it.'],
+      ['van', 'picture_words/words2/van', 'A big car with sliding doors.'],
+      ['bat', 'picture_words/rhymes/bat', 'You swing it to hit a ball.'],
+      ['hat', 'picture_words/rhymes/hat', 'You wear it on your head.'],
+      ['fan', 'picture_words/words2/fan', 'It spins to cool you off.'],
+      ['log', 'picture_words/words2/log', 'A piece of a tree trunk.'],
+      ['pan', 'picture_words/words2/pan', 'You cook in it on a stove.'],
+      ['net', 'picture_words/words2/net', 'It can catch fish.'],
+      ['cap', 'picture_words/words2/cap', 'A hat with a brim in front.'],
+      ['jam', 'picture_words/words2/jam', 'A fruity spread for toast.'],
+      ['web', 'picture_words/words2/web', 'A spider spins it.'],
+      ['bag', 'picture_words/words2/bag', 'You carry things in it.'],
+      ['pen', 'objects/pen', 'It writes with ink.'],
+      ['pin', 'objects/pin', 'It has a sharp point and a tiny head.'],
+      ['box', 'objects/box', 'A carton with a lid.'],
+      ['ant', 'animals/ant', 'A tiny bug that lives in a colony.'],
+      ['leg', 'body/leg', 'It bends at the knee.'],
+      ['pot', 'picture_words/words2/pot', 'A deep dish for cooking soup.'],
+      ['mat', 'picture_words/rhymes/mat', 'A small rug by the door.'],
+      ['rat', 'picture_words/rhymes/rat', 'A rodent bigger than a mouse.'],
+      ['red', 'picture_words/rhymes/red', 'The color of a ripe cherry.'],
+      ['six', null, 'One more than five.'],
+      ['ten', null, 'One more than nine.']
+    ] },
+    { id: 2, name: 'Beginning and ending blends', words: [
+      ['frog', 'picture_words/words2/frog', 'It hops and croaks.'],
+      ['star', 'picture_words/rhymes/star', 'A light that twinkles in the night sky.'],
+      ['sled', 'picture_words/rhymes/sled', 'You ride it down a snowy hill.'],
+      ['drum', 'picture_words/words2/drum', 'You beat it with sticks.'],
+      ['plum', 'picture_words/colors/plum', 'A purple fruit with a pit.'],
+      ['clock', 'picture_words/rhymes/clock', 'It tells time.'],
+      ['spoon', 'picture_words/rhymes/spoon', 'You use it to eat soup.'],
+      ['tent', 'objects/tent', 'You sleep in it when camping.'],
+      ['milk', 'picture_words/words/milk', 'A white drink from cows.'],
+      ['crab', 'animals/crab', 'It walks sideways and has claws.'],
+      ['grass', 'picture_words/words2/grass', 'It grows on a lawn.'],
+      ['lamp', 'picture_words/words2/lamp', 'A light on a desk.'],
+      ['stop', 'ui/stop', 'The red sign tells cars to ___.'],
+      ['gift', 'ui/gift', 'A present you give a friend.'],
+      ['wind', 'nature/wind', 'Moving air that lifts a kite.'],
+      ['clap', null, 'Hit your palms together.'],
+      ['grin', null, 'A big smile.'],
+      ['drop', null, 'One tiny bit of rain.'],
+      ['flag', null, 'It waves on a pole.'],
+      ['plan', null, 'What you decide to do ahead of time.'],
+      ['smell', null, 'Use your nose to ___ a rose.'],
+      ['swim', null, 'Move through water like a fish.'],
+      ['spin', null, 'Turn around and around.'],
+      ['step', null, 'Put one foot forward.'],
+      ['pond', null, 'A small body of water with frogs.'],
+      ['nest', null, 'A bird builds it from twigs.'],
+      ['fast', null, 'The opposite of slow.'],
+      ['jump', null, 'Push off the ground with both feet.'],
+      ['hand', null, 'It has fingers and a thumb.'],
+      ['plug', null, 'It goes into a wall outlet.'],
+      ['bend', null, 'Make your elbow less straight.'],
+      ['dress', null, 'A skirt and top in one piece.']
+    ] },
+    { id: 3, name: 'Consonant teams', words: [
+      ['fish', 'picture_words/words/fish', 'It swims with fins.'],
+      ['ship', 'objects/ship', 'A very large boat.'],
+      ['shell', 'picture_words/words/shell', 'A snail carries it on its back.'],
+      ['chick', 'animals/chick', 'A baby chicken.'],
+      ['chain', 'picture_words/rhymes/chain', 'A row of links joined together.'],
+      ['tooth', 'picture_words/words/tooth', 'You wiggle a loose one in your mouth.'],
+      ['duck', 'picture_words/words/duck', 'A bird that quacks.'],
+      ['sock', 'picture_words/words/sock', 'You put it on before your shoe.'],
+      ['sheep', 'animals/sheep', 'A farm animal with wool.'],
+      ['shoe', 'objects/shoe', 'You tie its laces.'],
+      ['shirt', 'objects/shirt', 'A top with sleeves.'],
+      ['whale', 'animals/whale', 'A huge animal with a blowhole.'],
+      ['rock', 'nature/rock', 'A hard chunk of stone.'],
+      ['lock', 'objects/lock', 'You open it with a key.'],
+      ['ring', 'objects/ring', 'You wear it on a finger.'],
+      ['brick', 'nature/brick', 'A red block used to build a wall.'],
+      ['wing', 'animals/wing', 'A bird flaps it to fly.'],
+      ['trash', 'chrome/trash', 'Things you throw away.'],
+      ['brush', null, 'You use it to smooth your hair.'],
+      ['chip', null, 'A thin, crunchy potato snack.'],
+      ['chin', null, 'The part just below your mouth.'],
+      ['chat', null, 'Talk with a friend.'],
+      ['thin', null, 'The opposite of thick.'],
+      ['thick', null, 'The opposite of thin.'],
+      ['bath', null, 'You take one in a tub.'],
+      ['path', null, 'A trail you walk on.'],
+      ['wish', null, 'Make one as you blow out candles.'],
+      ['dish', null, 'A plate or bowl.'],
+      ['cash', null, 'Money in bills and coins.'],
+      ['shop', null, 'A store where you buy things.'],
+      ['song', null, 'A tune with words to sing.'],
+      ['bank', null, 'A place to save money.']
+    ] },
+    { id: 4, name: 'Silent e', words: [
+      ['kite', 'picture_words/words/kite', 'It flies on a string.'],
+      ['rose', 'picture_words/words/rose', 'A flower with a thorny stem.'],
+      ['nose', 'picture_words/words/nose', 'You use it to smell.'],
+      ['rake', 'picture_words/rhymes/rake', 'It gathers fallen leaves.'],
+      ['bike', 'objects/bike', 'You pedal it on two wheels.'],
+      ['bone', 'body/bone', 'A hard part of a skeleton.'],
+      ['plane', 'picture_words/rhymes/plane', 'It flies with wings and engines.'],
+      ['snake', 'picture_words/rhymes/snake', 'A reptile with no legs.'],
+      ['home', 'ui/home', 'The place where you live.'],
+      ['slide', 'objects/slide', 'You go down it at a playground.'],
+      ['tire', 'picture_words/colors/tire', 'The rubber part of a wheel.'],
+      ['lime', 'picture_words/words2/lime', 'A sour green fruit.'],
+      ['plate', 'objects/plate', 'A flat dish for food.'],
+      ['globe', 'nature/globe', 'A round map of Earth.'],
+      ['ice', 'nature/ice', 'Frozen water.'],
+      ['dice', 'objects/dice', 'Cubes with dots for games.'],
+      ['fire', 'picture_words/words/fire', 'It burns and gives off heat.'],
+      ['lake', null, 'A large body of water surrounded by land.'],
+      ['wave', null, 'Move your hand to say hello.'],
+      ['cape', null, 'A hero wears it on their back.'],
+      ['gate', null, 'A door in a fence.'],
+      ['grape', null, 'A small fruit that grows in bunches.'],
+      ['rope', null, 'A thick cord you can jump over.'],
+      ['cube', null, 'A solid shape with six square faces.'],
+      ['tune', null, 'A melody you can hum.'],
+      ['smile', null, 'Your mouth curves up when you do this.'],
+      ['prize', null, 'Something you win in a contest.'],
+      ['stone', null, 'A small rock.'],
+      ['flame', null, 'The bright part of a burning candle.'],
+      ['shade', null, 'A cool spot out of the sun.'],
+      ['hive', null, 'A home for bees.'],
+      ['note', null, 'A short written message.']
+    ] },
     { id: 5, name: 'Vowel teams', words: [
-      ['rain', PW + 'rhymes/rain'], ['train', 'objects/train'], ['snail', 'animals/snail'], ['paint', 'gaps/paint'], ['tree', PW + 'rhymes/tree'],
-      ['bee', 'animals/bee'], ['leaf', 'nature/leaf'], ['seal', 'animals/seal'], ['goat', 'animals/goat'], ['boat', 'objects/boat'],
-      ['coat', 'objects/coat'], ['soap', 'objects/soap'],
-      // 12/14 more words (art already in the game)
-      ['peach', 'food/peach'], ['three', PW + 'rhymes/three'], ['cheese', 'food/cheese'], ['sleep', 'objects/sleep'],
-      ['steam', 'scenery/steam'], ['key', PW + 'rhymes/key'], ['tie', PW + 'rhymes/tie'], ['feet', 'body/feet'] ] },
-    { id: 6, name: 'r-controlled vowels', words: [
-      ['car', 'objects/car'], ['shark', 'animals/shark'], ['bird', 'animals/bird'], ['corn', 'food/corn'], ['horse', 'animals/horse'],
-      ['fork', PW + 'words2/fork'],
-      // 12/14 more words (art already in the game)
-      ['jar', PW + 'rhymes/jar'], ['chair', PW + 'rhymes/chair'], ['hair', PW + 'rhymes/hair'], ['bear', 'animals/bear'],
-      ['storm', 'nature/storm'], ['shorts', 'objects/shorts'], ['worm', 'animals/worm'] ] },
-    { id: 7, name: 'ou, ow, oo words', words: [
-      ['cow', 'animals/cow'], ['cloud', 'scenery/cloud'], ['house', 'objects/house'], ['mouse', 'animals/mouse'], ['book', 'objects/book'],
-      ['moon', PW + 'rhymes/moon'],
-      // 12/14 more words (art already in the game)
-      ['coin', PW + 'words2/coin'], ['moose', PW + 'words2/moose'], ['goose', PW + 'words2/goose'], ['door', PW + 'words/door'],
-      ['owl', 'animals/owl'], ['foot', PW + 'words/foot'] ] },
-    { id: 8, name: 'Two-syllable words', words: [
-      ['window', 'objects/window'], ['pumpkin', 'gaps/pumpkin'], ['pencil', 'objects/pencil'], ['magnet', 'objects/magnet'], ['robot', 'objects/robot'],
-      // 12/14 more words (art already in the game)
-      ['rabbit', 'animals/rabbit'], ['basket', 'objects/basket'], ['butter', PW + 'words2/butter'], ['table', PW + 'words2/table'],
-      ['flower', PW + 'words2/flower'], ['tiger', 'animals/tiger'], ['turtle', 'animals/turtle'], ['spider', 'animals/spider'],
-      ['monkey', 'animals/monkey'], ['penguin', 'animals/penguin'], ['rocket', PW + 'words/rocket'], ['carrot', 'food/carrot'],
-      ['cactus', PW + 'words2/cactus'], ['candle', 'scenery/candle'], ['guitar', PW + 'rhymes/guitar'], ['hammer', PW + 'words/hammer'],
-      ['zebra', 'animals/zebra'], ['panda', 'animals/panda'], ['parrot', 'animals/parrot'], ['lizard', 'animals/lizard'],
-      ['feather', 'animals/feather'], ['hippo', PW + 'words/hippo'], ['lantern', 'objects/lantern'], ['sunset', 'nature/sunset'],
-      ['rainbow', PW + 'words/rainbow'], ['snowman', 'nature/snowman'], ['tomato', 'food/tomato'], ['potato', 'food/potato'],
-      ['chicken', 'animals/chicken'], ['cheetah', 'animals/cheetah'], ['dolphin', 'animals/dolphin'] ] }];
+      ['rain', 'picture_words/rhymes/rain', 'Water drops from clouds.'],
+      ['train', 'objects/train', 'It runs on tracks.'],
+      ['snail', 'animals/snail', 'It slides along with a spiral shell.'],
+      ['paint', 'gaps/paint', 'You spread it with a brush to add color.'],
+      ['tree', 'picture_words/rhymes/tree', 'It has a trunk and branches.'],
+      ['bee', 'animals/bee', 'A buzzing insect that makes honey.'],
+      ['leaf', 'nature/leaf', 'A flat green part of a plant.'],
+      ['seal', 'animals/seal', 'A sea animal with whiskers and flippers.'],
+      ['goat', 'animals/goat', 'A farm animal with horns and a beard.'],
+      ['boat', 'objects/boat', 'You row it on water.'],
+      ['coat', 'objects/coat', 'A warm layer over your shirt.'],
+      ['soap', 'objects/soap', 'You wash your hands with it.'],
+      ['peach', 'food/peach', 'A fuzzy fruit with a pit.'],
+      ['three', 'picture_words/rhymes/three', 'One more than two.'],
+      ['cheese', 'food/cheese', 'A dairy food that melts on pizza.'],
+      ['sleep', 'objects/sleep', 'You do it at night with eyes closed.'],
+      ['steam', 'scenery/steam', 'Hot vapor from boiling water.'],
+      ['key', 'picture_words/rhymes/key', 'It fits in a lock.'],
+      ['tie', 'picture_words/rhymes/tie', 'Fasten your laces in a bow.'],
+      ['feet', 'body/feet', 'They go in your shoes.'],
+      ['seed', null, 'A tiny start for a plant.'],
+      ['beach', null, 'A sandy shore.'],
+      ['team', null, 'Players who work together.'],
+      ['green', null, 'The color of grass.'],
+      ['road', null, 'Cars drive on it.'],
+      ['loaf', null, 'Bread before you cut it into slices.'],
+      ['mail', null, 'Letters delivered to your home.'],
+      ['tail', null, 'A dog wags it.'],
+      ['sail', null, 'It catches the wind on a boat.'],
+      ['wait', null, 'Stay until it is your turn.'],
+      ['dream', null, 'A story in your mind as you sleep.'],
+      ['float', null, 'Stay on top of water.']
+    ] },
+    { id: 6, name: 'Vowels with r', words: [
+      ['car', 'objects/car', 'A vehicle with four wheels.'],
+      ['shark', 'animals/shark', 'A fish with rows of sharp teeth.'],
+      ['bird', 'animals/bird', 'An animal with feathers.'],
+      ['corn', 'food/corn', 'Yellow kernels on a cob.'],
+      ['horse', 'animals/horse', 'A riding animal that neighs.'],
+      ['fork', 'picture_words/words2/fork', 'You eat with its pointed tips.'],
+      ['jar', 'picture_words/rhymes/jar', 'A glass container with a lid.'],
+      ['chair', 'picture_words/rhymes/chair', 'A seat with a back.'],
+      ['hair', 'picture_words/rhymes/hair', 'It grows on your head.'],
+      ['bear', 'animals/bear', 'A large animal that may sleep all winter.'],
+      ['storm', 'nature/storm', 'Wild weather with wind and rain.'],
+      ['shorts', 'objects/shorts', 'Pants that end near your knees.'],
+      ['worm', 'animals/worm', 'A long, soft animal in the soil.'],
+      ['park', null, 'A public place to play outside.'],
+      ['farm', null, 'A place to grow crops and raise animals.'],
+      ['dark', null, 'The opposite of light or bright.'],
+      ['arm', null, 'It reaches from shoulder to wrist.'],
+      ['bark', null, 'The sound a dog makes.'],
+      ['scarf', null, 'A warm wrap for your neck.'],
+      ['yard', null, 'The ground around a house.'],
+      ['barn', null, 'A farm building for hay.'],
+      ['sport', null, 'A game like soccer or tennis.'],
+      ['porch', null, 'A covered space by a front door.'],
+      ['horn', null, 'A driver honks it.'],
+      ['north', null, 'The direction opposite south.'],
+      ['fort', null, 'A hideout made of blankets.'],
+      ['turn', null, 'Go left or right at a corner.'],
+      ['hurt', null, 'Feel pain after a fall.'],
+      ['curl', null, 'A twist of hair.'],
+      ['fern', null, 'A plant with feathery fronds.'],
+      ['dirt', null, 'Loose soil on the ground.'],
+      ['first', null, 'The place right before second.']
+    ] },
+    { id: 7, name: 'ou, ow, oo and oi', words: [
+      ['cow', 'animals/cow', 'A farm animal that moos.'],
+      ['cloud', 'scenery/cloud', 'A white puff in the sky.'],
+      ['house', 'objects/house', 'A home with walls and a roof.'],
+      ['mouse', 'animals/mouse', 'A tiny rodent that squeaks.'],
+      ['book', 'objects/book', 'It has pages and a cover.'],
+      ['moon', 'picture_words/rhymes/moon', 'It goes around Earth.'],
+      ['coin', 'picture_words/words2/coin', 'A round piece of money.'],
+      ['moose', 'picture_words/words2/moose', 'A huge deer with wide antlers.'],
+      ['goose', 'picture_words/words2/goose', 'A bird that honks.'],
+      ['door', 'picture_words/words/door', 'You knock on it to come in.'],
+      ['owl', 'animals/owl', 'A bird that hoots at night.'],
+      ['foot', 'picture_words/words/foot', 'It has five toes.'],
+      ['boot', null, 'A tall shoe for rain.'],
+      ['wood', 'nature/wood', 'The material we get from trees.'],
+      ['good', null, 'The opposite of bad.'],
+      ['look', null, 'Use your eyes to see.'],
+      ['pool', null, 'A place to swim laps.'],
+      ['cool', null, 'A little cold.'],
+      ['food', null, 'What you eat when hungry.'],
+      ['soon', null, 'In a little while.'],
+      ['room', null, 'A space inside a house.'],
+      ['roof', null, 'It covers the top of a house.'],
+      ['loud', null, 'The opposite of quiet.'],
+      ['shout', null, 'Speak in a very big voice.'],
+      ['round', null, 'Shaped like a ball.'],
+      ['found', null, 'I lost my key, then I ___ it!'],
+      ['mouth', null, 'You open it to take a bite.'],
+      ['south', null, 'The direction opposite north.'],
+      ['town', null, 'A place smaller than a city.'],
+      ['brown', null, 'The color of chocolate.'],
+      ['crown', null, 'A king wears it on his head.'],
+      ['down', null, 'The opposite of up.'],
+      ['boil', null, 'Heat water until it bubbles.']
+    ] },
+    { id: 8, name: 'Longer words', words: [
+      ['window', 'objects/window', 'You look outside through it.'],
+      ['pumpkin', 'gaps/pumpkin', 'An orange squash you can carve.'],
+      ['pencil', 'objects/pencil', 'You write with it and erase mistakes.'],
+      ['magnet', 'objects/magnet', 'It pulls on iron.'],
+      ['robot', 'objects/robot', 'A machine that can follow commands.'],
+      ['rabbit', 'animals/rabbit', 'A furry hopper with long ears.'],
+      ['basket', 'objects/basket', 'A woven container with a handle.'],
+      ['butter', 'picture_words/words2/butter', 'A creamy spread for toast.'],
+      ['table', 'picture_words/words2/table', 'A flat top with legs for meals.'],
+      ['flower', 'picture_words/words2/flower', 'The colorful part of a plant with petals.'],
+      ['tiger', 'animals/tiger', 'A big cat with stripes.'],
+      ['turtle', 'animals/turtle', 'A reptile with a hard shell.'],
+      ['spider', 'animals/spider', 'It has eight legs and spins webs.'],
+      ['monkey', 'animals/monkey', 'An animal that swings from branches.'],
+      ['penguin', 'animals/penguin', 'A bird that swims in a black and white coat.'],
+      ['rocket', 'picture_words/words/rocket', 'It blasts off into space.'],
+      ['carrot', 'food/carrot', 'A crunchy orange root.'],
+      ['cactus', 'picture_words/words2/cactus', 'A desert plant with spines.'],
+      ['candle', 'scenery/candle', 'A stick of wax with a wick.'],
+      ['guitar', 'picture_words/rhymes/guitar', 'A string instrument you strum.'],
+      ['hammer', 'picture_words/words/hammer', 'A tool for pounding nails.'],
+      ['zebra', 'animals/zebra', 'A striped animal like a horse.'],
+      ['panda', 'animals/panda', 'A black and white bear that eats bamboo.'],
+      ['parrot', 'animals/parrot', 'A colorful bird that can copy words.'],
+      ['lizard', 'animals/lizard', 'A scaly reptile that can shed its tail.'],
+      ['feather', 'animals/feather', 'A light, soft part of a bird’s wing.'],
+      ['hippo', 'picture_words/words/hippo', 'A huge river animal with a wide mouth.'],
+      ['lantern', 'objects/lantern', 'A light you carry by a handle.'],
+      ['sunset', 'nature/sunset', 'When the sun slips below the horizon.'],
+      ['rainbow', 'picture_words/words/rainbow', 'An arc of colors after rain.'],
+      ['snowman', 'nature/snowman', 'A figure made of snowballs.'],
+      ['tomato', 'food/tomato', 'A juicy red fruit in pasta sauce.'],
+      ['potato', 'food/potato', 'A vegetable used to make fries.'],
+      ['chicken', 'animals/chicken', 'A farm bird that clucks.'],
+      ['cheetah', 'animals/cheetah', 'The fastest land animal.'],
+      ['dolphin', 'animals/dolphin', 'A sea mammal that clicks and whistles.'],
+      ['picnic', null, 'A meal outdoors on a blanket.'],
+      ['napkin', null, 'You wipe your mouth with it.'],
+      ['pocket', null, 'A place in your pants to keep a coin.'],
+      ['mitten', null, 'It keeps four fingers together and warm.'],
+      ['ribbon', null, 'A narrow strip tied in a bow.'],
+      ['button', null, 'A round fastener on a shirt.']
+    ] }
+  ];
+  STAGES[1].words.push(
+    ["bug", null, "A tiny crawling insect."],
+    ["bun", null, "A small bread roll."],
+    ["can", null, "A metal soup container."],
+    ["cot", null, "A little camp bed."],
+    ["cub", null, "A baby bear."],
+    ["cut", null, "Use scissors."],
+    ["dig", null, "Make a hole in soil."],
+    ["fin", null, "A fish uses it to steer."],
+    ["fit", null, "Be the right size."],
+    ["fix", null, "Repair a broken toy."],
+    ["fog", null, "A cloud near the ground."],
+    ["ham", null, "Meat from a pig."],
+    ["hid", null, "Stayed out of sight."],
+    ["hip", null, "Joint above your thigh."],
+    ["hit", null, "Strike a ball."],
+    ["hop", null, "Jump on one foot."],
+    ["hot", null, "The opposite of cold."],
+    ["hum", null, "Sing with lips closed."],
+    ["kit", null, "A set of tools."],
+    ["man", null, "A grown-up boy."],
+    ["mop", null, "Clean a wet floor."],
+    ["mud", null, "Wet, sticky dirt."],
+    ["peg", null, "A hook for your coat."],
+    ["pup", null, "A young dog."],
+    ["ran", null, "Moved fast yesterday."],
+    ["rug", null, "A small floor covering."],
+    ["run", null, "Move faster than a walk."],
+    ["sip", null, "Take a tiny drink."],
+    ["tap", null, "Touch very lightly."],
+    ["tub", null, "A place for a bath."]
+  );
+  STAGES[2].words.push(
+    ["black", null, "The color of coal."],
+    ["cold", null, "How snow feels."],
+    ["left", null, "The opposite of right."],
+    ["plant", null, "A living thing with roots."],
+    ["sand", null, "Tiny grains on a beach."],
+    ["small", null, "The opposite of big."],
+    ["spring", null, "Season after winter."],
+    ["flat", null, "Level like a tabletop."],
+    ["last", null, "After all the others."],
+    ["print", null, "Put words on paper."],
+    ["sent", null, "Mailed a letter."],
+    ["slap", null, "Hit with an open hand."],
+    ["slid", null, "Moved down a chute."],
+    ["slip", null, "Lose your footing."],
+    ["snap", null, "A quick finger click."],
+    ["soft", null, "How a pillow feels."],
+    ["street", null, "A road in town."],
+    ["blend", null, "Mix things together."],
+    ["grab", null, "Take hold quickly."],
+    ["skip", null, "Step and hop along."],
+    ["grip", null, "Hold on tightly."],
+    ["crust", null, "The edge of a pizza."],
+    ["swing", null, "A seat that moves in an arc."],
+    ["smash", null, "Break into pieces."],
+    ["twin", null, "One of two born together."],
+    ["best", null, "Better than all others."],
+    ["desk", null, "A table for schoolwork."],
+    ["belt", null, "Holds up your pants."],
+    ["mask", null, "A cover for your face."],
+    ["dust", null, "Fine dirt on a shelf."]
+  );
+  STAGES[3].words.push(
+    ["bench", null, "A long seat in a park."],
+    ["chest", null, "A box for treasure."],
+    ["chop", null, "Cut into pieces."],
+    ["kick", null, "Strike with your foot."],
+    ["long", null, "The opposite of short."],
+    ["shed", null, "A hut for tools."],
+    ["shin", null, "Front of your lower leg."],
+    ["shut", null, "Close a door."],
+    ["sing", null, "Make music with your voice."],
+    ["thumb", null, "Your widest finger."],
+    ["tick", null, "A sound a clock makes."],
+    ["catch", null, "Grab a flying ball."],
+    ["lunch", null, "The midday meal."],
+    ["pink", null, "A mix of red and white."],
+    ["this", null, "The one right here."],
+    ["that", null, "The one over there."],
+    ["then", null, "Next in time."],
+    ["them", null, "Give it to both of ___."],
+    ["flash", null, "A sudden burst of light."],
+    ["rush", null, "Move in a hurry."],
+    ["crash", null, "A loud smash."],
+    ["rich", null, "Having lots of money."],
+    ["much", null, "How ___ milk is left?"],
+    ["fresh", null, "Just picked from a tree."],
+    ["math", null, "The study of numbers."],
+    ["moth", null, "A winged insect near a lamp."],
+    ["when", null, "At what time?"],
+    ["back", null, "The opposite of front."],
+    ["sack", null, "A bag for potatoes."],
+    ["neck", null, "Joins your head to your body."]
+  );
+  STAGES[4].words.push(
+    ["bake", null, "Cook in an oven."],
+    ["bite", null, "Use teeth to take a piece."],
+    ["cake", null, "A sweet birthday treat."],
+    ["cane", null, "A stick to help you walk."],
+    ["cone", null, "A holder for ice cream."],
+    ["cute", null, "Sweet and adorable."],
+    ["fine", null, "Very thin, like a thread."],
+    ["flute", null, "A silver pipe you play."],
+    ["hide", null, "Go out of sight."],
+    ["hole", null, "An opening in the ground."],
+    ["hope", null, "Wish for a good outcome."],
+    ["hose", null, "A long watering tube."],
+    ["like", null, "Enjoy something."],
+    ["line", null, "A row of people."],
+    ["make", null, "Build or create."],
+    ["pine", null, "A tree with needles."],
+    ["ride", null, "Travel on a bike."],
+    ["robe", null, "A coat worn after a bath."],
+    ["side", null, "An edge of a square."],
+    ["take", null, "Carry something away."],
+    ["tame", null, "Used to living with people."],
+    ["tape", null, "A sticky strip."],
+    ["tube", null, "A hollow pipe."],
+    ["game", null, "Something you play."],
+    ["time", null, "What a clock tells."],
+    ["dime", null, "A coin worth ten cents."],
+    ["five", null, "One more than four."],
+    ["nine", null, "One less than ten."],
+    ["name", null, "What friends call you."],
+    ["face", null, "Where your nose is."]
+  );
+  STAGES[5].words.push(
+    ["beat", null, "A steady drum sound."],
+    ["day", null, "Sunrise to sunset."],
+    ["deer", null, "An animal with antlers."],
+    ["each", null, "Every one of a group."],
+    ["eat", null, "Chew and swallow food."],
+    ["feel", null, "Sense by touching."],
+    ["free", null, "It costs nothing."],
+    ["goal", null, "A target in soccer."],
+    ["grain", null, "One tiny bit of rice."],
+    ["greet", null, "Say hello."],
+    ["lean", null, "Tilt to one side."],
+    ["main", null, "Most important."],
+    ["pain", null, "A feeling that hurts."],
+    ["rail", null, "A bar to hold on stairs."],
+    ["seat", null, "A place to sit."],
+    ["sweet", null, "Tastes like honey."],
+    ["tea", null, "A drink made from leaves."],
+    ["toast", null, "Bread made crisp by heat."],
+    ["trail", null, "A path in the woods."],
+    ["tray", null, "A flat holder for dishes."],
+    ["wheel", null, "A round part of a bike."],
+    ["peel", null, "Remove a banana skin."],
+    ["queen", null, "A royal woman with a crown."],
+    ["meet", null, "Come together."],
+    ["keep", null, "Hold on to something."],
+    ["deep", null, "A long way down."],
+    ["week", null, "Seven days."],
+    ["play", null, "Have fun with toys."],
+    ["stay", null, "Remain in one place."],
+    ["hay", null, "Dried grass for animals."]
+  );
+  STAGES[6].words.push(
+    ["air", null, "What we breathe."],
+    ["fair", null, "A place with rides and games."],
+    ["bore", null, "Drill a hole."],
+    ["hard", null, "The opposite of soft."],
+    ["heart", null, "It pumps your blood."],
+    ["morning", null, "The first part of the day."],
+    ["pear", null, "Fruit with a narrow top."],
+    ["short", null, "The opposite of tall."],
+    ["card", null, "A folded birthday greeting."],
+    ["cart", null, "A basket on wheels."],
+    ["art", null, "Drawing and painting."],
+    ["start", null, "Begin a race."],
+    ["far", null, "A long way away."],
+    ["smart", null, "Quick to learn."],
+    ["sharp", null, "Able to cut easily."],
+    ["charm", null, "A tiny decoration on a bracelet."],
+    ["harm", null, "Damage or injury."],
+    ["march", null, "Walk in steady steps."],
+    ["yarn", null, "Thread for knitting."],
+    ["form", null, "Shape clay with your hands."],
+    ["store", null, "A place to buy things."],
+    ["shore", null, "Land beside water."],
+    ["more", null, "A larger amount."],
+    ["sort", null, "Put into groups."],
+    ["worn", null, "Used so much it looks old."],
+    ["stir", null, "Mix with a spoon."],
+    ["girl", null, "A young female child."],
+    ["skirt", null, "Clothing that hangs from the waist."],
+    ["burn", null, "What fire can do to paper."],
+    ["nurse", null, "A person who cares for patients."]
+  );
+  STAGES[7].words.push(
+    ["cook", null, "Prepare a meal."],
+    ["took", null, "Picked up and carried away."],
+    ["hook", null, "A curved hanger."],
+    ["shook", null, "Moved quickly back and forth."],
+    ["brook", null, "A little stream."],
+    ["wool", null, "Soft fiber from a sheep."],
+    ["stood", null, "Was up on two feet."],
+    ["crook", null, "A curved staff for a shepherd."],
+    ["zoo", null, "A place to see wild animals."],
+    ["noon", null, "Twelve in the daytime."],
+    ["tool", null, "Something used to do a job."],
+    ["broom", null, "Sweep the floor with it."],
+    ["stool", null, "A seat without a back."],
+    ["school", null, "A place to learn."],
+    ["smooth", null, "The opposite of rough."],
+    ["root", null, "Plant part under the soil."],
+    ["loop", null, "A circle of string."],
+    ["loose", null, "Not tight."],
+    ["spoil", null, "Go bad, like old fruit."],
+    ["join", null, "Connect two things."],
+    ["soil", null, "Dirt where plants grow."],
+    ["oil", null, "A liquid used to fry food."],
+    ["foil", null, "A thin shiny metal sheet."],
+    ["point", null, "Show where with a finger."],
+    ["toy", null, "Something to play with."],
+    ["boy", null, "A young male child."],
+    ["joy", null, "Great happiness."],
+    ["how", null, "In what way?"],
+    ["now", null, "At this moment."],
+    ["crowd", null, "A large group of people."]
+  );
+  STAGES[8].words.push(
+    ["candy", null, "A sugary treat."],
+    ["honey", null, "Bees make it."],
+    ["orange", null, "A citrus fruit."],
+    ["paper", null, "What you draw on."],
+    ["purple", null, "Red and blue mixed."],
+    ["silly", null, "Funny and playful."],
+    ["summer", null, "The season after spring."],
+    ["sunny", null, "Bright with lots of light."],
+    ["winter", null, "The coldest season."],
+    ["yellow", null, "The color of a lemon."],
+    ["balloon", null, "A rubber bag filled with air."],
+    ["banana", null, "A long curved fruit."],
+    ["bottom", null, "The lowest part."],
+    ["clover", null, "A plant with three leaflets."],
+    ["cookie", null, "A small baked treat."],
+    ["happy", null, "Feeling glad."],
+    ["lemon", null, "A sour yellow fruit."],
+    ["mushroom", null, "A fungus with a cap."],
+    ["planet", null, "A world that orbits a star."],
+    ["popcorn", null, "A snack made of puffed kernels."],
+    ["salad", null, "A bowl of mixed greens."],
+    ["sandwich", null, "Filling between bread slices."],
+    ["taco", null, "A folded tortilla with filling."],
+    ["apple", null, "Fruit that grows in an orchard."],
+    ["pillow", null, "A cushion for your head."],
+    ["jacket", null, "A light coat."],
+    ["muffin", null, "A small bread baked in a cup."],
+    ["forest", null, "A large area of trees."],
+    ["kitten", null, "A baby cat."],
+    ["garden", null, "A place to grow flowers."]
+  );
   var MAXST = 8, BY = {};
-  STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: 'art/icons/' + x[1] + '.png', stage: s.id }; BY[o.w] = o; return o; }); });
+  STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; BY[o.w] = o; return o; }); });
   function clipFiles() { var M = window.ARCADE_TTS_MANIFEST; return (M && M.files) || {}; }
   // the voice part for a word: its built-in clip id when there is one (your own recording of that id still wins), else plain text
   function wordPart(w) {
-    var f = clipFiles(), id = f['pw_' + w] ? 'pw_' + w : f['c_' + w] ? 'c_' + w : null;
+    var f = clipFiles(), id = f['pw_' + w] ? 'pw_' + w : f['c_' + w] ? 'c_' + w : f['spell_' + w] ? 'spell_' + w : null;
     return id ? { id: id, text: w } : { text: w };
   }
   function letterPart(l) { return clipFiles()['lt_' + l] ? { id: 'lt_' + l, text: l } : { text: l }; }
@@ -128,6 +604,8 @@
     if (d.adapt == null) d.adapt = 0;   // (d.sp is the old saved speed; the meter now starts from the player's level and uses adapt)
     if (!d.shotRun) d.shotRun = { make: 0, miss: 0 };
     if (!d.last) d.last = []; if (!d.recent) d.recent = [];
+    if (!d.seen) d.seen = {};
+    if (!d.revisit) d.revisit = {};
     d.stage = Math.max(1, Math.min(MAXST, d.stage | 0 || 1));
     return d;
   }
@@ -162,18 +640,59 @@
 
   /* ---------- the round ---------- */
   var SLOTS = 8, PER_SHOT = 2, MAX_SHOTS = 4, BONUS_AT = 7;
-  function newRound(p) { var ws = sessionStart(p); return { warm: ws && ws.warm, idx: 0, slots: [], used: {}, retry: [], correct: 0, first: 0, shots: [], bonus: null, done: false }; }
-  function poolFor(d, stage, R) {
-    var all = STAGES[stage].words, fresh = all.filter(function (o) { return !R.used[o.w] && d.recent.indexOf(o.w) < 0; });
-    if (!fresh.length) fresh = all.filter(function (o) { return !R.used[o.w]; });
-    return fresh.length ? fresh : all;
+  function newRound(p) { var ws = sessionStart(p); return { warm: ws && ws.warm, idx: 0, slots: [], used: {}, retry: [], reviews: 0, nextReview: 0, correct: 0, first: 0, shots: [], bonus: null, done: false }; }
+  function today() {
+    return A.Ladder && A.Ladder.dayN ? A.Ladder.dayN() : Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   }
-  // the next word for slot R.idx: a due retry first (with the hint), else a new word at the player's stage
+  // Keep the rotation across visits. A scheduled review has its own slot,
+  // even if the child has already moved on to a harder pattern.
+  // Prefer a different example of the same spelling pattern between
+  // an unaided miss and the assisted retry. Stay inside the current stage.
+  function spellingPattern(w,stage) {
+    if(stage===1)return w.slice(1);
+    if(stage===4)return w.endsWith('e') ? w.slice(-3) : '';
+    const re=[null,null,/^(?:bl|cl|fl|pl|sl|gr|dr|cr|st|sp|sw|sn|tr)|(?:nd|nt|mp|sk|st)$/,
+      /sh|ch|th|ck|ng|wh|nk/,null,/ee|ea|ai|ay|oa|ie|ey/,/air|ear|ar|or|ir|ur|er/,/oo|ou|ow|oi|oy/][stage];
+    return re ? (w.match(re)||[])[0] : '';
+  }
+  function draw(d, stage, R, plan) {
+    var seen = d.seen[stage] || (d.seen[stage] = []);
+    var available = STAGES[stage].words.filter(function (o) { return !R.used[o.w]; });
+    var normal = available.filter(function (o) { return !d.revisit[o.w]; });
+    if (normal.length) available = normal;
+    var pool = available.filter(function (o) { return seen.indexOf(o.w) < 0; });
+    if (!pool.length) { seen.length = 0; pool = available; }
+    var fresh = pool.filter(function (o) { return d.recent.indexOf(o.w) < 0; });
+    const candidates=fresh.length ? fresh : pool;
+    const preferred=plan ? plan.best(candidates,x=>A.PracticeEvidence.word(x.w,true)) : candidates;
+    const last=R.slots[R.idx-1];
+    const pattern=last && !last.ok && !last.hint && BY[last.w]?.stage===stage && spellingPattern(last.w,stage);
+    const related=pattern && preferred.filter(x=>spellingPattern(x.w,stage)===pattern);
+    var o = pick(related?.length ? related : preferred);
+    seen.push(o.w);
+    return o;
+  }
+  function review(d, stage, R) {
+    // Space due words out and leave most of the round for the current
+    // pattern and retries. Never add a turn or push past a warm-up.
+    if (R.reviews >= 3 || R.idx < R.nextReview) return null;
+    var day = today(), queue = d.revisit;
+    var word = Object.keys(queue).filter(function (w) {
+      return BY[w] && BY[w].stage <= stage && !R.used[w] && queue[w].due <= day;
+    }).sort(function (a, b) { return queue[a].due - queue[b].due; })[0];
+    if (!word) return null;
+    R.reviews = (R.reviews || 0) + 1;
+    R.nextReview = R.idx + 2;
+    return BY[word];
+  }
+  // Hinted retries and warm-ups take priority over delayed review.
   function nextWord(p, R) {
     var d = data(p);
     for (var i = 0; i < R.retry.length; i++) if (R.retry[i].due <= R.idx) { var r = R.retry.splice(i, 1)[0]; return { w: r.w, o: BY[r.w], hint: true, stage: BY[r.w].stage }; }
     var a = A.Progress && p && !p.guest ? (A.Progress.sync(p, 'hoops', d.stage), A.Progress.ask(p, 'hoops')) : null, st = a ? Math.max(1, Math.min(MAXST, a.lvl)) : d.stage;
-    var o = pick(poolFor(d, st, R)); R.used[o.w] = 1;
+    var o = (!(a && a.warm) && review(d, st, R)) ||
+      draw(d,st,R,!a?.warm && A.PracticeEvidence?.planner(p,'hoops','reading'));
+    R.used[o.w] = 1;
     d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
     return { w: o.w, o: o, hint: false, stage: o.stage, warm: !!(a && a.warm) };
   }
@@ -188,7 +707,10 @@
       if (hard.length) pool = hard;
     }
     if (!pool.length) pool = STAGES[st].words;
-    var o = pick(pool); R.used[o.w] = 1; return { w: o.w, o: o, hint: false, stage: o.stage, bonus: true };
+    var fresh = pool.filter(function (o) { return d.recent.indexOf(o.w) < 0 && !d.revisit[o.w]; });
+    var o = pick(fresh.length ? fresh : pool);
+    d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
+    R.used[o.w] = 1; return { w: o.w, o: o, hint: false, stage: o.stage, bonus: true };
   }
   /* record a finished word. Returns { shot: true } when this right word earns a free throw now. */
   function wordDone(p, R, W, ok) {
@@ -197,7 +719,16 @@
     R.slots[R.idx] = { w: W.w, ok: !!ok, hint: !!W.hint };
     d.words++;
     var lvl = null;
-    if (!W.hint) { lvl = noteFirstTry(d, ok, W.stage, p, { warm: W.warm }); if (ok) R.first++; }
+    if (!W.hint) {
+      var day = today(), pending = d.revisit[W.w];
+      if (!ok) d.revisit[W.w] = { due: day + 1, recalled: false };
+      else if (pending && pending.due <= day) {
+        if (pending.recalled) delete d.revisit[W.w];
+        else d.revisit[W.w] = { due: day + 3, recalled: true };
+      }
+      lvl = noteFirstTry(d, ok, W.stage, p, { warm: W.warm });
+      if (ok) R.first++;
+    }
     if (ok) { R.correct++; d.right++; }
     else if (!W.hint && R.idx < SLOTS - 1) R.retry.push({ w: W.w, due: Math.min(SLOTS - 1, R.idx + 2) });
     R.idx++;

@@ -21,7 +21,24 @@
   function history(p){
     return Array.isArray(p?.learn?.practice) ? p.learn.practice : [];
   }
+  // Keep a bounded selection of evicted first answers for Story planning.
+  // The last 400 events remain the only source for the general practice report.
+  function trailHistory(p){
+    return (p?.learn?.trailPast || []).concat(history(p).filter(x=>!x.retry));
+  }
+  function remember(p, row){
+    if(row.retry)return;
+    const group=x=>x.comparison || x.skill.startsWith('math:compare:') ? 'comparison' : x.skill;
+    const key=group(row);
+    if(key!=='comparison' && !/^(math:(Number bonds|Place value|Counting|Two steps)|word:(first|middle|last|story[01]))$/.test(key))return;
+    const past=p.learn.trailPast ||= [];
+    const {skill,game,item,ok,help,comparison,sequence,day}=row;
+    past.push({skill,game,item,ok,help,comparison,sequence,day});
+    const limit=key==='comparison'?20:6;
+    if(past.filter(x=>group(x)===key).length>limit)past.splice(past.findIndex(x=>group(x)===key),1);
+  }
   function reset(p,skill){
+    if(p?.learn?.trailPast)p.learn.trailPast=p.learn.trailPast.filter(x=>x.skill!==skill);
     if(history(p).length) p.learn.practice=history(p).filter(x=>x.skill!==skill);
   }
   // A stable item fingerprint lets us detect repeats without saving prompts or responses.
@@ -30,16 +47,141 @@
     for(const c of String(value)) h=Math.imul(h^c.charCodeAt(0),16777619);
     return h>>>0;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null}={}){
+  // Shared practice changes the order of eligible items, never grade or mastery.
+  // Keep the original item, skill and response format for the assessment record.
+  function fact(text){
+    const q=String(text).replace(/^What[’']s /i,'').replace(/\s/g,'').replace('−','-');
+    const bond=/^([1-9])\+\?=10$/.exec(q);
+    if(bond)return {topic:'Number bonds',key:'bond:'+bond[1]};
+    const m=/^(\d{1,2})([+-])(\d{1,2})=?\??$/.exec(q);
+    if(!m)return null;
+    const a=+m[1], b=+m[3];
+    if(m[2]==='-')return a>=b ? {topic:a<=10?'Subtraction':'Subtract',key:a+'-'+b} : null;
+    const x=Math.min(a,b),y=Math.max(a,b);
+    const topic=x===y?'Doubles':y===10 && x>0?'Place value':y<10 && x+y>10?'Make Ten':'Add';
+    return {topic,key:x+'+'+y};
+  }
+  // Recognizing a true equation and producing its answer are separate tasks.
+  function match(text){
+    const item=fact(text);
+    return item && {topic:'Match',key:item.key};
+  }
+  function word(value,spell=false){
+    if(typeof value!=='string')return null;
+    const key=value.toLowerCase();
+    return /^[a-z]{2,12}$/.test(key)?{topic:spell?'Spell':'Read',key}:null;
+  }
+  function question(q){
+    const answer=q.choices?.[q.answer]?.label;
+    if(q.skill==='cvc')return word(q.target)||word(answer);
+    const text=String(q.text||'').replace(/<[^>]*>/g,' ').trim();
+    // A counter, picture or comparison may ask for something other than a sum.
+    if(q.pic || q.passage || q.listen || !/^\d+$/.test(String(answer)))return null;
+    return fact(text);
+  }
+  function enabled(p){
+    return !!p && !p.guest && !!A.Ladder?.on(p);
+  }
+  function channel(topic){
+    return ['Read','Spell','Letter'].includes(topic)?'reading':'math';
+  }
+  function linked(p,subject){
+    if(!enabled(p)||p.levels?.[subject]==='off')return [];
+    const start=new Date();
+    start.setDate(start.getDate()-14);
+    const since=A.today(start),today=A.today();
+    return history(p).filter(r=>!r.retry && r.link!=null && r.topic &&
+      channel(r.topic)===subject && r.day>=since && r.day<=today).slice(-60);
+  }
+  // Wait for other first attempts or a new day. Do not let reading a word
+  // discharge a spelling need, or count an assisted correction as a solve.
+  function planner(p,game,subject){
+    const rows=linked(p,subject);
+    if(!rows.some(r=>r.game!==game))return null;
+    const today=A.today(), recent=new Set(), latest=new Map();
+    rows.forEach((r,i)=>{
+      if(r.day===today && i>=rows.length-3)recent.add(r.link);
+      if(!r.help)latest.set(r.topic+':'+r.link,i);
+    });
+    // Space successful practice by days, not taps. Repeating a word in
+    // one sitting cannot earn a longer interval. Keep response formats separate.
+    const review=new Set(), frequent=new Set();
+    for(const [id,i] of latest){
+      const r=rows[i];
+      if(!r.ok)continue;
+      const same=rows.filter(x=>x.topic===r.topic && x.link===r.link);
+      if(same.filter(x=>x.day===today).length>=2)frequent.add(id);
+      if(r.game===game || same.at(-1).help || r.day===today)continue;
+      const miss=same.findLastIndex(x=>!x.ok || x.help);
+      const days=new Set(same.slice(miss+1).map(x=>x.day)).size;
+      // Only reliable, faster performance in the same game, skill and
+      // level extends spacing. Slow or absent timing never erases a win.
+      const gap=days>=3 ? 7 : days===2 ? 4 : miss>=0 ? 2 : 3;
+      const elapsed=(Date.parse(today)-Date.parse(r.day))/86400000;
+      if(elapsed<gap)continue;
+      const fluent=days>=2 && report(p,r.skill,r.game,r.level).next==='stretch';
+      if(elapsed>=gap+(fluent?1:0))review.add(id);
+    }
+    const due=new Map();
+    for(const i of latest.values()){
+      const r=rows[i];
+      if(r.game===game || r.ok || recent.has(r.link))continue;
+      due.set(r.link,Math.max(i,due.get(r.link)??-1));
+    }
+    return {
+      due:due.size>0 || review.size>0,
+      rank(item){
+        if(!item || channel(item.topic)!==subject)return 0;
+        const key=fingerprint(item.key);
+        if(recent.has(key))return -1;
+        const i=due.get(key);
+        // A later independent success in this format clears its own prompt.
+        const id=item.topic+':'+key;
+        if(i!=null && !(latest.get(id)>i))return rows[i].day===today?1:2;
+        if(frequent.has(id))return -1;
+        return review.has(id)?0.5:0;
+      },
+      // Keep the game's preferred order and random tie breaking.
+      best(items,identify){
+        let best=[],score=-Infinity;
+        for(const item of items){
+          const n=this.rank(identify(item));
+          if(n>score){best=[];score=n;}
+          if(n===score)best.push(item);
+        }
+        return best;
+      }
+    };
+  }
+  // Two different first-try misses warrant a model. A completed model gets
+  // a fresh independent check. A single miss never changes the lesson.
+  function lessonSupport(p,topic){
+    const rows=linked(p,'math').filter(r=>r.topic===topic);
+    const last=rows.at(-1);
+    if(!last || last.game==='math' || last.help)return false;
+    const tries=rows.filter(r=>!r.help).slice(-2);
+    return tries.length===2 && tries.every(r=>!r.ok) && tries[0].link!==tries[1].link;
+  }
+  function familiar(p,topic){
+    const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
+    return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
+  }
+  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null,link=null}={}){
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
     list.push({game,skill,item:fingerprint(item),level,ok,help:!!help,retry:!!retry,ms,day:A.today()});
     const row=list[list.length-1];
+    if(!link && game==='hoops' && skill==='spelling')link=word(item,true);
+    if(!link && game==='word' && /^word:(first|middle|last)$/.test(skill))link=word(item);
+    if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
+      row.link=fingerprint(link.key);
+      row.topic=link.topic;
+    }
     if(['large','small','difference'].includes(comparison)) row.comparison=comparison;
     if(['given','operation','near'].includes(pattern)) row.pattern=pattern;
     if(Number.isSafeInteger(sequence)) row.sequence=sequence;
-    if(list.length>limit) list.splice(0,list.length-limit);
+    if(list.length>limit) list.splice(0,list.length-limit).forEach(x=>remember(p,x));
     p.learn ||= {v:1,probe:{}};
     p.learn.practice=list;
     // Store the recommendation before the next attempt for later comparison.
@@ -77,9 +219,23 @@
   }
   // Share the mathematical relationship across formats, never their response times.
   // A model is followed by a fresh independent check, even after a long run of misses.
+  // Revisit the relationship in a different game, only inside a
+  // word-problem slot. Never transfer reaction times between games.
+  function comparisonReview(p,game){
+    if(!enabled(p)||p.levels?.math==='off')return null;
+    const rows=trailHistory(p);
+    const last=rows.findLast(x=>x.comparison || x.skill.startsWith('math:compare:'));
+    if(!last || last.game===game)return null;
+    const since=new Date();
+    since.setDate(since.getDate()-14);
+    if(!last.day || last.day<A.today(since) || last.day>A.today())return null;
+    if(!last.ok || last.help)return last.comparison || last.skill.split(':').pop();
+    const plan=comparisonPlan(p);
+    return plan.overdue ? plan.missing : null;
+  }
   function comparisonPlan(p){
     const kinds=['large','small','difference'];
-    const rows=history(p).filter(x=>!x.retry && (x.comparison || x.skill.startsWith('math:compare:')));
+    const rows=trailHistory(p).filter(x=>x.comparison || x.skill.startsWith('math:compare:'));
     const local=rows.filter(x=>x.game==='math');
     const sequence=(local.at(-1)?.sequence ?? local.length-1)+1;
     const kind=x=>x.comparison || x.skill.split(':').pop();
@@ -101,8 +257,15 @@
     const next=report(p,'math:compare:'+missing,'math').next;
     const harder=!overdue && !revisit && (next==='probe' || next==='stretch');
     const needsSupport=['hint','model','check prerequisite'].includes(next);
-    return {sequence,missing,model,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
+    // A corrected retry cannot clear a gap. Sample every unknown before adding
+    // a second operation, including the smaller group and the difference.
+    const recent=rows.slice(-5);
+    const solo=recent.filter((x,i)=>x.ok&&!x.help &&
+      !recent.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
+    const readyForTwoSteps=!revisit && !overdue && !needsSupport &&
+      new Set(solo.map(x=>x.item)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
+    return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={record,report,history,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

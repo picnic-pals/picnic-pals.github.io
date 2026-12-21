@@ -1,0 +1,161 @@
+// Exercise the real question generators, controllers and lesson UI with fictional players.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+  try{
+    const page=await browser.newPage({hasTouch:true,viewport:{width:820,height:1180}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.setDefaultTimeout(10000);
+    await page.goto(process.env.TEST_URL||'http://127.0.0.1:8000/');
+    await page.tap('#bootPlay');
+    await page.fill('#nkName','Trial');
+    await page.tap('#nkGo');
+    await page.tap('#modeFree');
+    for(const url of ['/games/munch/trail-practice.js','/games/hoops/hoops-core.js',
+      '/games/football/football-core.js','/games/football/practice.js'])await page.addScriptTag({url});
+    const checks=await page.evaluate(()=>{
+      const A=Arcade,{PracticeEvidence:E,Store,Ladder:L,Questions:Q,Bubble:B,Stand:S,Hoops:H}=A;
+      const checks={};
+      function learner(p=Store.blank('Trial','mochi')){
+        p.age=6;
+        Store.startByAge(p);
+        return p;
+      }
+      const practice=learner();
+      const compare=(game,key,ok,extra={})=>E.record(practice,game,'wordprob',key,ok,{comparison:key,...extra});
+      compare('math','small',false);
+      compare('math','small',true,{retry:true});
+      checks.transfer=E.comparisonReview(practice,'munch')==='small' &&
+        E.comparisonReview(practice,'baseball')==='small' && !E.comparisonReview(practice,'math');
+      compare('munch','small',true,{help:true});
+      checks.transferHelp=E.comparisonReview(practice,'baseball')==='small';
+      compare('baseball','small',true);
+      checks.transferClear=!E.comparisonReview(practice,'munch');
+      compare('math','difference',false);
+      E.history(practice).at(-1).day='2000-01-01';
+      checks.transferExpire=!E.comparisonReview(practice,'munch');
+      const kid=learner(), history=()=>E.history(kid);
+      const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return A.today(d);};
+      const record=(p,game,text,ok,extra={})=>E.record(p,game,'add10',text,ok,{link:E.fact(text),...extra});
+      const rank=()=>E.planner(kid,'football','math').rank(E.fact('5 + 7'));
+      function recall(days,speed,age){
+        const p=learner();
+        for(let i=0;i<15;i++){
+          const last=i===14;
+          record(p,'baseball',last||(i===0 && days>1)?'5+7':(i+1)+'+3',true,{clock:()=>i<10?4000:speed});
+          E.history(p).at(-1).day=ago(age+(days>1&&!last?1:0));
+        }
+        return E.planner(p,'football','math').rank(E.fact('5+7'));
+      }
+      checks.spaced=recall(1,4000,2)===0 && recall(1,4000,3)===0.5;
+      checks.frequency=recall(2,4000,3)===0 && recall(2,4000,4)===0.5;
+      checks.speed=recall(2,1800,4)===0 && recall(2,1800,5)===0.5;
+      const repeated=learner();
+      for(const x of ['7+5','5+7','1+3','2+4','4+3'])record(repeated,'baseball',x,true);
+      checks.rotate=E.planner(repeated,'football','math').rank(E.fact('5+7'))===-1;
+      const before=JSON.stringify(kid.skills);
+      record(kid,'baseball','7 + 5',false);
+      checks.spacing=rank()===-1;
+      record(kid,'baseball','7 + 5',true,{retry:true});
+      for(const text of ['2+3','3+4','2+4'])record(kid,'baseball',text,true);
+      checks.revisit=rank()===1;
+      record(kid,'bubble','5+7',true,{help:true});
+      history().forEach(r=>r.day=ago(1));
+      checks.assistance=rank()===2;
+      record(kid,'bubble','5+7',true);
+      history().at(-1).day=ago(1);
+      checks.solved=rank()===0 && before===JSON.stringify(kid.skills);
+      history().forEach(r=>r.day=ago(15));
+      checks.expires=E.planner(kid,'football','math')===null;
+      checks.separate=E.fact('7 − 5').key!=='5+7' && !E.fact('5-7') &&
+        E.fact('7 + ? = 10').key!==E.fact('7 + 3').key &&
+        !E.question({text:'7 + 5',pic:'dots',choices:[{label:'12'}],answer:0});
+      checks.generated=['sub10','make10','cvc'].every(id=>!!E.question(Q.make(id,1,{choices:3})));
+      const match=learner();
+      record(match,'baseball','5+3',false);
+      E.record(match,'munch','add10','3 + 5',true,{link:E.match('3 + 5')});
+      E.history(match).forEach(r=>r.day=ago(1));
+      const pending=E.planner(match,'football','math');
+      checks.equations=pending.rank(E.fact('3+5'))===2 && pending.rank(E.match('3+5'))===0;
+      const strong=learner();
+      for(const n of [2,3,4])record(strong,'baseball',n+'+'+n,true);
+      checks.independence=!!E.familiar(strong,'Doubles')&&!E.familiar(strong,'Subtraction');
+      checks.controls=[{guest:true},{age:3},{age:6,engine:'classic'},{age:6,levels:{math:'off'}}].every(p=>
+        !E.planner({...strong,...p},'football','math'));
+      const reader=learner(), rs=L.state(reader,'reading'),start=rs.side||0;
+      const R={step:'e_spell',why:'learn'}, t=B.makeTarget(reader,R);
+      const pop=(target,ok)=>B.record(reader,target,{ok},R);
+      pop(t,true);
+      checks.partial=!E.history(reader).length && (rs.side||0)===start;
+      pop(t,false);
+      while(t.got<t.need)pop(t,true);
+      checks.oneMiss=E.history(reader).length===1 && !E.history(reader)[0].ok && rs.side===start+1;
+      const helped=B.makeTarget(reader,R);
+      helped.practiceHelp=true;
+      while(helped.got<helped.need)pop(helped,true);
+      checks.replay=E.history(reader).at(-1).help && rs.side===start+1;
+      const clean=B.makeTarget(reader,R);
+      while(clean.got<clean.need)pop(clean,true);
+      checks.complete=E.history(reader).length===3 && E.history(reader).at(-1).ok && rs.side===start+2;
+      const speller=learner(), round=H.newRound(speller);
+      const w=H.STAGES[H.data(speller).stage].words[0].w;
+      E.record(speller,'word','word:first',w,false);
+      E.history(speller)[0].day=ago(1);
+      checks.hoops=H.nextWord(speller,round).w===w;
+      E.record(speller,'hoops','spelling',w,false);
+      E.record(speller,'word','word:first',w,true);
+      E.history(speller).forEach(r=>r.day=ago(1));
+      const words=E.planner(speller,'bubble','reading');
+      checks.recognition=words.rank(E.word(w,true))===2 && words.rank(E.word(w))===0;
+      checks.private=E.history(speller).every(r=>r.item!==w && r.link!==w);
+      const vendor=learner();
+      vendor.skills.add10={status:'mastered'};
+      const money=S.track(vendor,'money');
+      money.cur='m_add';money.probe=null;
+      S.state(vendor,'m_add').status='open';
+      const order=S.makeOrder(vendor,'money',{});
+      S.record(vendor,order,{ok:true,first:false});
+      const row=E.history(vendor)[0];
+      if(!row)throw Error('No evidence for '+order.step);
+      checks.money=row?.game==='stand' && !row.ok && row.link===E.fingerprint(E.fact(order.prices.join('+')).key);
+      const p=learner(Store.active());
+      p.talk='tap';
+      const miss=n=>{
+        const q={skill:'make10',text:n+' + <b>?</b> = 10',choices:[{label:String(10-n)}],answer:0};
+        return {skill:q.skill,item:Q.practiceKey(q),level:0,link:E.question(q),choices:q.choices};
+      };
+      const a=miss(4),b=miss(6);
+      E.record(p,'baseball',a.skill,a.item,false,{link:a.link});
+      checks.oneMissNoModel=!A.TrailPractice.plan(p).guide;
+      A.PassPractice.record(p,b,false,false);
+      A.PassPractice.record(p,b,true,true);
+      const plan=A.TrailPractice.plan(p);
+      checks.sharedModel=plan.guide && plan.topic==='Number bonds';
+      E.history(p).forEach(r=>r.day=ago(1));
+      Store.save();
+      return checks;
+    });
+    assert.deepEqual(Object.keys(checks).filter(name=>!checks[name]),[]);
+    await page.reload();
+    await page.addScriptTag({url:'/games/munch/lesson-flow.js'});
+    await page.addScriptTag({url:'/games/munch/trail-practice.js'});
+    await page.evaluate(()=>{
+      const A=Arcade,p=A.Store.active();
+      const map=document.createElement('div');
+      map.id='s2map';document.body.append(map);
+      A.storyMath({count:2,plan:A.TrailPractice.plan(p),answer(){},close(){}});
+    });
+    const lesson=page.locator('#makeTen');
+    assert.equal(await lesson.locator('.sum').textContent(),'6 + ? = 10');
+    for(let i=0;i<4;i++)await lesson.getByRole('button',{name:'Fill one'}).tap();
+    await lesson.getByRole('button',{name:'4',exact:true}).press('Enter');
+    await lesson.getByRole('button',{name:'Next',exact:true}).tap();
+    await lesson.getByRole('button',{name:'Help me'}).waitFor();
+    assert.equal(await lesson.locator('.sum').textContent(),'8 + ? = 10');
+    assert.equal(await page.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).at(-1).help),true);
+    assert.deepEqual(errors,[]);
+    console.log(Object.keys(checks).length+' cross-game checks plus reload, model and independent turn passed');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

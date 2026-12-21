@@ -6,7 +6,7 @@ The current ladder and game controllers still choose every question. The pilot s
 
 Load js/core/practice-evidence.js after storage.js. Call Arcade.PracticeEvidence.record(player, game, skill, itemKey, correct, options) once per submitted academic answer, before the normal profile save. Never pass player text. Use a stable question key, a curriculum skill ID when genuinely equivalent, and a level that identifies comparable response formats. The options are level, help, retry and clock. Mark demonstrations and hints as help, even on misses. Mark second and subsequent submissions on the same challenge as retries. Ignore abandoned prompts and motor actions.
 
-Only use a clock where the question is ready and the controls are available after narration. Pass the function returned by Arcade.PracticeEvidence.clock(). Call interrupt() on replay or interruption. A hidden page, lost focus, help, retries, players under five and times outside 250 ms to 60 seconds give no timing credit. Only eligible Slugger questions and Grade 3 math currently use timing. Munch skips library boards and boards rated at a different difficulty.
+Only use a clock where the question is ready and the controls are available after narration. Pass the function returned by Arcade.PracticeEvidence.clock(). Call interrupt() on replay or interruption. A hidden page, lost focus, help, retries, players under five and times outside 250 ms to 60 seconds give no timing credit. Eligible Slugger, Picnic Pass and Grade 3 questions use timing. Munch skips library boards and boards rated at a different difficulty.
 
 ## Reading the data
 
@@ -27,3 +27,25 @@ Math Picnic also looks for a comparison relationship that was difficult on two d
 On entry to a regular Chomp Champ Story stop, the game can revisit a due skill from the same subject that the player has already practiced. The oldest due date wins, with the closest difficulty breaking ties. The scheduled level must be within 0.4 of the planned board on the difficulty scale and inside the player's review range. The regular board stays when it already covers a due skill. Little Steps, bosses, helper boards, parent pins and other games keep their own plans.
 
 Opening a map or level grants no credit. The usual Story answer rules apply, including assistance and retry handling. This uses the existing recall schedule without adding a save field or a separate quiz. See tests/story-review.cjs.
+
+### Independent practice and Story selection
+
+The adaptive math and reading ladder keeps up to 20 recent independent answers per skill in `skills[id].recall.work`. Each row contains the item fingerprint (null when unavailable), correctness and level. This window includes reviews. The subject chart still excludes reviews. Old counts alone cannot establish variety. Previous awards remain in place. Skill reset removes the window.
+
+A new pending check needs at least ten attempts, 85% accuracy, six different items solved, a correct identified item at the top ladder level, and a subject rating at least 0.3 above that level. A later due review must meet the evidence gate again. The first due check controls the interval for that day. Hints leave the rating unchanged. A new skill with fewer than six identifiable items needs additional content or a separately validated rule before this ladder can award mastery. Classic game rules and Grade 3 checks are separate.
+
+Snack Slugger and Picnic Pass identify a question by the problem and target, ignoring distractor order. Chomp Champ marks its whole review board as review and treats picture-hint tiers as helped. A support turn never adds a distinct independent success.
+
+Story uses the comparison planner from Math Picnic. A miss, help or due comparison takes priority over a second operation. Advancement requires four different independent solves among the last five comparisons covering all three unknowns. When the 400-event log rolls over, `learn.trailPast` keeps up to 20 older comparison rows and six per supported lesson topic for planning only. Skill reset removes matching archived rows. No typed answers or new network requests are involved.
+
+Thresholds are provisional. Recheck them against later independent accuracy and retention across play sessions. See tests/learning-scenarios.cjs.
+
+## Cross-game practice
+
+The ladder chooses the skill and level first. Within that choice, PracticeEvidence.planner can reorder compatible questions from Chomp Champ, Snack Slugger, Picnic Pass, Bubble Pop, Lemonade Stand, Basketball Spelling, Math Picnic and Story word clues. Each activity keeps its own eligible content, retries and scheduled reviews. Free Play word decks keep their normal sequence.
+
+A linked first attempt adds an optional topic and item fingerprint to the existing local record. The planner reads up to 60 linked first attempts in the subject from today and the preceding 14 days. It prefers to avoid the last three such items today. After that gap or a new day, an independent miss in another activity can put an item ahead of fresh candidates. A retry or assisted answer cannot clear it. An eligible alternative may not always be available. Older saves work without a migration. Guests, ages two and three, classic mode and disabled subjects skip this selection.
+
+Addition in either order shares a key. Subtraction keeps the order, and missing parts have their own keys. Matching an equation in Chomp Champ cannot clear an unsolved calculation. Recognizing a word, supplying a missing letter and spelling a whole word are tracked separately. Bubble Pop contributes one result on a completed spelling or its first miss. A clue replay flags assistance. Gameplay points, shot outcomes and response times from other formats do not contribute to the ranking.
+
+Two distinct consecutive independent misses in a compatible topic can open the corresponding Math Picnic lesson with a model. Story keeps the planned topic and follows a model with a different independent example. Three different independent successes in the latest four eligible tries, with the last correct, can open a new Free Play topic unaided with Help me available. These are provisional teaching choices. They do not confer mastery. Test changes with tests/cross-game.cjs and the full browser suite.

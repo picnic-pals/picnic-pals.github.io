@@ -8,17 +8,15 @@
      serves the next skill k/(m+1) of the time, else the rung below it: an easy ramp into a new skill).
    - One rating per subject (theta, grade units). Cold start: family grade or age skill where available, otherwise an age prior. Existing evidence takes priority.
      After each answer theta += K (right - P), P = g + (1-g) sig(1.8 (theta - d) + 0.3), g = 1 / number of choices
-     (under-5s see 3). K starts at 0.6 and shrinks to 0.08. Reviews count 0.3, hinted / guided answers count half and never
-     pull the rating down; a quit after 2+ misses counts as half a miss.
-   - Controller: the highest rung with P >= target (free play 78%; story stop 1 90%, stops 2-5 85%, boss 80%). The rung is
-     re-decided once per set of 5 answers, with a dead band (+0.02 up / +0.10 down), at most 2 rungs down; up at most 4 rungs a
-     decision in the 15-answer warm-up, then 1 rung per 2 answers (per 3 after 40 answers).
+     (under-5s see 3). K starts at 0.6 and shrinks to 0.08. Reviews count 0.3, hinted / guided answers leave the rating unchanged; a quit after 2+ misses counts as half a miss.
+   - Controller: the highest rung with P >= target (free play 78%; story stop 1 90%, stops 2-5 85%, boss 72%). The rung is
+     re-decided once per set of 5 answers, with a dead band (+0.02 up / +0.10 down), at most 2 rungs down; up at most one rung per three answers in the initial warm-up, then 1 rung per 2 answers (per 3 after 40 answers).
    - Guards: 2 misses in a row -> one rung down + an automatic picture hint; a 3rd -> a 2-choice guided item. A set of 5 under
      50% -> switch subject next round; twice on the bottom rung -> teach mode (the skill's intro plays again) + a grown-up flag.
      A guided item on the same skill on 2 different days -> a grown-up flag.
    - Review: 1 question in 8 (about 1 round in 5 for round games) from a different mastered skill, never a look-alike of the
      current skill. Each reviewed skill has a timer that doubles after a right review and halves after a miss.
-   - Mastery (labels, friends): theta >= the skill's top rung + 0.3 with 8+ answers makes it "pending"; a right review on a
+   - Mastery (labels, friends): theta >= the skill's top rung + 0.3 with accurate, varied independent work makes it "pending"; a right review on a
      LATER day makes it mastered.
    - The kid only ever sees a climb meter that goes up (best rung reached); the rating itself is for the grown-up page. */
 (function (A) {
@@ -26,7 +24,7 @@
   var C = A.Curriculum, Ln = A.Learn, Q = A.Questions, K = A.Coach;
   if (!C || !Ln || !Q) return;
   var CFG = { target: .78, story0: .90, story: .85, boss: .72, bossUp: 2, roundUp: 2, stretch: .35, slope: 1.8, off: .3, K0: .6, Kn: 10, Kmin: .08, warm: 15, gap: .15, subStep: .12,
-    upBand: .02, downBand: .10, maxDown: 2, set: 5, reviewEvery: 8, reviewRoundEvery: 5, mastPlus: .3, mastMin: 8, stretchGap: 5, littleCeil: 2.5 };
+    upBand: .02, downBand: .10, maxDown: 2, set: 5, reviewEvery: 8, reviewRoundEvery: 5, mastPlus: .3, mastMin: 10, mastDistinct: 6, mastAccuracy: .85, stretchGap: 5, littleCeil: 2.5 };
   var SUBJ = { math: 1, reading: 1 };
   // look-alike skills: never reviewed right next to each other (associative interference; Math Academy, ADAPTIVE_PLAN 9.2)
   var LOOKALIKE = [['add10', 'sub10'], ['add20', 'sub20'], ['pk_more1', 'pk_less1'], ['pk_next20', 'pk_before20'], ['pk_next30', 'pk_before20'],
@@ -128,10 +126,14 @@
   function gOf(p, ch) { return 1 / Math.max(2, ch || choices(p)); }
   function idxFor(p, subj, s, th, P) { var R = rungs(subj), b = bounds(p, subj), d = dFor(th, P, gOf(p)), k = b.lo; for (var i = b.lo; i <= b.hi; i++) if (R[i].d <= d) k = i; return k; }
   function K_(s) { return Math.max(CFG.Kmin, CFG.K0 / (1 + s.n / CFG.Kn)); }
-  // how many rungs up this decision may take: warm-up (first 15 answers) up to 4 a question; after that at most 1 rung per 2
-  // answers since the last move up (per 3 after 40 answers). A per-question game (Slugger) decides once per set of 5 -> at most 1
-  // rung a set; a round game (Munch: 8-20 answers a round) at most 3 rungs between rounds.
-  function upCap(s, round) { if (s.n < CFG.warm) return 4 * Math.max(1, s.n - Math.max(0, s.decN)); var k = Math.floor((s.n - Math.max(s.lastUpN, 0)) / (s.n < 40 ? 2 : 3)); return Math.min(k, round ? CFG.roundUp : 1); }
+  // Give beginners several turns at the current level. A supported turn
+  // can end a run of misses, but cannot trigger an upward move.
+  function upCap(s, round) {
+    if (s.log.endsWith('h')) return 0;
+    const since = s.n - Math.max(s.lastUpN, 0);
+    if (s.n < CFG.warm) return since >= 3 ? 1 : 0;
+    return Math.min(Math.floor(since / (s.n < 40 ? 2 : 3)), round ? CFG.roundUp : 1);
+  }
   // boredom matters more than frustration (Baker et al. 2010): a run of 8 right in a row (no hints) moves the rating a bit faster
   function hot(s) { return s.log.length >= 8 && s.log.slice(-8) === '11111111'; }
   // re-decide the rung (once per set of 5 answers, during the warm-up every time, or when the target changes)
@@ -221,10 +223,12 @@
     if (revDue) { var rv = reviewPick(p, subj, s, o.near); if (rv) { s.lastRev = rv.skill; var x = serve(s, rv, { skill: rv.skill, level: rv.level }, 'review', { review: true }); x.d = rv.d; s.by[rv.skill].d = rv.d; return x; } }
     if (!(s.entry && s.n < 3) && (s.n < CFG.warm || s.n - s.decN >= CFG.set || P !== s.lastP || o.round)) decide(p, subj, s, P, !!o.round);
     var r = R[s.cur], sk = resolve(p, r), d = dOfServed(subj, r, sk);
+    // Fade the automatic picture on the next try at this same rung.
+    if (sk.tier >= 3 && s.fade === sk.skill && !s.hint && !s.guided) sk.tier = 2;
     if (o.mc && s.guided) { var x2 = serve(s, r, sk, 'guided', { guided: true, hint: true, choices: 2 }); x2.d = d; s.by[sk.skill].d = d; return x2; }
     var x3 = serve(s, r, sk, 'current', { hint: !!s.hint }); x3.d = d; s.by[sk.skill].d = d; return x3;
   }
-  // a story stop: no state change. Stop 1 aims 90%, stops 2-5 85%, the boss 80%; never more than one rung over her free-play rung
+  // a story stop: no change to the rating. Stop 1 aims 90%, stops 2-5 85%, the boss 72%; never more than one rung over her free-play rung
   // and never more than 2 under it. Only skills she has been taught (or her current skill).
   function peek(p, subj, P, up) {
     var s = st(p, subj), R = rungs(subj), b = bounds(p, subj), want = idxFor(p, subj, s, s.th, P);
@@ -240,6 +244,7 @@
     var want0 = want; while (want > b.lo && !okStop(R[want])) want--;
     if (want < want0 && R[want0].d - R[want].d > .5) { var j = want0, top = Math.min(b.hi, s.cur + (up == null ? 1 : up)); while (j < top && !okStop(R[j])) j++; if (okStop(R[j]) && R[j].d - R[want0].d <= .5) want = j; }   // algo review 1205: no walk down past 0.5 grade when a taught stop sits just above
     var r = R[want], sk = backOk(p, subj, r) ? { skill: r.prev.skill, level: r.prev.level } : resolve(p, r);
+    if (sk.tier >= 3 && s.fade === sk.skill && !s.hint && !s.guided) sk.tier = 2;
     var d = dOfServed(subj, r, sk); s.by[sk.skill] = { level: sk.level, d: d };
     return { skill: sk.skill, level: sk.level, d: d, i: r.i, target: P, tier: sk.tier || 0 };
   }
@@ -303,39 +308,83 @@
     if (ok && !helped) { r.success = true; r.game = game; }
     return delayed && r.revisit;
   }
+  // Keep a small window per skill even when the shared game history rolls over.
+  // A missing item ID cannot establish variety. Store no text in this window.
+  function evidence(skill) {
+    const rows = skill?.recall?.work || [];
+    const good = rows.filter(x => x[1]);
+    const distinct = list => new Set(list.filter(x => x[0] != null).map(x => x[0])).size;
+    const recent = rows.slice(-4);
+    return {
+      attempts: rows.length, correct: good.length, distinct: distinct(good),
+      practiced: !!recent.at(-1)?.[1] && distinct(recent.filter(x => x[1])) >= 3
+    };
+  }
+  function observeWork(skill, key, ok, level) {
+    const rows = skill.recall.work ||= [];
+    const normalized = key == null ? '' : String(key).trim().toLowerCase()
+      .replace(/−/g,'-').replace(/\s*([+×=–-])\s*/g,'$1').replace(/\s+/g,' ');
+    const item = normalized ? A.PracticeEvidence?.fingerprint?.(normalized) : null;
+    rows.push([item ?? null, ok, level]);
+    if (rows.length > 20) rows.shift();
+    return item != null;
+  }
+  function qualifies(skill) {
+    const e = evidence(skill);
+    return e.attempts >= CFG.mastMin && e.correct >= CFG.mastAccuracy * e.attempts &&
+      e.distinct >= CFG.mastDistinct;
+  }
   /* one answer (called from C.recordAnswer). o: {hint, review, guided, choices} */
   function answer(p, subj, sid, ok, o) {
     o = o || {}; var s = st(p, subj), R = rungs(subj), dd = dOfAnswer(subj, s, sid); if (!dd) return null;
     s.lastT = now();   // progress-1213: for the break warm-up
-    var srv = dd.srv || {}, review = !!(o.review || srv.review), guided = !!(o.guided || srv.guided), hint = !!(o.hint || o.tierHint || guided);
+    var srv = dd.srv || {}, review = !!(o.review || srv.review), guided = !!(o.guided || srv.guided), hint = !!(o.hint || o.tierHint || srv.tierHint || guided);
     const follow = p.skills[sid]?.recall?.follow;
-    const level = srv.level ?? s.by[sid]?.level ?? p.skills[sid]?.level ?? 0;
+    const level = o.level ?? srv.level ?? s.by[sid]?.level ?? p.skills[sid]?.level ?? 0;
     var recheck = !o.untouched && observeRecall(p.skills[sid], ok, hint, dayN(), level);
     // A regular practice question can expose a gap before the next scheduled review.
     if (recheck && !review && s.mast[sid]) s.mast[sid].due = dayN() + 1;
-    var g = gOf(p, guided ? 2 : o.choices), w = review ? .3 : (hint ? .5 : (ok && hot(s) ? 1.5 : 1)), pr = pHat(s.th, dd.d, g), delta = K_(s) * w * ((ok ? 1 : 0) - pr);
-    if (hint && delta < 0) delta = 0;   // hinted / guided: half credit up, never down
-    s.th = +(s.th + delta).toFixed(4);
-    var ev = {};
-    if (review) {
-      var m = s.mast[sid], today = dayN();
-      // A follow-up can arrive before an ordinary mastery review. Do not
-      // promote a placement or advance a future review on that evidence.
-      if (m && !(follow && (m.due > today || p.skills[sid]?.placed))) {
-        if (hint) { m.due = today + 1; } // Recheck independently tomorrow without extending the interval.
-        else if (ok) { var pst = p.skills[sid]; if ((!m.done && (m.since == null || today > m.since)) || (pst && pst.status === 'mastered' && pst.placed)) { m.done = 1; if (pst && (pst.status !== 'mastered' || pst.placed)) { pst.status = 'mastered'; pst.placed = false; pst.earnedBy = 'ladder'; pst.pending = false; ev.mastered = sid; (s.newMast = s.newMast || []).push(sid); } }
-          m.h = Math.min(64, (m.h || 1) * 2); m.due = today + m.h; }
-        else { m.h = Math.max(1, (m.h || 1) / 2); m.due = today + 1; }
-      }
-      s.srv = null; return ev;
+    const skill = p.skills[sid], today = dayN(), top = topRung(subj,sid);
+    const keyed = !hint && skill?.recall && observeWork(skill,o.key,ok,level);
+    if (!hint) {
+      const weight = review ? .3 : ok && hot(s) ? 1.5 : 1;
+      const pr = pHat(s.th, dd.d, gOf(p,o.choices));
+      s.th = +(s.th + K_(s)*weight*((ok ? 1 : 0)-pr)).toFixed(4);
     }
+    const ev = {}, m = s.mast[sid];
+    const proven = skill?.status === 'mastered' && !skill.placed;
+    // Placement is a starting point. It must pass the same evidence gate
+    // before a later review can convert it to earned mastery.
+    const ready = keyed && ok && top && level >= top.level && qualifies(skill);
+    if (!proven && (!m || (m.done && skill.placed)) && ready && s.th >= top.d + CFG.mastPlus) {
+      s.mast[sid] = {since:today, h:1, due:today+1, done:0};
+      ev.pending = sid;
+    } else if (review && m && m.due <= today && m.since !== today && m.checked !== today &&
+               !(follow && skill.placed)) {
+      // Only the first due check can reschedule a skill on a calendar day.
+      m.checked = today;
+      if (hint || !ok || (!proven && !ready)) {
+        if (!hint && !ok) m.h = Math.max(1,(m.h || 1)/2);
+        m.due = today + 1;
+      } else {
+        if (!proven && !m.done && m.since != null && today > m.since) {
+          m.done = 1;
+          skill.status = 'mastered';
+          skill.placed = false;
+          skill.earnedBy = 'ladder';
+          skill.pending = false;
+          ev.mastered = sid;
+          (s.newMast ||= []).push(sid);
+        }
+        m.h = Math.min(64,(m.h || 1)*2);
+        m.due = today + m.h;
+      }
+    }
+    if (review) { s.srv = null; return ev; }
+    s.fade = ok && hint ? sid : null;
     s.n++; s.log = (s.log + (ok ? (hint ? 'h' : '1') : '0')).slice(-20); s.cnt[sid] = (s.cnt[sid] || 0) + 1;
-    // Legacy counts mix supported and independent practice. Preserve prior awards and
-    // pending reviews, but collect fresh evidence for skills still in progress.
     var independent = s.independent || (s.independent = {});
     if (ok && !hint) independent[sid] = (independent[sid] || 0) + 1;
-    var t = topRung(subj, sid), pst2 = p.skills[sid];
-    if (ok && !hint && t && !s.mast[sid] && independent[sid] >= CFG.mastMin && s.th >= t.d + CFG.mastPlus && !(pst2 && pst2.status === 'mastered' && !pst2.placed)) { var td = dayN(); s.mast[sid] = { since: td, h: 1, due: td + 1, done: 0 }; ev.pending = sid; }
     // guards
     if (ok) { s.missRun = 0; s.hint = false; s.guided = false; }
     else {
@@ -372,9 +421,9 @@
   function line(p, subj) {
     var s = st(p, subj), R = rungs(subj), r = R[s.cur], cur = C.byId[r.sub ? r.prev.skill : r.skill], name = (C.SUBJECTS.filter(function (x) { return x.id === subj; })[0] || { name: subj }).name;
     var nx = null; for (var j = s.cur + 1; j < R.length && !nx; j++) if (R[j].skill !== cur.id && R[j].skill !== r.skill) nx = C.byId[R[j].skill];
-    var right = s.log.split('').filter(function (c) { return c !== '0'; }).length;
+    var right = s.log.split('').filter(function (c) { return c === '1'; }).length;
     return name + ' level ' + s.th.toFixed(1) + ' (' + Ln.gradeTag(Math.max(0, Math.min(7, Math.round(s.th * 2) / 2))) + '), aiming for about 8 in 10' +
-      (cur ? '. Now: ' + (r.sub ? 'easing into ' + C.byId[r.skill].name : cur.name) : '') + (nx ? '. Next: ' + nx.name : '. At the top for now') + (s.log.length ? '. Last ' + s.log.length + ': ' + right + ' right' : '') + '.';
+      (cur ? '. Now: ' + (r.sub ? 'easing into ' + C.byId[r.skill].name : cur.name) : '') + (nx ? '. Next: ' + nx.name : '. At the top for now') + (s.log.length ? '. Last ' + s.log.length + ': ' + right + ' right without help' : '') + '.';
   }
   function info(p, subj) {
     var s = st(p, subj), R = rungs(subj);
@@ -407,7 +456,7 @@
   // guards or mastery, so it can no longer be scored as an answer on the round's skill.
   function rateBoard(p, subj, d, ok, hint) {
     var s = p && p.learn && p.learn.rate && p.learn.rate[subj]; if (!s || s.v !== 1 || d == null) return;
-    var P = pHat(s.th, d, gOf(p)), delta = .5 * K_(s) * ((ok ? 1 : 0) - P); if (hint && delta < 0) delta = 0;
+    var P = pHat(s.th, d, gOf(p)), delta = .5 * K_(s) * ((ok ? 1 : 0) - P); if (hint) delta = 0;
     s.th = +(s.th + delta).toFixed(4); s.side = (s.side || 0) + 1;
   }
   var baseRec = C.recordAnswer;
@@ -502,10 +551,18 @@
       var subj0 = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]);
       if (boss && little) { var lr = SUBJ[subj0] ? rungOf(subj0, c.skill, c.level || 0) || rungOf(subj0, c.skill) : null; if (!lr || lr.d - rungs(subj0)[st(p, subj0).cur].d <= .5) return c; }   // 1205: the little path's own boss, unless it is more than 0.5 grade over her rung (then the capped ladder boss)
       var subj = c.slot && SUBJ[c.slot] ? c.slot : C.subjectOf(C.byId[c.skill]); if (!SUBJ[subj]) return c;
-      var P = stopTarget(i), r = peek(p, subj, P, boss ? CFG.bossUp : 1);
-      if (boss) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
+      // A child already in guided practice should not also get a harder
+      // tier for entering a boss stop. Keep the rescue and reward rules.
+      const learner=st(p,subj);
+      const support=!!(learner.hint || learner.guided || learner.teach);
+      var P = support ? CFG.story0 : stopTarget(i);
+      var r = peek(p, subj, P, support ? 0 : boss ? CFG.bossUp : 1);
+      if (boss && !support) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
       c.skill = r.skill; c.level = r.level; c.hard = false; c.tier = r.tier || 0; c.ladder = { subj: subj, i: r.i, d: r.d, target: P };
-      if (boss) {   // boss rules stay (free miss, no regen, the snack ramp). The small step = the harder tier of her ladder skill
+      if (support) {
+        c.bossHarder=false;
+        c.ladder.support=true;
+      } else if (boss) {   // boss rules stay (free miss, no regen, the snack ramp). The small step = the harder tier of her ladder skill
         c.hard = true; c.tier = 0; c.bossHarder = true; c.ladderBoss = true; c.ladder.d = r.d + CFG.gap;
         var sb = st(p, subj).by[r.skill]; if (sb) sb.d = c.ladder.d;   // her answers are rated at the stepped difficulty
       }
@@ -551,15 +608,18 @@
       var ok = all.filter(function (k) { return Ln.gl(k, 0) >= f; }); return ok.length ? ok : ['bb_where', 'bb_towin', 'bb_totie']; };
     // first-try answers in Bubble Pop (one per target) and Lemonade Stand (one per order) nudge the rating
     if (A.Bubble && A.Bubble.record && !A.Bubble.record._ladder) { var bRec = A.Bubble.record; A.Bubble.record = function (p, t, r) {
-      try { if (t && !t._lr && t.step) { t._lr = 1; var q = A.Bubble.state(p, t.step); rateSide(p, t.step, q && q.sub, !!(r && r.ok)); } } catch (e) {}
+      try { if (t && !t._lr && t.step && (!t.seq || !r?.ok || t.got+1===t.need)) {
+        t._lr = 1;
+        if(!t.practiceHelp && t.why!=='warmup')rateSide(p,t.step,t.sub ?? A.Bubble.state(p,t.step)?.sub,!!r?.ok);
+      } } catch (e) {}
       return bRec.apply(this, arguments); }; A.Bubble.record._ladder = true; }
     if (A.Stand && A.Stand.record && !A.Stand.record._ladder) { var sRec = A.Stand.record; A.Stand.record = function (p, o, r) {
-      try { if (o && o.step && r) { var q = A.Stand.state ? A.Stand.state(p, o.step) : null; rateSide(p, o.step, q && q.sub, !!r.first); } } catch (e) {}
+      try { if (o && o.step && r && !r.peek && o.why!=='warmup') { var q = A.Stand.state ? A.Stand.state(p, o.step) : null; rateSide(p, o.step, q && q.sub, !!r.first); } } catch (e) {}
       return sRec.apply(this, arguments); }; A.Stand.record._ladder = true; }
   }
   wireSide();
 
   var L = A.Ladder = { CFG: CFG, DEFAULT: DEFAULT, LOOKALIKE: LOOKALIKE, on: on, setOn: setOn, eligible: eligible, rungs: rungs, fineD: fineD, rungOf: rungOf, topRung: topRung,
-    state: st, rateBoard: rateBoard, seed: seed, pick: pick, peek: peek, stretch: stretch, easier: easier, answer: answer, quit: quit, reseedAt: reseedAt, reset: reset, meter: meter,
+    state: st, evidence: evidence, rateBoard: rateBoard, seed: seed, pick: pick, peek: peek, stretch: stretch, easier: easier, answer: answer, quit: quit, reseedAt: reseedAt, reset: reset, meter: meter,
     line: line, info: info, pHat: pHat, warmUp: warmUp, WARM: WARM, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, storyPractice: storyPractice, lookalike: lookalike, _clear: function () { cache = {}; } };
 })(window.Arcade);

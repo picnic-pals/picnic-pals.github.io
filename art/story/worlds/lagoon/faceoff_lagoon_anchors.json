@@ -1,75 +1,75 @@
 {
   "world": "lagoon",
   "boss": "Zest",
-  "notes": "Official Zest portrait is front-facing and is composited on the right, matching the approved meadow pattern. The left side is reserved for a code-drawn hero (soft ground spot only). No friend characters are painted in. The background is the official lagoon locked_scene with any friend silhouette removed; the official boss is left in place and over-composited with the cleaned front-facing portrait. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
+  "notes": "Option C Citrus Waterfall Ridge, locked by owner on Dec 20, 2026. Zest is painted into both faceoff scenes, standing hands on hips on the grassy ridge on the upper-right beside the giant lemon-slice waterfall. The lower-left foreground ground spot is left empty for a code-drawn hero (soft ground spot only); no friend characters are painted in. The hero should use the oops pose, as in Berry Meadow. Anchor is the feet-center / ground contact. bbox is [x, y, w, h] in pixels of that orientation's faceoff image.",
   "portrait": {
-    "file": "faceoff_lagoon_portrait.png",
+    "file": "faceoff_lagoon_portrait.webp",
     "size": [
       800,
       1440
     ],
     "hero": {
       "anchor": [
-        240,
-        1150
+        224,
+        1180
       ],
       "bbox": [
-        110,
-        810,
-        260,
-        340
+        54,
+        860,
+        340,
+        320
       ],
-      "ground_y": 1150,
-      "recommended_height": 340
+      "ground_y": 1180,
+      "recommended_height": 320
     },
     "boss": {
       "anchor": [
-        560,
-        1150
+        582,
+        610
       ],
       "bbox": [
-        345,
-        658,
-        460,
-        493
+        399,
+        201,
+        389,
+        409
       ],
-      "ground_y": 1150,
-      "height": 493
+      "ground_y": 610,
+      "height": 409
     }
   },
   "landscape": {
-    "file": "faceoff_lagoon_landscape.png",
+    "file": "faceoff_lagoon_landscape.webp",
     "size": [
       2048,
-      1280
+      1152
     ],
     "hero": {
       "anchor": [
-        400,
-        1122
+        470,
+        1010
       ],
       "bbox": [
-        240,
-        722,
-        320,
-        400
+        306,
+        700,
+        329,
+        310
       ],
-      "ground_y": 1122,
-      "recommended_height": 400
+      "ground_y": 1010,
+      "recommended_height": 310
     },
     "boss": {
       "anchor": [
-        1035,
-        1122
+        1502,
+        528
       ],
       "bbox": [
-        653,
-        247,
-        817,
-        876
+        1261,
+        20,
+        506,
+        508
       ],
-      "ground_y": 1122,
-      "height": 876
+      "ground_y": 528,
+      "height": 508
     }
   }
 }

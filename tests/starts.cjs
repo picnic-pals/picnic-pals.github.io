@@ -38,7 +38,7 @@ const assert=require('node:assert/strict');
     for(let i=0;i<3;i++){
       for(const u of [p,q]){
         const sk=L.pick(u,'math',{mc:true});
-        L.answer(u,'math',sk.skill,u===p);
+        L.answer(u,'math',sk.skill,u===p,{key:'pair'+i});
       }
     }
     topics.push(plan());
@@ -82,7 +82,8 @@ const assert=require('node:assert/strict');
   await page.locator('#makeTen .compareListen').click();
   await page.waitForFunction(()=>Arcade.Voice.last?.urls?.some(x=>x.endsWith('lagoon_pick.mp3')));
   await page.locator('#makeTen').getByText('Help me',{exact:true}).click();
-  for(const n of [7,5,9])await page.locator('#makeTen footer').getByRole('button',{name:String(n),exact:true}).tap();
+  // An assisted add-then-subtract story gets a new example of that pattern.
+  for(const n of [7,9,7])await page.locator('#makeTen footer').getByRole('button',{name:String(n),exact:true}).tap();
   await page.waitForSelector('#makeTen',{state:'detached'});
   assert.deepEqual(await page.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).slice(-3).map(x=>x.help)),[true,false,false]);
   await level(4);

@@ -233,6 +233,15 @@
     o = o || {}; var nk = nextKind(p), T = track(p); T.last = nk.step.id; T.seq = (T.seq || 0) + 1; sst(p, nk.step.id).lr = T.seq;
     return { step: nk.step.id, why: nk.why, goal: o.goal || 10, friends: o.friends || [], golden: RNG() < (o.goldenP != null ? o.goldenP : .3), storm: !o.story && stormOk(p) && RNG() < .35 };
   }
+  function practiceItem(id,t) {
+    const E=A.PracticeEvidence;
+    if(id==='e_add')return E?.fact(t.show.text);
+    if(id==='e_missing'){
+      const item=E?.word(t.say[1].text);
+      return item && {topic:'Letter',key:item.key};
+    }
+    if(id==='e_spell')return E?.word(t.word,true);
+  }
   function makeTarget(p, R) {
     var T = track(p), id = R.step, why = R.why;
     if (T.dropNext && why !== 'warmup') { T.dropNext = false; var L = LAD[bandOf(p)], ix = STEPS[id].ix; if (ix > 0 && inBand(p, L[ix - 1].id)) { id = L[ix - 1].id; why = 'easy'; } }   // never an easier kind below the floor
@@ -241,6 +250,17 @@
     var rec = R.recent || (R.recent = []), tk = function (x) { return id + '|' + JSON.stringify(x.say || []) + '|' + (x.good || []).map(function (g) { return g.key; }).join(',') + '|' + (x.seq || []).map(function (g) { return g.key; }).join(','); };
     for (var tr = 0; tr < 8 && rec.indexOf(tk(t)) >= 0; tr++) t = s.gen(cx);
     for (var tr2 = 0; tr2 < 8 && rec.length && rec[rec.length - 1] === tk(t); tr2++) t = s.gen(cx);   // a kind with only 2-3 targets: at least never the same one twice in a row
+    if(why==='learn' && practiceItem(id,t)){
+      const plan=A.PracticeEvidence.planner(p,'bubble',id==='e_add'?'math':'reading');
+      if(plan && (plan.due || plan.rank(practiceItem(id,t))<0)){
+        const choices=[t];
+        for(let i=0;i<6;i++){
+          const alt=s.gen(cx);
+          if(!rec.includes(tk(alt)))choices.push(alt);
+        }
+        t=plan.best(choices,x=>practiceItem(id,x))[0];
+      }
+    }
     rec.push(tk(t)); if (rec.length > 3) rec.shift();
     if (t.bad && t.bad.length) { var seen = {}, gk = {}; (t.good || []).forEach(function (g) { gk[g.key] = 1; }); t.bad = t.bad.filter(function (c) { if (seen[c.key] || gk[c.key]) return false; seen[c.key] = 1; return true; }); }
     t.step = id; t.sub = cx.sub; t.why = why; t.got = 0; t.miss = 0; t.at = 0; return t;
@@ -256,6 +276,12 @@
   /* one pop on a target: r = { ok (it matched), ms }. Returns events. A right pop after a miss on the same target counts half. */
   function record(p, t, r, R) {
     var T = track(p), s = sst(p, t.step), ev = {}, first = r.ok && !t.miss, d = today();
+    // A partial spelling is not a correct word. Count a miss only once.
+    if(t.why!=='warmup' && !t.miss && (!r.ok || t.got+1===t.need) && A.Ladder?.on(p)){
+      const link=practiceItem(t.step,t);
+      if(link && p.levels?.[t.step==='e_add'?'math':'reading']!=='off')A.PracticeEvidence.record(p,'bubble',t.step,link.key,!!r.ok,
+        {level:t.sub,help:!!t.practiceHelp,link});
+    }
     if (!r.ok) { t.miss++; s.h5.push(0); if (s.h5.length > 5) s.h5.shift(); s.fast = 0;
       if (t.why !== 'warmup' && s.h5.filter(function (x) { return !x; }).length >= 3 && s.h5.length >= 5) { if (T.drop.day !== d) T.drop = { day: d, n: 0 }; if (T.drop.n < 2 && STEPS[t.step].ix > 0) { T.drop.n++; T.dropNext = true; ev.easier = true; s.h5 = []; } }
       if (bandOf(p) === 'T' || t.why === 'warmup') { if (t.why === 'warmup' && T.probe) { endProbe(p, T); ev.warmupDone = true; } }

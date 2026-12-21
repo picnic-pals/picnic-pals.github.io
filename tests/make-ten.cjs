@@ -31,12 +31,16 @@ const assert=require('node:assert/strict');
    await tap('7');
    assert.match(await p.innerText('#makeTen p'),/extra/);
    assert.equal(await p.locator('.pairedBars b').count(),2);
+   assert.deepEqual(await p.locator('.pairLine').evaluateAll(rows=>rows.map(r=>r.querySelectorAll('img').length)),[12,5]);
+   assert.match(await p.innerText('.pairedBars'),/spoons \(\?\)/);
+   assert.equal(await p.innerText('.compareStory strong'),'How many spoons are there?');
    await tap('Read the question aloud');
    await p.waitForFunction(()=>Arcade.Voice.last?.tier==='tts' &&
      Arcade.Voice.last.urls.length===3 && Arcade.Voice.last.text.endsWith('How many spoons are there?'));
    assert.equal(await p.locator('.pairedBars b').count(),2);
    await p.evaluate(()=>{Arcade.Store.active().talk='auto';});
    await tap('12');
+   assert.match(await p.innerText('.pairedBars'),/spoons \(12\)/);
    assert.equal(await p.innerText('#makeTen .sum'),'5 + 7 = 12');
    await tap('Next story');
    // After choosing the extra amount, try the same relationship with a smaller total.
@@ -95,8 +99,17 @@ const assert=require('node:assert/strict');
        assert.match(await p.innerText('#makeTen p'),/full ten/);
        assert.equal(await p.locator('#makeTen .frame i.green').count(),10);
      }
-     await tap(String(solo));
-     await tap('Play again');
+     if(name==='Place value'){
+       await tap('Help me');
+       for(let j=0;j<6;j++) await tap(verb);
+       await tap(String(solo));
+       const row=await p.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).at(-1));
+       assert.ok(row.retry && row.help && row.ok);
+       await tap('Try on my own');
+     }else{
+       await tap(String(solo));
+       await tap('Play again');
+     }
      await tap('Lessons');
      console.log(width,name,'passed');
    }

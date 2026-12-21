@@ -506,7 +506,7 @@
     // answers (R.stretchRate: more when cruising, fewer when it's hard). A stretch is the coach's idea of "tricky": the
     // hardest of several at-level facts by the coach's expected success (e.g. 7 + 5 over 10 + 4), or 1 time in 3 an item
     // from the next level / skill (Q.step +1). Without a coach model it falls back to the old bigger-numbers step.
-    var pl = bat(), r = pl.round, q, g = 0, n = nChoices(pl.P);
+    var pl = bat(), r = pl.round, q, n = nChoices(pl.P);
     // v2p2b: after a miss on a step, the same pitch comes back once with its picture hint (strategy first), choices reshuffled
     if (G.retry && G.retry.who === pl) { q = G.retry.q; var hl = G.retry.lvl; G.retry = null; var right = q.choices[q.answer];
       var keepOrder = true;   // lc1115b: never reshuffle on a retry so a remembered tile stays put
@@ -518,9 +518,28 @@
     if (stretch && coach && G.forceStretch == null && Math.random() < 1 / 3) { st = Q.step(pl.P, r, 1); if (st.offset !== 1 || st.hard) st = Q.step(pl.P, r, .5); }
     else st = Q.step(pl.P, r, stretch && !coach ? .5 : 0);
     if (st.choices) n = st.choices;   // ladder1121: a 2-choice guided item after 3 misses in a row
-    do { q = Q.make(st.skill, st.level, { choices: n, hard: st.hard, tier: st.tier || 0 }); } while (G.recent.indexOf(q.key) >= 0 && g++ < 20);
-    if (!st.hard && !st.tier && coach) {   // ladder1121: an easy-tier pitch keeps its tier (no coach re-pick)
-      var cands = [q]; for (var k = 0; k < (stretch ? 8 : 4); k++) { var c2 = Q.make(st.skill, st.level, { choices: n }); if (G.recent.indexOf(c2.key) < 0) cands.push(c2); }
+    // Prefer an unseen pitch. For a small bank keep the least recently
+    // played candidate instead of accepting a random repeat after retries.
+    const pool = new Map();
+    const wanted = !st.hard && !st.tier && coach ? (stretch ? 9 : 5) : 1;
+    for (let draw=0; draw<wanted+8 && pool.size<wanted; draw++) {
+      const candidate = Q.make(st.skill, st.level, { choices:n, hard:st.hard, tier:st.tier || 0 });
+      const key = itemKey(candidate);
+      if (!G.recent.includes(key)) pool.set(key,candidate);
+      else if (!q || G.recent.indexOf(key) < G.recent.indexOf(itemKey(q))) q = candidate;
+    }
+    let cands = Array.from(pool.values());
+    const E=A.PracticeEvidence;
+    if(cands.length>1 && !stretch && !G.missLast && !st.review && !st.hint && !st.guided && !st.tierHint){
+      // Prefer a fresh comparison already in this pitch's eligible pool.
+      const focus=st.skill.id==='wordprob' && E?.comparisonReview(pl.P,'baseball');
+      const matches=focus && cands.filter(q=>q.comparison===focus);
+      if(matches?.length)cands=matches;
+      const plan=E?.planner(pl.P,'baseball',C.subjectOf(st.skill));
+      if(plan)cands=plan.best(cands,E.question);
+    }
+    if (cands.length) q = cands[0];
+    if (cands.length > 1) {
       if (stretch && st.offset === 0) {   // the hardest fact by the coach's model
         var best = null; cands.forEach(function (c) { var pr = A.Coach.prob(pl.P, st.skill.id, itemKey(c), factPrior(itemKey(c))); if (pr != null && (!best || pr < best.p)) best = { q: c, p: pr }; });
         if (best) { q = best.q; q.coachP = best.p; } q.hard = true;
@@ -536,7 +555,10 @@
       if (st.hint || st.guided) q.ladderHint = !!q.hint; else q.tierShow = !!q.hint; }   // tierShow: the easiest tier of a new skill shows its hint up front (part of the item, rated as such)
     if (st.guided) q.guided = true;
     if (st.ladder && st.ladder.review) q.review = true;
-    G.recent.push(q.key); if (G.recent.length > 12) G.recent.shift();
+    const key = itemKey(q);
+    G.recent = G.recent.filter(k=>k!==key);
+    G.recent.push(key);
+    if (G.recent.length > 6) G.recent.shift();
     return q;
   }
   // a difficulty guess for a fact the coach hasn't seen yet (0 = average; bigger = harder): crossing ten / borrowing and
@@ -548,7 +570,7 @@
     return (a > 10 && b > a - 10 && b < 10 ? .8 : 0) + Math.min(b, a - b) * .07 - (b <= 1 ? .5 : 0) - (b === a - b ? .2 : 0);
   }
   // the coach's item id for a pitch: the fact / word (e.g. "3 + 4"), like Picnic Munch's cells
-  function itemKey(q) { var t = String(q.text || '').replace(/<[^>]*>/g, ' '), m = t.match(/(\d+)\s*([+−-])\s*(\d+)/); return m ? m[1] + ' ' + (m[2] === '-' ? '−' : m[2]) + ' ' + m[3] : (t.replace(/\s+/g, ' ').trim() || q.key); }
+  function itemKey(q) { return Q.practiceKey(q); }
   // hint for a step pitch whose generator has none (the old two-level skills): the strategy picture for its fact
   function bbHint(q) {
     var f = A.Steps && A.Steps.parseFact && A.Steps.parseFact(itemKey(q));
@@ -813,10 +835,10 @@
     const assisted=!!(q.retry || q.ladderHint || q.tierShow || q.guided);
     const measured=assisted || A.Age.little(pl.P) ? null : G.practiceClock?.() ?? null;
     A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
-      level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
+      link:A.PracticeEvidence.question(q), level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
       help:assisted, retry:q.retry, clock:()=>measured, comparison:q.comparison
     });
-    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), retry:!!q.retry, ms: measured, hint: assisted, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
+    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), level:q.level, retry:!!q.retry, ms: measured, hint: assisted, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
     if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if ((A.picnicFact && A.picnicFact(q)) || q.hint && (q.skill==='wordprob' || q.story || q.meta?.id?.startsWith('g2_bb_') || q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
     if (ok && !q.retry) G.missRun = 0;

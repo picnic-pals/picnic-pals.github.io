@@ -1,10 +1,68 @@
 // Untimed practice. Demonstrations and retries never enter the skill record.
 (function (A) {
   'use strict';
-  const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones']];
+  const pairs=[['spoons','forks'],['cups','plates'],['pears','apples'],['ducks','frogs'],['shells','stones'],['lemons','peaches'],['muffins','cookies']];
+  const pictures={
+    lemons:'food/lemon_48',peaches:'food/peach_48',
+    muffins:'food/muffin_48',cookies:'food/cookie_48',
+    spoons:'objects/spoon_48',forks:'picture_words/words2/fork',
+    cups:'food/cup_with_straw_48',plates:'objects/plate_48',
+    pears:'food/pear_48',apples:'food/red_apple_48',
+    ducks:'animals/duck_48',frogs:'animals/frog_48',
+    shells:'animals/seashell_48',stones:'nature/rock_48'
+  };
+  // Keep both rows on the same scale. Children can count the objects on
+  // a hint, but the missing number stays blank until they solve the problem.
+  function pictureRows(q,reveal) {
+    const {big,small,largeName,smallName,missing}=q;
+    const label=(value,type)=>!reveal&&missing===type?'?':value;
+    const whole=label(big,'large'), part=label(small,'small'), gap=label(q.extra,'difference');
+    const bars=A.el('<div class="pairedBars"></div>');
+    function row(name,count,number){
+      const title=document.createElement('div');
+      title.textContent=name+' ('+number+')';
+      const line=A.el('<div class="pairLine"></div>');
+      for(let i=0;i<count;i++){
+        const image=document.createElement('img');
+        image.src=A.ROOT+'art/icons/'+pictures[name]+'.png';
+        image.alt='';
+        image.style.setProperty('--beat',i<small?i*32+'ms':(280+i*30)+'ms');
+        line.append(image);
+      }
+      line.style.gridTemplateColumns='repeat('+big+',minmax(0,1fr))';
+      const matched=document.createElement('b');
+      matched.textContent=part;
+      matched.style.gridColumn='1 / span '+small;
+      line.append(matched);
+      if(count===big){
+        const extra=document.createElement('strong');
+        extra.textContent='+'+gap;
+        extra.style.gridColumn=(small+1)+' / -1';
+        line.append(extra);
+      }
+      bars.append(title,line);
+    }
+    row(largeName,big,whole);
+    row(smallName,small,part);
+    return bars;
+  }
   // All parts, totals and differences have matching spoken sentences.
   const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4],
     [4,5],[6,4],[6,7],[7,5],[7,6],[8,4],[8,7],[9,3],[9,5],[12,3],[13,4]];
+  // A response suggests what to show next, never a permanent learner label.
+  function comparisonHint(q,pattern,value){
+    if(pattern==='near')return 'Check the last pair. Is there one too many or one too few?';
+    if(pattern==='given'){
+      if(value===q.extra && q.missing!=='difference')return 'That is how many extra. '+q.hint;
+      return 'That number is in the story. Look for the group with the question mark.';
+    }
+    if(pattern==='operation'){
+      if(q.missing==='large')return 'Find the larger group. Start with one for each pair. Then add the extras.';
+      if(q.missing==='small')return 'We need the smaller group. Take away the extras first.';
+      return 'Find the difference. Count just the extras in the longer row.';
+    }
+    return q.hint;
+  }
   function comparisonCard({sequence,missing,fewer,easier,harder}){
     const pool=amounts.filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
     const cycle=Math.floor(sequence/(pool.length*pairs.length));
@@ -18,14 +76,59 @@
     ['ribbons',13,-5,4],['buns',6,5,-4],['boats',17,-3,-6],
     ['flags',5,4,6],['birds',12,-7,3],['pears',8,7,-6],
     ['tickets',20,-8,-5],['stars',7,5,4],['frogs',15,-9,5],
-    ['maps',9,8,-5],['pins',19,-6,-4],['shells',8,3,7]];
+    ['maps',9,8,-5],['pins',19,-6,-4],['shells',8,3,7],
+    ["trail0", 8, 5, -4],
+    ["trail1", 15, -6, -2],
+    ["trail2", 12, -4, 7],
+    ["trail3", 4, 6, 3],
+    ["trail4", 10, -3, 5],
+    ["trail5", 6, 3, 8],
+    ["trail6", 7, 8, -6],
+    ["trail7", 18, -7, -5],
+    ["trail8", 5, 8, 4],
+    ["trail9", 11, -6, 8],
+    ["trail10", 20, -5, -9],
+    ["trail11", 9, 4, -7],
+    ["trail12", 17, -8, -3],
+    ["trail13", 6, 7, -5],
+    ["trail14", 3, 9, 6],
+    ["trail15", 14, -5, 3],
+    ["trail16", 8, 7, -3],
+    ["trail17", 16, -7, 4],
+    ["trail18", 7, 4, 8],
+    ["trail19", 19, -8, -5],
+    ["trail20", 15, -9, 7],
+    ["trail21", 13, -4, -6],
+    ["trail22", 6, 8, 5],
+    ["trail23", 9, 7, -4]];
   function twoStepCard(index){
     const [id,a,b,c]=tasks[index%tasks.length], first=a+b;
     const expression=(n,d)=>n+(d>0?' + ':' − ')+Math.abs(d);
     const cue=b>0?(c>0?'join':'add'):(c>0?'return':'sub');
     return {id,a,b,c,first,answer:first+c,sum:expression(a,b),last:expression(first,c),cue};
   }
-  A.PicnicProblems={comparisonCard,twoStepCard,count:tasks.length};
+  // Keep a full rotation across visits. A miss or hint gets a new story
+  // with the same pair of operations before we move to another pattern.
+  function nextTwoStep(p){
+    const past=A.PracticeEvidence.trailHistory(p).filter(r=>r.skill==='math:Two steps');
+    const last=past.at(-1);
+    const start=last?.sequence==null ? past.length : last.sequence+1;
+    const candidates=tasks.map((_,i)=>(start+i)%tasks.length);
+    const recent=new Set();
+    for(const row of past){
+      if(!Number.isInteger(row.sequence))continue;
+      recent.add(row.sequence);
+      if(recent.size===tasks.length)recent.clear();
+    }
+    const fresh=candidates.filter(i=>!recent.has(i));
+    if(last && (!last.ok || last.help) && Number.isInteger(last.sequence)){
+      const match=i=>twoStepCard(i).cue===twoStepCard(last.sequence).cue;
+      const same=fresh.find(i=>i!==last.sequence && match(i));
+      if(same!=null)return same;
+    }
+    return fresh[0] ?? candidates[0];
+  }
+  A.PicnicProblems={comparisonHint,comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
   A.makeTenTile = function () {
     var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
@@ -49,18 +152,20 @@
   A.storyMath=trail=>openLesson(null,trail);
   function openLesson(retry,trail) {
     let solved=0;
+    let basket;
     function trailNext(next,voice){
       solved++;
-      // Let the explanation finish before reading another question.
-      const pause=new Promise(resolve=>{timer=setTimeout(resolve,2000);});
-      Promise.all([pause,voice]).then(()=>{
-        if(!dialog.open)return;
+      basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
+      basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
+      dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      A.Audio.sfx('pop');
+      A.afterStoryAnswer(dialog,voice,()=>{
         if(solved===trail.count) dialog.close();
         else {
           next();
           actions.querySelector('button')?.focus({preventScroll:true});
         }
-      });
+      },actions);
     }
     if (document.getElementById('makeTen')) return;
     var dialog = A.el('<dialog id="makeTen" aria-labelledby="tenTitle"><header><h2 id="tenTitle">Make Ten</h2><button>Close</button></header><div class="sum"></div><div class="model"></div><p aria-live="polite"></p><footer></footer></dialog>');
@@ -82,6 +187,11 @@
     const back=A.el('<button aria-label="Lessons">‹</button>');
     back.onclick=menu;
     if(!trail)dialog.querySelector('header').prepend(back);
+    else {
+      dialog.classList.add('trailPack');
+      basket=A.el('<div class="trailBasket" role="img" aria-label="Empty picnic basket"></div>');
+      dialog.querySelector('header').prepend(basket);
+    }
     dialog.showModal();
     const signal=type=>dialog.dispatchEvent(new CustomEvent('picnic:lesson',{
       bubbles:true,detail:{activity:'math',type}
@@ -89,10 +199,9 @@
     signal('open');
 
 
-    function observe(name,item,guided) {
-      let retry=false;
+    function observe(name,item,guided,retry=false,link=null) {
       return ok=>{
-        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry});
+        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link});
         A.Store.save();
         retry=true;
       };
@@ -136,7 +245,7 @@
     function row(g,o,e) { return '<div class="pool">'+dots(g,o,e)+'</div>'; }
     function clearLesson(title) {
       clearInterval(timer);
-      dialog.querySelector('h2').textContent=trail ? 'Pack the picnic · '+(solved+1)+' of '+trail.count : title;
+      dialog.querySelector('h2').textContent=trail ? 'Pack the picnic · '+(solved+1)+'/'+trail.count : title;
       actions.replaceChildren();
       model.replaceChildren();
       model.removeAttribute('role');
@@ -162,14 +271,20 @@
         actions.lastChild.dataset.lesson=name;
         actions.lastChild.prepend(badge);
       }
-      topic('Make Ten','7 + 5',start);
+      topic('Make Ten','7 + 5',()=>{
+        const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'math','math');
+        if(plan)round=pairs.indexOf(plan.best(pairs,pair=>E.fact(pair.join('+')))[0]);
+        start();
+      });
       lessons.forEach(l=>topic(l.name,l.icon,()=>{
         const p=A.Store.active(), skill='math:'+l.name;
         const recent=A.PracticeEvidence.history(p).filter(x=>x.skill===skill && !x.retry);
         const next=A.PracticeEvidence.report(p,skill,'math').next;
         // A stronger track starts unaided within the SAME skill. Keep Help me available.
-        const solo=next==='probe'||next==='stretch'||next==='try unaided';
-        practice(l,recent.length%l.values.length,!solo);
+        const E=A.PracticeEvidence;
+        const solo=!E.lessonSupport(p,l.name) && (next==='probe'||next==='stretch'||next==='try unaided'||
+          (!recent.length && E.familiar(p,l.name)));
+        practice(l,opening(l,recent.length),!solo);
       }));
       topic('Compare groups','More or fewer',compare);
       topic('Multiply','3 × 4',()=>baskets(0,0,false));
@@ -190,18 +305,16 @@
       const read=kind=>A.Voice.say(A.Voice.lessonParts(q.text),{kind,bubble:false});
       let clock=null, replayed=false;
       replay.onclick=()=>{replayed=true;clock=null;read('tap');};
-      story.append(replay,document.createTextNode(q.text));
+      const words=document.createElement('span');
+      const split=q.text.lastIndexOf('. ')+2;
+      const ask=document.createElement('strong');
+      ask.textContent=q.text.slice(split);
+      words.append(q.text.slice(0,split),ask);
+      story.append(replay,words);
       model.appendChild(story);
       function showBars(reveal){
         model.querySelector('.pairedBars')?.remove();
-        const bars=A.el('<div class="pairedBars"></div>');
-        if(reveal)bars.style.setProperty("--paired",(100*small/big)+"%");
-        const label=(value,type)=>!reveal&&missing===type?'?':value;
-        const whole=label(big,'large'), part=label(small,'small'), gap=label(extra,'difference');
-        // Equal widths for unknown segments so the drawing cannot give away a count.
-        bars.innerHTML='<div>'+q.largeName+' ('+whole+')</div><div><b>'+part+'</b><strong>+'+gap+'</strong></div>'+
-          '<div>'+q.smallName+'</div><div><b>'+part+'</b></div>';
-        model.appendChild(bars);
+        model.appendChild(pictureRows(q,reveal));
       }
       function guide(){
         help=true;signal('help-used');showBars(false);prompt(q.hint);
@@ -231,8 +344,8 @@
         if(trail)trail.answer(ok);
         if(!ok){
           retry=true;showBars(false);
-          if(pattern==='near') equation(q.equation+' = ?');
-          prompt(value===extra?'That is how many extra. '+q.hint:q.hint);
+          if(pattern==='near'||pattern==='operation')equation(q.equation+' = ?');
+          prompt(comparisonHint(q,pattern,value));
           return;
         }
         actions.replaceChildren();showBars(true);
@@ -363,16 +476,27 @@
       button(sharing?'Give one to each':'Fill one basket',step,'primary');
       helpButton('Show me',()=>{watching=true;actions.replaceChildren();draw();timer=setInterval(step,950);});
     }
-    function practice(l,index,guided) {
+    const takeAway=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3];
+    function factFor(l,i){
+      const n=l.values[i];
+      return A.PracticeEvidence?.fact(l.name==='Place value'?'10+'+n:
+        l.name==='Subtraction'?n+'-'+takeAway[i]:l.question(n));
+    }
+    function opening(l,offset){
+      const plan=A.PracticeEvidence?.planner(A.Store.active(),'math','math');
+      const order=l.values.map((_,i)=>(i+offset)%l.values.length);
+      return plan ? plan.best(order,i=>factFor(l,i))[0] : order[0];
+    }
+    function practice(l,index,guided,retrying=false) {
       clearLesson(l.name);
       if(l.name==='Subtraction'){
-        const take=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3][index];
+        const take=takeAway[index];
         l={...l,question:n=>n+' − '+take+' = ?',answer:n=>n-take,steps:()=>take,
           intro:'Take away '+take+'. How many dots will stay?',
           hint:'Start at '+l.values[index]+'. Count back '+take+' steps.',
           explain:n=>'Check by adding back. '+(n-take)+' + '+take+' = '+n+'.'};
       }
-      const note=observe(l.name,index,guided);
+      const note=observe(l.name,index,guided,retrying,factFor(l,index));
       const n=l.values[index], answer=l.answer(n);
       let k=0;
       equation(l.question(n));
@@ -394,6 +518,7 @@
         const distractor=other==null || other===answer || other===answer-1 ? answer+1 : other;
         A.shuffle([answer-1,answer,distractor]).forEach(value=>button(value,function () {
           note(value===answer);
+          retrying=true;
           if(trail)trail.answer(value===answer);
           signal(value!==answer?'miss':'correct');
           if (value!==answer) {
@@ -408,14 +533,17 @@
           equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
           const feedback=prompt(l.explain(n));
           actions.replaceChildren();
-          if(trail)return trailNext(()=>practice(l,(index+1)%l.values.length,A.TrailPractice.plan(A.Store.active()).guide),feedback);
+          if(trail)return trailNext(()=>{
+            const next=A.TrailPractice.plan(A.Store.active());
+            practice(l,(index+1)%l.values.length,!guided && next.topic===l.name && next.guide);
+          },feedback);
           button(guided?'Try on my own':'Play again',()=>{
             const next=A.PracticeEvidence.report(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
             practice(l,(index+1)%l.values.length,demonstrate);
           },'primary');
         },'choice'));
-        if (!guided) helpButton('Help me',()=>practice(l,index,true));
+        if (!guided) helpButton('Help me',()=>practice(l,index,true,retrying));
       }
       function step() {
         k++;
@@ -469,11 +597,12 @@
     } else if(trail){
       const {topic,offset,guide}=trail.plan;
       const lesson=lessons.find(l=>l.name===topic);
-      if(lesson)practice(lesson,offset%lesson.values.length,guide);
-      else if(topic==='Two steps')twoSteps(offset);
+      if(lesson)practice(lesson,opening(lesson,offset),guide);
+      else if(topic==='Two steps')twoSteps();
       else compare();
     } else menu();
-    function twoSteps(index){
+    function twoSteps(){
+      const index=nextTwoStep(A.Store.active());
       clearLesson('Two steps');
       const {id,a,c,first,answer,sum,last,cue}=twoStepCard(index);
       const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
@@ -481,29 +610,42 @@
       const text=line(id);
       const story=A.el('<div class="compareStory"></div>');
       const listen=A.el('<button class="compareListen">Listen</button>');
-      listen.onclick=()=>A.Voice.say(A.Voice.lessonParts(text),{kind:'tap',bubble:false});
+      let replayed=false, clock=null;
+      listen.onclick=()=>{
+        replayed=true;
+        clock=null;
+        A.Voice.say(A.Voice.lessonParts(text),{kind:'tap',bubble:false});
+      };
       story.append(listen,document.createTextNode(text));
       model.appendChild(story);
-      prompt(text);
-      dialog.querySelector('p').textContent='';
       let help=false,retry=false;
-      function hint(){
+      const start=A.PracticeEvidence.interruptCount;
+      Promise.resolve(prompt(text)).then(()=>{
+        if(!replayed && !help && !retry && story.isConnected && start===A.PracticeEvidence.interruptCount)
+          clock=A.PracticeEvidence.clock();
+      });
+      dialog.querySelector('p').textContent='';
+      function hint(reason=cue){
         help=true;
         equation(sum+' = '+first+' → '+last+' = ?');
-        prompt(line(cue));
+        prompt(line(reason));
       }
       A.shuffle([answer,first,a+c]).forEach(value=>button(value,()=>{
         const ok=value===answer;
-        A.PracticeEvidence.record(A.Store.active(),'math','math:Two steps',id,ok,{help,retry});
+        A.PracticeEvidence.record(A.Store.active(),'math','math:Two steps',id,ok,{help,retry,clock,sequence:index});
         A.Store.save();
         trail.answer(ok);
         signal(ok?'correct':'miss');
-        if(!ok){retry=true;hint();return;}
+        if(!ok){
+          retry=true;
+          hint(value===first?'step_one':'step_skip');
+          return;
+        }
         A.Voice.stop();
         actions.replaceChildren();
         equation(sum+' = '+first+' → '+last+' = '+answer);
         dialog.querySelector('p').textContent='You did it!';
-        trailNext(()=>A.TrailPractice.plan(A.Store.active()).topic==='Two steps'?twoSteps(index+1):compare());
+        trailNext(()=>A.TrailPractice.plan(A.Store.active()).topic==='Two steps'?twoSteps():compare());
       },'choice'));
       helpButton('Help me',hint);
     }
@@ -521,6 +663,42 @@
       el.textContent = label;
       el.className = cls || '';
       el.onclick = fn;
+      if (trail && cls==='choice') {
+        // A tap or a drop submits once. Dropping elsewhere never scores.
+        el.title='Tap or drag to the basket';
+        el.setAttribute('aria-description','Tap to pack this answer or drag it to the basket.');
+        let start,dragged=false;
+        const reset=()=>{
+          el.style.transform='';
+          el.classList.remove('carrying');
+          basket.classList.remove('ready');
+          start=null;
+        };
+        el.onpointerdown=e=>{
+          if (!e.isPrimary || e.button!==0) return;
+          dragged=false;
+          start={x:e.clientX,y:e.clientY};
+          el.setPointerCapture(e.pointerId);
+        };
+        el.onpointermove=e=>{
+          if (!start || !e.isPrimary) return;
+          const dx=e.clientX-start.x,dy=e.clientY-start.y;
+          if(!dragged && Math.hypot(dx,dy)<10)return;
+          dragged=true;
+          el.classList.add('carrying');
+          basket.classList.add('ready');
+          el.style.transform='translate('+dx+'px,'+dy+'px)';
+        };
+        el.onpointercancel=el.onlostpointercapture=reset;
+        el.onpointerup=e=>{
+          if (!start || !e.isPrimary) return;
+          const r=basket.getBoundingClientRect();
+          reset();
+          if(dragged && e.clientX>=r.left-12 && e.clientX<=r.right+12 &&
+              e.clientY>=r.top-12 && e.clientY<=r.bottom+12)fn();
+        };
+        el.onclick=e=>{ if(!dragged || e.detail===0)fn(); };
+      }
       actions.appendChild(el);
       if (actions.firstChild === el) el.focus();
     }
@@ -559,7 +737,7 @@
       choices(true);
     }
     function choices(guided) {
-      const note=observe('Make Ten',a+'+'+b,guided);
+      const note=observe('Make Ten',a+'+'+b,guided,false,A.PracticeEvidence?.fact(a+'+'+b));
       var total = a+b;
       A.shuffle([total-1,total,total+1]).forEach(function (n) {
         button(n,function () {

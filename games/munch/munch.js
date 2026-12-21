@@ -165,6 +165,11 @@
     }
     return best;
   }
+  function equationBoard(round,rule){
+    return !rule.lib && rule.bd==null && !rule.wp &&
+      ['add10','sub10','make10','add20','sub20'].includes(round.skill?.id) &&
+      (!rule.deckKind || rule.deckKind===round.skill.id);
+  }
   function buildLevel(cont) {
     var cells = [];
     PL.forEach(function (pl) {
@@ -175,6 +180,11 @@
       if (nOk > mine) nOk = mine;
       if (A.MunchRules && A.MunchRules.ruleFor) R = A.MunchRules.ruleFor(pl, { hard: hard, tier: pl.round.tier, two: TWO, mine: mine, little: littleGrid() });
       if (!R) R = hard ? harderRule(pl.round.skill, pl.round.level) : (pl.round.tier && easierRule(pl.round.skill, pl.round.level, pl.round.tier)) || pl.round.skill.gen(pl.round.level);
+      if (!TWO && !hard && pl.round.skill.id==='wordprob' && R?.wp &&
+          !pl.round.tier && !pl.round.hint && !pl.round.guided && !pl.round.review) {
+        const focus=A.PracticeEvidence?.comparisonReview(pl.P,'munch');
+        if(focus && R.wp.comparison!==focus)R=C.wordProblem(pl.round.level,null,focus);
+      }
       if (R && A.MunchSteady && A.MunchSteady.band) R = A.MunchSteady.band(R, { skill: pl.round.skill && pl.round.skill.id });   // munch-polish-1210: one board, one size band (number sentences)
       if (STORY && SR && !SR.ch && A.Story2 && A.Story2.placeOfStop(SR.i)===0) {
         if (pl.round.skill.id==='counting_visual_p' && SR.i===0) R=A.Meadow.countingBoard(pl.P);
@@ -188,11 +198,20 @@
       if (R && R.lib && R.libCount) nOk = R.libCount(mine, littleGrid(), TWO, cpb);   // library-1129 caps (single 1-3; multi <=8 / 3-4 / 2P share)
       if (nOk > mine) nOk = mine;
       var pickable = A.Coach && A.Coach.pickItem && !R.rc && R.hom == null && typeof R.target !== 'string' && !pl.P.guest;
+      const E=A.PracticeEvidence;
+      const transfer=pickable && !hard && !pl.round.review && !pl.round.guided &&
+        !pl.round.tier && !pl.round.hint && equationBoard(pl.round,R) && E?.planner(pl.P,'munch','math');
       var seen = {}, ck = function (c) { return String((c.k || c.label || '') + (R && R.rhymes ? '' : '|' + (c.html || ''))); };
       var fresh = function (fn) { var c, t = 0; do { c = fn(); } while (seen[ck(c)] && ++t < 12); seen[ck(c)] = 1; return c; };
       for (i = 0; i < nOk; i++) {
         var g = fresh(R.good);
-        if (pickable) { var cands = [g, R.good(), R.good()].filter(function (c, k) { return !k || !seen[ck(c)]; }).map(function (c) { return { key: c.label, cell: c }; }); g = A.Coach.pickItem(pl.P, pl.round.skill.id, cands).cell; }   // coach v2: expected success near 80-85%
+        if (pickable) {
+          let cands = [g, R.good(), R.good()].filter((c,k)=>!k || !seen[ck(c)])
+            .map(c=>({key:c.label,cell:c}));
+          if(transfer)cands=transfer.best(cands,c=>E.match(c.key));
+          g=A.Coach.pickItem(pl.P,pl.round.skill.id,cands).cell;
+          seen[ck(g)]=1;
+        }   // coach v2: expected success near 80-85%
         g.ok = true; g.owner = pl.i; cells.push(g);
       }
       for (i = nOk; i < mine; i++) { var b = fresh(R.bad); b.ok = false; b.owner = pl.i; cells.push(b); }
@@ -795,11 +814,14 @@
     // Several identical snacks can satisfy a single story prompt.
     const repeated=!!(cell.again || ((pl.rule.wp || pl.rule.rc) && pl.correct+pl.wrong>1));
     const helped=!!(pl.wrong > (cell.ok ? 0 : 1) || pl.workedShown || pl.freeHinted ||
-      pl.easedOff || pl.round?.guided || pl.round?.hint || pl.round?.tierHint || repeated);
-    var o = { key: itemKey(pl, cell), hint: helped, retry:repeated, ms: pl.rule.wp || pl.rule.rc ? null : ms, fast: timed && !pl.rule.wp && !pl.rule.rc && ms < FAST_MS };
+      pl.easedOff || pl.round?.guided || pl.round?.hint || pl.round?.tierHint || pl.round?.tier >= 3 || repeated);
+    var o = { key: itemKey(pl, cell), level: pl.round.level, review: !!pl.round.review, hint: helped, retry:repeated, ms: pl.rule.wp || pl.rule.rc ? null : ms, fast: timed && !pl.rule.wp && !pl.rule.rc && ms < FAST_MS };
     if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
     if (!pl.rule.lib && pl.rule.bd == null && pl.round?.skill)
       A.PracticeEvidence?.record(pl.P,'munch',pl.round.skill.id,o.key,!!cell.ok,{
+        // Only the first choice on a board is unaided by earlier feedback.
+        link:pl.correct+pl.wrong!==1 ? null : equationBoard(pl.round,pl.rule) ? A.PracticeEvidence.match(cell.label) :
+          pl.round.skill.id==='cvc' ? A.PracticeEvidence.word(pl.rule.target) : null,
         level:pl.round.level||0, help:helped, retry:repeated, comparison:pl.rule.wp?.comparison
       });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
@@ -1746,7 +1768,8 @@
         return Promise.resolve(ptGate()).then(function () {
           if (action === 'retry') { $('#game').classList.add('on'); return playStop(bossI, true); }
           if (action === 'rematch') { $('#game').classList.add('on'); return playStop(bossI); }
-          return storyMap(null, bossI);
+          // Only the new world's invitation starts the map journey.
+          return storyMap(action==='next' ? bossI : null, bossI);
         });
       });
     }
@@ -1809,6 +1832,9 @@
   var KEYS2 = { w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1] };
   function flashKey(sel) { var el = A.$('#keys kbd[data-k="' + sel + '"]'); if (!el) return; el.classList.add('hit'); setTimeout(function () { el.classList.remove('hit'); }, 140); }
   document.addEventListener('keydown', function (e) {
+    // The board listens in capture phase. Leave native dialog keys, including
+    // Enter and Space on a lesson answer, to the foreground activity.
+    if (e.target?.closest?.('dialog[open]')) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (DEMO && DEMO.on) {
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape' || (e.key && e.key.toLowerCase() === 'f')) {

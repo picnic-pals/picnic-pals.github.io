@@ -18,10 +18,10 @@
   function img(id, pose) { return A.Blobs.art(id, pose || 'front', 256); }
   function say(parts, kind) { try { return V.say(parts, { kind: kind || 'name' }); } catch (e) { return Promise.resolve(); } }
   /* tiny place sounds (WebAudio, no files) */
-  var AC = null;
-  function tone(f0, f1, dur, type, vol, at) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); var t = AC.currentTime + (at || 0), o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .15, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + .05); } catch (e) {} }
+  // Use the same unlocked context and volume controls as Chomp Champ.
+  function tone(f0, f1, dur, type, vol, at) {
+    A.Audio.tone(f0, dur, { to: f1, type: type, vol: vol, when: at });
+  }
   var SOUNDS = {
     chirp: function () { tone(2400, 3200, .08, 'sine', .08); tone(2600, 3600, .08, 'sine', .08, .12); },
     ribbit: function () { tone(220, 160, .12, 'square', .06); tone(240, 170, .14, 'square', .06, .16); },
@@ -113,6 +113,18 @@
     zooming = true; busy = true; root.classList.add('s2-zooming');
     var fromPl = S2.PLACES[fromK], mid = 1.35;
     var z = startZoomOverlay('switch', dest);
+    const ribbon=z.querySelector('.s2-zoom-banner');
+    const hero=S2.hero(P), friend=fromPl.art?.friend;
+    for(const id of new Set([hero,friend])){
+      if(!id)continue;
+      const pal=new Image();
+      pal.src=img(id,'happy');
+      pal.alt='';
+      ribbon.insertBefore(pal,ribbon.querySelector('b'));
+    }
+    // Start loading the approved painting during the camera move.
+    const painting=new Image();
+    painting.src=S2.artURL(dest,'map');
     zoomTo(fromPl.id, mid, 0);
     setPhase('pan');
     requestAnimationFrame(function () {
@@ -146,7 +158,12 @@
     root.querySelector('#s2Back').addEventListener('click', back);
     root.querySelector('#s2Hero').addEventListener('click', function () { if (!busy) friendPanel(); });
     var reGuide = function () {
-      var stage = root.querySelector('.s2-art-stage'); if (stage) stage.style.setProperty('--s2-map-width', Math.max(900, stage.clientHeight * 1.6) + 'px');
+      if(zooming)placeOverlay(root.querySelector('.s2-zoom'));
+      var stage = root.querySelector('.s2-art-stage');
+      if (stage) {
+        stage.style.setProperty('--s2-map-width', Math.max(900, stage.clientHeight * 1.6) + 'px');
+        frameTrail(stage);
+      }
       var gd = root.querySelector('.s2-guide'), nb = root.querySelector('.s2-lv.cur'); if (gd && nb) placeGuide(gd, nb, gd.parentNode);
       if (isOpen() && view === 'world' && !zooming) {
         if (A.StoryArt && A.StoryArt.orient() !== lastOrient) render();
@@ -162,6 +179,7 @@
   function isOpen() { return !!root && root.classList.contains('on'); }
   function heroChip() { var h = S2.hero(P), b = root.querySelector('#s2Hero'); b.querySelector('img').src = img(h); b.querySelector('.nm').textContent = S2.heroName(h); b.dataset.hero = h; }
   function render() {
+    if (A.MeadowCinematic) A.MeadowCinematic.teardownMap();
     var note = root.querySelector('.s2-pan-note'); if (note) note.remove();
     heroChip(); var stg = root.querySelector('#s2Stage'); stg.innerHTML = ''; stg.classList.remove('s2-art-stage'); root.dataset.view = view;
     if (view === 'world') return renderWorld(stg);
@@ -180,16 +198,46 @@
     var frame = ov && ov.querySelector('.s2-reveal-frame');
     var board = ov && ov.querySelector('.s2-faceoff');
     if (!frame || !board || getComputedStyle(board).display === 'none') return;
+    // A rotation needs the other painting and its own hero anchor. Keep
+    // the ongoing animation, dialogue and focused controls in place.
+    const place=board.dataset.place;
+    const orientation=A.StoryArt?.orient() || board.dataset.orient;
+    if (board.dataset.orient !== orientation) {
+      const pl=S2.PLACES.find(q=>q.id===place);
+      if(!pl)return;
+      const updated=A.el(faceoffArt(pl,board.dataset.hero));
+      board.replaceWith(updated);
+      board=updated;
+    }
+    // All seven paintings use the size and foot position from the same pack.
+    const pack=A.StoryArt?.face(place,orientation);
+    if(!pack)return;
+    const [iw,ih]=pack.size;
+    const meadowStage=place==='meadow' && ov.querySelector('.mc-stage');
+    const lagoonWide=!meadowStage && orientation==='landscape' && ov.classList.contains('is-on');
+    const cine=meadowStage || lagoonWide ? frame : null;
+    if (!lagoonWide && frame.dataset.lagoonFit) { frame.style.width = ''; frame.style.height = ''; frame.style.justifySelf = ''; frame.style.alignSelf = ''; delete frame.dataset.lagoonFit; }
+    if (lagoonWide) frame.dataset.lagoonFit = '1';
+    // Measure after clearing landscape dimensions when rotating to portrait.
     var sw = frame.clientWidth, sh = frame.clientHeight;
     if (!sw || !sh) return;
-    var o = board.getAttribute('data-orient') || (A.StoryArt && A.StoryArt.orient()) || 'portrait';
-    var iw = o === 'landscape' ? 2048 : 800, ih = o === 'landscape' ? 1280 : 1440;
+    if (cine) {
+      // Tight frame: size the cinematic frame to the faceoff art ratio so the art fills it with no side bars and nothing is cropped.
+      cine.style.width = ''; cine.style.height = '';
+      var fw = cine.clientWidth, fh = cine.clientHeight;
+      var fs = Math.min(fw / iw, fh / ih);
+      cine.style.width = Math.max(1, Math.round(iw * fs)) + 'px';
+      cine.style.height = Math.max(1, Math.round(ih * fs)) + 'px';
+      cine.style.justifySelf = 'center'; cine.style.alignSelf = 'center';
+      sw = cine.clientWidth; sh = cine.clientHeight;
+    }
     var s = Math.min(sw / iw, sh / ih);
     board.style.width = Math.max(1, Math.round(iw * s)) + 'px';
     board.style.height = Math.max(1, Math.round(ih * s)) + 'px';
   }
   function renderWorld(stg) {
     var R = S2.reachedList(P), cur = S2.currentPlace(P);
+    if (A.MeadowCinematic) A.MeadowCinematic.preloadMeadow(P, { includeBoss: false });
     root.querySelector('#s2Title').innerHTML = '<span class="worldWelcome">Welcome to Picnic World</span>';
     root.style.removeProperty('--s2a'); root.style.removeProperty('--s2b'); root.dataset.place = '';
     lastOrient = (A.StoryArt && A.StoryArt.orient()) || 'portrait';
@@ -235,6 +283,12 @@
       board.appendChild(spot);
     });
     sel = Math.max(0, R.indexOf(cur)); focusSel();
+    const current=board.querySelector('.s2-place.cur');
+    if(current && !S2.done(P,cur)){
+      const pl=S2.PLACES[cur], name=current.querySelector('.nm');
+      name.textContent='Tap '+pl.name;
+      current.setAttribute('aria-label','Play '+pl.name+' with '+S2.heroName(S2.hero(P)));
+    }
   }
   function placeGuide(gd, nb, stg) {
     var r = nb.getBoundingClientRect(), s = stg.getBoundingClientRect(), g = gd.getBoundingClientRect(), gw = g.width || 60; if (!s.width || !r.width) return;
@@ -263,6 +317,20 @@
     // quality1 polish: the guide stands BESIDE the current level (it sat on the node's number on phones, where nodes are wider than 7%)
     var curB = stg.querySelector('.s2-lv[data-i="' + cur + '"]'); if (curB) { placeGuide(gd, curB, stg); if (window.requestAnimationFrame) requestAnimationFrame(function () { placeGuide(gd, curB, stg); }); }
     sel = cj; focusSel();
+  }
+  // Keep the current stop in view and leave room below the trail for names and earned stars.
+  function frameTrail(stage) {
+    var current = stage.querySelector('.s2-art-lv.cur');
+    if (!current) return;
+    stage.scrollLeft = Math.max(0, current.offsetLeft - stage.clientWidth / 2);
+    // On short landscape phones the Lagoon boss is near the top.
+    // Limit the pan using the hero's transformed position in board pixels.
+    const hero = stage.querySelector('.s2-art-hero');
+    if (!hero) return;
+    const board = hero.parentNode, rect = board.getBoundingClientRect();
+    if (!rect.height) return;
+    const top = (hero.getBoundingClientRect().top - rect.top) * board.offsetHeight / rect.height;
+    stage.scrollTop = Math.min(stage.scrollHeight - stage.clientHeight, Math.floor(top) - 8);
   }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {
@@ -298,12 +366,9 @@
     if (currentB) {
       var me = A.el('<img class="s2-art-hero" alt="Your friend is here" src="' + img(S2.hero(P), 'happy') + '">');
       me.style.left = currentB.style.left; me.style.top = currentB.style.top; board.appendChild(me);
-      requestAnimationFrame(function () {
-        stg.scrollLeft = Math.max(0, currentB.offsetLeft - stg.clientWidth / 2);
-        // Leave room below the lowest bushes for the game name and earned stars.
-        if (pl.id==='meadow') stg.scrollTop = stg.scrollHeight - stg.clientHeight;
-      });
+      requestAnimationFrame(function () { frameTrail(stg); });
     }
+    if (pl.id === 'meadow' && A.MeadowCinematic) A.MeadowCinematic.enhanceMeadowMap(stg, board, { pl: pl, L: L, cur: cur, P: P, choose: choose, sound: sound });
     sel = Math.max(0, L.indexOf(cur)); focusSel();
   }
   function items() { return A.$$(view === 'world' ? '.s2-place' : '.s2-lv', root); }
@@ -361,7 +426,7 @@
   function choose(i) {
     busy = true; sound('pop'); var boss = S2.isBoss(i), pl = S2.PLACES[S2.placeOfStop(i)];
     if (trailActivity(i) && i!==S2.LEVELS[1][4]) return trailStop(i);
-    var go = function () { busy = false; close(); var f = resolveFn; resolveFn = null; if (f) f(i); };
+    var go = function () { busy = false; close(); if (pl.id === 'meadow' && A.MeadowCinematic) A.MeadowCinematic.transitionToGame(document.getElementById('game')); var f = resolveFn; resolveFn = null; if (f) f(i); };
     if (!boss || pl.art) return go();
     // the mini boss: a bigger fun challenge, never scary, no pressure (any result is fine; try again any time)
     UI.card({ cls: 'storycard s2boss', tag: pl.emoji + ' ' + pl.name, title: 'Mini boss: ' + pl.boss + '!', art: '<div class="jump"><img src="' + img(S2.hero(P), 'happy') + '" alt="" style="width:150px"></div><div class="s2-bossart">' + pl.bossEmoji + '</div>',
@@ -393,7 +458,7 @@
       .then(function (yes) { if (yes) { S2.switchHero(P, id); A.Store.save(); render(); } });
   }
   function onKey(e) {
-    if (!isOpen() || busy || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
+    if (!isOpen() || busy || A.StoryWelcome?.active() || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'a' || k === 'A') { sel = Math.max(0, sel - 1); focusSel(); }
@@ -404,24 +469,35 @@
     else used = false;
     if (used) { e.preventDefault(); e.stopPropagation(); }
   }
-  function close() { clearZoom(); if (root) root.classList.remove('on'); }
+  function close() { A.StoryWelcome?.stop(); clearZoom(); if (A.MeadowCinematic) A.MeadowCinematic.teardownMap(); if (root) root.classList.remove('on'); }
   function TOD() { return !!(P && A.toddler && A.toddler(P)); }   // toddler mode: straight to the current place, big buttons
   function open(p, o) {
     o = o || {}; P = p; S2.migrate(p); if (!root) build(); busy = false; root.classList.toggle('s2-tod', TOD());
     var sd = ST.data(p); sd.seen = sd.seen || {}; sd.seen.prologue = sd.seen.prologue || Date.now();   // the picture book is the prologue in v2
     root.classList.add('on'); var to = o.to != null ? +o.to : null, k = to != null ? S2.placeOfStop(to) : -1;
+    const welcome=A.StoryWelcome?.takeEntry() && !TOD() && o.from==null && to==null;
+    let arrival=Promise.resolve();
     if (k >= 0 && S2.reached(p, k)) {
       var dest = S2.done(p, k) && S2.reached(p, k + 1) && o.from != null && S2.isBoss(+o.from) ? k + 1 : k;
-      if (dest !== k) { view = 'world'; render(); say(['s2_new_place', { id:'map_'+S2.PLACES[dest].id, text: S2.PLACES[dest].name + '!' }]); switchWorld(k, dest); }
+      if (dest !== k) {
+        const next=S2.PLACES[dest];
+        say([{id:'map_'+next.id,text:next.name+'!'}]);
+        arrival=switchWorld(k,dest).then(()=>{
+          if(isOpen() && placeK===dest)root.querySelector('.s2-lv.cur')?.focus({preventScroll:true});
+        });
+      }
       else { placeK = dest; view = 'place'; openPlace(placeK, true); }
     }
     else if (TOD() && S2.currentPlace(p) >= 0) { openPlace(S2.currentPlace(p), true); say([{ id:'map_'+S2.PLACES[S2.currentPlace(p)].id, text: S2.PLACES[S2.currentPlace(p)].name + '!' }]); }
-    else { view = 'world'; render(); say(['s2_world']); }
+    else { view = 'world'; render(); if(!welcome)say(['s2_world']); }
     if (o.from != null && S2.isBoss(+o.from) && S2.waiting(p)) say(['s2_tomorrow']);
     A.Store.save();
-    var chain = Promise.resolve();
+    var chain = arrival;
     if (A.StoryBook && !A.StoryBook.seen(p)) chain = chain.then(function () { return A.StoryBook.maybeAuto(p); });
-    chain.then(askNew);
+    // A skip always means straight to the map. Never stack a second story
+    // on top of the first visit's book or interrupt a level return.
+    if(welcome)chain=chain.then(book=>isOpen() && view==='world' && A.StoryWelcome.play(root,p,book));
+    chain.then(()=>{if(isOpen())return askNew();});
     return new Promise(function (res) { resolveFn = res; });
   }
   /* Art boss panels: explicit buttons, optional narration, keyboard/touch parity. Locked art is never composited with a face. */
@@ -434,12 +510,15 @@
         var go = (b[0] === 'next' || b[0] === 'retry' || b[0] === 'rematch') ? ' s2-go' : (b[0] === 'skip' ? ' s2-skip' : '');
         return '<button class="bigbtn' + go + hit + '" data-action="' + b[0] + '">' + A.esc(b[1]) + '</button>';
       }).join('');
-      var ov = A.el('<div class="' + cls + '" role="dialog" aria-modal="true" aria-label="' + A.esc(o.title) + '"><div class="s2-story-card"><h2>' + A.esc(o.silTitle || o.title) + '</h2>' + o.art + '<p>' + A.esc(o.text) + '</p><div class="s2-story-actions">' + btns + '<button class="s2-read s2-hit" data-action="read">Hear again</button></div></div></div>');
+      var spk = o.speaker ? '<div class="mc-speaker-pill" aria-label="Speaker: ' + A.esc(o.speaker.name) + '">' + (o.speaker.img ? '<img class="mc-speaker-ico" alt="" src="' + o.speaker.img + '">' : '') + '<span class="mc-speaker-name">' + A.esc(o.speaker.name) + '</span></div>' : '';
+      var ov = A.el('<div class="' + cls + '" role="dialog" aria-modal="true" aria-label="' + A.esc(o.title) + '"><div class="s2-story-card"><h2>' + A.esc(o.silTitle || o.title) + '</h2>' + o.art + spk + '<p>' + A.esc(o.text) + '</p><div class="s2-story-actions">' + btns + '<button class="s2-read s2-hit" data-action="read">Hear again</button></div></div></div>');
+      var footfalls = [];
+      function stopSteps() { footfalls.forEach(clearTimeout); footfalls = []; }
       var done = false, unveiled = !o.reveal || reduceMotion(), revealTimer = 0;
       function setTitle(s) { var h = ov.querySelector('h2'); if (h) h.textContent = s; ov.setAttribute('aria-label', s); }
       function unveil() {
         if (unveiled) return;
-        unveiled = true;
+        stopSteps(); unveiled = true;
         if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; }
         ov.classList.remove('is-sil'); ov.classList.add('is-on');
         if (o.title) setTitle(o.title);
@@ -452,7 +531,7 @@
         V.stop();
         say([{id:o.clip, text:(unveiled ? o.title : (o.silTitle || o.title))+'. '+o.text}],requested?'tap':'name');
       }
-      function finish(value) { if (done) return; done = true; unveiled = true; if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; } V.stop(); if (o.reveal) A.StoryMap2.revealState = null; document.removeEventListener('keydown', key, true); ov.remove(); UI.cardOpen = !!document.querySelector('.overlay.on'); if (prior && prior.isConnected) prior.focus({ preventScroll: true }); resolve(value); }
+      function finish(value) { if (done) return; stopSteps(); done = true; unveiled = true; if (revealTimer) { clearTimeout(revealTimer); revealTimer = 0; } V.stop(); if (o.reveal) A.StoryMap2.revealState = null; document.removeEventListener('keydown', key, true); ov.remove(); UI.cardOpen = !!document.querySelector('.overlay.on'); if (prior && prior.isConnected) prior.focus({ preventScroll: true }); resolve(value); }
       function key(e) {
         if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return finish(o.buttons.some(function (b) { return b[0] === 'skip'; }) ? 'skip' : o.buttons.some(function (b) { return b[0] === 'map'; }) ? 'map' : o.buttons[0][0]); }
         if (e.key === 'Tab') { var bs = A.$$('button', ov), at = bs.indexOf(document.activeElement); e.preventDefault(); e.stopImmediatePropagation(); bs[(at + (e.shiftKey ? bs.length - 1 : 1)) % bs.length].focus(); }
@@ -470,9 +549,21 @@
       });
       if (o.reveal && !reduceMotion()) {
         ov.classList.add('is-sil'); A.StoryMap2.revealState = 'sil';
-        revealTimer = setTimeout(unveil, REVEAL_MS);
-      } else if (o.reveal) { ov.classList.add('is-on'); A.StoryMap2.revealState = 'on'; }
-      document.body.appendChild(ov); UI.cardOpen = true; document.addEventListener('keydown', key, true);
+        if (o.entry) {
+          [260, 990, 1710].forEach(function (ms, i) {
+            footfalls.push(setTimeout(function () {
+              if (done || unveiled) return;
+              tone(o.entry[1][i], o.entry[1][i] * o.entry[2], .24, 'triangle', .13 + .03*i);
+              if (i === 1) setTitle('Who’s there?');
+            }, ms));
+          });
+        }
+        revealTimer = setTimeout(unveil, o.entry ? 2480 : REVEAL_MS);
+      } else if (o.reveal) { setTitle(o.title); ov.classList.add('is-on'); A.StoryMap2.revealState = 'on'; }
+      // Insert into the mounted stage directly. Reparenting a focused
+      // dialog after insertion would drop keyboard focus on the body.
+      (A.Stage?.root() || document.body).appendChild(ov);
+      UI.cardOpen = true; document.addEventListener('keydown', key, true);
       if (ov.classList.contains('is-on')) requestAnimationFrame(function () { fitFaceoff(ov); });
       var focusBtn = ov.querySelector(o.reveal && !unveiled ? '.s2-skip' : 'button'); if (focusBtn) focusBtn.focus();
       if (!o.reveal || reduceMotion()) read();
@@ -489,65 +580,85 @@
     var src = A.StoryArt ? A.StoryArt.faceoffURL(pl.id, o) : S2.artURL(pl, 'portrait');
     var heroStyle = '';
     if (pack && pack.hero && pack.size) {
-      var W = pack.size[0], H = pack.size[1], h = pack.hero, b = pack.boss;
-      var ground = h.ground_y != null ? h.ground_y : h.anchor[1];
-      var rec = h.recommended_height || (h.bbox && h.bbox[3]) || 340;
-      var ax0 = h.anchor[0], VIS = 0.4, margin = W * 0.025;
-      var bossLeft = (b && b.bbox) ? b.bbox[0] : W * 0.55;
-      var bossH = (b && (b.height || (b.bbox && b.bbox[3]))) || rec * 1.2;
-      var maxH = Math.min(rec * 1.2, ground - H * 0.06, bossH);
-      var preferGap = Math.max(rec * 0.16, W * 0.04), minGap = Math.max(32, W * 0.035);
-      function fit(sz, g) {
-        var a = Math.min(ax0, bossLeft - g - VIS * sz);
-        if (a < VIS * sz + margin) { sz = (bossLeft - g - margin) / (2 * VIS); a = VIS * sz + margin; }
-        return { a: a, s: sz };
-      }
-      var p = fit(maxH, preferGap);
-      if (p.s < rec) p = fit(maxH, minGap);
-      if (p.s < rec) p = fit(rec, minGap);
-      heroStyle = 'left:' + (p.a / W * 100) + '%;top:' + (ground / H * 100) + '%;height:' + (Math.max(p.s, 80) / H * 100) + '%';
+      const [width,height]=pack.size, h=pack.hero;
+      const ground=h.ground_y ?? h.anchor[1];
+      heroStyle='left:'+(h.anchor[0]/width*100)+'%;top:'+(ground/height*100)+
+        '%;height:'+(h.recommended_height/height*100)+'%';
     }
-    return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '">' +
+    return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '" data-hero="' + A.esc(heroId) + '">' +
       '<img class="s2-faceoff-bg" alt="" src="' + src + '">' +
-      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, 'happy') + '" style="' + heroStyle + '"></div>';
+      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, 'oops') + '" style="' + heroStyle + '"></div>';
   }
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow
     if (rematch) return '<img class="s2-portrait" alt="' + A.esc(pl.boss) + ' is ready for a rematch" src="' + S2.artURL(pl, 'portrait_rematch') + '"><div class="s2-vs"><img class="s2-reveal-hero" alt="" src="' + img(heroId, 'happy') + '"><img class="s2-reveal-boss" alt="' + A.esc(pl.boss) + '" src="' + S2.artURL(pl, 'portrait_rematch') + '"></div>';
-    var sil = A.StoryArt ? A.StoryArt.silhouetteURL(pl.id) : S2.artURL(pl, 'locked_scene');
+    var sil = S2.artURL(pl, 'portrait');
     return '<div class="s2-reveal-frame">' +
       '<div class="s2-sil-wrap"><img class="s2-reveal-sil" alt="A silhouette is waiting" src="' + sil + '"></div>' +
       faceoffArt(pl, heroId) +
       '</div>';
   }
+  // Opening caption, three beats and pitch sweep for each entrance.
+  var entries = {
+    meadow: ['Thump…', [165,150,135], .48],
+    lagoon: ['Splash!', [300,480,660], 1.55],
+    hills: ['Up, up…', [262,330,392], 1.1],
+    woods: ['Rustle…', [330,247,330], .8],
+    peaks: ['Flip!', [294,440,588], 1.5],
+    bay: ['Roll…', [220,185,147], .7],
+    caves: ['Rumble…', [196,147,98], .55]
+  };
   function encounter(p, i) {
     var k = S2.placeOfStop(i), pl = S2.PLACES[k], rematch = S2.bossBeaten(p, k), heroId = S2.hero(p);
     if (rematch) {
       return bossPanel({ cls: 's2-reveal s2-reveal-on s2-rematch', title: 'Rematch: ' + pl.boss,
         art: revealArt(pl, heroId, true),
+        speaker: pl.id === 'meadow' ? { name: pl.boss, img: S2.artURL(pl, 'portrait_rematch') } : null,
         clip:pl.id==='meadow'?'bramble_rematch':undefined, text: pl.boss + ' is ready to play again! Same skills, a few more snacks. Take your time.',
         buttons: [['next', 'Go']] });
     }
-    return bossPanel({ cls: 's2-reveal', reveal: true, silTitle: 'Look!', title: pl.boss,
+    var meadow = pl.id === 'meadow';
+    if (meadow && A.MeadowCinematic) {
+      return A.MeadowCinematic.playBrambleIntro({ pl: pl, heroId: heroId, profile: p, fitFaceoff: fitFaceoff, faceoffHTML: faceoffArt(pl, heroId) });
+    }
+    return bossPanel({ cls: 's2-reveal boss-entry enter-' + pl.id, reveal: true,
+      entry: entries[pl.id], silTitle: entries[pl.id][0], title: pl.boss,
       art: revealArt(pl, heroId, false),
-      clip:pl.id==='meadow'?'bramble_start':undefined, text: k===0 ? S2.heroName(heroId)+', I spilled my jam! Each right answer clears a step. Help me free our friend!' : 'A picnic friend is waiting. Take your time, then tap Go!',
-      buttons: [['next', 'Go'], ['skip', 'Skip']] });
+      clip:meadow?'meadow_rescue':undefined, text: meadow ? 'Dora Dumpling calls out: “Help! Bramble’s jam blocks the path. Each right answer clears a step. Can you reach me?”' : 'A picnic friend is waiting. Take your time, then tap Go!',
+      buttons: [['next', meadow ? 'Help Dora' : 'Go'], ['skip', 'Skip']] });
   }
   function retryBoss(p, i) {
     var pl = S2.PLACES[S2.placeOfStop(i)];
     return bossPanel({ title: 'Nice try with ' + pl.boss + '!', art: '<img class="s2-portrait" alt="' + pl.boss + '" src="' + S2.artURL(pl, S2.bossBeaten(p, pl.ix) ? 'portrait_rematch' : 'portrait') + '">',
       clip:pl.id==='meadow'?'bramble_retry':undefined, text: pl.id==='meadow' ? S2.flavor(p).boss+' We can clear the jam together!' : 'Every try is practice. Play again or explore the map!', buttons: [['retry', 'Try again'], ['map', 'Back to map']] });
   }
-  function victory(p, i, rescue) {
-    var pl = S2.PLACES[S2.placeOfStop(i)], name = S2.heroName(pl.art.friend), chain = Promise.resolve();
-    if (rescue.first) {
-      chain = bossPanel({ cls: 's2-win', title: pl.boss + ' steps aside!', art: sceneArt(pl, 'defeat'), clip:pl.id==='meadow'?'bramble_win':undefined, text: pl.id==='meadow' ? 'The jam is gone! '+S2.heroName(S2.hero(p))+' and Bramble cleared the path together!' : 'You did it! The way is open. Our picnic friend can come out!', buttons: [['next', 'Continue']] }).then(function () {
-        if (rescue.fresh) return A.Rewards.celebrateRescue(p, rescue.friend);
-        return bossPanel({ cls: 's2-win', title: name + ' is safe!', art: sceneArt(pl, 'defeat', true), text: name + ' is safe and says thanks!', buttons: [['next', 'Hooray!']] });
-      });
+  const invitations={
+    "trail_meadow": "I saw our picnic blanket sail toward Lemonade Lagoon. Follow those bubbles!",
+    "trail_lagoon": "A trail of crumbs leads up to Muffin Hills. Let's see who left it!",
+    "trail_hills": "Did you hear that crunch? Someone is calling from Pretzel Grove!",
+    "trail_woods": "Look up! Our picnic flag is waving over Pancake Peaks!",
+    "trail_peaks": "I spotted a little boat down in Melon Bay. Let's follow the river!",
+    "trail_bay": "Those tiny footprints lead right into Cookie Caves. Bring a light!",
+    "trail_caves": "We found our friends! Spread out the blanket. It's picnic time!"
+};
+  async function victory(p,i,rescue) {
+    const k=S2.placeOfStop(i), pl=S2.PLACES[k], name=S2.heroName(pl.art.friend);
+    const onward=rescue.first && S2.done(p,k) && S2.reached(p,k+1) && S2.PLACES[k+1];
+    if(rescue.first){
+      const meadow=pl.id==='meadow';
+      await bossPanel({cls:'s2-win',title:pl.boss+' steps aside!',art:sceneArt(pl,'defeat'),
+        clip:meadow?'bramble_win':'trail_cleared',
+        text:meadow?'The jam is gone! '+S2.heroName(S2.hero(p))+' and Bramble cleared the path together!':
+          'You did it! The way is open. Our picnic friend can come out!',buttons:[['next','Continue']]});
+      if(rescue.fresh)await A.Rewards.celebrateRescue(p,rescue.friend);
     }
-    return chain.then(function () { return bossPanel({ cls: 's2-win', title: rescue.first ? 'Back together!' : 'You did it!', art: sceneArt(pl, 'defeat', true),
-      clip:pl.id==='meadow'?'bramble_back':undefined, text: name + ' is safe. Play ' + pl.boss + ' again or explore the map.', buttons: [['map', 'Back to map'], ['rematch', 'Rematch']] }); });
+    // Use the final rescue card for the friend's invitation. No extra tap.
+    const invite=onward || (rescue.first && S2.finished(p));
+    const clip=invite?'trail_'+pl.id:'trail_replay';
+    return bossPanel({cls:'s2-win s2-reunion',title:invite?name+' says…':name+' is safe!',
+      art:sceneArt(pl,'defeat',true),clip,
+      text:invitations[clip] || 'Our friend is safe. Play again or head back to the map.',
+      buttons:[[onward?'next':'map',onward?'Go to '+onward.name:'Back to map'],['rematch','Rematch']]});
   }
   function resumeZoom() { var f = A.StoryMap2._resume; A.StoryMap2._resume = null; if (f) f(); }
   A.StoryMap2 = { retryBoss: retryBoss, encounter: encounter, victory: victory, open: open, close: close, isOpen: isOpen, render: function () { render(); }, openPlace: openPlace, friendPanel: friendPanel, back: back, choose: choose, sound: sound, view: function () { return view; }, place: function () { return placeK; }, lastSound: null, lastPlace: null, lastSwitch: null, lastZoom: null, lastZoomPhase: null, revealState: null, _resume: null, zooming: function () { return zooming; }, zoomIntoPlace: function (k, o) { return zoomIntoPlace(k, o); }, switchWorld: function (a, b, o) { return switchWorld(a, b, o); }, resumeZoom: resumeZoom, reduceMotion: reduceMotion };

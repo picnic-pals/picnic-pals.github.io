@@ -15,6 +15,7 @@
   var provider = null;
 
   function profile() { try { return A.Store && A.Store.active ? A.Store.active() : null; } catch (e) { return null; } }
+  function shortScreen() { return window.innerHeight <= 620 && (window.innerWidth > window.innerHeight || window.innerHeight <= 500); }
   function reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   // Three distinct independent solves and a successful delayed review since the last miss/help.
@@ -169,6 +170,7 @@
   Strip.prototype.showPacked = function () {
     var self = this;
     this.packed = true;
+    this.d.classList.add('ppIsPacked');
     var end = document.createElement('div');
     end.className = 'ppPacked';
     end.setAttribute('role', 'status');
@@ -183,7 +185,18 @@
     // Show the celebration inside the card, above the lesson buttons, so every lesson control stays usable.
     var anchor = this.activity === 'grade3' ? this.d.querySelector('.trailBody') : this.d.querySelector(':scope > footer');
     if (anchor) anchor.before(end); else this.d.appendChild(end);
-    try { end.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    // Sideways phones: the lesson may have scrolled (Grade 3 scrolls to its feedback), which pushed
+    // "Picnic packed!" off the top. Start at the top so the celebration is the first thing seen.
+    if (shortScreen()) { try { this.d.scrollTop = 0; } catch (e) {} }
+    else {
+      try {
+        // Only scroll when the celebration or the lesson button under it is out of view, so the header stays put.
+        var er = end.getBoundingClientRect(), dr = this.d.getBoundingClientRect();
+        var foot = this.activity === 'grade3' ? null : this.d.querySelector(':scope > footer');
+        var fb = foot ? foot.getBoundingClientRect().bottom : er.bottom;
+        if (fb > dr.bottom + 1 || er.top < dr.top - 1) end.scrollIntoView({ block: 'nearest' });
+      } catch (e) {}
+    }
     if (!reduced()) confetti(end);
     if (A.Audio && A.Audio.sfx) { try { A.Audio.sfx('yay'); } catch (e) {} }
     var keep = end.querySelector('.ppKeep');
@@ -194,6 +207,7 @@
   Strip.prototype.hidePacked = function () {
     var end = this.d.querySelector(':scope > .ppPacked');
     if (end) end.remove();
+    this.d.classList.remove('ppIsPacked');
     this.packed = false; this.filled = 0;
     this.paintBasket();
     this.face('happy');
@@ -233,8 +247,11 @@
       if (s.packedSig != null && sig !== s.packedSig) s.hidePacked();
       else if (s.packedSig == null) s.packedSig = sig;
     } else s.packedSig = null;
+    // Grade 3 scrolls its feedback into view just after the celebration appears; keep the celebration in view.
+    if (s.packed && shortScreen() && s.d.scrollTop !== 0) s.d.scrollTop = 0;
     if (s.activity === 'math') decorateMathMenu(s.d);
     if (s.activity === 'grade3') decorateGrade3Map(s.d);
+    try { handsOn(s.d, s.activity); } catch (e) { if (window.console) console.warn('picnic-pal hands', e); }
   }
 
   function decorateMathMenu(d) {
@@ -255,6 +272,270 @@
       if (want && !has) b.appendChild(ribbon('Mastered'));
       if (!want && has) has.remove();
     });
+  }
+
+
+  // ---------- Idea 3: hands-on pieces (tap or drag) ----------
+  // Presentation and input only. Every hands-on action presses the lesson's own button for that same step
+  // ("Move one", "Count one", a basket in Share equally), so teaching, scoring and records stay exactly as they are.
+  // Pieces work by tap (piece then spot, or spot then piece), by drag, by keyboard, with touch or a mouse.
+  var handsSel = null; // { d, kind, el }
+  function lessonButton(d, label) {
+    var list = d.querySelectorAll('footer button');
+    for (var i = 0; i < list.length; i++) if (list[i].textContent.trim() === label && !list[i].disabled) return list[i];
+    return null;
+  }
+  function promote(node, label, role) {
+    if (!node || node.tagName === 'BUTTON') return node;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = node.className;
+    b.setAttribute('aria-label', label);
+    b.dataset.ppHands = role;
+    node.parentNode.replaceChild(b, node);
+    return b;
+  }
+  function clearSel(d) {
+    if (handsSel && handsSel.d === d) handsSel = null;
+    d.querySelectorAll('.ppSel').forEach(function (x) { x.classList.remove('ppSel'); x.removeAttribute('aria-pressed'); });
+    d.classList.remove('ppHasSel');
+  }
+  function select(d, el, kind) {
+    clearSel(d);
+    handsSel = { d: d, kind: kind, el: el };
+    el.classList.add('ppSel');
+    el.setAttribute('aria-pressed', 'true');
+    d.classList.add('ppHasSel');
+  }
+  function press(btn) {
+    if (!btn || !btn.isConnected || btn.disabled) return;
+    // Keep keyboard focus inside the lesson: the lesson redraws its picture, which would drop focus to the page.
+    var d = btn.closest('dialog');
+    var hadFocus = d && d.contains(document.activeElement) && document.activeElement !== document.body;
+    var handsFocus = hadFocus && document.activeElement.hasAttribute('data-pp-hands');
+    btn.click();
+    if (!handsFocus || !d.isConnected) return;
+    Promise.resolve().then(function () {
+      setTimeout(function () {
+        if (d.contains(document.activeElement) && document.activeElement !== d) return;
+        var next = d.querySelector('.model [data-pp-hands="piece"], .model [data-pp-hands="tap"], .model button.appleBasket:enabled') ||
+          d.querySelector('footer button.primary, footer button');
+        if (next) { try { next.focus({ preventScroll: true }); } catch (e) {} }
+      }, 0);
+    });
+  }
+
+  // Make Ten guided: orange dots below the ten-frame move into the empty spaces.
+  function handsMakeTen(d) {
+    var move = lessonButton(d, 'Move one');
+    var model = d.querySelector('.model');
+    if (!move || !model) return;
+    var frame = model.querySelector('.frame'), pool = model.querySelector('.pool');
+    if (!frame || !pool) return;
+    model.classList.add('ppHands');
+    pool.querySelectorAll('i.orange').forEach(function (dot, i) {
+      promote(dot, 'Orange dot ' + (i + 1) + '. Drag it into the frame, or tap it and then tap the frame.', 'piece');
+    });
+    var spots = frame.querySelectorAll('i:not(.green):not(.orange)');
+    spots.forEach(function (spot) { promote(spot, 'Empty space in the ten-frame', 'spot'); });
+    frame.dataset.ppDrop = 'frame';
+    pool.querySelectorAll('[data-pp-hands="piece"]').forEach(function (piece) {
+      if (piece.dataset.ppBound) return;
+      piece.dataset.ppBound = '1';
+      bindPiece(d, piece, function () { return d.querySelector('.model .frame'); }, function () { return lessonButton(d, 'Move one'); });
+    });
+    frame.querySelectorAll('[data-pp-hands="spot"]').forEach(function (spot) {
+      if (spot.dataset.ppBound) return;
+      spot.dataset.ppBound = '1';
+      spot.addEventListener('click', function () {
+        if (handsSel && handsSel.d === d && handsSel.kind === 'piece') { clearSel(d); press(lessonButton(d, 'Move one')); return; }
+        if (handsSel && handsSel.el === spot) { clearSel(d); return; }
+        select(d, spot, 'spot');
+      });
+    });
+  }
+
+  // Counting, Number bonds, Subtraction, Doubles, Place value: tapping the dot or space does the lesson's one step.
+  var STEP_LESSONS = {
+    'Counting': { verb: 'Count one', pick: 'i.orange', label: 'Dot. Tap to count it.' },
+    'Number bonds': { verb: 'Fill one', pick: 'i:not(.green):not(.orange)', label: 'Empty space. Tap to fill it.' },
+    'Subtraction': { verb: 'Take one', pick: 'i.green', label: 'Dot. Tap to take it away.' },
+    'Doubles': { verb: 'Match one', pick: '.pool i:not(.green):not(.orange)', label: 'Empty space. Tap to match one.' },
+    'Place value': { verb: 'Add one', pick: '.pool i:not(.green):not(.orange)', label: 'Empty space. Tap to add one.' }
+  };
+  function handsSteps(d, title) {
+    var cfg = STEP_LESSONS[title];
+    if (!cfg || !lessonButton(d, cfg.verb)) return;
+    var model = d.querySelector('.model');
+    if (!model) return;
+    model.classList.add('ppHands');
+    model.querySelectorAll(cfg.pick).forEach(function (dot) {
+      var b = promote(dot, cfg.label, 'tap');
+      if (b.dataset.ppBound) return;
+      b.dataset.ppBound = '1';
+      b.addEventListener('click', function () { press(lessonButton(d, cfg.verb)); });
+    });
+  }
+
+  // Share equally: an apple to drag into a basket, or tap the apple then a basket. Tapping a basket still works.
+  function handsShare(d) {
+    var model = d.querySelector('.model');
+    if (!model || !lessonButton(d, 'Give one to each')) return;
+    var baskets = model.querySelectorAll('button.appleBasket');
+    if (!baskets.length) return;
+    var cap = model.querySelector('.basketCaption');
+    var left = cap ? parseInt(cap.textContent, 10) : 0;
+    var tray = model.querySelector('.ppAppleTray');
+    if (!tray) {
+      tray = document.createElement('div');
+      tray.className = 'ppAppleTray';
+      var grid = model.querySelector('.basketGrid');
+      if (grid) grid.after(tray); else model.appendChild(tray);
+    }
+    var want = Math.max(1, Math.min(isNaN(left) ? 1 : left, 6));
+    while (tray.children.length > want) tray.lastChild.remove();
+    while (tray.children.length < want) {
+      var apple = document.createElement('button');
+      apple.type = 'button';
+      apple.className = 'ppApple';
+      apple.dataset.ppHands = 'piece';
+      apple.setAttribute('aria-label', 'Apple. Drag it into a basket, or tap it and then tap a basket.');
+      apple.innerHTML = '<i aria-hidden="true"></i>';
+      tray.appendChild(apple);
+    }
+    model.classList.add('ppHands');
+    tray.querySelectorAll('.ppApple').forEach(function (apple) {
+      if (apple.dataset.ppBound) return;
+      apple.dataset.ppBound = '1';
+      bindPiece(d, apple, function (target) {
+        var basket = target && target.closest ? target.closest('button.appleBasket') : null;
+        return basket;
+      }, function (basket) { return basket && !basket.disabled ? basket : null; }, true);
+    });
+    baskets.forEach(function (basket) {
+      basket.dataset.ppDrop = 'basket';
+      if (basket.dataset.ppSpotBound) return;
+      basket.dataset.ppSpotBound = '1';
+      basket.addEventListener('click', function () {
+        // The lesson's own handler already gives this basket an apple; just clear any selection.
+        if (handsSel && handsSel.d === d) clearSel(d);
+      }, true);
+    });
+  }
+
+  // Pointer drag + tap for a piece. dropZone(target) finds the drop area under a point; action(zone) gives the button to press.
+  function bindPiece(d, piece, dropZone, action, zoneIsButton) {
+    var start = null, ghost = null, dragging = false, pid = null;
+    function zoneAt(x, y) {
+      var el = document.elementFromPoint(x, y);
+      if (!el) return null;
+      if (zoneIsButton) { var bk = el.closest && el.closest('button.appleBasket'); return bk && d.contains(bk) ? bk : null; }
+      var f = el.closest && el.closest('.frame');
+      return f && d.contains(f) ? f : null;
+    }
+    function highlight(zone) {
+      d.querySelectorAll('.ppOver').forEach(function (x) { if (x !== zone) x.classList.remove('ppOver'); });
+      if (zone && !zone.disabled) zone.classList.add('ppOver');
+    }
+    function endGhost(back) {
+      if (!ghost) return;
+      var g = ghost; ghost = null;
+      if (back && !reduced()) {
+        var r = piece.getBoundingClientRect();
+        g.style.transition = 'transform .18s ease-out';
+        g.style.transform = 'translate(' + (r.left + r.width / 2) + 'px,' + (r.top + r.height / 2) + 'px) scale(.8)';
+        setTimeout(function () { g.remove(); }, 190);
+      } else g.remove();
+    }
+    piece.addEventListener('pointerdown', function (e) {
+      if (e.button != null && e.button > 0) return;
+      start = { x: e.clientX, y: e.clientY }; dragging = false; pid = e.pointerId;
+      try { piece.setPointerCapture(pid); } catch (err) {}
+    });
+    piece.addEventListener('pointermove', function (e) {
+      if (!start || e.pointerId !== pid) return;
+      var dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!dragging && Math.hypot(dx, dy) < 8) return;
+      if (!dragging) {
+        dragging = true;
+        piece.classList.add('ppDragging');
+        ghost = piece.cloneNode(true);
+        ghost.className = piece.className + ' ppGhost';
+        ghost.removeAttribute('id');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.tabIndex = -1;
+        d.appendChild(ghost);
+      }
+      e.preventDefault();
+      ghost.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px) scale(1.15)';
+      highlight(zoneAt(e.clientX, e.clientY));
+    });
+    function finish(e, cancelled) {
+      if (!start || (e && e.pointerId !== pid)) return;
+      var wasDrag = dragging;
+      start = null; dragging = false;
+      piece.classList.remove('ppDragging');
+      highlight(null);
+      if (wasDrag) {
+        var zone = cancelled ? null : zoneAt(e.clientX, e.clientY);
+        var btn = zone ? action(zone) : null;
+        endGhost(!btn);
+        piece.dataset.ppSkipClick = '1';
+        setTimeout(function () { delete piece.dataset.ppSkipClick; }, 350);
+        if (btn) { clearSel(d); press(btn); }
+        return;
+      }
+      endGhost(false);
+    }
+    piece.addEventListener('pointerup', function (e) { finish(e, false); });
+    piece.addEventListener('pointercancel', function (e) { finish(e, true); });
+    piece.addEventListener('click', function (e) {
+      if (piece.dataset.ppSkipClick) { e.preventDefault(); return; }
+      // Keyboard or tap.
+      if (zoneIsButton) {
+        // Tap an apple: select it, then tap a basket. Tap it again to put it back.
+        if (handsSel && handsSel.el === piece) { clearSel(d); return; }
+        select(d, piece, 'piece');
+        return;
+      }
+      if (handsSel && handsSel.d === d && handsSel.kind === 'spot') { clearSel(d); press(action(null)); return; }
+      if (handsSel && handsSel.el === piece) {
+        // Second tap on the same dot: move it, so a plain double tap also works.
+        clearSel(d); press(action(null)); return;
+      }
+      select(d, piece, 'piece');
+    });
+    // Keyboard on a basket after selecting an apple is the basket's own Enter/click, handled by the lesson.
+    piece.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && handsSel && handsSel.el === piece) { clearSel(d); e.stopPropagation(); }
+    });
+  }
+
+  function handsActive(d) {
+    var h = d.querySelector('h2'), title = h ? h.textContent.trim() : '';
+    if (d.classList.contains('ppIsPacked')) return false;
+    if (lessonButton(d, 'Move one') && d.querySelector('.model .pool') && d.querySelector('.model .frame')) return true;
+    if (STEP_LESSONS[title] && lessonButton(d, STEP_LESSONS[title].verb)) return true;
+    if (lessonButton(d, 'Give one to each') && d.querySelector('.model button.appleBasket')) return true;
+    return false;
+  }
+  function handsOn(d, activity) {
+    if (activity !== 'math' || !d.isConnected) return;
+    if (handsSel && handsSel.d === d && !handsSel.el.isConnected) clearSel(d);
+    var h = d.querySelector('h2');
+    var title = h ? h.textContent.replace(/^\s*\S?\s*/, '').trim() : '';
+    title = h ? h.textContent.trim() : '';
+    if (d.classList.contains('ppIsPacked')) { clearSel(d); d.querySelector('.model')?.classList.remove('ppHands'); return; }
+    var model = d.querySelector('.model');
+    // Only touch the picture when something changes, so these layout updates never loop on themselves.
+    var sharing = !!lessonButton(d, 'Give one to each') && !!model && !!model.querySelector('button.appleBasket');
+    if (model && !sharing) model.querySelector('.ppAppleTray')?.remove();
+    if (model && model.classList.contains('ppHands') && !handsActive(d)) model.classList.remove('ppHands');
+    handsMakeTen(d);
+    handsSteps(d, title);
+    handsShare(d);
+    // Share equally: a selected apple plus a basket tap is handled by the basket's own click.
+    if (handsSel && handsSel.d === d && handsSel.kind === 'spot' && !d.querySelector('.ppSel')) clearSel(d);
   }
 
   var strips = new WeakMap();

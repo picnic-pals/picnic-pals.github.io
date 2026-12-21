@@ -13,17 +13,25 @@ done
 kill -0 "$server"
 curl -fsS "$TEST_URL" >/dev/null
 node tests/learning.cjs
+node tests/learning-scenarios.cjs
 node tests/variety.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs
 node tests/placement.cjs
 node tests/phonics.cjs
+node tests/spelling.cjs
 node tests/family.cjs
 node tests/retention.cjs
 node tests/story-review.cjs
 node tests/third.cjs
 node tests/meadow.cjs
+node tests/meadow-cinematic.cjs
+node tests/world-faceoffs.cjs
 node tests/starts.cjs
 node tests/evidence.cjs
+node tests/cross-game.cjs
 node tests/football.cjs
+node tests/bubble-pace.cjs
 node tests/friend-storybook.cjs
+node tests/navigation.cjs
+node tests/story-welcome.cjs

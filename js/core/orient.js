@@ -78,6 +78,7 @@
   var CSS = '#orientTurn{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:#f3e9ff;' +
     'padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none}' +
     '#orientTurn.on{display:flex}' +
+    '#orientTurn .orient-back{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:1;background:#fff;color:#392859;font:bold 18px/1.3 sans-serif;padding:13px 18px;border-radius:30px;box-shadow:0 3px 0 #c9b2ff;text-decoration:none}' +
     '#orientTurn img{display:block;height:min(88vh,720px);width:auto;max-width:92vw;object-fit:contain;pointer-events:none}' +
     '#orientTurn.rot{flex-direction:column;gap:34px;background:radial-gradient(120% 70% at 50% 38%,#fffdf6 0%,#fff8ec 55%,#ffeed2 100%)}' +
     '#orientTurn .rot-art{width:min(94vw,420px);max-height:60vh;filter:drop-shadow(0 4px 0 rgba(107,68,35,.08));pointer-events:none}' +
@@ -136,13 +137,21 @@
       img.src = art();
     }
   }
+  var back, priorFocus;
   function build() {
     if (ov || !document.documentElement) return;
     try {
       var st = document.createElement('style'); st.id = 'orientCss'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
-      ov = document.createElement('div'); ov.id = 'orientTurn'; ov.setAttribute('role', 'alert'); ov.setAttribute('aria-label', 'Turn your device');
+      ov = document.createElement('div'); ov.id = 'orientTurn'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Turn your device');
       var im = document.createElement('img'); im.alt = 'Turn your device'; im.draggable = false; ov.appendChild(im);
-      ['pointerdown', 'touchstart', 'click', 'contextmenu'].forEach(function (ev) { ov.addEventListener(ev, function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false }); });
+      var q = new URLSearchParams(location.search), story = q.get('mode') === 'story';
+      var stop = q.get('stop');
+      back = document.createElement('a');
+      back.className = 'orient-back';
+      back.href = root + (story ? 'games/munch/index.html?mode=story' + (/^\d+$/.test(stop) ? '&to=' + stop : '') : 'index.html?from=game#games');
+      back.textContent = story ? '‹ Story map' : '‹ Free Play';
+      ov.appendChild(back);
+      ['pointerdown', 'touchstart', 'click', 'contextmenu'].forEach(function (ev) { ov.addEventListener(ev, function (e) { e.stopPropagation(); if (e.target !== back && e.cancelable) e.preventDefault(); }, { passive: false }); });
       document.documentElement.appendChild(ov);   // on <html>, so the stage never scales or moves it
     } catch (e) { ov = null; }
   }
@@ -153,19 +162,25 @@
     var h = document.documentElement;
     if (on) {
       build(); since = Date.now();
-      if (ov) { paintOverlay(); ov.classList.add('on'); }
+      if (ov) { paintOverlay(); priorFocus = document.activeElement; ov.classList.add('on'); back.focus({preventScroll:true}); }
       h.classList.add('orient-hold'); h.dataset.orient = 'turn';
       try { if (A.Voice && A.Voice.stop) A.Voice.stop(); } catch (e) {}
       A.emit && A.emit('orient:block', { want: wanted });
     } else {
       if (ov) ov.classList.remove('on');
+      if (priorFocus && priorFocus.isConnected) priorFocus.focus({preventScroll:true});
+      priorFocus = null;
       h.classList.remove('orient-hold'); h.dataset.orient = 'ok';
       var ms = since ? Date.now() - since : 0; since = 0;
       A.emit && A.emit('orient:unblock', { ms: ms, want: wanted });
     }
   }
   // keys (a keyboard on a tablet) must not move the game behind the overlay
-  ['keydown', 'keyup'].forEach(function (ev) { window.addEventListener(ev, function (e) { if (blockedNow) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); });
+  ['keydown', 'keyup'].forEach(function (ev) { window.addEventListener(ev, function (e) { if (!blockedNow) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (ev !== 'keydown' || !back || e.repeat) return;
+    if (e.key === 'Tab') back.focus();
+    if (e.key === 'Escape' || (e.target === back && (e.key === 'Enter' || e.key === ' '))) back.click(); }, true); });
 
   function eval_(now) {
     clearTimeout(timer); timer = 0;

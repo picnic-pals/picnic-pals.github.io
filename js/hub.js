@@ -161,11 +161,41 @@
   }
 
   /* ---------- screens ---------- */
+  // Transient navigation state only. Keep each player's last tile separate.
+  function returnTile() {
+    const player = A.Store.active();
+    if (!player) return;
+    try {
+      const key = 'picnic.return.' + player.id;
+      const last = sessionStorage.getItem(key);
+      if (!last) return;
+      const tile = Array.from($('#tiles').children).find(t => t.dataset.game === last);
+      sessionStorage.removeItem(key);
+      if (tile) {
+        tile.scrollIntoView({block:'center',inline:'nearest'});
+        tile.focus({preventScroll:true});
+        return true;
+      }
+    } catch (_) {} // Storage may be disabled.
+  }
+  // Cancel pending launches when a child changes screens during the tap animation.
+  var launchTimer = 0;
+  function launch(fn) {
+    if (launchTimer) return;
+    launchTimer = setTimeout(function () { launchTimer = 0; fn(); }, 200);
+  }
   function show(id) {
+    $('#mode').classList.remove('departing');
+    clearTimeout(launchTimer);
+    launchTimer = 0;
     A.$$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
     if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
     var first = (id === 'mode' && A.$('#modeStory')) || (id === 'games' && A.$('#meBtn')) || A.$('#' + id + ' [data-nav], #' + id + ' .kid, #' + id + ' .tile');   // v2p1a: Story first; the game picker keeps its old first focus (not the new Back)
-    setTimeout(function () { if (first && !A.Parent.isOpen()) try { first.focus({ preventScroll: true }); } catch (e) {} }, 30);
+    setTimeout(function () {
+      if (!$('#'+id).classList.contains('on') || A.Parent.isOpen() || A.UI.cardOpen) return;
+      if (id === 'games' && returnTile()) return;
+      if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
+    }, 30);
   }
 
   /* ---------- who's playing: pick a pal, peek, play (player picker B) ---------- */
@@ -487,7 +517,15 @@
       var t = A.el('<button class="tile ' + gm.cls + (tod && gm.toddler ? ' big' : '') + (gm.ready ? '' : ' soon') + '" data-nav data-game="' + gm.id + '"><div class="scene">' + scene(gm, me) + '</div>' +
         (gm.ready ? '<span class="play">Play<i class="pp-tri" aria-hidden="true"></i></span>' : '<span class="ribbon">COMING SOON</span>') + '<span class="tn">' + gm.name + '</span><span class="tsub">' + gm.sub + '</span></button>');
       A.UI.onTap(t, function () {
-        if (gm.ready) { A.Audio.sfx('pop'); A.Voice.say(gm.voice); setTimeout(function () { location.href = gm.href; }, 350); }
+        if (gm.ready) {
+          if (launchTimer) return;
+          A.Audio.sfx('pop'); A.Voice.say(gm.voice);
+          launch(function () {
+            if (!t.isConnected || !$('#games').classList.contains('on') || A.Store.active()?.id !== me.id) return;
+            try { sessionStorage.setItem('picnic.return.' + me.id, gm.id); } catch (_) {}
+            location.href = gm.href;
+          });
+        }
         else { t.classList.remove('nudge'); void t.offsetWidth; t.classList.add('nudge'); A.Audio.sfx('locked'); A.Voice.say(gm.voice); }
       });
       t._say = gm.ready ? gm.say : [{ text: gm.name + ', coming soon' }];
@@ -635,8 +673,15 @@
   }
   $('#modeStory')._say = ['menu_story']; $('#modeFree')._say = ['menu_free'];
   A.UI.tip($('#modeStory'), 'Follow the map from stop to stop on a picnic journey.', { name: 'Story' });
-  A.UI.tip($('#modeFree'), 'Pick any game: Munch, Slugger, your Picnic Spot and more.', { name: 'Free Play' });
-  $('#modeStory').addEventListener('click', function () { var b = $('#modeStory'); A.Blobs.anim(b, 'jump', 600); A.Audio.sfx('pop'); A.Voice.say(['menu_story']); A.Store.save(); setTimeout(function () { location.href = 'games/munch/index.html?mode=story'; }, 450); });
+  A.UI.tip($('#modeFree'), 'Choose Chomp Champ, Snack Slugger, Picnic Spot or another game.', { name: 'Free Play' });
+  $('#modeStory').addEventListener('click', function () {
+    if (launchTimer) return;
+    A.Blobs.anim($('#modeStory'), 'jump', 600);
+    A.Audio.sfx('pop'); A.Voice.say(['menu_story']); A.Store.save();
+    $('#mode').classList.add('departing');
+    launch(function () { location.href = 'games/munch/index.html?mode=story&welcome=1'; });
+  });
+  window.addEventListener('pageshow',()=>$('#mode').classList.remove('departing'));
   $('#modeFree').addEventListener('click', function () { A.Blobs.anim($('#modeFree'), 'jump', 600); A.Audio.sfx('pop'); A.Voice.say(['menu_free']); go('games'); });
   $('#modeBack').addEventListener('click', function () { A.Audio.sfx('tap'); go('players'); A.Voice.say(['hub_whos_playing']); });
   $('#modeMe').addEventListener('click', function () { A.Audio.sfx('tap'); go('players'); A.Voice.say(['hub_whos_playing']); });
