@@ -44,6 +44,21 @@ const assert=require('node:assert/strict');
     checks.distance=!pick({...cfg,ladder:{...cfg.ladder,d:1}}).ladder.followUp;
     checks.due=pick().skill==='add10' && pick().level===0;
     checks.unspent=plan.passed===0 && plan.due===L.dayN();
+    const learner=Store.blank('Trial','mochi');
+    learner.age=7;
+    Store.startByAge(learner);
+    T.migrate(learner);
+    for(const levels of T.LEVELS){
+      const stop=levels.at(-1), before=S.config(learner,stop);
+      const state=L.state(learner,before.ladder.subj);
+      state.guided=true;
+      const supported=S.config(learner,stop);
+      state.guided=false;
+      const again=S.config(learner,stop);
+      checks['boss'+stop]=before.bossHarder && !supported.hard && !supported.bossHarder &&
+        supported.ladder.support && supported.ladder.i<=state.cur && again.bossHarder &&
+        before.bossFree===supported.bossFree;
+    }
     Store.save();
     return checks;
   });
