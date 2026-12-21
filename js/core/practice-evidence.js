@@ -103,6 +103,25 @@
       if(r.day===today && i>=rows.length-3)recent.add(r.link);
       if(!r.help)latest.set(r.topic+':'+r.link,i);
     });
+    // Space successful practice by days, not taps. Repeating a word in
+    // one sitting cannot earn a longer interval. Keep response formats separate.
+    const review=new Set(), frequent=new Set();
+    for(const [id,i] of latest){
+      const r=rows[i];
+      if(!r.ok)continue;
+      const same=rows.filter(x=>x.topic===r.topic && x.link===r.link);
+      if(same.filter(x=>x.day===today).length>=2)frequent.add(id);
+      if(r.game===game || same.at(-1).help || r.day===today)continue;
+      const miss=same.findLastIndex(x=>!x.ok || x.help);
+      const days=new Set(same.slice(miss+1).map(x=>x.day)).size;
+      // Only reliable, faster performance in the same game, skill and
+      // level extends spacing. Slow or absent timing never erases a win.
+      const gap=days>=3 ? 7 : days===2 ? 4 : miss>=0 ? 2 : 3;
+      const elapsed=(Date.parse(today)-Date.parse(r.day))/86400000;
+      if(elapsed<gap)continue;
+      const fluent=days>=2 && report(p,r.skill,r.game,r.level).next==='stretch';
+      if(elapsed>=gap+(fluent?1:0))review.add(id);
+    }
     const due=new Map();
     for(const i of latest.values()){
       const r=rows[i];
@@ -110,15 +129,17 @@
       due.set(r.link,Math.max(i,due.get(r.link)??-1));
     }
     return {
-      due:due.size>0,
+      due:due.size>0 || review.size>0,
       rank(item){
         if(!item || channel(item.topic)!==subject)return 0;
         const key=fingerprint(item.key);
         if(recent.has(key))return -1;
         const i=due.get(key);
         // A later independent success in this format clears its own prompt.
-        if(i==null || latest.get(item.topic+':'+key)>i)return 0;
-        return rows[i].day===today?1:2;
+        const id=item.topic+':'+key;
+        if(i!=null && !(latest.get(id)>i))return rows[i].day===today?1:2;
+        if(frequent.has(id))return -1;
+        return review.has(id)?0.5:0;
       },
       // Keep the game's preferred order and random tie breaking.
       best(items,identify){
@@ -230,5 +251,5 @@
     return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

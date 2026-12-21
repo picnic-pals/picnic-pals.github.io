@@ -71,7 +71,11 @@ const assert=require('node:assert/strict');
    for(const [target,place] of [
      ['cat','first'],['fin','middle'],['pin','first'],['sip','last'],['vet','first'],['hum','first'],
      ['sad','last'],['pan','first'],['fan','middle'],['kit','first'],['wet','first'],['gum','first'],
-     ['bat','first'],['van','first'],['tin','first'],['hit','first'],['sit','middle'],['yum','first']
+     ['bat','first'],['van','first'],['tin','first'],['hit','first'],['sit','middle'],['yum','first'],
+     ["bug", "middle"], ["can", "last"], ["dug", "middle"], ["hid", "last"], ["peg", "last"], ["bus", "last"],
+     ["hot", "middle"], ["bad", "last"], ["pen", "first"], ["pot", "middle"], ["leg", "middle"], ["fix", "last"],
+     ["cot", "middle"], ["map", "last"], ["top", "middle"], ["cup", "last"], ["run", "last"], ["pit", "last"],
+     ["big", "middle"], ["bed", "first"], ["hip", "last"], ["pig", "last"], ["cap", "middle"], ["fox", "last"]
    ]) {
     await checkQuestion(target);
     if(target==='cat'){await tap('Help me');assert.match(await dialog.locator('small').innerText(),/Keep/);}
@@ -81,7 +85,7 @@ const assert=require('node:assert/strict');
     await tap(target);
     await tap('Next word');
    }
-   // A quick visit after all four decks starts the next rotation.
+   // A quick visit after all eight decks starts the next rotation.
    await tap('cat');
    assert.match(await dialog.locator('small').innerText(),/floor by the door/);
    await tap('mat');
@@ -92,7 +96,7 @@ const assert=require('node:assert/strict');
    await tap('Close');
    await dialog.waitFor({state:'detached'});
    assert.deepEqual(errors,[]);
-   console.log(width,'24 word changes passed');
+   console.log(width,'48 word changes passed');
   }
  } finally {await browser.close();}
 })();

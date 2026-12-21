@@ -80,7 +80,7 @@ const assert=require('node:assert/strict');
       }
     }
     verify(texts.size===660,'Comparison coverage '+texts.size);
-    const expected=[7,5,9,7,8,8,12,7,8,15,8,9,7,16,11,12,9,18];
+    const expected=[7,5,9,7,8,8,12,7,8,15,8,9,7,16,11,12,9,18,9,7,15,13,12,17,9,6,17,13,6,6,6,8,18,12,12,13,19,6,13,3,19,12];
     verify(bank.count===expected.length,'Two-step coverage');
     const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
     expected.forEach((answer,i)=>{
@@ -92,6 +92,19 @@ const assert=require('node:assert/strict');
       hasAudio(text);
       hasAudio(line(q.cue));
     });
+    for(const id of ['lagoon_step_one','lagoon_step_skip']){
+      hasAudio(Object.keys(lines).find(k=>lines[k]===id));
+    }
+    const E=Arcade.PracticeEvidence,p={age:7},seen=new Set();
+    for(let n=0;n<bank.count;n++){
+      const index=bank.nextTwoStep(JSON.parse(JSON.stringify(p)));
+      verify(!seen.has(index),'Repeated story '+index);
+      seen.add(index);
+      const q=bank.twoStepCard(index);
+      if(n===1)verify(q.cue==='add'&&index!==0,'Fresh story after miss');
+      E.record(p,'math','math:Two steps',q.id,n!==0,{sequence:index});
+      if(!n)E.record(p,'math','math:Two steps',q.id,true,{sequence:index,help:true,retry:true});
+    }
     return counts;
   });
   assert.equal(result.length,2);

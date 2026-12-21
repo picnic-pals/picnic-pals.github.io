@@ -60,14 +60,59 @@
     ['ribbons',13,-5,4],['buns',6,5,-4],['boats',17,-3,-6],
     ['flags',5,4,6],['birds',12,-7,3],['pears',8,7,-6],
     ['tickets',20,-8,-5],['stars',7,5,4],['frogs',15,-9,5],
-    ['maps',9,8,-5],['pins',19,-6,-4],['shells',8,3,7]];
+    ['maps',9,8,-5],['pins',19,-6,-4],['shells',8,3,7],
+    ["trail0", 8, 5, -4],
+    ["trail1", 15, -6, -2],
+    ["trail2", 12, -4, 7],
+    ["trail3", 4, 6, 3],
+    ["trail4", 10, -3, 5],
+    ["trail5", 6, 3, 8],
+    ["trail6", 7, 8, -6],
+    ["trail7", 18, -7, -5],
+    ["trail8", 5, 8, 4],
+    ["trail9", 11, -6, 8],
+    ["trail10", 20, -5, -9],
+    ["trail11", 9, 4, -7],
+    ["trail12", 17, -8, -3],
+    ["trail13", 6, 7, -5],
+    ["trail14", 3, 9, 6],
+    ["trail15", 14, -5, 3],
+    ["trail16", 8, 7, -3],
+    ["trail17", 16, -7, 4],
+    ["trail18", 7, 4, 8],
+    ["trail19", 19, -8, -5],
+    ["trail20", 15, -9, 7],
+    ["trail21", 13, -4, -6],
+    ["trail22", 6, 8, 5],
+    ["trail23", 9, 7, -4]];
   function twoStepCard(index){
     const [id,a,b,c]=tasks[index%tasks.length], first=a+b;
     const expression=(n,d)=>n+(d>0?' + ':' − ')+Math.abs(d);
     const cue=b>0?(c>0?'join':'add'):(c>0?'return':'sub');
     return {id,a,b,c,first,answer:first+c,sum:expression(a,b),last:expression(first,c),cue};
   }
-  A.PicnicProblems={comparisonCard,twoStepCard,count:tasks.length};
+  // Keep a full rotation across visits. A miss or hint gets a new story
+  // with the same pair of operations before we move to another pattern.
+  function nextTwoStep(p){
+    const past=A.PracticeEvidence.trailHistory(p).filter(r=>r.skill==='math:Two steps');
+    const last=past.at(-1);
+    const start=last?.sequence==null ? past.length : last.sequence+1;
+    const candidates=tasks.map((_,i)=>(start+i)%tasks.length);
+    const recent=new Set();
+    for(const row of past){
+      if(!Number.isInteger(row.sequence))continue;
+      recent.add(row.sequence);
+      if(recent.size===tasks.length)recent.clear();
+    }
+    const fresh=candidates.filter(i=>!recent.has(i));
+    if(last && (!last.ok || last.help) && Number.isInteger(last.sequence)){
+      const match=i=>twoStepCard(i).cue===twoStepCard(last.sequence).cue;
+      const same=fresh.find(i=>i!==last.sequence && match(i));
+      if(same!=null)return same;
+    }
+    return fresh[0] ?? candidates[0];
+  }
+  A.PicnicProblems={comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
   A.makeTenTile = function () {
     var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
@@ -537,10 +582,11 @@
       const {topic,offset,guide}=trail.plan;
       const lesson=lessons.find(l=>l.name===topic);
       if(lesson)practice(lesson,opening(lesson,offset),guide);
-      else if(topic==='Two steps')twoSteps(offset);
+      else if(topic==='Two steps')twoSteps();
       else compare();
     } else menu();
-    function twoSteps(index){
+    function twoSteps(){
+      const index=nextTwoStep(A.Store.active());
       clearLesson('Two steps');
       const {id,a,c,first,answer,sum,last,cue}=twoStepCard(index);
       const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
@@ -548,29 +594,42 @@
       const text=line(id);
       const story=A.el('<div class="compareStory"></div>');
       const listen=A.el('<button class="compareListen">Listen</button>');
-      listen.onclick=()=>A.Voice.say(A.Voice.lessonParts(text),{kind:'tap',bubble:false});
+      let replayed=false, clock=null;
+      listen.onclick=()=>{
+        replayed=true;
+        clock=null;
+        A.Voice.say(A.Voice.lessonParts(text),{kind:'tap',bubble:false});
+      };
       story.append(listen,document.createTextNode(text));
       model.appendChild(story);
-      prompt(text);
-      dialog.querySelector('p').textContent='';
       let help=false,retry=false;
-      function hint(){
+      const start=A.PracticeEvidence.interruptCount;
+      Promise.resolve(prompt(text)).then(()=>{
+        if(!replayed && !help && !retry && story.isConnected && start===A.PracticeEvidence.interruptCount)
+          clock=A.PracticeEvidence.clock();
+      });
+      dialog.querySelector('p').textContent='';
+      function hint(reason=cue){
         help=true;
         equation(sum+' = '+first+' → '+last+' = ?');
-        prompt(line(cue));
+        prompt(line(reason));
       }
       A.shuffle([answer,first,a+c]).forEach(value=>button(value,()=>{
         const ok=value===answer;
-        A.PracticeEvidence.record(A.Store.active(),'math','math:Two steps',id,ok,{help,retry});
+        A.PracticeEvidence.record(A.Store.active(),'math','math:Two steps',id,ok,{help,retry,clock,sequence:index});
         A.Store.save();
         trail.answer(ok);
         signal(ok?'correct':'miss');
-        if(!ok){retry=true;hint();return;}
+        if(!ok){
+          retry=true;
+          hint(value===first?'step_one':'step_skip');
+          return;
+        }
         A.Voice.stop();
         actions.replaceChildren();
         equation(sum+' = '+first+' → '+last+' = '+answer);
         dialog.querySelector('p').textContent='You did it!';
-        trailNext(()=>A.TrailPractice.plan(A.Store.active()).topic==='Two steps'?twoSteps(index+1):compare());
+        trailNext(()=>A.TrailPractice.plan(A.Store.active()).topic==='Two steps'?twoSteps():compare());
       },'choice'));
       helpButton('Help me',hint);
     }
