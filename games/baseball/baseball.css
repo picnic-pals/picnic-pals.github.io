@@ -1083,9 +1083,7 @@ html.stage-on #game .top .sign {
   border-color:#fff;box-shadow:inset 0 0 0 2px #efc689,0 5px #cc9360,0 9px 14px #37254822;
 }
 #game .sign .speak {background:#d2f4ec;color:#125448;box-shadow:0 3px #96c9bb}
-#game .swbtn {border-color:#ffffff96;background-image:linear-gradient(#fff2,transparent 55%),var(--team)}
-#game .sw-sg {--team:linear-gradient(#178561,#106047);--sd:#104635}
-#game .sw-db {--team:linear-gradient(#286cbe,#204e98);--sd:#133966}
-#game .sw-tr {--team:linear-gradient(#cd532d,#9e3824);--sd:#732a22}
-#game .sw-hr {--team:linear-gradient(#ffe275,#ffbf44)}
-#game .swbtn:is(.sel,.picked) {border-color:white}
+#game #cards .bcard:not(.right):not(.wrong) {background:linear-gradient(165deg,#fff,#fff9ee);color:#342953}
+#game #cards .bcard::before {background:linear-gradient(90deg,#fff3,transparent),var(--cc);
+  box-shadow:inset 0 -2px #30205318}
+#game #cards .bcard:not(.right):not(.wrong) .kk {background:#f2edf9;color:#4c3967}

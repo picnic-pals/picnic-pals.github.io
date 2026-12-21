@@ -572,7 +572,7 @@
         const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:')).slice(-6);
         const independent=recent.filter(x=>x.ok&&!x.help);
         const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key)).map(x=>x.item)).size>=3;
-        const arithmetic=boss?'missing':i===worlds[1][0]?'a_ndbl':'s_teen1';
+        const arithmetic=boss?'missing':i===worlds[1][0]?'a_ndbl':'s_noX';
         const floor=ready('math:compare:')||ready('math:Two steps')?arithmetic:
           ready('math:Place value')?'teen':ready('math:Number bonds')?'make10':null;
         const step=floor && rungOf('math',floor,0);

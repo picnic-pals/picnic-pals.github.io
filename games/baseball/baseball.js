@@ -1278,7 +1278,7 @@
     document.body.classList.add('story');
     var sst = ST.STOPS[SI], ssk = C.byId[SC.skill];
     wait(400).then(function () { return A.HowTo && A.HowTo.first ? A.HowTo.first('baseball') : Promise.resolve(); }).then(function () { return UI.card({ tag: (sst.side ? ssk.name : 'Stop ' + sst.n) + ' · ' + sst.area.name, title: A.TITLES.baseball, art: '<div class="dance">' + blobOf(PL[0]) + '</div>',
-      html: '<p class="howto"><b class="sgoalbig">' + IC('🎯') + ' ' + A.esc(SC.goalText) + '!</b><br>Answer the pitch to swing. Right answers are hits, misses are outs. ' + (SC.outs || R.outsFor(LITTLE)) + ' outs and the inning is over.</p><p class="small">' + A.esc(ssk.name) + ' · ' + A.esc(ssk.levels[SC.level]) + (SC.helper ? ' · a little easier' : '') + '</p>',
+      html: '<p class="howto"><b class="sgoalbig">' + IC('🎯') + ' ' + A.esc(SC.goalText) + '!</b><br>Answer the pitch to swing. Right answers are hits, misses are outs. ' + (SC.outs || R.outsFor(LITTLE)) + ' outs and the inning is over.</p><p class="small">' + A.esc(ssk.name) + (ssk.levels[SC.level] === ssk.name ? '' : ' · ' + A.esc(ssk.levels[SC.level])) + (SC.helper ? ' · a little easier' : '') + '</p>',
       sub: SC.innings === 1 ? 'One big inning' : SC.innings + ' short innings', btn: 'Play ball! ▶', voice: ['bb_title'], cls: 'bbintro bbstory', minMs: 500 }); }).then(startHalf);
   } else
   // instant-start-1209: solo goes straight to the first pitch (no "Play ball!" card); only 2 players keeps its who-is-up card

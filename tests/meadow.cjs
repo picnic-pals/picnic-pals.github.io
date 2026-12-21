@@ -190,7 +190,9 @@ const assert=require('node:assert/strict');
   assert.deepEqual(await page.evaluate(()=>{
     const a=Arcade,p=a.Store.active(),lagoon=a.Story2.LEVELS[1];
     return [__munch.PL[0].round.skill.id,...lagoon.slice(0,2).map(i=>a.Story.sluggerConfig(p,i).skill)];
-  }),['missing','a_ndbl','s_teen1']);
+  }),['missing','a_ndbl','s_noX']);
+  // A whole inning of 18−8, 14−4, etc. would always have the same answer.
+  assert.ok(await page.evaluate(()=>new Set(Arcade.Steps.FAM.s_noX().map(f=>f.v)).size>=6));
   await page.evaluate(()=>{
     const m=window.__munch;
     m.B.plannedAt=-1;
