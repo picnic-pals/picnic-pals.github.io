@@ -37,6 +37,22 @@
         else topic='Place value';
       }
     }
+    // Borrow a start only until the lesson collects its own answers.
+    // Never treat repeated tiles, assisted turns or a sports result as a test.
+    let openingHelp=false;
+    if(A.Domains?.automatic(p,'math') && !rows.some(x=>x.game==='math') && !comparisons.length){
+      const mathWork=rows.filter(x=>['Operations','Place value'].includes(A.Domains.domain(x.skill))
+        && ['munch','baseball','football','bubble','stand'].includes(x.game));
+      const last=mathWork.at(-1)?.skill;
+      const trial=A.Domains.sample(mathWork.filter(x=>x.skill===last));
+      if(trial.support){
+        topic='Number bonds';
+        openingHelp=true;
+      }else if(trial.ready){
+        if(['pv_tens','teen','pv_compare','pv_ten_more','pv_hto'].includes(last))topic='Compare groups';
+        else if(topic==='Number bonds' && A.Domains.grade(last)>=2)topic='Place value';
+      }
+    }
     const sounds=rows.filter(x=>/^word:(first|middle|last)$/.test(x.skill));
     const last=sounds.slice(-6);
     const independent=last.filter(x=>x.ok&&!x.help);
@@ -55,10 +71,15 @@
         new Set(since.filter(x=>x.ok&&!x.help).map(x=>x.item)).size<3;
     }
     const revisitSounds=recovering('word:story0',x=>sounds.includes(x));
-    const read=!revisitSounds&&(fluent||practiced('cvc')||reading>=2||stories.length>0);
+    const phonics=rows.filter(x=>['cvc','digraph','longvowel','begsound'].includes(x.skill));
+    const startReading=A.Domains?.automatic(p,'reading') && !sounds.length && !stories.length ?
+      A.Domains.sample(phonics.filter(x=>x.skill===phonics.at(-1)?.skill)) : null;
+    const read=!revisitSounds && !startReading?.support &&
+      (fluent||practiced('cvc')||reading>=2||stories.length>0||
+       (startReading?.ready && phonics.at(-1)?.skill!=='begsound'));
     const reviewStory=recovering('word:story1',x=>x.skill==='word:story0');
     const level=ready('word:story0')&&!reviewStory?1:0;
-    const guide=A.PracticeEvidence.lessonSupport(p,topic) ||
+    const guide=openingHelp || A.PracticeEvidence.lessonSupport(p,topic) ||
       (support('math:'+topic)&&!recent('math:'+topic).at(-1)?.help);
     return {topic,guide,
       sounds,read,level,stories,offset:recent('math:'+topic).length};

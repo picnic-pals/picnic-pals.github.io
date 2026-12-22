@@ -2,6 +2,16 @@
 
 Story uses the existing reading and math ladders for Chomp Champ and Snack Slugger. Each estimates success with its own rating, item difficulty and guessing allowance. The same success target can correspond to very different skills. These estimates have not been calibrated against classroom outcomes.
 
+## Starting from ordinary play
+
+New players begin at the existing subject estimate. When automatic placement is on, the first arcade visit can use recent Math Picnic or Word Picnic practice to choose a related starting skill within half a grade on the internal scale. Map previews do not commit a new starting level. The first Story lesson can also use related arcade work. Four distinct successes with at least 80% accuracy in the last six independent examples suggest a challenge. Two misses in the last three suggest support. Narrated comprehension and hinted retries do not establish independent reading.
+
+For the first 15 rated answers, repeating a familiar correct example does not keep increasing the estimate. The first automatic upward move needs three different independent successes. Scheduled reviews are preserved. Merely skipping a skill by age no longer schedules a review during the opening window.
+
+New automatic Basketball Spelling players start with short vowels through age six or when age is unknown, blends at seven and consonant teams at eight and above. Three different first tries in the first round can move the starting stage one step. Three correct move it up, two or more misses move it down where available. The normal stage rules continue after that. Shot outcomes are separate. Existing saves retain their stage.
+
+The new starting rules respect family subject settings, pinned skills, the placement toggle and younger players. They do not award mastery. These are provisional teaching choices. Validate them with children before interpreting them as evidence of grade readiness.
+
 ## What transfers
 
 The domain view reads the child's local first attempts. It groups skills by content, such as place value, phonics or vocabulary. Immediate Story decisions use the last 14 calendar days. The parent summary and delayed puzzle reviews use up to six weeks. Rotation and the last played puzzle level can outlast these windows. It uses existing grade tags where possible. A grade tag describes the content and cannot establish a child's grade. Spelling stages have approximate instructional bands. The automated audit checks the curriculum registry for missing domains and bands, including reserved entries.

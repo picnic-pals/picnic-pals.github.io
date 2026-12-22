@@ -141,6 +141,20 @@
     }
     var from = r.lvl;
     out = step(r, ok, d, o);
+    if(id==='hoops' && o.opening && !out.change && r.n===3 && r.since===3){
+      const score=sum(r.recent);
+      const to=clamp(from+(score===3 ? 1 : score<=1 ? -1 : 0),d.min,d.max);
+      if(to!==from){
+        r.lvl=out.lvl=to;
+        r.best=Math.max(r.best,to);
+        r.back=to<from?1:0;
+        r.missRun=r.since=0;
+        r.recent=[];
+        out.change=to>from?'up':'down';
+        note(r,out.change,from,to,'first three independent spellings');
+        return out;
+      }
+    }
     if (out.change) note(r, out.change, from, r.lvl, out.change === 'up' ? '5 of the last 6 right' : (r.back && from > r.lvl ? 'a few misses, so one step easier' : 'one step easier'));
     return out;
   }
