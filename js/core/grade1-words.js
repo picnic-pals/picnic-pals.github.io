@@ -338,6 +338,23 @@
     ["Jammy poured juice into a tall cup. Then she poured all of it into a wide bowl. No juice spilled, but the juice looked lower.", "What stayed the same?", "how much juice", "the container|the liquid level|the cup shape", "inf", "Did Jammy add any juice or take any away?"],
     ["Bloop made a sign for the picnic. From across the field, Pip could not read it. Bloop painted the words again with a wider brush.", "What problem was Bloop trying to solve?", "hard to see words", "a missing brush|a wet field|a crooked sign", "inf", "What could Pip tell from far away?"]
   );
+  // Append only. Existing IDs identify saved attempts and narration.
+  G.RC[0].push(
+    ["Pip set out three cups. Bloop put four straws beside them.", "How many cups did Pip set out?", "three", "one|two|four", "lit", "Find the number just before cups."],
+    ["Two ducks swam by the dock. Five frogs sat on a log.", "How many frogs sat on the log?", "five", "two|three|four", "lit", "Read the line about the frogs."],
+    ["Bloop likes to swim in the lake. Pip likes to fish from the dock.", "What does Pip like to do?", "fish", "swim|dive|row", "lit", "Find the action in the line about Pip."],
+    ["Pip held a fork and a spoon. He put the fork down and ate his soup.", "Which tool did Pip use?", "the spoon", "the fork|a straw|a cup", "inf", "Which tool is still in his hand?"],
+    ["Pip and Bloop were alone at the pond. Pip sat on the bank. Bloop came out of the water with wet hair.", "Who went for a swim?", "Bloop", "Pip|both pals|neither pal", "inf", "Look for a sign that someone was in the pond."],
+    ["Jammy and Crisp came to the picnic. Jammy held a kite. Crisp had a streak of red paint on his paw. The red sign was still wet.", "Who most likely painted the sign?", "Crisp", "Jammy|Pip|Bloop", "inf", "Who has a mark that matches the sign?"]
+  );
+  G.RC[1].push(
+    ["The pals picked berries in the morning. They made jam after lunch and washed the jars before bed.", "When did the pals make jam?", "after lunch", "in the morning|before bed|at sunrise", "lit", "Find the time beside the words made jam."],
+    ["Pip could not find his little pup. He searched the whole park. When he spotted the pup asleep under the wagon, he let out a long sigh and smiled.", "How did Pip feel when he found the pup?", "relieved", "worried|angry|lonely", "inf", "Think about how the search ended."],
+    ["Crisp filled a blue bucket with sand. Bloop filled a yellow bucket with sand. The buckets had different handles.", "How were the buckets alike?", "Both held sand.", "Both were blue.|Both were yellow.|Both had the same handle.", "lit", "Look for what went inside each bucket."],
+    ["Bloop heard a whistle. She showed her ticket to the conductor and climbed aboard. Soon the wheels rolled along the tracks.", "Where was Bloop riding?", "on a train", "on a boat|in a wagon|on a bus", "inf", "What kind of ride needs tracks?"],
+    ["Pip chose two books from a shelf. A helper scanned his card and told him to bring the books back in two weeks.", "Where was Pip most likely visiting?", "a library", "a toy shop|a bakery|a bookshop", "inf", "Where can you borrow books and return them?"],
+    ["Jammy had one dry seat under the shelter. When a tired pal arrived in the rain, Jammy stood up and offered the seat.", "What does this show about Jammy?", "Jammy is thoughtful.", "Jammy is impatient.|Jammy dislikes sharing.|Jammy is forgetful.", "inf", "Think about who benefited from the offer."]
+  );
   // Interleave old and new passages, including any beyond the last group.
   G.storyDeck = function(level) {
     const pool=[], start=G.clueStart[level], size=G.RC[level].length;
@@ -357,22 +374,68 @@
   G.clueSentence = [
     [1,2,2,2,3,1,1,null,2,1, 1,2,4,2,1,1,2,2,2,2,
      2,2,1,1,1,2,2,2,2,2, 1,2,2,2,3,1,2,2,1,1,
-     2,2,1, 1,2,1,1,2,2,3,2,2,2,3,2, 3,3,2,3,2,2,2,2],
+     2,2,1, 1,2,1,1,2,2,3,2,2,2,3,2, 3,3,2,3,2,2,2,2, 1,2,2,2,3,3],
     [1,2,1,2,1,null,2,2,2,2, 3,1,1,1,3,1,2,1,2,3,
      2,2,3,2,2,3,1,2,3,2, 3,3,3,2,2,2,3,3,1,2,
-     1,3,1,4, 2,2,4,2,1,1,3,2,3,2,1,3, 2,3,3,3,3,3,3,2]
+     1,3,1,4, 2,2,4,2,1,1,3,2,3,2,1,3, 2,3,3,3,3,3,3,2, 2,3,2,3,2,2]
   ];
-  // Prefer one fresh example of the same reading task after an independent
-  // miss. Hearing the passage by preference is not evidence of difficulty.
+  // Group by the reasoning needed to answer, not the first question word.
+  // Keep an implied location separate from a place named in the passage.
+  const readingGroups=[
+    {
+      place:[8,12,20,27,36,38,54,60], character:[2,19,24,28,37,49],
+      quantity:[9,63,64], order:[26,45,57], action:[1,55,65],
+      object:[10,11,13,22,23,35,42,44,48,51,58], attribute:[0,25,43],
+      feeling:[3,4,16,31,40], prediction:[5,18,21,32,34,59],
+      cause:[6,14,15,17,30,33,39,46,52,56], outcome:[29,41,50,61],
+      inferCharacter:[47,67,68], inferObject:[53,62,66]
+    },
+    {
+      place:[1,9,20,26,47], character:[8,10,24], time:[22,27,64],
+      order:[2,12,16,25,38,45,59], object:[18,28,29], compare:[48,55,66],
+      statedCause:[39,51,57], inferPlace:[4,67,68], feeling:[3,19,65],
+      prediction:[7,17,21,54,61], trait:[14,23,69], lesson:[32,60],
+      cause:[0,6,11,13,15,31,33,37,40,44,50,53,56,58],
+      solution:[30,41,42,46,49,63], evidence:[35,43,52],
+      inferComparison:[34,36,62]
+    }
+  ];
+  const skills=readingGroups.map(groups=>{
+    const byId=[];
+    for(const [skill,ids] of Object.entries(groups)){
+      for(const id of ids)byId[id]=skill;
+    }
+    return byId;
+  });
+  G.readingSkill=(L,id)=>skills[L]?.[id];
   G.readingReview=function(p,L){
     if(!p || p.guest || !A.Ladder?.on(p) || p.levels?.reading==='off')return;
     const last=A.PracticeEvidence?.recent(p).findLast(x=>x.skill==='word:story'+L);
-    if(!last || last.ok || !G.RC[L][last.sequence])return;
+    if(!last || last.ok || !G.readingSkill(L,last.sequence))return;
     return last;
   };
   G.sameReadingTask=function(L,id,previous){
-    const row=G.RC[L][id], prior=G.RC[L][previous];
-    return id!==previous && row[4]===prior[4] && row[2]!==prior[2];
+    const skill=G.readingSkill(L,id);
+    return !!skill && id!==previous && skill===G.readingSkill(L,previous) &&
+      G.RC[L][id][2]!==G.RC[L][previous][2];
+  };
+  function recentStories(p,L){
+    return A.PracticeEvidence.trailHistory(p).filter(x=>x.skill==='word:story'+L).slice(-12);
+  }
+  G.nextStory=function(p,L){
+    const pool=G.storyDeck(L), past=recentStories(p,L);
+    const review=G.readingReview(p,L), last=past.at(-1), prior=past.at(-2);
+    // Resume the normal route after a focused example, even if that check
+    // was difficult too. Do not chain a run of the same question type.
+    const checking=prior?.ok===false && G.sameReadingTask(L,last.sequence,prior.sequence);
+    const start=pool.indexOf((checking?prior:last)?.sequence)+1;
+    const fresh=pool.slice(start).concat(pool.slice(0,start))
+      .filter(id=>!past.some(x=>x.sequence===id));
+    if(review && !checking){
+      const matches=fresh.filter(id=>G.sameReadingTask(L,id,review.sequence));
+      return matches.find(id=>id!==lastStory[L]) ?? matches[0] ?? fresh[0];
+    }
+    return fresh[0];
   };
   // One deck per level for this play session. No new saved player data.
   var decks = [], lastStory = [];
@@ -387,10 +450,11 @@
     }
     // Transfer at most once per missed passage in this session. Move an
     // unused card to the front without replacing or duplicating any card.
-    const review=G.readingReview(A.Store?.active?.(),L);
+    const p=A.Store?.active?.(), review=G.readingReview(p,L);
     if(review && !offered.has(review)){
-      const deck=decks[L];
-      const i=deck.findIndex(id=>id!==lastStory[L] && G.sameReadingTask(L,id,review.sequence));
+      const deck=decks[L], past=recentStories(p,L);
+      const i=deck.findIndex(id=>id!==lastStory[L] && !past.some(x=>x.sequence===id) &&
+        G.sameReadingTask(L,id,review.sequence));
       if(i>=0){
         deck.push(deck.splice(i,1)[0]);
         offered.add(review);

@@ -67,6 +67,20 @@ const assert=require('node:assert/strict');
   await page.reload();
   assert.deepEqual(await page.evaluate(()=>Arcade.Store.active().learn.practice.slice(-2).map(x=>[x.ok,x.retry,x.help])),
     [[false,false,false],[true,true,true]]);
+  // A saved location miss should not send a child to the fish-counting
+  // question next in the ordinary rotation. Exercise both game paths.
+  const practice=await page.evaluate(()=>{
+    const A=Arcade, p=A.Store.active(), G=A.Grade1Words;
+    A.PracticeEvidence.record(p,'word','word:story0',8,false,{level:0,sequence:8});
+    A.PracticeEvidence.record(p,'word','word:story0',8,true,{level:0,sequence:8,retry:true,help:true});
+    const shared=G.rcPick(0), word=G.nextStory(p,0);
+    return [shared,word].map(i=>G.RC[0][i][1]);
+  });
+  for(const question of practice){
+    assert.match(question,/^Where /);
+    assert.doesNotMatch(question,/Niblet/);
+  }
+  assert.notEqual(...practice);
   assert.deepEqual(errors,[]);
   console.log('Teaching checks passed');
  }finally{await browser.close();}
