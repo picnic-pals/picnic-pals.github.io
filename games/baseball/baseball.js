@@ -838,7 +838,8 @@
     const measured=assisted || A.Age.little(pl.P) ? null : G.practiceClock?.() ?? null;
     A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
       link:A.PracticeEvidence.question(q), level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
-      help:assisted, retry:q.retry, clock:()=>measured, comparison:q.comparison
+      sequence:q.rc ? Number(q.rc.split('_')[2]) : null,
+      help:assisted || (q.rc && A.ReadAloud?.on(pl.P)), retry:q.retry, clock:()=>measured, comparison:q.comparison
     });
     pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), level:q.level, retry:!!q.retry, ms: measured, hint: assisted, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
