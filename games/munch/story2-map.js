@@ -468,6 +468,7 @@
       .then(function (yes) { if (yes) { S2.switchHero(P, id); A.Store.save(); render(); } });
   }
   function onKey(e) {
+    if (e.target?.closest?.('dialog[open]')) return;
     if (!isOpen() || busy || A.StoryWelcome?.active() || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }

@@ -26,6 +26,7 @@ const assert=require('node:assert/strict');
       }
       G.RC[level].forEach(([story,question,answer],i)=>{
         if(!G.RC_RETIRED[level].includes(i)){
+          verify(story.split(". ")[G.clueSentence[level][i]-1],"Missing clue "+level+"/"+i);
           for(const prefix of ['rc','rcq'])verify(Arcade.Voice.ttsFor(prefix+'_'+level+'_'+i),'Missing story audio '+level+'/'+i);
         }
         if(i<G.clueStart[level])return;

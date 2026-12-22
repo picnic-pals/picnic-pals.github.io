@@ -55,6 +55,7 @@ const assert=require('node:assert/strict');
     const snacks=dialog.locator('.ppSnacks img');
     const before=await snacks.count();
     await tap(wrong);
+    if(target==="mat")assert.deepEqual(await dialog.locator("u").allTextContents(),["a","i"]);
     assert.equal(await snacks.count(),before);
     assert.match(await dialog.locator('small').innerText(),/Keep/);
     assert.equal(await dialog.locator('p strong').innerText(),question);
