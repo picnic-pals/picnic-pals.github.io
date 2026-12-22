@@ -89,12 +89,26 @@ const assert=require('node:assert/strict');
   });
   await page.waitForSelector('.wordBonus');
   assert.ok(await page.locator('.choice').evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)));
-  // Complete the first stop in this temporary profile and play the next four.
-  await page.evaluate(()=>{
-    const A=Arcade,p=A.Store.active();
-    A.Story.record(p,0,{correct:5,wrong:0,stars:2,finished:true});
-    A.Store.save();
-  });
+  assert.equal(await page.evaluate(()=>__munch.PL[0].round.boards),2);
+  await tap('.choice');
+  await page.waitForFunction(()=>!__munch.B.open);
+  // Finish both boards with real answer and save handlers. Board one alone
+  // must never pass the stop or award its stars.
+  for(let board=1;board<=2;board++){
+    await page.waitForFunction(n=>__munch.G.active && __munch.PL[0].round.board===n,board);
+    assert.equal(await page.evaluate(()=>Arcade.Story2.current(Arcade.Store.active(),0)),0);
+    const size=await page.evaluate(()=>{__munch.B.plannedAt=-1;return __munch.PL[0].remaining;});
+    for(let i=0;i<size;i++){
+      await page.waitForTimeout(650);
+      await page.evaluate(()=>{
+        const m=__munch,pl=m.PL[0];
+        const cell=m.nearestGood(pl);
+        if(cell<0)throw Error('No reachable target');
+        m.goTo(cell);m.munch(0);
+      });
+    }
+  }
+  await page.waitForFunction(()=>Arcade.Story2.current(Arcade.Store.active(),0)===1);
   await page.reload();
   await tap('.s2-place');
   const current=()=>page.evaluate(()=>Arcade.Story2.current(Arcade.Store.active(),0));
@@ -113,6 +127,7 @@ const assert=require('node:assert/strict');
   // Use the game's word scoring and end-of-round handlers. Shooting misses do not block progress.
   await page.evaluate(()=>{
     const {G,K,P,endRound}=__hoops;
+    if(G.R.goal!==9)throw Error("Unexpected Story spelling goal");
     while(!K.roundOver(G.R)){
       K.wordDone(P(),G.R,G.W,true);
       if(!K.roundOver(G.R))G.W=K.nextWord(P(),G.R);
@@ -132,12 +147,29 @@ const assert=require('node:assert/strict');
       await button.tap();
     }
   };
-  const math=async list=>{
-    for(const value of list){
-      await page.locator('#makeTen footer').getByRole('button',{name:String(value),exact:true}).tap();
+  async function passage(){
+    await page.waitForSelector('#wordPicnic .passage button:enabled');
+    const answer=await page.evaluate(()=>{
+      const d=document.querySelector('#wordPicnic');
+      return Arcade.Grade1Words.RC.flat().find(row=>row[0]===d.querySelector('p').textContent &&
+        row[1]===d.querySelector('.passage strong').textContent)[2];
+    });
+    await words([answer]);
+    await tap('#wordPicnic .trailNext');
+  }
+  async function math(comparisons,steps){
+    for(let n=0;n<comparisons+steps;n++){
+      await page.waitForSelector('#makeTen .compareStory');
+      const answer=await page.evaluate(compare=>{
+        const p=Arcade.Store.active(),problems=Arcade.PicnicProblems;
+        return compare?problems.comparisonCard(Arcade.PracticeEvidence.comparisonPlan(p)).answer:
+          problems.twoStepCard(problems.nextTwoStep(p)).answer;
+      },n<comparisons);
+      await page.locator('#makeTen footer').getByRole('button',{name:String(answer),exact:true}).tap();
+      await tap('#makeTen .trailNext');
     }
     await page.waitForSelector('#makeTen',{state:'detached'});
-  };
+  }
   await tap('.s2-lv[data-i="2"]');
   await words(['mat']);
   const wordDialog=page.locator('#wordPicnic');
@@ -145,15 +177,16 @@ const assert=require('node:assert/strict');
   await page.waitForTimeout(1900);
   assert.equal(await wordDialog.locator('.swapModel span').last().textContent(),'mat');
   await wordDialog.getByRole('button',{name:'Continue'}).press('Enter');
-  await words(['man','fit','sat']);
+  await words(['man','fit','sat','net']);
+  await passage();
   await page.waitForSelector('#wordPicnic',{state:'detached'});
   assert.equal(await current(),3);
   await tap('.s2-lv[data-i="3"]');
-  await math([12,6,6]);
+  await math(4,2);
   assert.equal(await current(),32);
   await tap('.s2-lv[data-i="32"]');
-  await words(['net','sun']);
-  await math([13,5]);
+  for(let i=0;i<3;i++)await passage();
+  await math(0,3);
   assert.equal(await current(),33);
   await page.reload();
   await tap('.s2-place');
@@ -168,24 +201,9 @@ const assert=require('node:assert/strict');
   await tap('.s2-lv.boss');
   await tap('.s2-reveal [data-action="next"]');
   // The rescue requires a reading and math review before the final board.
-  for(let turn=0;turn<2;turn++){
-    await page.waitForSelector('#wordPicnic .passage button:enabled');
-    const answer=await page.evaluate(()=>{
-      const d=document.querySelector('#wordPicnic'), A=Arcade;
-      return A.Grade1Words.RC.flat().find(row=>row[0]===d.querySelector('p').textContent && row[1]===d.querySelector('strong:not(.jamStep)').textContent)[2];
-    });
-    await words([answer]);
-    await tap('#wordPicnic .trailNext');
-  }
-  for(let turn=0;turn<2;turn++){
-    await page.waitForSelector('#makeTen .compareStory');
-    const answer=await page.evaluate(()=>{
-      const p=Arcade.Store.active(),problems=Arcade.PicnicProblems;
-      return problems.twoStepCard(problems.nextTwoStep(p)).answer;
-    });
-    await page.locator('#makeTen footer').getByRole('button',{name:String(answer),exact:true}).tap();
-    await tap('#makeTen .trailNext');
-  }
+  await passage();
+  await passage();
+  await math(0,2);
   await page.waitForFunction(()=>window.__munch.G.active);
   assert.deepEqual(await page.evaluate(()=>{
     const a=Arcade,p=a.Store.active(),lagoon=a.Story2.LEVELS[1];

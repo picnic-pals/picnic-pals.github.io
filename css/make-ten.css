@@ -102,7 +102,7 @@
 #makeTen.trailPack {background:linear-gradient(#fff9ec 80%,#fff9ec99),repeating-linear-gradient(90deg,#ff9e91 0 13px,#fff 13px 26px)}
 #makeTen.trailPack h2 {font-size:clamp(16px,3vw,21px)}
 #makeTen .trailBasket {flex:none;width:74px;height:54px;display:flex;align-items:start;justify-content:center;background:url('../art/ui/basket-body.webp') center bottom / 100% 82% no-repeat}
-#makeTen .trailBasket img {width:24px;height:24px}
+#makeTen .trailBasket img {width:min(24px,calc(72px / var(--packed,1)));height:24px;object-fit:contain}
 #makeTen .trailBasket.ready {outline:4px dashed #21845c;border-radius:14px}
 #makeTen.trailPack .choice {touch-action:none;cursor:grab;background:#ffe3a7;color:#522d12;border:3px solid #cc7832;box-shadow:0 4px #96502f;border-radius:14px 14px 22px 22px}
 #makeTen.trailPack .choice.carrying {position:relative;z-index:5;cursor:grabbing}

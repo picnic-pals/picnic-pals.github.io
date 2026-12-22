@@ -640,7 +640,9 @@
 
   /* ---------- the round ---------- */
   var SLOTS = 8, PER_SHOT = 2, MAX_SHOTS = 4, BONUS_AT = 7;
-  function newRound(p) { var ws = sessionStart(p); return { warm: ws && ws.warm, idx: 0, slots: [], used: {}, retry: [], reviews: 0, nextReview: 0, correct: 0, first: 0, shots: [], bonus: null, done: false }; }
+  function newRound(p, story=false) {
+    const goal=story ? A.StoryPace.plan(p,'hoops','spelling').count : SLOTS;
+    var ws = sessionStart(p); return { goal, perShot:goal===SLOTS?PER_SHOT:3, warm: ws && ws.warm, idx: 0, slots: [], used: {}, retry: [], reviews: 0, nextReview: 0, correct: 0, first: 0, shots: [], bonus: null, done: false }; }
   function today() {
     return A.Ladder && A.Ladder.dayN ? A.Ladder.dayN() : Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   }
@@ -730,13 +732,13 @@
       if (ok) R.first++;
     }
     if (ok) { R.correct++; d.right++; }
-    else if (!W.hint && R.idx < SLOTS - 1) R.retry.push({ w: W.w, due: Math.min(SLOTS - 1, R.idx + 2) });
+    else if (!W.hint && R.idx < R.goal - 1) R.retry.push({ w: W.w, due: Math.min(R.goal - 1, R.idx + 2) });
     R.idx++;
-    var shot = !!ok && R.correct % PER_SHOT === 0 && R.shots.length < MAX_SHOTS;
+    var shot = !!ok && R.correct % R.perShot === 0 && R.shots.length < MAX_SHOTS;
     return { shot: shot, level: lvl };
   }
-  function roundOver(R) { return R.idx >= SLOTS; }
-  function bonusEarned(R) { return R.first >= BONUS_AT; }
+  function roundOver(R) { return R.idx >= R.goal; }
+  function bonusEarned(R) { return R.first >= R.goal - (SLOTS-BONUS_AT); }
 
   /* ---------- the tiles: the word's letters plus distractors (8 in all) ---------- */
   var CLOSE = { b: 'dp', d: 'bp', p: 'bq', m: 'nw', n: 'mu', u: 'nv', e: 'ai', a: 'eo', o: 'au', i: 'ea', c: 'ks', k: 'c', s: 'zc', t: 'fl', f: 't', g: 'qj', h: 'n', l: 'it', r: 'n', w: 'v', v: 'w', j: 'g', x: 'k', z: 's' };

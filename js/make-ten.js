@@ -156,13 +156,20 @@
     function trailNext(next,voice){
       solved++;
       basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
+      basket.style.setProperty('--packed',solved);
       basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
       dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
       A.Audio.sfx('pop');
       A.afterStoryAnswer(dialog,voice,()=>{
         if(solved===trail.count) dialog.close();
         else {
-          next();
+          const p=A.Store.active();
+          const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved);
+          const fresh=transfer && A.TrailPractice.plan(p);
+          if(fresh && fresh.topic!==trail.plan.topic && !fresh.guide){
+            trail.changed=true;
+            startTopic(fresh);
+          } else next();
           actions.querySelector('button')?.focus({preventScroll:true});
         }
       },actions);
@@ -199,9 +206,9 @@
     signal('open');
 
 
-    function observe(name,item,guided,retry=false,link=null) {
+    function observe(name,item,guided,retry=false,link=null,getClock=null) {
       return ok=>{
-        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link});
+        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link,clock:getClock?.()});
         A.Store.save();
         retry=true;
       };
@@ -319,7 +326,7 @@
       function guide(){
         help=true;signal('help-used');showBars(false);prompt(q.hint);
       }
-      if(plan.model)guide();
+      if(plan.model || (solved===0 && trail?.pace?.support))guide();
       else {
         dialog.querySelector('p').textContent='';
         const start=A.PracticeEvidence.interruptCount;
@@ -496,7 +503,8 @@
           hint:'Start at '+l.values[index]+'. Count back '+take+' steps.',
           explain:n=>'Check by adding back. '+(n-take)+' + '+take+' = '+n+'.'};
       }
-      const note=observe(l.name,index,guided,retrying,factFor(l,index));
+      let clock=null;
+      const note=observe(l.name,index,guided,retrying,factFor(l,index),()=>clock);
       const n=l.values[index], answer=l.answer(n);
       let k=0;
       equation(l.question(n));
@@ -512,7 +520,11 @@
             l.name==='Subtraction'?'How many green dots are left?':'How many dots altogether?');
         } else {
           if (l.name==='Counting') draw();
-          prompt('Your turn. '+l.question(n).replace('−','minus').replace('+','plus').replace('= ?', 'equals what').replace('? =','what makes'));
+          const epoch=A.PracticeEvidence?.interruptCount;
+          const playback=prompt('Your turn. '+l.question(n).replace('−','minus').replace('+','plus').replace('= ?', 'equals what').replace('? =','what makes'));
+          if(trail?.pace)Promise.resolve(playback).then(()=>{
+            if(dialog.open&&!retrying && epoch===A.PracticeEvidence.interruptCount)clock=A.PracticeEvidence.clock();
+          });
         }
         const other={'Number bonds':n,Subtraction:l.steps(n),Doubles:n,'Place value':n}[l.name];
         const distractor=other==null || other===answer || other===answer-1 ? answer+1 : other;
@@ -594,13 +606,14 @@
         paint();
         button(bridge?'Move one':plus?'Add one':'Take one',()=>{ k++; paint(); },'primary');
       }
-    } else if(trail){
-      const {topic,offset,guide}=trail.plan;
+    } else if(trail)startTopic(trail.plan);
+    else menu();
+    function startTopic({topic,offset,guide}){
       const lesson=lessons.find(l=>l.name===topic);
-      if(lesson)practice(lesson,opening(lesson,offset),guide);
+      if(lesson)practice(lesson,opening(lesson,offset),guide || (solved===0 && trail.pace?.support));
       else if(topic==='Two steps')twoSteps();
       else compare();
-    } else menu();
+    }
     function twoSteps(){
       const index=nextTwoStep(A.Store.active());
       clearLesson('Two steps');
@@ -648,6 +661,7 @@
         trailNext(()=>A.TrailPractice.plan(A.Store.active()).topic==='Two steps'?twoSteps():compare());
       },'choice'));
       helpButton('Help me',hint);
+      if(!solved && trail.pace?.support)hint();
     }
     function prompt(text) {
       dialog.querySelector('p').textContent = text;

@@ -416,12 +416,16 @@
       render();
       items()[sel]?.focus({preventScroll:true});
     }
-    function set(count,close) {
-      return {plan:A.TrailPractice.plan(P),count,close,answer(ok){ if (ok) correct++; else wrong++; }};
+    function set(game,close) {
+      const plan=A.TrailPractice.plan(P);
+      const pace=A.StoryPace.lesson(P,game,plan);
+      // Each half of the mixed stop has its own goal. No extra screen between them.
+      const count=mixed?3:pace.count;
+      return {plan,count,pace:mixed?null:pace,close,answer(ok){ if (ok) correct++; else wrong++; }};
     }
-    function math() { A.storyMath(set(mixed?2:3,finish)); }
+    function math() { A.storyMath(set('math',finish)); }
     if (level===3) math();
-    else A.storyWords(set(mixed?2:4,done=>done && mixed ? math() : finish(done)),mixed?4:0);
+    else A.storyWords(set('word',done=>done && mixed ? math() : finish(done)));
   }
   function choose(i) {
     busy = true; sound('pop'); var boss = S2.isBoss(i), pl = S2.PLACES[S2.placeOfStop(i)];

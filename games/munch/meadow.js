@@ -144,9 +144,11 @@
     banner.querySelector('output').textContent=correct+' / '+total;
   }
   // A single countable set stays in view while the hero moves over large numerals.
-  function countingBoard(p){
+  function countingBoard(p,previous){
     const small=S.simple(p)||A.Story.path(p)==='little';
-    const n=small?A.rnd(2,5):A.rnd(5,10);
+    const lo=small?2:5,hi=small?5:10;
+    let n=A.rnd(lo,hi);
+    if(n===previous)n=n===hi?lo:n+1;
     const spots=Array.from({length:small?5:10},(_,i)=>i<n?fruit(0):'<i class="fruit empty"></i>').join('');
     const wrong=A.shuffle([n-1,n+1,n-2,n+2].filter(v=>v>0&&v<=(small?5:10)));
     let next=0;

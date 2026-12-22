@@ -47,6 +47,9 @@
     // unrelated word or an assisted answer cannot erase the support need.
     function recovering(key,match){
       if(!support(key))return false;
+      // A correct narrated story is listening practice. It doesn't establish
+      // independent reading, but two such successes aren't reading failures.
+      if(A.ReadAloud?.on(p) && recent(key).slice(-2).every(x=>x.ok))return false;
       const since=rows.slice(rows.lastIndexOf(recent(key).at(-1))+1).filter(match).slice(-4);
       return !since.at(-1)?.ok || since.at(-1).help ||
         new Set(since.filter(x=>x.ok&&!x.help).map(x=>x.item)).size<3;

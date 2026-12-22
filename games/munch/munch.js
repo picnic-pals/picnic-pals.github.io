@@ -187,7 +187,7 @@
       }
       if (R && A.MunchSteady && A.MunchSteady.band) R = A.MunchSteady.band(R, { skill: pl.round.skill && pl.round.skill.id });   // munch-polish-1210: one board, one size band (number sentences)
       if (STORY && SR && !SR.ch && A.Story2 && A.Story2.placeOfStop(SR.i)===0) {
-        if (pl.round.skill.id==='counting_visual_p' && SR.i===0) R=A.Meadow.countingBoard(pl.P);
+        if (pl.round.skill.id==='counting_visual_p' && SR.i===0) R=A.Meadow.countingBoard(pl.P,cont?pl.rule?.target:null);
         if (R.text==='How many more dots to fill the five-frame?') {
           R.text='How many empty spaces?'; R.say=[{id:'berry_empty',text:R.text}];
         } else if (R.text==='Which two plates make five dots?') {
@@ -278,6 +278,7 @@
       chip.textContent = pl.round.story ? ((ST.placeName && ST.placeName(pl.round.stop)) || pl.round.stop.area.name) + ' · Stop ' + pl.round.stop.n : pl.round.review ? 'Review: ' + s.name : pl.round.testOut ? 'Test-out: ' + s.name + ' · 5 to skip ahead' : bs.name + (bs.isStep ? '' : ' · Level ' + (bl + 1)) + (pl.round.boards > 1 ? ' · Board ' + pl.round.board + ' of ' + pl.round.boards : '');
       if (pl.rule && pl.rule.lib && pl.rule.libBoard && pl.rule.libBoard.label) chip.textContent = pl.rule.libBoard.label;   // library-1129: the board's own short label
       if (pl.round.story && SR && SR.cfg && SR.cfg.boss && A.Story2.PLACES[A.Story2.placeOfStop(SR.i)].art) chip.textContent = 'Mini boss: ' + SR.cfg.bossName;
+      if(pl.round.pace)chip.textContent='Board '+pl.round.board+' of '+pl.round.boards;
       chip.classList.toggle('review', !!pl.round.review);
       return;
     }
@@ -837,6 +838,11 @@
     var r = pl.round; if (!r) return;
     var multi = !TWO && !STORY && !r.review && !r.testOut && !r.placement && !r.dropBack && !r.check && !r.topic && !r.story && !r.challenge && !pl.P.guest;
     r.boards = multi ? ((A.MunchLanes && A.MunchLanes.boards(pl.P, r)) || A.Age.boards(pl.P, r.level, r.skill.levels.length - 1)) : 1; r.board = 1;   // continuity 1202: 3-5 boards (munch-lanes.js)
+    if(STORY && r.story && !TWO && !SR.ch && !SR.cfg.boss && A.Story2 && !A.Story2.simple(pl.P) &&
+       ST.path(pl.P)!=='little' && [0,1].includes(A.Story2.placeOfStop(SR.i))){
+      r.pace=A.StoryPace.plan(pl.P,'munch',r.skill.id);
+      r.boards=SR.cfg.helper ? 2 : r.pace.count;
+    }
     r.tot = { correct: 0, wrong: 0, nOk: 0, hinted: false }; r.first = []; r.folded = false; r.fastTrack = false;
   }
   // 8 of the first 10 right, no worked example / ease-off help, quick answers (median under FAST_MS; never at 4 and under)
@@ -854,10 +860,11 @@
     r.tot.correct += pl.correct; r.tot.wrong += pl.wrong; r.tot.nOk += pl.nOk; r.tot.hinted = r.tot.hinted || pl.wrong > 0 || !!pl.workedShown;
     r.board++;
     var hearts = 3;   // design2: every new board starts with all 3 hearts again
-    SFX.yay(); var doneSaid = talk(['munch_all_done']), bn = r.board;
+    SFX.yay(); var doneSaid = r.pace ? null : talk(['munch_all_done']), bn = r.board;
     var t = A.el('<div class="boardToast" role="status">Board ' + r.board + ' of ' + r.boards + '</div>'); document.body.appendChild(t);
     setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 500); }, 1700);
     setTimeout(function () {
+      if(PL[0].round!==r || (r.pace && !$('#game').classList.contains('on')))return;
       buildLevel(true); G.hearts = hearts;
       wrap.classList.remove('slidein'); void wrap.offsetWidth; wrap.classList.add('slidein');
       renderBoard(); renderHearts(); G.active = true;
@@ -1107,6 +1114,16 @@
   function endRound(why) {
     if (!G.active) return;
     var r1 = PL[0].round;
+    if (STORY && r1?.pace && why==='done' && r1.board<r1.boards){
+      // Keep the skill fixed. Remove an easier tier only after independent work.
+      const pl=PL[0];
+      if(pl.wrong || pl.workedShown || pl.freeHinted){
+        r1.tier=Math.min(3,(r1.tier||0)+1);
+      } else if(!SR.cfg.ladder?.support && !SR.cfg.helper && r1.tier){
+        r1.tier--;
+      }
+      return nextBoard();
+    }
     if (!TWO && !STORY && why === 'done' && r1 && r1.boards > 1 && r1.board < r1.boards && !fastNow(PL[0])) return nextBoard();
     if (!TWO && !STORY && r1 && r1.boards > 1) { if (why === 'done' && r1.board < r1.boards) r1.fastTrack = true; foldBoards(PL[0]); }
     G.active = false; stopTimer(); stopGrumbly(); clearTimeout(G.idleT);
@@ -1774,7 +1791,11 @@
   }
   function endStory(gaveUp) {
     if (SR && SR.ch) return endChallenge(gaveUp);
+    const round=PL[0].round;
+    if(round.pace)foldBoards(PL[0]);
     var pl = PL[0], P = P1, m = P.games.munch, ms = Math.min(Date.now() - G.t0, 15 * 60000), fin = pl.done, frac = pl.nOk ? pl.correct / pl.nOk : 0;
+    // A timeout cannot clear the level using only the first board.
+    if(round.pace && !fin)frac*=round.board/round.boards;
     stopTimer(); stopGrumbly(); G.active = false;
     var stars = gaveUp ? 0 : withBonus(starsFor(pl.correct, pl.wrong, pl.nOk, fin, GENTLE), pl);
     var runBefore = ST.run(P).score;
