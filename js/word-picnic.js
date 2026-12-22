@@ -161,7 +161,7 @@
   function open(trail,start=0) {
     if (document.getElementById('wordPicnic')) return;
     // Count first attempts only. A saved sequence survives a capped history.
-    const past=(A.PracticeEvidence?.history(A.Store.active()) || [])
+    const past=(A.PracticeEvidence?.trailHistory(A.Store.active()) || [])
       .filter(x=>x.game==='word' && /^word:(first|middle|last)$/.test(x.skill) && !x.retry);
     const bank=decks.flat(), size=decks[0].length;
     let cursor=((past.at(-1)?.sequence ?? (past.length-1))+1)%bank.length;

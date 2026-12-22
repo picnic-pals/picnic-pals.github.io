@@ -310,8 +310,11 @@
   }
   // Keep a small window per skill even when the shared game history rolls over.
   // A missing item ID cannot establish variety. Store no text in this window.
-  function evidence(skill) {
-    const rows = skill?.recall?.work || [];
+  function evidence(skill,level) {
+    const all=skill?.recall?.work || [];
+    // Some legacy single-level skills saved level 1 even though their
+    // only current rung is 0. Accept that evidence at the current ceiling.
+    const rows=level==null ? all : all.filter(x=>x[2]>=level);
     const good = rows.filter(x => x[1]);
     const distinct = list => new Set(list.filter(x => x[0] != null).map(x => x[0])).size;
     const recent = rows.slice(-4);
@@ -329,8 +332,10 @@
     if (rows.length > 20) rows.shift();
     return item != null;
   }
-  function qualifies(skill) {
-    const e = evidence(skill);
+  function qualifies(skill,level) {
+    // Easier formats can establish readiness for a harder one. Only
+    // independent work at the final level can qualify for mastery.
+    const e = evidence(skill,level);
     return e.attempts >= CFG.mastMin && e.correct >= CFG.mastAccuracy * e.attempts &&
       e.distinct >= CFG.mastDistinct;
   }
@@ -345,6 +350,7 @@
     // A regular practice question can expose a gap before the next scheduled review.
     if (recheck && !review && s.mast[sid]) s.mast[sid].due = dayN() + 1;
     const skill = p.skills[sid], today = dayN(), top = topRung(subj,sid);
+    const previous=review && top && skill?.recall?.work?.findLast(x=>x[2]>=top.level && x[0]!=null);
     const keyed = !hint && skill?.recall && observeWork(skill,o.key,ok,level);
     if (!hint) {
       const weight = review ? .3 : ok && hot(s) ? 1.5 : 1;
@@ -355,7 +361,8 @@
     const proven = skill?.status === 'mastered' && !skill.placed;
     // Placement is a starting point. It must pass the same evidence gate
     // before a later review can convert it to earned mastery.
-    const ready = keyed && ok && top && level >= top.level && qualifies(skill);
+    const ready = keyed && ok && top && level >= top.level && qualifies(skill,top.level);
+    const repeatedCheck=previous && previous[0]===skill.recall.work.at(-1)?.[0];
     if (!proven && (!m || (m.done && skill.placed)) && ready && s.th >= top.d + CFG.mastPlus) {
       s.mast[sid] = {since:today, h:1, due:today+1, done:0};
       ev.pending = sid;
@@ -363,7 +370,7 @@
                !(follow && skill.placed)) {
       // Only the first due check can reschedule a skill on a calendar day.
       m.checked = today;
-      if (hint || !ok || (!proven && !ready)) {
+      if (hint || !ok || (!proven && (!ready || repeatedCheck))) {
         if (!hint && !ok) m.h = Math.max(1,(m.h || 1)/2);
         m.due = today + 1;
       } else {
@@ -559,12 +566,12 @@
     starts.delete(cfg);
     const {subj}=cfg.ladder,s=st(p,subj);
     if(!on(p)||p.math?.pin||p.levels?.[subj]==='off'||s.cur!==before.cur||
-       s.n-before.n<4||s.hint||s.guided||s.teach||!s.log.endsWith('11'))return;
+       s.n-before.n<4||s.hint||s.guided||s.teach)return;
     const history=A.PracticeEvidence.history(p);
     const offset=before.last?history.lastIndexOf(before.last)+1:0;
     if(before.last && !offset)return;
     const rows=history.slice(offset).filter(x=>x.game===before.game && !x.retry && x.skill===cfg.skill);
-    if(!A.Domains.profile(rows).ready)return;
+    if(!A.Domains.profile(rows,{round:true}).ready)return;
     const next=rungs(subj)[s.cur+1];
     if(!next || next.i>bounds(p,subj).hi || next.d>rungs(subj)[s.cur].d+.5 ||
        next.d>dFor(s.th,CFG.target,gOf(p))-CFG.upBand || !upCap(s,false))return;
@@ -609,9 +616,7 @@
          !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {
         // A new/age-unspecified profile can still be seeded at make-five.
         // Require distinct, recent independent answers before lifting that floor.
-        const today=Date.parse(A.today());
-        const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:') &&
-          Date.parse(x.day)<=today && today-Date.parse(x.day)<14*86400000).slice(-6);
+        const recent=(A.PracticeEvidence?.recent(p)||[]).filter(x=>x.skill.startsWith('math:')).slice(-6);
         const independent=recent.filter(x=>x.ok&&!x.help);
         const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key)).map(x=>x.item)).size>=3;
         const add=bridge ? i===worlds[1][0] : ST.gameOf(p,i)!=='slugger';
