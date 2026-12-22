@@ -23,6 +23,23 @@ const assert=require('node:assert/strict');
   const problems=await page.evaluate(()=>{
     const A=Arcade,D=A.Domains,E=A.PracticeEvidence,T=A.Story2,S=A.Story;
     const issues=[];
+    if(D.grade('longvowel','1/4/0')!==4)issues.push('pitch level');
+    for(const game of ['munch','baseball'])for(const kind of ['clean','assisted','repeated','retry']){
+      const p=A.Store.blank('Trial','mochi');p.age=7;A.Store.startByAge(p);T.migrate(p);
+      const L=A.Ladder,s=L.state(p,'math'),initial=s.cur;
+      const cfg=game==='munch'?S.config(p,20):S.sluggerConfig(p,21);
+      L.beginStory(p,cfg,game);
+      for(let j=0;j<8;j++){
+        const key=kind==='repeated'?'same':'example'+j;
+        const help=kind==='assisted',retry=kind==='retry';
+        E.record(p,game,cfg.skill,key,true,{level:cfg.level,help,retry});
+        A.Curriculum.recordAnswer(p,cfg.skill,true,{level:cfg.level,key,hint:help,retry,choices:4});
+      }
+      if(s.cur!==initial)issues.push('mid-round');
+      L.finishStory(p,cfg);
+      L.finishStory(p,cfg);
+      if(s.cur!==initial+(kind==='clean'?1:0))issues.push([game,kind,initial,s.cur]);
+    }
     for(const id of Object.keys(A.Curriculum.byId))if(!D.domain(id)||D.grade(id)==null)issues.push(id);
     const cards=Object.values(A.TrailCards).flat();
     if(cards.length!==84)issues.push(cards.length);

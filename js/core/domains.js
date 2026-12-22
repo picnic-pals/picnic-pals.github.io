@@ -22,6 +22,8 @@
   const labels={geometry:'Geometry',measure:'Measurement',vocab:'Vocabulary',reason:'Math reasoning'};
   function domain(skill){return groups.find(([,pattern])=>pattern.test(skill))?.[0];}
   function grade(skill,level=0){
+    // Slugger stores level/choice count/stretch together to keep timings comparable.
+    if(typeof level==='string' && level.includes('/'))level=Number(level.split('/')[0]);
     if(skill.startsWith('trail:'))return level+2;
     if(skill.startsWith('third:'))return 5;
     if(skill.startsWith('math:compare:'))return 3;

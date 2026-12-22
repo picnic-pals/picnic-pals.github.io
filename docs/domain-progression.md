@@ -16,6 +16,8 @@ The domain view reads the child's local first attempts. It groups skills by cont
 
 No new mastery, placement or star records are created by the domain view. Already scheduled recall and guided teaching take precedence. The parent view summarizes first encounters per item, level and date. Its recommendations span levels and are separate from skill mastery.
 
+At the end of Chomp Champ and Snack Slugger, a qualifying set can advance the shared ladder by one step. Only independent evidence in that game is considered for the set. The ordinary rating must also support the move. Map previews, reloading a previous set, and earning game rewards cannot trigger it. A mixed Grade 2 stop without an unlocked question deck uses a nearby place-value skill.
+
 ## Picnic Puzzle
 
 On the regular path for grades 1–3, the third stops of Worlds 3 through 7 offer geometry, vocabulary, measurement, math reasoning and geometry again. Each uses the existing five-answer basket interaction. Other players keep their original stops. A real-world example may return as one review question at the start of another math puzzle. A correct retry can finish the puzzle while the original miss remains visible in practice history.
