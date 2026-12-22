@@ -1834,6 +1834,7 @@
     if (out.newBestRun || out.newBestStop) voice.push('story_new_best'); else if (out.passed && pts.total >= 900) voice.push('story_great_score');
     var card = UI.card({ tag: ((ST.placeName && ST.placeName(stop)) || stop.area.name) + (stop.side ? ' · ' + C.byId[SR.cfg.skill].name : ' · Stop ' + stop.n), title: title, html: html, art: '<div class="' + (out.passed ? 'dance' : '') + '">' + A.Blobs.forProfile(P, { expr: out.passed || soft ? 'happy' : 'idle' }) + '</div>',
       btn: out.passed ? 'Map ▶' : 'Try again ▶', sfx: out.passed ? 'win' : 'soft', confetti: out.passed, voice: voice, cls: 'celebrate storyres' + (out.passed ? '' : ' tryagain'), minMs: 900 });
+    fitEndCard();
     countUp(document.querySelector('.overlay.storyres'));
     card.then(function () { return A.Rewards.celebrate(P, rewards); }).then(function () {
       if (out.finale) return cutscene({ finale: true, title: ST.FESTIVAL + '!', sub: 'Journey score ' + R.score, voice: ['story_finale'], heroes: [P], friends: met(['mochi', 'strawberry', 'carrot', 'blueberry', 'corn', 'grapes']) });

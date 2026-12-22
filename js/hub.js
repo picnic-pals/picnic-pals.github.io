@@ -353,11 +353,15 @@
         sel.querySelector('select').addEventListener('change', function (e) { nk.levels[x[0]] = e.target.value; A.Audio.sfx('tap'); });
         lv.appendChild(sel);
       });
-      var st = $('#nkStart'); if (st && A.Levels.ageText) st.textContent = 'Auto (by age): ' + (nk.age == null ? 'no age picked starts like age 5' : 'age ' + (nk.age >= 8 ? '8+' : nk.age) + ' starts at') + ' ' + A.Levels.ageText(nk.age) + '. A quick 5-question check fine-tunes it.'; }
+      var st = $('#nkStart'); if (st && A.Levels.ageText) st.textContent = 'Auto (by age): ' + (nk.age == null ? 'no age picked starts like age 5' : 'age ' + (nk.age >= 8 ? '8+' : nk.age) + ' starts at') + ' ' + A.Levels.ageText(nk.age) + '. You can also try the optional skill check.'; }
     $("#findStart").disabled = nk.age != null && nk.age < 4;
     var ag = $('#nkAge'); ag.innerHTML = '';
-    [null, 2, 3, 4, 5, 6, 7, 8].forEach(function (a) {
+    $('#nkAgeHelp').textContent = nk.age == null ? 'Your age helps us pick your first questions.' :
+      nk.age === 2 ? 'Start with Tap & Giggle.' : nk.age < 5 ? 'Play at your own pace with no timer.' :
+      'We’ll adjust the questions as you play.';
+    [2, 3, 4, 5, 6, 7, 8, null].forEach(function (a) {
       var b = A.el('<button class="agechip' + (nk.age === a ? ' sel' : '') + '" data-nav>' + (a == null ? 'Skip' : a === 8 ? '8+' : a) + '</button>');
+      b.setAttribute('aria-pressed',String(nk.age===a));
       A.UI.tip(b, a == null ? 'Skip the age. The games start like for a 5-year-old.' : (a === 2 ? 'Age 2: Tap & Giggle, with big pictures and no wrong answers.' : 'Age ' + (a === 8 ? '8 and up' : a) + ': starts at ' + (A.Levels && A.Levels.ageText ? A.Levels.ageText(a) : 'the right level') + '.'), { name: a == null ? 'Skip age' : 'Age ' + (a === 8 ? '8 and up' : a) });
       b.addEventListener('click', function () { nk.age = a; A.Audio.sfx('tap'); renderNew(); var f = A.$('#nkAge .sel'); if (f) f.focus({ preventScroll: true }); });
       ag.appendChild(b);
@@ -371,7 +375,7 @@
     goHome(); A.UI.rain(30); A.Voice.say(homeSay(p, greet(p, 'hub_welcome', ['hub_welcome'])));
   }
   $('#nkName').addEventListener('input', function () { $('#nkShow').textContent = $('#nkName').value.trim() || '?'; });
-  $('#nkName').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); var f = A.$('#nkBlob .opt.sel') || A.$('#nkBlob .opt'); if (f) f.focus(); } e.stopPropagation(); if (e.key === 'Escape') go('players'); });
+  $('#nkName').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); var f = A.$('#nkAge button') || A.$('#nkBlob .opt.sel') || A.$('#nkBlob .opt'); if (f) f.focus(); } e.stopPropagation(); if (e.key === 'Escape') go('players'); });
   $('#nkGo').addEventListener('click', createNew);
   $('#nkBack').addEventListener('click', function () { A.Audio.sfx('tap'); go('players'); });
   $('#editKids').addEventListener('click', function () {
@@ -771,8 +775,12 @@
       A.UI.gate().then(function (ok) {
         if (!ok) return;
         var pan = document.getElementById('nkGrownupPanel');
-        if (pan) pan.hidden = false;
         nkGrown.hidden = true;
+        if (pan) {
+          pan.hidden = false;
+          pan.scrollIntoView({block:'nearest'});
+          pan.querySelector('button:enabled,select')?.focus({preventScroll:true});
+        }
       });
     });
   }

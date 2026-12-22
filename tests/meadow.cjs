@@ -110,6 +110,22 @@ const assert=require('node:assert/strict');
     }
   }
   await page.waitForFunction(()=>Arcade.Story2.current(Arcade.Store.active(),0)===1);
+  // A saved clear alone cannot prove the reward lets the player leave.
+  const result=page.locator('.overlay.storyres');
+  await result.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.storyres')?.__pace.ready());
+  for(const [width,height] of [[1180,820],[390,844],[844,390],[1024,768]]){
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(400);
+    assert.ok(await result.locator('.bigbtn').evaluate(b=>{
+      const r=b.getBoundingClientRect(), c=b.closest('.card').getBoundingClientRect();
+      return r.top>=c.top && r.bottom<=Math.min(c.bottom,innerHeight) &&
+        b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),'Map button must be fully visible and tappable at '+width);
+  }
+  await result.locator('.bigbtn').tap();
+  await page.waitForSelector('.meadowLife');
+  await page.waitForSelector('.s2-lv[data-i="1"]');
   await page.reload();
   await tap('.s2-place');
   const current=()=>page.evaluate(()=>Arcade.Story2.current(Arcade.Store.active(),0));

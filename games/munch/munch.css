@@ -1114,3 +1114,10 @@ html.stage-on .overlay.celebrate .card > p, html.stage-on .overlay.tryagain .car
 html.stage-on .overlay.celebrate .card .bigbtn, html.stage-on .overlay.tryagain .card .bigbtn { font-size: 34px; }
 html.stage-on .overlay.celebrate .card .kh, html.stage-on .overlay.tryagain .card .kh { margin-top: 8px; }
 html.stage-on[data-stage="portrait"] .overlay.celebrate .card h2, html.stage-on[data-stage="portrait"] .overlay.tryagain .card h2 { font-size: 40px !important; }
+
+/* Story scores have extra rows. Keep Map reachable even with large text. */
+html.stage-on .overlay.storyres .card {overflow-y:auto; overscroll-behavior:contain}
+html.stage-on[data-stage="landscape"] .overlay.storyres .card::before {display:none}
+html.stage-on[data-stage="landscape"] .overlay.storyres .card .art {width:88px !important; height:88px !important}
+html.stage-on[data-stage="landscape"] .overlay.storyres .score table {font-size:20px}
+html.stage-on[data-stage="landscape"] .overlay.storyres .score td {padding-block:1px}

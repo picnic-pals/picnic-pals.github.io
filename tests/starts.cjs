@@ -12,7 +12,11 @@ const assert=require('node:assert/strict');
   await page.goto(process.env.TEST_URL);
   await tap('#bootPlay');
   await page.fill('#nkName','Trial');
+  const age=page.locator('#nkAge').getByText('7',{exact:true});
+  await age.tap();
+  assert.equal(await age.getAttribute('aria-pressed'),'true');
   await tap('text=Bloop');
+  assert.equal(await age.getAttribute('aria-pressed'),'true');
   await tap('#nkGo');
   assert.notEqual(await page.evaluate(()=>Arcade.Store.settings.placement),false);
   await tap('#modeStory');
@@ -20,6 +24,10 @@ const assert=require('node:assert/strict');
   await page.waitForSelector('#sbkSkip',{state:'attached'});
   await tap('#sbkSkip');
   await page.waitForSelector('.s2-place');
+  assert.deepEqual(await page.evaluate(()=>{
+    const p=Arcade.Store.active();
+    return [p.age,Arcade.Story.config(p,0).skill,Arcade.Ladder.pick(p,'reading').skill];
+  }),[7,'a_dbl','digraph']);
   const results=await page.evaluate(()=>{
     const {Store,Ladder:L,Story:S,Story2:T,Levels,TrailPractice,PracticeEvidence:E}=Arcade;
     function player(age){

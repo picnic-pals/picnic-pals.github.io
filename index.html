@@ -66,16 +66,19 @@
   <div class="topbar"><button class="backbtn" data-nav id="nkBack">◀ Back</button><h2 class="nkt">New player</h2></div>
   <div class="nk">
     <div class="nkprev"><div class="big jump" id="nkPrev"></div><div class="nkname" id="nkShow">?</div></div>
-    <div class="nkform scroll">
-      <label class="nkl" for="nkName">1. Type your name</label>
-      <input id="nkName" class="nkin" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Name" data-nav>
-      <div class="nkl">2. Pick your friend</div><div class="opts" id="nkBlob"></div>
-      <div class="nkl">3. Pick a backdrop color</div><div class="opts" id="nkColor"></div>
-      <button type="button" class="chipbtn" id="nkGrownup">Grown-up options</button>
-      <div id="nkGrownupPanel" hidden>
-        <button type="button" id="findStart" class="chipbtn" data-nav>Find my starting skills</button><div class="nkl small" id="startNote">Optional practice for ages 4+. Only Auto subjects can change.</div>
-        <div class="nkl small">Age (optional, for grown-ups: age 2 gets Tap &amp; Giggle, a no-fail toddler game; under 5 get Gentle Munch, with no hearts and no timer)</div><div class="ages" id="nkAge"></div>
-        <div class="nkl small">Levels (optional, for grown-ups: where each subject starts; Auto = by age)</div><div class="nklv" id="nkLv"></div><div class="nkl small nkstart" id="nkStart" aria-live="polite"></div>
+    <div class="nkform">
+      <div class="nkfields scroll">
+        <label class="nkl" for="nkName">1. Type your name</label>
+        <input id="nkName" class="nkin" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Name" data-nav>
+        <div class="nkAgeRow"><div class="nkl" id="nkAgeLabel">2. How old are you?</div><button type="button" class="chipbtn" id="nkGrownup">Grown-up options</button></div>
+        <div class="ages" id="nkAge" role="group" aria-labelledby="nkAgeLabel" aria-describedby="nkAgeHelp"></div>
+        <div class="nkl small" id="nkAgeHelp" aria-live="polite">Your age helps us pick your first questions.</div>
+        <div class="nkl">3. Pick your friend</div><div class="opts" id="nkBlob"></div>
+        <div class="nkl">4. Pick a backdrop color</div><div class="opts" id="nkColor"></div>
+        <div id="nkGrownupPanel" hidden>
+          <button type="button" id="findStart" class="chipbtn" data-nav>Find my starting skills</button><div class="nkl small" id="startNote">Optional practice for ages 4+. Only Auto subjects can change.</div>
+          <div class="nkl small">Levels (optional, for grown-ups: where each subject starts; Auto = by age)</div><div class="nklv" id="nkLv"></div><div class="nkl small nkstart" id="nkStart" aria-live="polite"></div>
+        </div>
       </div>
       <button class="bigbtn mint" id="nkGo" data-nav>✓ Make my player</button>
     </div>
