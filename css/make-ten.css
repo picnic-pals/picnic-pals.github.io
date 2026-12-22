@@ -152,3 +152,9 @@
   #makeTen.puzzle .tileGrid {flex:none}
   #makeTen.puzzle footer {gap:5px}
 }
+
+/* Keep the two comparison rows aligned when covering part of a group. */
+#makeTen .pairedBars img.covered,
+#makeTen .coverExtras strong,
+#makeTen .coverPairs b {visibility:hidden}
+#makeTen .pairedBars img.covered {animation:none}

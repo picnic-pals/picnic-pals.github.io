@@ -161,7 +161,7 @@
   function open(trail,start=0) {
     if (document.getElementById('wordPicnic')) return;
     // Count first attempts only. A saved sequence survives a capped history.
-    const past=(A.PracticeEvidence?.history(A.Store.active()) || [])
+    const past=(A.PracticeEvidence?.trailHistory(A.Store.active()) || [])
       .filter(x=>x.game==='word' && /^word:(first|middle|last)$/.test(x.skill) && !x.retry);
     const bank=decks.flat(), size=decks[0].length;
     let cursor=((past.at(-1)?.sequence ?? (past.length-1))+1)%bank.length;
@@ -300,7 +300,7 @@
         'Keep the start “'+word.slice(0,2)+'”.'][i];
       function help(){
         if(!supported){supported=true;signal('help-used');}
-        note.textContent=keep+' Try a different '+place+' letter.';
+        note.textContent=keep+' Look for a word that fits the clue.';
         if(!voiced || d.querySelector('.swapHelp'))return;
         const sounds=A.el('<div class="swapHelp" role="group" aria-label="Sound out '+word+'"></div>');
         controls.before(sounds);
@@ -333,9 +333,26 @@
           signal(answer===target?'correct':'miss');
           if(answer!==target) {
             stop();
-            note.textContent=keep+' Change only the '+place+' letter.';
-            if([...answer].every((letter,j)=>j===i||letter===word[j]))
+            for(const mark of d.querySelectorAll('u'))mark.replaceWith(mark.textContent);
+            const mismatch=[...answer].findIndex((letter,j)=>j!==i && letter!==word[j]);
+            if(mismatch>=0){
+              // Compare only the conflicting letter with the pattern. The
+              // missing letter stays blank even when the audio is off.
+              const chosen=[...parts.children].find(b=>b.textContent===answer);
+              chosen.setAttribute('aria-label',answer);
+              const mark=document.createElement('u');
+              mark.textContent=answer[mismatch];
+              chosen.replaceChildren(answer.slice(0,mismatch),mark,answer.slice(mismatch+1));
+              const tile=tiles.lastElementChild.children[mismatch];
+              const expected=document.createElement('u');
+              expected.textContent=tile.textContent;
+              tile.replaceChildren(expected);
+              note.textContent=keep+' “'+answer+'” has “'+answer[mismatch]+'” where we need “'+word[mismatch]+'”.';
+              if(voiced)A.Voice.say([{id:'teach_letters',text:'Look at the underlined letters. These letters need to match.'}],{kind:'tap',bubble:false});
+            }else{
               note.textContent=answer+' fits the letters. '+hints[target];
+              if(voiced)A.Voice.say([{id:'teach_meaning',text:'The letters fit. Which word also fits the clue?'}],{kind:'tap',bubble:false});
+            }
             return;
           }
           reset(word+' becomes '+target+'. You changed '+word[i]+' to '+target[i]+'.');
@@ -396,12 +413,8 @@
         const fresh=A.TrailPractice.plan(p);
         if(fresh.read)trail.plan=fresh;
       }
-      const level=trail.plan.level,stories=A.PracticeEvidence.trailHistory(p);
-      // Mix the new clues into the trail without changing any saved passage IDs.
-      const pool=bank.storyDeck(level);
-      const key='word:story'+level;
-      const previous=stories.filter(x=>x.skill===key).at(-1);
-      const id=pool[(pool.indexOf(previous?.sequence)+1)%pool.length];
+      const level=trail.plan.level, key='word:story'+level;
+      const id=bank.nextStory(p,level);
       const row=bank.RC[level][id], [story,question,answer]=row;
       let help=false,retry=false;
       reset(story);
@@ -411,9 +424,20 @@
       parts.appendChild(q);
       function hint(){
         help=true;
+        const sentences=story.match(/[^.]+\.?/g).map(line=>line.trim());
+        const at=bank.clueSentence[level][id]-1;
+        if(sentences[at] && !message.querySelector('mark')){
+          const mark=document.createElement('mark');
+          mark.textContent=sentences[at];
+          message.replaceChildren();
+          sentences.forEach((line,i)=>{
+            if(i)message.append(' ');
+            message.append(i===at?mark:line);
+          });
+        }
         const cues={who:'Look for a name.',where:'Look for a place.',when:'Look for a time or the order of events.',
           why:'What happened just before? Look for a reason.',how:'Find the part that explains what happened.'};
-        note.textContent=row[5]||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
+        note.textContent=row[5]||(row[4]==='inf' && 'Use the highlighted clue. What does it tell you?')||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
       }
       for(const value of A.shuffle([answer,...A.shuffle(bank.rcWrong(row)).slice(0,2)])){
         button(parts,value,()=>{

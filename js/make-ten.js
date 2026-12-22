@@ -285,8 +285,8 @@
       });
       lessons.forEach(l=>topic(l.name,l.icon,()=>{
         const p=A.Store.active(), skill='math:'+l.name;
-        const recent=A.PracticeEvidence.history(p).filter(x=>x.skill===skill && !x.retry);
-        const next=A.PracticeEvidence.report(p,skill,'math').next;
+        const recent=A.PracticeEvidence.recent(p).filter(x=>x.skill===skill);
+        const next=A.PracticeEvidence.recommendation(p,skill,'math').next;
         // A stronger track starts unaided within the SAME skill. Keep Help me available.
         const E=A.PracticeEvidence;
         const solo=!E.lessonSupport(p,l.name) && (next==='probe'||next==='stretch'||next==='try unaided'||
@@ -319,9 +319,34 @@
       words.append(q.text.slice(0,split),ask);
       story.append(replay,words);
       model.appendChild(story);
+      function updateControl(){
+        explore.textContent=missing==='difference'?'Cover pairs':'Cover extras';
+        explore.onclick=toggleCover;
+      }
+      let explore;
       function showBars(reveal){
+        if(!reveal && explore)updateControl();
         model.querySelector('.pairedBars')?.remove();
         model.appendChild(pictureRows(q,reveal));
+      }
+      // Cover the same part of both rows without moving the remaining objects.
+      // This is a model control only. It never submits a response.
+      function toggleCover(){
+        const bars=model.querySelector('.pairedBars');
+        const gap=missing==='difference';
+        const covered=bars.classList.toggle(gap?'coverPairs':'coverExtras');
+        bars.querySelectorAll('.pairLine').forEach(line=>{
+          line.querySelectorAll('img').forEach((img,i)=>{
+            img.classList.toggle('covered',covered && (gap ? i<small : i>=small));
+          });
+        });
+        explore.textContent=covered?'Show all':gap?'Cover pairs':'Cover extras';
+        const [id,text]=!covered?['teach_whole','Here are both rows again. Which part does the question ask for?']:
+          gap?['teach_gap','The pairs are covered. Count only the extras.']:
+          missing==='small'?['teach_take','The extras are covered. Count the pairs to find the smaller group.']:
+          ['teach_pairs','Each pair has one of each. Now add the extras to the top row.'];
+        dialog.querySelector('p').textContent=text;
+        A.Voice.say([{id,text}],{kind:'tap',bubble:false});
       }
       function guide(){
         help=true;signal('help-used');showBars(false);prompt(q.hint);
@@ -361,7 +386,9 @@
         if(trail)return trailNext(compare,feedback);
         button('Next story',compare,'primary');
       },'choice'));
-      helpButton('Help me',()=>{help=true;showBars(false);prompt(q.hint);});
+      button('Help me',guide);
+      explore=actions.lastElementChild;
+      if(help)updateControl();
     }
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.
@@ -550,7 +577,7 @@
             practice(l,(index+1)%l.values.length,!guided && next.topic===l.name && next.guide);
           },feedback);
           button(guided?'Try on my own':'Play again',()=>{
-            const next=A.PracticeEvidence.report(A.Store.active(),'math','math:'+l.name).next;
+            const next=A.PracticeEvidence.recommendation(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
             practice(l,(index+1)%l.values.length,demonstrate);
           },'primary');
@@ -617,13 +644,15 @@
     }
     function puzzle(){
       const p=A.Store.active(),E=A.PracticeEvidence;
-      const {topic,level,guide}=solved===0 && trail.puzzle.review || trail.puzzle;
+      const review=solved===0 && trail.puzzle.review;
+      const {topic,level,guide}=review || trail.puzzle;
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
-      const prev=E.history(p).filter(x=>x.skill===key&&x.level===level).at(-1);
+      const prev=E.trailHistory(p).filter(x=>x.skill===key&&x.level===level).at(-1);
       const index=((prev?.sequence??-1)+1)%deck.length, q=deck[index];
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');
-      dialog.querySelector('h2').textContent=A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
+      dialog.querySelector('h2').textContent=review ? 'Review · 1/'+trail.count :
+        A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
       const story=A.el('<div class="compareStory"></div>');
       const replay=A.el('<button class="compareListen">Listen</button>');
       const say=()=>A.Voice.say([{id:q.id,text:q.text}],{kind:'tap',bubble:false});

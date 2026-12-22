@@ -823,7 +823,8 @@
         // Only the first choice on a board is unaided by earlier feedback.
         link:pl.correct+pl.wrong!==1 ? null : equationBoard(pl.round,pl.rule) ? A.PracticeEvidence.match(cell.label) :
           pl.round.skill.id==='cvc' ? A.PracticeEvidence.word(pl.rule.target) : null,
-        level:pl.round.level||0, help:helped, retry:repeated, comparison:pl.rule.wp?.comparison
+        level:pl.round.level||0, sequence:pl.rule.rc ? Number(pl.rule.rc.split('_')[2]) : null,
+        help:helped || (pl.rule.rc && A.ReadAloud?.on(pl.P)), retry:repeated, comparison:pl.rule.wp?.comparison
       });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
     var f = pl.round && pl.round.first; if (f && !repeated && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: helped, timed: timed && o.ms!=null });   // fast-track evidence

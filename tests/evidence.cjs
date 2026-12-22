@@ -57,7 +57,7 @@ const {chromium}=require('playwright');
     const E=Arcade.PracticeEvidence, u={age:7};
     for(const [i,k] of ['small','small','small','difference'].entries()){
       E.record(u,'baseball','wordprob',i,i>=2,{comparison:k});
-      E.history(u).at(-1).day='2025-01-01';
+      E.history(u).at(-1).day=Arcade.today(new Date(Date.now()-86400000));
     }
     const first=E.comparisonPlan(u);
     E.record(u,'math','math:compare:small','fresh',true);

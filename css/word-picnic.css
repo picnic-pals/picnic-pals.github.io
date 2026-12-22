@@ -81,3 +81,4 @@
 }
 
 #wordPicnic .passage > strong {grid-column:1/-1}
+#wordPicnic u, #wordPicnic mark {background:#ffebad;color:#502f13;border-radius:4px;text-decoration:underline 2px;text-underline-offset:2px}

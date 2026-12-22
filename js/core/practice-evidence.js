@@ -26,16 +26,30 @@
   function trailHistory(p){
     return (p?.learn?.trailPast || []).concat(history(p).filter(x=>!x.retry));
   }
-  function remember(p, row){
+  // A short window for immediate placement, independent of rotation and
+  // retention. Compare local calendar dates, including across DST changes.
+  function recent(p,days=14){
+    const now=Date.parse(A.today());
+    return trailHistory(p).filter(x=>{
+      const age=now-Date.parse(x.day);
+      return age>=0 && age<days*86400000;
+    });
+  }
+  function remember(p,row){
     if(row.retry)return;
-    const group=x=>x.comparison || x.skill.startsWith('math:compare:') ? 'comparison' : x.skill;
+    // Preserve first attempts in eviction order. Old snapshots have no
+    // level. Slugger's choice count/stretch suffix is a timing detail.
+    const group=x=>x.comparison || x.skill.startsWith('math:compare:') ? 'comparison' :
+      x.skill+'|'+String(x.level??0).split('/')[0];
     const key=group(row);
-    if(key!=='comparison' && !/^(math:(Number bonds|Place value|Counting|Two steps)|word:(first|middle|last|story[01]))$/.test(key))return;
     const past=p.learn.trailPast ||= [];
-    const {skill,game,item,ok,help,comparison,sequence,day}=row;
-    past.push({skill,game,item,ok,help,comparison,sequence,day});
-    const limit=key==='comparison'?20:6;
-    if(past.filter(x=>group(x)===key).length>limit)past.splice(past.findIndex(x=>group(x)===key),1);
+    const {skill,game,item,ok,help,comparison,sequence,day,level,topic,link}=row;
+    past.push({skill,game,item,ok,help,comparison,sequence,day,level,topic,link});
+    const max=key==='comparison'?20:12;
+    let n=0;
+    for(let i=past.length-1;i>=0;i--){
+      if(group(past[i])===key && ++n>max){past.splice(i,1);break;}
+    }
   }
   function reset(p,skill){
     if(p?.learn?.trailPast)p.learn.trailPast=p.learn.trailPast.filter(x=>x.skill!==skill);
@@ -87,11 +101,8 @@
   }
   function linked(p,subject){
     if(!enabled(p)||p.levels?.[subject]==='off')return [];
-    const start=new Date();
-    start.setDate(start.getDate()-14);
-    const since=A.today(start),today=A.today();
-    return history(p).filter(r=>!r.retry && r.link!=null && r.topic &&
-      channel(r.topic)===subject && r.day>=since && r.day<=today).slice(-60);
+    return recent(p).filter(r=>r.link!=null && r.topic &&
+      channel(r.topic)===subject).slice(-60);
   }
   // Wait for other first attempts or a new day. Do not let reading a word
   // discharge a spelling need, or count an assisted correction as a solve.
@@ -119,7 +130,7 @@
       const gap=days>=3 ? 7 : days===2 ? 4 : miss>=0 ? 2 : 3;
       const elapsed=(Date.parse(today)-Date.parse(r.day))/86400000;
       if(elapsed<gap)continue;
-      const fluent=days>=2 && report(p,r.skill,r.game,r.level).next==='stretch';
+      const fluent=days>=2 && report(p,r.skill,r.game,r.level,rows).next==='stretch';
       if(elapsed>=gap+(fluent?1:0))review.add(id);
     }
     const due=new Map();
@@ -192,8 +203,11 @@
     return (a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2;
   }
   // Compare like tasks within this child's history. Never demote for slow work.
-  function report(p,skill,game,level=0){
-    const rows=history(p).filter(x=>x.skill===skill && x.game===game && x.level===level);
+  function recommendation(p,skill,game,level=0){
+    return report(p,skill,game,level,recent(p));
+  }
+  function report(p,skill,game,level=0,source=history(p)){
+    const rows=source.filter(x=>x.skill===skill && x.game===game && x.level===level);
     const first=rows.filter(x=>!x.retry).slice(-20);
     const solo=first.filter(x=>!x.help);
     const correct=solo.filter(x=>x.ok).length, n=solo.length;
@@ -217,55 +231,78 @@
     }
     return {correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
   }
-  // Share the mathematical relationship across formats, never their response times.
-  // A model is followed by a fresh independent check, even after a long run of misses.
+  // Reconstruct reviews from dated first attempts, including older saves.
+  // Calendar gaps of 1, 2 and 4 days give checks on days 1, 3 and 7.
+  // A late visit moves the remaining checks forward rather than stacking them.
+  function spacedReview(p,subject,identify){
+    if(!enabled(p) || p.levels?.[subject]==='off')return null;
+    const day=date=>Date.parse(date)/86400000;
+    const today=day(A.today()), pending=new Map();
+    let used=false;
+    for(const row of recent(p)){
+      const key=identify(row);
+      if(!key)continue;
+      const now=day(row.day), state=pending.get(key);
+      const due=state && now>=state.due;
+      if(due && now===today)used=true;
+      if(!row.ok){
+        pending.set(key,{due:now+1,stage:0,row});
+      }else if(due && !row.help){
+        // Reading IDs are shared across games. For comparisons, use the
+        // original problem fingerprint rather than the selected answer.
+        const repeated=subject==='reading' ? row.sequence===state.row.sequence :
+          row.item===state.row.item;
+        if(repeated)continue;
+        if(state.stage===2)pending.delete(key);
+        else pending.set(key,{due:now+(state.stage===0?2:4),stage:state.stage+1,row});
+      }
+    }
+    if(used)return null;
+    // Only one scheduled prompt per day in this activity. Natural practice
+    // can still supply evidence. Break ties in order of the original misses.
+    let first;
+    for(const state of pending.values()){
+      if(state.due<=today && (!first || state.due<first.due))first=state;
+    }
+    return first?.row || null;
+  }
+  const comparisonKind=x=>x.comparison || (x.skill.startsWith('math:compare:') && x.skill.split(':').pop());
   // Revisit the relationship in a different game, only inside a
   // word-problem slot. Never transfer reaction times between games.
   function comparisonReview(p,game){
     if(!enabled(p)||p.levels?.math==='off')return null;
-    const rows=trailHistory(p);
+    const rows=recent(p);
     const last=rows.findLast(x=>x.comparison || x.skill.startsWith('math:compare:'));
-    if(!last || last.game===game)return null;
-    const since=new Date();
-    since.setDate(since.getDate()-14);
-    if(!last.day || last.day<A.today(since) || last.day>A.today())return null;
-    if(!last.ok || last.help)return last.comparison || last.skill.split(':').pop();
+    if(!last)return null;
+    if(!last.ok || last.help)return last.game===game ? null : comparisonKind(last);
     const plan=comparisonPlan(p);
     return plan.overdue ? plan.missing : null;
   }
   function comparisonPlan(p){
     const kinds=['large','small','difference'];
-    const rows=trailHistory(p).filter(x=>x.comparison || x.skill.startsWith('math:compare:'));
-    const local=rows.filter(x=>x.game==='math');
+    const rows=recent(p).filter(x=>x.comparison || x.skill.startsWith('math:compare:'));
+    const local=trailHistory(p).filter(x=>x.game==='math' && x.skill.startsWith('math:compare:'));
     const sequence=(local.at(-1)?.sequence ?? local.length-1)+1;
     const kind=x=>x.comparison || x.skill.split(':').pop();
     const last=rows.at(-1);
     const revisit=last && (!last.ok || last.help);
-    // At most one bonus check per day across games. A same-day recovery
-    // does not establish that the relationship stuck overnight.
-    const today=A.today();
-    const overdue=!revisit && last?.day<today && kinds.find(k=>{
-      const recent=rows.filter(x=>kind(x)===k).slice(-5);
-      const hard=recent.filter(x=>!x.ok||x.help);
-      const day=hard.at(-1)?.day;
-      return day && day<today && new Set(hard.map(x=>x.item)).size>=2 &&
-        !recent.some(x=>x.day>day&&x.ok&&!x.help);
-    });
+    const due=spacedReview(p,'math',comparisonKind);
+    const overdue=due && (!revisit || last.day!==A.today()) && kind(due);
     const missing=overdue || (!last ? kinds[0] : revisit ? kind(last) : kinds[(kinds.indexOf(kind(last))+1)%3]);
     const related=rows.filter(x=>kind(x)===missing);
     const model=!!(revisit && !last.ok && (last.help || related.at(-2)?.ok===false));
-    const next=report(p,'math:compare:'+missing,'math').next;
+    const next=recommendation(p,'math:compare:'+missing,'math').next;
     const harder=!overdue && !revisit && (next==='probe' || next==='stretch');
     const needsSupport=['hint','model','check prerequisite'].includes(next);
     // A corrected retry cannot clear a gap. Sample every unknown before adding
     // a second operation, including the smaller group and the difference.
-    const recent=rows.slice(-5);
-    const solo=recent.filter((x,i)=>x.ok&&!x.help &&
-      !recent.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
+    const windowRows=rows.slice(-5);
+    const solo=windowRows.filter((x,i)=>x.ok&&!x.help &&
+      !windowRows.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
     const readyForTwoSteps=!revisit && !overdue && !needsSupport &&
       new Set(solo.map(x=>x.item)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
     return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,history,trailHistory,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

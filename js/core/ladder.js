@@ -128,6 +128,17 @@
   function K_(s) { return Math.max(CFG.Kmin, CFG.K0 / (1 + s.n / CFG.Kn)); }
   // Give beginners several turns at the current level. A supported turn
   // can end a run of misses, but cannot trigger an upward move.
+  // During initial placement one familiar fact can repeat many times.
+  // Reuse the independent work window rather than saving a second log.
+  function needsVariety(p,subj,s){
+    if(!s.entry || s.n>=CFG.warm || s.lastUpN>0 || !A.Domains?.automatic(p,subj))return false;
+    let n=0;
+    for(const id of Object.keys(s.independent||{})){
+      n+=evidence(p.skills[id]).distinct;
+      if(n>=3)return false;
+    }
+    return true;
+  }
   function upCap(s, round) {
     if (s.log.endsWith('h')) return 0;
     const since = s.n - Math.max(s.lastUpN, 0);
@@ -138,7 +149,7 @@
   function hot(s) { return s.log.length >= 8 && s.log.slice(-8) === '11111111'; }
   // re-decide the rung (once per set of 5 answers, during the warm-up every time, or when the target changes)
   function decide(p, subj, s, P, round) {
-    var R = rungs(subj), b = bounds(p, subj), g = gOf(p), dT = dFor(s.th, P, g), up = upCap(s, round), want = Math.min(Math.max(s.cur, b.lo), b.hi), from = s.cur;
+    var R = rungs(subj), b = bounds(p, subj), g = gOf(p), dT = dFor(s.th, P, g), up = needsVariety(p,subj,s) ? 0 : upCap(s, round), want = Math.min(Math.max(s.cur, b.lo), b.hi), from = s.cur;
     while (want + 1 <= b.hi && R[want + 1].d <= dT - CFG.upBand && want - from < up) want++;
     while (want > b.lo && R[want].d > dT + CFG.downBand && from - want < CFG.maxDown) want--;
     s.decN = s.n; s.lastP = P;
@@ -158,6 +169,10 @@
       const skill = p.skills[k.id];
       if (!skill) continue;
       const follow = skill.recall?.follow;
+      // The age seed skips earlier material. Do not turn that skip into
+      // an easy review during the opening set. Keep scheduled recall.
+      if(skill.placed && !skill.attempts && !follow && !s.mast[k.id] &&
+          s.entry && s.n<CFG.warm && A.Domains?.automatic(p,subj))continue;
       if (skill.status === 'mastered' && !s.mast[k.id] && !follow)
         s.mast[k.id] = { since: null, h: 1, due: today, done: 1 };
       if (follow) candidates[k.id] = follow;
@@ -207,10 +222,42 @@
     return { review: w.kind === 'long' && q % WARM.every === WARM.every - 1 };
   }
   function serve(s, r, sk, kind, extra) { var o = { skill: sk.skill, level: sk.level, d: kind === 'stretch' ? r.d : null, i: r.i, kind: kind, tier: sk.tier || 0, tierHint: (sk.tier || 0) >= 3 }; for (var k in extra || {}) o[k] = extra[k]; s.srv = o; s.by[sk.skill] = { level: sk.level, d: o.d }; return o; }
+  // Only an unplayed age seed can move. Choose a real adjacent skill
+  // when the matching example is more than half a grade away.
+  function opening(p,subj,s){
+    if(s.n || s.seeded!=='age' || s.side || s.hint || s.guided || s.teach || s.lastT ||
+       !A.Domains?.automatic(p,subj))return null;
+    const signal=A.Domains.entry(p,subj);
+    if(!signal)return null;
+    const current=rungs(subj)[s.cur], goal=rungOf(subj,signal.skill,signal.level||0);
+    if(!goal)return null;
+    const dir=signal.support?-1:1;
+    const candidates=rungs(subj).filter(r=>!r.sub && (r.d-current.d)*dir>0 &&
+      (goal.d-r.d)*dir>=0 && Math.abs(r.d-current.d)<=.5 &&
+      (subj==='math' ? /^(make10|add10|teen|sub10|missing|a_dbl|a_ndbl)$/.test(r.skill) :
+        /^(cvc|digraph|begsound|sight)$/.test(r.skill)));
+    const next=candidates.find(r=>r.i===goal.i) || (dir>0?candidates.at(-1):candidates[0]);
+    if(!next)return null;
+    return next;
+  }
+  function applyOpening(p,subj,s,next){
+    const from=s.cur;
+    s.entry=true;
+    s.seeded='practice';
+    s.cur=next.i;
+    s.best=Math.max(s.best,s.cur);
+    s.th=+(next.d-dFor(0,CFG.target,gOf(p))).toFixed(4);
+    s.by[next.skill]={level:next.level,d:next.d};
+    s.srv=null;
+    move(s,'start',from,s.cur,'starting from recent independent practice');
+    sync(p,subj,s);
+  }
   /* the next thing to ask. o: {target, round: true (a whole round: Munch / a baseball half), mc: true (one multiple-choice question),
      story: true (no review / switch), untaughtOk: true (the caller plays the skill intro itself, e.g. Munch)} */
   function pick(p, subj, o) {
     o = o || {}; var s = st(p, subj), R = rungs(subj), P = o.target || CFG.target;
+    const first=opening(p,subj,s);
+    if(first)applyOpening(p,subj,s,first);
     if (o.round) s.rounds++; else s.q++;
     // a break warm-up comes first; its own reviews (1 in 3 after a long break) stand in for the regular review
     var W = warmUp(p, subj, s, o);
@@ -233,6 +280,7 @@
   function peek(p, subj, P, up) {
     var s = st(p, subj), R = rungs(subj), b = bounds(p, subj), want = idxFor(p, subj, s, s.th, P);
     if (s.entry && s.n < 3) want = s.cur;
+    else if(want>s.cur && needsVariety(p,subj,s))want=s.cur;
     // A more forgiving Story target should not move a successful beginner backwards.
     if (s.entry && s.n <= CFG.warm && /^1+$/.test(s.log)) want = Math.max(want,s.cur);
     want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + (up == null ? 1 : up))));
@@ -310,8 +358,11 @@
   }
   // Keep a small window per skill even when the shared game history rolls over.
   // A missing item ID cannot establish variety. Store no text in this window.
-  function evidence(skill) {
-    const rows = skill?.recall?.work || [];
+  function evidence(skill,level) {
+    const all=skill?.recall?.work || [];
+    // Some legacy single-level skills saved level 1 even though their
+    // only current rung is 0. Accept that evidence at the current ceiling.
+    const rows=level==null ? all : all.filter(x=>x[2]>=level);
     const good = rows.filter(x => x[1]);
     const distinct = list => new Set(list.filter(x => x[0] != null).map(x => x[0])).size;
     const recent = rows.slice(-4);
@@ -329,8 +380,10 @@
     if (rows.length > 20) rows.shift();
     return item != null;
   }
-  function qualifies(skill) {
-    const e = evidence(skill);
+  function qualifies(skill,level) {
+    // Easier formats can establish readiness for a harder one. Only
+    // independent work at the final level can qualify for mastery.
+    const e = evidence(skill,level);
     return e.attempts >= CFG.mastMin && e.correct >= CFG.mastAccuracy * e.attempts &&
       e.distinct >= CFG.mastDistinct;
   }
@@ -345,8 +398,13 @@
     // A regular practice question can expose a gap before the next scheduled review.
     if (recheck && !review && s.mast[sid]) s.mast[sid].due = dayN() + 1;
     const skill = p.skills[sid], today = dayN(), top = topRung(subj,sid);
+    const previous=review && top && skill?.recall?.work?.findLast(x=>x[2]>=top.level && x[0]!=null);
     const keyed = !hint && skill?.recall && observeWork(skill,o.key,ok,level);
-    if (!hint) {
+    const work=skill?.recall?.work;
+    const familiar=ok && keyed && !review && s.entry && s.n<CFG.warm &&
+      A.Domains?.automatic(p,subj) && work.slice(0,-1).some(x=>x[1] &&
+        x[2]===level && x[0]===work.at(-1)[0]);
+    if (!hint && !familiar) {
       const weight = review ? .3 : ok && hot(s) ? 1.5 : 1;
       const pr = pHat(s.th, dd.d, gOf(p,o.choices));
       s.th = +(s.th + K_(s)*weight*((ok ? 1 : 0)-pr)).toFixed(4);
@@ -355,7 +413,8 @@
     const proven = skill?.status === 'mastered' && !skill.placed;
     // Placement is a starting point. It must pass the same evidence gate
     // before a later review can convert it to earned mastery.
-    const ready = keyed && ok && top && level >= top.level && qualifies(skill);
+    const ready = keyed && ok && top && level >= top.level && qualifies(skill,top.level);
+    const repeatedCheck=previous && previous[0]===skill.recall.work.at(-1)?.[0];
     if (!proven && (!m || (m.done && skill.placed)) && ready && s.th >= top.d + CFG.mastPlus) {
       s.mast[sid] = {since:today, h:1, due:today+1, done:0};
       ev.pending = sid;
@@ -363,7 +422,7 @@
                !(follow && skill.placed)) {
       // Only the first due check can reschedule a skill on a calendar day.
       m.checked = today;
-      if (hint || !ok || (!proven && !ready)) {
+      if (hint || !ok || (!proven && (!ready || repeatedCheck))) {
         if (!hint && !ok) m.h = Math.max(1,(m.h || 1)/2);
         m.due = today + 1;
       } else {
@@ -551,6 +610,8 @@
     if(!L || !on(p) || !A.Domains || p.guest || p.math?.pin || cfg.helper ||
        L.support || L.followUp || A.Story.path(p)==='little')return;
     const s=st(p,L.subj);
+    const first=opening(p,L.subj,s);
+    if(first && first.i===L.i && first.skill===cfg.skill)applyOpening(p,L.subj,s,first);
     starts.set(cfg,{game,n:s.n,cur:s.cur,last:A.PracticeEvidence.history(p).at(-1)});
   }
   function finishStory(p,cfg){
@@ -559,12 +620,12 @@
     starts.delete(cfg);
     const {subj}=cfg.ladder,s=st(p,subj);
     if(!on(p)||p.math?.pin||p.levels?.[subj]==='off'||s.cur!==before.cur||
-       s.n-before.n<4||s.hint||s.guided||s.teach||!s.log.endsWith('11'))return;
+       s.n-before.n<4||s.hint||s.guided||s.teach)return;
     const history=A.PracticeEvidence.history(p);
     const offset=before.last?history.lastIndexOf(before.last)+1:0;
     if(before.last && !offset)return;
     const rows=history.slice(offset).filter(x=>x.game===before.game && !x.retry && x.skill===cfg.skill);
-    if(!A.Domains.profile(rows).ready)return;
+    if(!A.Domains.profile(rows,{round:true}).ready)return;
     const next=rungs(subj)[s.cur+1];
     if(!next || next.i>bounds(p,subj).hi || next.d>rungs(subj)[s.cur].d+.5 ||
        next.d>dFor(s.th,CFG.target,gOf(p))-CFG.upBand || !upCap(s,false))return;
@@ -605,13 +666,17 @@
           r=peek(p,subj,P,1);
         }
       }
+      // A map preview can suggest a start but cannot commit it.
+      const first=adaptive && !boss && !support && opening(p,subj,learner);
+      if(first){
+        r=first;
+        learner.by[r.skill]={level:r.level,d:r.d};
+      }
       if((bridge || (carry && !boss)) && subj==='math' && !support && !p.math?.pin &&
          !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {
         // A new/age-unspecified profile can still be seeded at make-five.
         // Require distinct, recent independent answers before lifting that floor.
-        const today=Date.parse(A.today());
-        const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:') &&
-          Date.parse(x.day)<=today && today-Date.parse(x.day)<14*86400000).slice(-6);
+        const recent=(A.PracticeEvidence?.recent(p)||[]).filter(x=>x.skill.startsWith('math:')).slice(-6);
         const independent=recent.filter(x=>x.ok&&!x.help);
         const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key)).map(x=>x.item)).size>=3;
         const add=bridge ? i===worlds[1][0] : ST.gameOf(p,i)!=='slugger';

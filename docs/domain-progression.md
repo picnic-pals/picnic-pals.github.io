@@ -2,9 +2,19 @@
 
 Story uses the existing reading and math ladders for Chomp Champ and Snack Slugger. Each estimates success with its own rating, item difficulty and guessing allowance. The same success target can correspond to very different skills. These estimates have not been calibrated against classroom outcomes.
 
+## Starting from ordinary play
+
+New players begin at the existing subject estimate. When automatic placement is on, the first arcade visit can use recent Math Picnic or Word Picnic practice to choose a related starting skill within half a grade on the internal scale. Map previews do not commit a new starting level. The first Story lesson can also use related arcade work. Four distinct successes with at least 80% accuracy in the last six independent examples suggest a challenge. Two misses in the last three suggest support. Narrated comprehension and hinted retries do not establish independent reading.
+
+For the first 15 rated answers, repeating a familiar correct example does not keep increasing the estimate. The first automatic upward move needs three different independent successes. Scheduled reviews are preserved. Merely skipping a skill by age no longer schedules a review during the opening window.
+
+New automatic Basketball Spelling players start with short vowels through age six or when age is unknown, blends at seven and consonant teams at eight and above. Three different first tries in the first round can move the starting stage one step. Three correct move it up, two or more misses move it down where available. The normal stage rules continue after that. Shot outcomes are separate. Existing saves retain their stage.
+
+The new starting rules respect family subject settings, pinned skills, the placement toggle and younger players. They do not award mastery. These are provisional teaching choices. Validate them with children before interpreting them as evidence of grade readiness.
+
 ## What transfers
 
-The domain view reads the child's local first attempts. It groups skills by content, such as place value, phonics or vocabulary. It reads up to six weeks of available history, which can be shorter on a busy profile. It uses existing grade tags where possible. A grade tag describes the content and cannot establish a child's grade. Spelling stages have approximate instructional bands. The automated audit checks the curriculum registry for missing domains and bands, including reserved entries.
+The domain view reads the child's local first attempts. It groups skills by content, such as place value, phonics or vocabulary. Immediate Story decisions use the last 14 calendar days. The parent summary and delayed puzzle reviews use up to six weeks. Rotation and the last played puzzle level can outlast these windows. It uses existing grade tags where possible. A grade tag describes the content and cannot establish a child's grade. Spelling stages have approximate instructional bands. The automated audit checks the curriculum registry for missing domains and bands, including reserved entries.
 
 | Evidence | Effect |
 | --- | --- |
@@ -16,11 +26,17 @@ The domain view reads the child's local first attempts. It groups skills by cont
 
 No new mastery, placement or star records are created by the domain view. Already scheduled recall and guided teaching take precedence. The parent view summarizes first encounters per item, level and date. Its recommendations span levels and are separate from skill mastery.
 
-At the end of Chomp Champ and Snack Slugger, a qualifying set can advance the shared ladder by one step. Only independent evidence in that game is considered for the set. The ordinary rating must also support the move. Map previews, reloading a previous set, and earning game rewards cannot trigger it. A mixed Grade 2 stop without an unlocked question deck uses a nearby place-value skill.
+At the end of Chomp Champ and Snack Slugger, a qualifying set can advance the shared ladder by one step. It requires four distinct independent successes and at least 80% accuracy in the last 12 distinct first encounters of the set. A single late miss carries the same weight as an early miss. Two recent difficulties or guided practice still block advancement. The ordinary rating must also support the move. Map previews, reloading a previous set, and earning game rewards cannot trigger it. A mixed Grade 2 stop without an unlocked question deck uses a nearby place-value skill.
+
+## Local learning history
+
+The detailed log holds 400 events. A separate rolling history keeps up to 12 older first attempts per skill and level, with 20 shared across comparison questions. It stores item fingerprints, outcomes and sequencing metadata. Resets clear both histories. An update can preserve existing records but cannot reconstruct discarded attempts.
+
+New arcade mastery requires 10 independent attempts at the final level, at least 85% accuracy and six distinct correct items, plus the existing rating threshold and a successful later-day check on a different item from the previous final-level attempt. Already earned mastery is preserved. Advancement in Story does not itself award mastery.
 
 ## Picnic Puzzle
 
-On the regular path for grades 1–3, the third stops of Worlds 3 through 7 offer geometry, vocabulary, measurement, math reasoning and geometry again. Each uses the existing five-answer basket interaction. Other players keep their original stops. A real-world example may return as one review question at the start of another math puzzle. A correct retry can finish the puzzle while the original miss remains visible in practice history.
+On the regular path for grades 1–3, the third stops of Worlds 3 through 7 offer geometry, vocabulary, measurement, math reasoning and geometry again. Each uses the existing five-answer basket interaction. Other players keep their original stops. The oldest eligible due topic can supply one opening review at a later puzzle stop, including vocabulary. Disabled subjects, a due primary topic and guided support take precedence. A correct retry can finish the puzzle while the original miss remains visible in practice history.
 
 New strands use the selected subject level or an age estimate. Related struggles can start a set with help. A harder deck needs varied independent answers and a new example on another day. A first check becomes due after one day and later checks after seven. Reviews require a suitable play opportunity. Puzzle responses use the existing bounded practice log. The narration reads the prompt, so vocabulary measures word meaning and does not certify independent decoding.
 

@@ -38,16 +38,10 @@
   }
   const solo=x=>x.ok&&!x.help&&!x.retry;
   const age=x=>(Date.parse(A.today())-Date.parse(x.day))/86400000;
-  function recent(p){
-    const today=Date.parse(A.today()),cutoff=today-42*86400000;
-    return A.PracticeEvidence.trailHistory(p).filter(x=>{
-      const day=Date.parse(x.day);
-      return !x.retry && day<=today && day>cutoff;
-    });
-  }
+  function recent(p){return A.PracticeEvidence.recent(p,42);}
   // Keep the first encounter with each item on each date. Replaying after
   // seeing an answer cannot turn that encounter into an independent check.
-  function profile(rows){
+  function profile(rows,{round=false}={}){
     const distinct=new Map();
     for(const x of rows){
       const id=[x.day,x.skill,x.level,x.item].join('|');
@@ -57,7 +51,10 @@
     const items=new Set(right.map(x=>x.skill+'|'+x.item)).size;
     const days=new Set(right.map(x=>x.day)).size;
     const supported=rows.slice(-3).filter(x=>!solo(x)).length>=2;
-    const ready=!supported && items>=4 && right.length>=.8*last.length && rows.slice(-2).every(solo);
+    // Advancement uses the entire window. An isolated late miss has
+    // the same weight as an early one. Repeated difficulty keeps support.
+    const ready=!supported && items>=4 && right.length>=.8*last.length &&
+      (round || rows.slice(-2).every(solo));
     // A later date needs a fresh, independently solved example.
     const retained=ready&&days>=2&&right.some((x,i)=>right.slice(0,i).filter(y=>y.day!==x.day).length>=3&&
       right.slice(0,i).every(y=>x.skill!==y.skill||x.item!==y.item));
@@ -75,10 +72,10 @@
     return Array.from(by,([name,rows])=>({name,...profile(rows)}));
   }
   function floor(p){
-    const recentMath=recent(p).filter(x=>x.skill.startsWith('math:')||
+    const recentMath=A.PracticeEvidence.recent(p).filter(x=>x.skill.startsWith('math:')||
       ['Operations','Number sense','Place value','Math reasoning'].includes(domain(x.skill))).slice(-8);
     const last=recentMath.at(-1);
-    if(!last || !solo(last)||age(last)>=14)return 0;
+    if(!last || !solo(last))return 0;
     for(const tag of [3,2]){
       const rows=recentMath.filter(x=>grade(x.skill,x.level)>=tag);
       if(rows.filter(solo).length>=.8*rows.length &&
@@ -96,35 +93,52 @@
     const topic=['geometry','vocab','measure','reason','geometry'][world-2];
     if(!topic)return null;
     const subject=topic==='vocab'?'reading':'math';
-    const start=placement(p,subject);
-    if(!start)return null;
-    const history=recent(p);
+    if(!placement(p,subject))return null;
+    const history=recent(p),fresh=A.PracticeEvidence.recent(p);
+    const attempts=A.PracticeEvidence.trailHistory(p);
     const rowsFor=(t,g)=>history.filter(x=>x.skill==='trail:'+t&&x.level===g);
     function pick(t){
+      const start=placement(p,t==='vocab'?'reading':'math');
+      if(!start)return null;
       let level=start;
       // A new strand starts from its own placement. One rung per set,
       // with a delayed check before advancing again.
       // Related work can trigger support. Only examples in this exact deck
       // count for an independent promotion.
-      const related=history.filter(x=>domain(x.skill)===labels[t] &&
+      const related=fresh.filter(x=>domain(x.skill)===labels[t] &&
         Math.abs((grade(x.skill,x.level)??-10)-(start+2))<=.5);
-      const prev=history.filter(x=>x.skill==='trail:'+t).at(-1);
-      if(!prev && profile(related).supported)level=Math.max(1,start-1);
+      const prev=attempts.findLast(x=>x.skill==='trail:'+t && age(x)>=0);
+      const needsHelp=!prev && profile(related).supported;
+      if(needsHelp)level=Math.max(1,start-1);
+      else if(!prev && start<3 && automatic(p,t==='vocab'?'reading':'math')){
+        // Only direct practice in this strand can suggest a higher first
+        // deck. Do not transfer a high overall math or reading score.
+        const higher=fresh.filter(x=>domain(x.skill)===labels[t] &&
+          grade(x.skill,x.level)===start+3);
+        const skill=higher.at(-1)?.skill;
+        if(sample(higher.filter(x=>x.skill===skill)).ready)level=start+1;
+      }
       if(prev && Math.abs(prev.level-start)<=1)level=prev.level;
       const state=profile(rowsFor(t,level));
-      if(state.supported)level=Math.max(1,level-1);
+      const support=state.supported && age(rowsFor(t,level).at(-1))<14;
+      if(support)level=Math.max(1,level-1);
       else if(state.retained && !state.due)level=Math.min(3,start+1,level+1);
       const selected=profile(rowsFor(t,level));
-      return {topic:t,level,state:selected,guide:state.supported || (!prev && profile(related).supported)};
+      return {topic:t,level,state:selected,guide:support || needsHelp};
     }
     const primary=pick(topic);
-    if(subject==='math' && !primary.guide && !primary.state.due){
-      for(const other of ['geometry','measure','reason']){
+    if(!primary.guide && !primary.state.due){
+      // The oldest due review gets the opening card. Each subject uses
+      // its own placement. Do not take a question from a disabled subject.
+      let oldest=0;
+      for(const other of ['geometry','measure','reason','vocab']){
         if(other===topic)continue;
         const review=pick(other);
-        if(review.state.due && Math.abs(review.level-primary.level)<=1) {
+        if(!review?.state.due || review.guide)continue;
+        const wait=age(rowsFor(other,review.level).at(-1));
+        if(wait>oldest){
+          oldest=wait;
           primary.review=review;
-          break;
         }
       }
     }
@@ -135,14 +149,63 @@
   function target(p,skill,level,base){
     const tag=grade(skill,level),name=domain(skill);
     if(!name || tag==null)return base;
-    const rows=recent(p).filter(x=>domain(x.skill)===name &&
+    const rows=A.PracticeEvidence.recent(p).filter(x=>domain(x.skill)===name &&
       Math.abs((grade(x.skill,x.level)??-10)-tag)<=.5).slice(-12);
     const state=profile(rows);
     if(state.supported)return Math.min(.94,base+.04);
     if(!state.ready)return base;
     const x=rows.at(-1);
-    const fluent=A.PracticeEvidence.report(p,x.skill,x.game,x.level).next==='stretch';
+    const fluent=A.PracticeEvidence.recommendation(p,x.skill,x.game,x.level).next==='stretch';
     return Math.max(.80,base-((fluent||state.retained) ? .04 : .02));
   }
-  A.Domains={target,domain,grade,profile,summary,floor,placement,plan,labels};
+  // First visits borrow only closely related evidence. An explicit family
+  // level or a saved placement remains in charge. These are starting hints,
+  // never mastery, and a slow correct answer weighs as much as a fast one.
+  function automatic(p,subject){
+    const age=A.Age?.of(p),setting=p?.levels?.[subject];
+    return !!p && !p.guest && !p.math?.pin && (age==null || age>=6) &&
+      (!setting || setting==='auto') && !p.learn?.probe?.[subject]?.asked &&
+      A.Store?.settings?.placement!==false;
+  }
+  function sample(rows){
+    const seen=new Set(), independent=[];
+    for(const x of rows){
+      if(x.retry || x.item==null || seen.has(x.item))continue;
+      seen.add(x.item);
+      if(!x.help)independent.push(x);
+    }
+    const last=independent.slice(-6);
+    const correct=last.filter(solo).length;
+    const support=last.slice(-3).filter(x=>!x.ok).length>=2;
+    return {support,ready:!support && correct>=4 && correct>=.8*last.length};
+  }
+  function entry(p,subject){
+    if(!automatic(p,subject))return null;
+    const rows=A.PracticeEvidence.recent(p);
+    if(subject==='math'){
+      const work=rows.filter(x=>x.game==='math' &&
+        /^math:(Number bonds|Make Ten|Place value|compare:|Two steps)/.test(x.skill));
+      const skill=work.at(-1)?.skill;
+      if(!skill)return null;
+      const group=skill.startsWith('math:compare:')?'math:compare:':skill;
+      const current=work.filter(x=>x.skill.startsWith(group));
+      const {support,ready}=sample(current);
+      if(support)return {skill:'make10',support:true};
+      if(!ready)return null;
+      if(group==='math:compare:' || group==='math:Two steps')return {skill:'missing'};
+      return {skill:'teen'};
+    }
+    if(subject==='reading'){
+      const work=rows.filter(x=>x.game==='word' && /^word:(first|middle|last|story[01])$/.test(x.skill));
+      const story=work.at(-1)?.skill.startsWith('word:story');
+      const current=work.filter(x=>x.skill.startsWith('word:story')===story);
+      const {support,ready}=sample(current);
+      if(support)return {skill:'cvc',support:true};
+      if(!ready)return null;
+      if(story)return {skill:'digraph'};
+      if(new Set(current.filter(solo).map(x=>x.skill)).size===3)return {skill:'cvc',level:1};
+    }
+    return null;
+  }
+  A.Domains={automatic,sample,entry,target,domain,grade,profile,summary,floor,placement,plan,labels};
 })(window.Arcade);

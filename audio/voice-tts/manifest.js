@@ -2506,3 +2506,41 @@ Object.assign(window.ARCADE_TTS_MANIFEST.files, {
   "trail_vocab3_4": "trail_vocab3_4.mp3",
   "trail_vocab3_5": "trail_vocab3_5.mp3"
 });
+
+// Teaching hints
+Object.assign(window.ARCADE_TTS_MANIFEST.files, {
+  "teach_pairs": "teach_pairs.mp3",
+  "teach_take": "teach_take.mp3",
+  "teach_gap": "teach_gap.mp3",
+  "teach_whole": "teach_whole.mp3",
+  "teach_letters": "teach_letters.mp3",
+  "teach_meaning": "teach_meaning.mp3"
+});
+
+// Reading skill practice
+Object.assign(window.ARCADE_TTS_MANIFEST.files, {
+  "rc_0_63": "rc_0_63.mp3",
+  "rcq_0_63": "rcq_0_63.mp3",
+  "rc_0_64": "rc_0_64.mp3",
+  "rcq_0_64": "rcq_0_64.mp3",
+  "rc_0_65": "rc_0_65.mp3",
+  "rcq_0_65": "rcq_0_65.mp3",
+  "rc_0_66": "rc_0_66.mp3",
+  "rcq_0_66": "rcq_0_66.mp3",
+  "rc_0_67": "rc_0_67.mp3",
+  "rcq_0_67": "rcq_0_67.mp3",
+  "rc_0_68": "rc_0_68.mp3",
+  "rcq_0_68": "rcq_0_68.mp3",
+  "rc_1_64": "rc_1_64.mp3",
+  "rcq_1_64": "rcq_1_64.mp3",
+  "rc_1_65": "rc_1_65.mp3",
+  "rcq_1_65": "rcq_1_65.mp3",
+  "rc_1_66": "rc_1_66.mp3",
+  "rcq_1_66": "rcq_1_66.mp3",
+  "rc_1_67": "rc_1_67.mp3",
+  "rcq_1_67": "rcq_1_67.mp3",
+  "rc_1_68": "rc_1_68.mp3",
+  "rcq_1_68": "rcq_1_68.mp3",
+  "rc_1_69": "rc_1_69.mp3",
+  "rcq_1_69": "rcq_1_69.mp3"
+});
