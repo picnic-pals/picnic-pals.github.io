@@ -556,6 +556,10 @@
       const worlds=A.Story2?.LEVELS;
       const bridge=worlds && !little && !A.Story2.simple(p) &&
         (i===worlds[0].at(-1) || worlds[1].slice(0,2).includes(i));
+      const adaptive=worlds && !little && !A.Story2.simple(p) && !c.helper && !p.math?.pin;
+      const carry=adaptive && A.Domains?.placement(p,'math') ? A.Domains.floor(p) : 0;
+      // A legacy early-concepts slot can otherwise bypass both subject ladders.
+      if(carry && ['shapes','colors'].includes(c.skill) && !['pk','k'].includes(p.levels?.concepts))subj='math';
       if(bridge)subj=p.levels?.math==='off'?'reading':'math';
       if (!SUBJ[subj] || (bridge && (!C.list(subj).length || p.levels?.[subj]==='off'))) return c;
       // A child already in guided practice should not also get a harder
@@ -565,14 +569,24 @@
       var P = support ? CFG.story0 : stopTarget(i);
       var r = peek(p, subj, P, support ? 0 : boss ? CFG.bossUp : 1);
       if (boss && !support) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
-      if(bridge && subj==='math' && !support && !p.math?.pin &&
+      if(adaptive && !support && !boss && A.Domains){
+        const target=A.Domains.target(p,r.skill,r.level,P);
+        if(target!==P){
+          P=target;
+          r=peek(p,subj,P,1);
+        }
+      }
+      if((bridge || (carry && !boss)) && subj==='math' && !support && !p.math?.pin &&
          !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {
         // A new/age-unspecified profile can still be seeded at make-five.
         // Require distinct, recent independent answers before lifting that floor.
-        const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:')).slice(-6);
+        const today=Date.parse(A.today());
+        const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:') &&
+          Date.parse(x.day)<=today && today-Date.parse(x.day)<14*86400000).slice(-6);
         const independent=recent.filter(x=>x.ok&&!x.help);
         const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key)).map(x=>x.item)).size>=3;
-        const arithmetic=boss?'missing':i===worlds[1][0]?'a_ndbl':'s_noX';
+        const add=bridge ? i===worlds[1][0] : ST.gameOf(p,i)!=='slugger';
+        const arithmetic=boss?'missing':add?'a_ndbl':'s_noX';
         const floor=ready('math:compare:')||ready('math:Two steps')?arithmetic:
           ready('math:Place value')?'teen':ready('math:Number bonds')?'make10':null;
         const step=floor && rungOf('math',floor,0);

@@ -15,6 +15,7 @@ curl -fsS "$TEST_URL" >/dev/null
 node tests/learning.cjs
 node tests/learning-scenarios.cjs
 node tests/story-pace.cjs
+node tests/domains.cjs
 node tests/variety.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs

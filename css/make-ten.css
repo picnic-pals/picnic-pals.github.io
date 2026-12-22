@@ -131,3 +131,24 @@
   #makeTen .pairedBars strong {animation:tracePair 1.8s 2s}
   @keyframes tracePair {35%,75% {box-shadow:0 0 0 3px currentColor}}
 }
+
+#makeTen.puzzle .tileGrid {
+  display:grid; width:fit-content; margin:8px auto; border:1px solid #195646;
+  background:#fff6c7; color:#173f39; position:relative;
+}
+#makeTen.puzzle .tileGrid span {
+  box-sizing:border-box; border:1px solid #195646;
+  width:clamp(22px,4.4vh,34px); aspect-ratio:1;
+}
+#makeTen.puzzle .tileGrid span:nth-child(odd) {background:#a5e5cc}
+#makeTen.puzzle .ruler {font-size:16px;font-weight:800}
+#makeTen.puzzle .ruler span {text-indent:-.45em;padding-top:10px;height:34px;width:clamp(30px,8vw,44px);background:#fff6c7}
+#makeTen.puzzle .ruler::after {content:attr(data-end);position:absolute;left:100%;top:11px;transform:translateX(-50%)}
+#makeTen.puzzle:has(.compareStory) footer button.choice {font-size:clamp(17px,3vw,21px);min-height:44px;white-space:normal}
+#makeTen.puzzle .sum:empty,#makeTen.puzzle p:empty {display:none}
+@media (max-height:540px) and (orientation:landscape){
+  #makeTen.puzzle .model:has(.tileGrid) {display:flex;align-items:center;gap:16px;padding-right:12px}
+  #makeTen.puzzle .compareStory {flex:1}
+  #makeTen.puzzle .tileGrid {flex:none}
+  #makeTen.puzzle footer {gap:5px}
+}

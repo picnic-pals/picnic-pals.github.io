@@ -606,13 +606,73 @@
         paint();
         button(bridge?'Move one':plus?'Add one':'Take one',()=>{ k++; paint(); },'primary');
       }
-    } else if(trail)startTopic(trail.plan);
+    } else if(trail?.puzzle)puzzle();
+    else if(trail)startTopic(trail.plan);
     else menu();
     function startTopic({topic,offset,guide}){
       const lesson=lessons.find(l=>l.name===topic);
       if(lesson)practice(lesson,opening(lesson,offset),guide || (solved===0 && trail.pace?.support));
       else if(topic==='Two steps')twoSteps();
       else compare();
+    }
+    function puzzle(){
+      const p=A.Store.active(),E=A.PracticeEvidence;
+      const {topic,level,guide}=solved===0 && trail.puzzle.review || trail.puzzle;
+      const key='trail:'+topic, deck=A.TrailCards[topic+level];
+      const prev=E.history(p).filter(x=>x.skill===key&&x.level===level).at(-1);
+      const index=((prev?.sequence??-1)+1)%deck.length, q=deck[index];
+      clearLesson('Picnic Puzzle');
+      dialog.classList.add('puzzle');
+      dialog.querySelector('h2').textContent=A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
+      const story=A.el('<div class="compareStory"></div>');
+      const replay=A.el('<button class="compareListen">Listen</button>');
+      const say=()=>A.Voice.say([{id:q.id,text:q.text}],{kind:'tap',bubble:false});
+      const note=dialog.querySelector('p');
+      let help=false,retry=false;
+      note.textContent='';
+      if(A.Store.settings.voice && A.Store.settings.ttsClips){
+        replay.onclick=say;
+        story.append(replay);
+        if(A.ReadAloud.on(p))say();
+      }
+      story.append(document.createTextNode(q.text));
+      model.append(story);
+      if(q.model){
+        const [cols,rows,from]=q.model;
+        const grid=A.el('<div class="tileGrid" role="img"></div>');
+        grid.setAttribute('aria-label',from==null ? rows+' rows of '+cols+' tiles' :
+          'Ruler marks from '+from+' to '+(from+cols));
+        grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
+        for(let i=0;i<rows*cols;i++){
+          const tile=document.createElement('span');
+          if(from!=null)tile.textContent=from+i;
+          grid.append(tile);
+        }
+        if(from!=null){
+          grid.classList.add('ruler');
+          grid.dataset.end=from+cols;
+        }
+        model.append(grid);
+      }
+      function hint(){
+        help=true;
+        note.textContent=q.hint;
+      }
+      A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>{
+        const ok=value===q.answer;
+        E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index});
+        A.Store.save();
+        trail.answer(ok);
+        signal(ok?'correct':'miss');
+        if(!ok){retry=true;hint();return;}
+        A.Voice.stop();
+        actions.replaceChildren();
+        note.textContent='You did it! '+q.answer+'. '+q.hint;
+        trailNext(puzzle);
+      },'choice'));
+      helpButton('Help me',hint);
+      if(guide && !solved)hint();
+      actions.querySelector('button').focus({preventScroll:true});
     }
     function twoSteps(){
       const index=nextTwoStep(A.Store.active());
