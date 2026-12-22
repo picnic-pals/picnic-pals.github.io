@@ -71,10 +71,10 @@ const assert=require('node:assert/strict');
   await level(2);
   await page.locator('#wordPicnic').getByText('Help me',{exact:true}).tap();
   assert.match(await page.innerText('#wordPicnic small'),/word jug/);
-  for(let i=0;i<4;i++){
+  for(let i=0;i<6;i++){
     if(i===0)await page.getByText('Read the line with the word jug.',{exact:true}).waitFor();
-    else await page.getByText('Story '+(i+1)+' of 4',{exact:true}).waitFor();
-    const answer=await page.evaluate(()=>Arcade.Grade1Words.RC[0].find(row=>row[0]===document.querySelector('#wordPicnic p').textContent)[2]);
+    else await page.getByText('Story '+(i+1)+' of 6',{exact:true}).waitFor();
+    const answer=await page.evaluate(()=>Arcade.Grade1Words.RC.flat().find(row=>row[0]===document.querySelector('#wordPicnic p').textContent)[2]);
     await page.locator('#wordPicnic section').getByRole('button',{name:answer,exact:true}).tap();
   }
   await page.waitForSelector('#wordPicnic',{state:'detached'});
@@ -83,9 +83,15 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>Arcade.Voice.last?.urls?.some(x=>x.endsWith('lagoon_pick.mp3')));
   await page.locator('#makeTen').getByText('Help me',{exact:true}).click();
   // An assisted add-then-subtract story gets a new example of that pattern.
-  for(const n of [7,9,7])await page.locator('#makeTen footer').getByRole('button',{name:String(n),exact:true}).tap();
+  for(let i=0;i<6;i++){
+    await page.waitForSelector('#makeTen .compareStory');
+    const n=await page.evaluate(()=>Arcade.PicnicProblems.twoStepCard(Arcade.PicnicProblems.nextTwoStep(Arcade.Store.active())).answer);
+    if(i<3)assert.equal(n,[7,9,7][i]);
+    await page.locator('#makeTen footer').getByRole('button',{name:String(n),exact:true}).tap();
+    await tap('#makeTen .trailNext');
+  }
   await page.waitForSelector('#makeTen',{state:'detached'});
-  assert.deepEqual(await page.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).slice(-3).map(x=>x.help)),[true,false,false]);
+  assert.deepEqual(await page.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).slice(-6,-3).map(x=>x.help)),[true,false,false]);
   await level(4);
   await page.waitForURL('**/stand/index.html?mode=story&stop='+L[4]);
   await page.waitForFunction(()=>window.__stand?.G.plan?.list.length===4&&document.querySelector('#shopChip').hidden);

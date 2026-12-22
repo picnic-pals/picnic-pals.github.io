@@ -275,7 +275,7 @@
       return line;
     }
     function challenge(guided=false) {
-      let retry=false, supported=false;
+      let retry=false, supported=false, clock=null, replay=false;
       const [word,,target,...others]=rounds[index];
       const i=[0,1,2].find(n=>word[n]!==target[n]);
       const place=['first','middle','last'][i];
@@ -313,13 +313,18 @@
         button(sounds,word.slice(1),()=>play(word,[1]));
         button(sounds,'Blend',()=>play(word,[0,1,2]));
       }
-      function readClue(){
+      function readClue(event){
         stop();
-        if(voiced)A.Voice.say([{id,text:clue}],{kind:'tap',bubble:false});
+        if(event){replay=true;clock=null;}
+        const E=A.PracticeEvidence,epoch=E.interruptCount;
+        const playback=voiced && A.Voice.say([{id,text:clue}],{kind:'tap',bubble:false});
+        if(trail?.pace)Promise.resolve(playback).then(()=>{
+          if(!replay&&!retry&&!supported&&question.isConnected&&epoch===E.interruptCount)clock=E.clock();
+        });
       }
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
-          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
+          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,clock,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
           if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
           retry=true;
@@ -343,7 +348,14 @@
             const voice=voiced && clip && A.Voice.say([{id:clip,text:target}],{kind:'tap',bubble:false});
             A.afterStoryAnswer(d,voice,()=>{
               if(solved===trail.count)d.close();
-              else { index=order[solved]; challenge(); }
+              else {
+                const p=A.Store.active();
+                const fresh=trail.pace && A.StoryPace.finish(p,'word',trail.pace,solved) && A.TrailPractice.plan(p);
+                if(fresh?.read){trail.plan=fresh;return passage();}
+                index=order[solved];
+                const recent=A.PracticeEvidence.trailHistory(p).filter(x=>x.game==='word').slice(-2);
+                challenge(recent.length===2 && recent.every(x=>!x.ok));
+              }
             },controls);
             return;
           }
@@ -377,12 +389,19 @@
       readClue();
     }
     function passage(){
-      const {level,stories}=trail.plan, bank=A.Grade1Words;
+      // Re-read saved evidence at the boundary. Use the next unseen story
+      // in that level's rotation even if the preceding task was a sound clue.
+      const p=A.Store.active(),bank=A.Grade1Words;
+      if(trail.pace && A.StoryPace.finish(p,'word',trail.pace,solved)){
+        const fresh=A.TrailPractice.plan(p);
+        if(fresh.read)trail.plan=fresh;
+      }
+      const level=trail.plan.level,stories=A.PracticeEvidence.trailHistory(p);
       // Mix the new clues into the trail without changing any saved passage IDs.
       const pool=bank.storyDeck(level);
       const key='word:story'+level;
       const previous=stories.filter(x=>x.skill===key).at(-1);
-      const id=pool[(pool.indexOf(previous?.sequence)+1+solved)%pool.length];
+      const id=pool[(pool.indexOf(previous?.sequence)+1)%pool.length];
       const row=bank.RC[level][id], [story,question,answer]=row;
       let help=false,retry=false;
       reset(story);
@@ -399,7 +418,7 @@
       for(const value of A.shuffle([answer,...A.shuffle(bank.rcWrong(row)).slice(0,2)])){
         button(parts,value,()=>{
           const ok=value===answer;
-          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,sequence:id,level});
+          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,clock,sequence:id,level});
           A.Store.save();
           signal(ok?'correct':'miss');
           trail.answer(ok);
@@ -423,6 +442,8 @@
       }
       button(controls,'Help me',()=>{signal('help-used');hint();});
       note.textContent='Story '+(solved+1)+' of '+trail.count;
+      if(!solved && trail.pace?.support)hint();
+      const clock=trail.pace && !help ? A.PracticeEvidence.clock() : null;
       parts.querySelector('button').focus();
     }
     if(!trail)return challenge();
@@ -459,7 +480,7 @@
       order.splice(0,order.length,...mixed,...order.filter(i=>!mixed.includes(i)));
     }
     index=order[0];
-    challenge(weak.length>=2);
+    challenge(weak.length>=2 || trail.pace?.support);
 
   }
 })(window.Arcade);

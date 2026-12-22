@@ -134,7 +134,7 @@
     var R = G.R, five = !!(R && R.bonusOn);
     var slot = isLand ? clamp(Math.round(hb * 0.72), 30, 52) : v(42, 60);
     var gap = isLand ? clamp(Math.round(slot * 0.15), 4, 10) : v(6, 10);
-    var nS = five ? 5 : 4, pad = isLand ? clamp(Math.round(slot * 0.45), 14, 28) : v(18, 34);
+    var nS = shotCount(R) + Number(five), pad = isLand ? clamp(Math.round(slot * 0.45), 14, 28) : v(18, 34);
     var sh = slot + (isLand ? 10 : v(10, 16));
     var shotsW = nS * (slot + gap) + pad, shx = W - mx - shotsW, shy = top + (hb - sh) / 2;
     var sp = E('shots', 'sb-pill', shx, shy, shotsW, sh);
@@ -144,6 +144,8 @@
     var pd = isLand ? clamp(Math.round(hb * 0.28), 10, 18) : v(13, 20);
     var pg = isLand ? clamp(Math.round(pd * 0.48), 5, 9) : v(7, 9);
     var pw = 8 * pd + 7 * pg + (isLand ? 24 : v(26, 30));
+    const goal=G.R?.goal || K.SLOTS;
+    if(goal>K.SLOTS){pd*=K.SLOTS/goal;pg*=K.SLOTS/goal;}
     var ph2 = pd + (isLand ? 14 : v(12, 28));
     if (!o.noPips) {
       var px0, py0;
@@ -160,7 +162,7 @@
       } else {
         var pp = E('pips', 'sb-pill', px0, py0, pw, ph2);
         pp.setAttribute('aria-label', 'Words'); pp.setAttribute('role', 'img');
-        for (var i = 0; i < 8; i++) {
+        for (var i = 0; i < goal; i++) {
           var p = document.createElement('div'); p.className = 'sb-pip ' + pipState(i);
           p.style.width = p.style.height = pd + 'px'; p.style.margin = '0 ' + pg / 2 + 'px'; pp.appendChild(p);
         }
@@ -185,14 +187,15 @@
     pips.forEach(function (p, i) { p.className = 'sb-pip ' + pipState(i); });
   }
   function pipState(i) { var R = G.R, s = R && R.slots[i]; if (s) return s.ok ? 'done' : 'miss'; return R && i === R.idx ? 'now' : ''; }
+  function shotCount(round) { return round ? round.goal / round.perShot : K.MAX_SHOTS; }
   function slotStates(o) {
     var R = G.R, out = [], k;
-    for (k = 0; k < 4; k++) {
+    for (k = 0; k < shotCount(R); k++) {
       var c = 'empty';
       if (R) {
         if (k < R.shots.length) c = R.shots[k] ? 'full' : 'miss';
         else if (k === R.shots.length && o.pending && !o.gold) c = 'full';
-        else if (k === R.shots.length && R.correct % 2 === 1 && R.shots.length < 4) c = 'half';
+        else if (k === R.shots.length && R.correct % R.perShot !== 0 && R.shots.length < shotCount(R)) c = 'half';
         if (o.popIdx === k) c += ' pop';
       }
       out.push(c);
@@ -414,6 +417,7 @@
   function canEdit() { return G.view === 'spell' && !G.busy; }
   function placeTile(ti, bi, how) {
     if (!canEdit() || G.used[ti]) return false;
+    G.W.started=true;
     if (bi == null) bi = G.sel >= 0 && G.box[G.sel] == null ? G.sel : firstEmpty();
     if (bi < 0) return false;
     if (G.box[bi] != null) { G.used[G.box[bi]] = false; G.box[bi] = null; }
@@ -422,7 +426,7 @@
     sfx('pop');
     if (how !== 'drag') flyTile(ti, bi);
     if (G.W.hint) say([K.letterPart(G.letters[ti])], 'tap');
-    if (firstEmpty() < 0) { G.busy = true; updateSpell(); wait(360).then(checkWord); return true; }
+    if (firstEmpty() < 0) { G.busy = true; G.W.elapsed=G.W.clock?.(); updateSpell(); wait(360).then(checkWord); return true; }
     pulseCharacters('happy', 'happy', 'nod', 380);
     updateSpell(); return true;
   }
@@ -482,6 +486,8 @@
   }
   function sayWord() {
     if (!G.W) return;
+    G.W.replayed=true;
+    G.W.clock=null;
     var sk = app.querySelector('.sb-speak');
     if (sk) { sk.classList.remove('talk'); void sk.offsetWidth; sk.classList.add('talk'); }
     var parts = [K.wordPart(G.W.w)];
@@ -523,7 +529,7 @@
   function checkWord() {
     var W0 = G.W, R = G.R, got = G.box.map(function (ti) { return G.letters[ti]; }).join(''), ok = got === W0.w;
     A.PracticeEvidence?.record(P, 'hoops', 'spelling', W0.w, ok, {
-      level: W0.stage || W0.o.stage, retry: W0.hint, help: W0.hint
+      level: W0.stage || W0.o.stage, retry: W0.hint, help: W0.hint, clock:()=>W0.elapsed??null
     });
     G.log.push({ ev: 'check', w: W0.w, got: got, ok: ok });
     if (ok) {
@@ -539,8 +545,9 @@
         say([pickOne(['fb_great_job', 'fb_you_got_it', 'fb_super', 'fb_hooray']), { text: W0.bonus ? 'Bonus shot!' : 'Time to shoot!' }], 'chatter');
       } else {
         refreshTopPills({});
-        if (!W0.bonus && R.correct % K.PER_SHOT === 1 && R.shots.length < K.MAX_SHOTS) {
-          cardBanner('Great! 1 more for a shot!');
+        if (!W0.bonus && R.shots.length < shotCount(R)) {
+          const left=R.perShot-R.correct%R.perShot;
+          if(R.goal-R.idx>=left)cardBanner('Great! '+left+' more for a shot!');
         }
         say([pickOne(['fb_great_job', 'fb_you_got_it', 'fb_super', 'fb_hooray'])], 'chatter');
       }
@@ -554,7 +561,7 @@
     G.boxEls.forEach(function (b, i) { b.classList.remove('next'); if (G.letters[G.box[i]] !== W0.w[i]) b.classList.add('bad'); });
     sfx('soft');
     setMood('wink', 'oops', 'wobble');
-    var later = !W0.hint && !W0.bonus && R.idx < K.SLOTS - 1, res2 = K.wordDone(P, R, W0, false); A.Store.save();
+    var later = !W0.hint && !W0.bonus && R.idx < R.goal - 1, res2 = K.wordDone(P, R, W0, false); A.Store.save();
     refreshTopPills({});
     if (later) {
       // Model only the changed tiles after the attempt has been recorded.
@@ -1048,11 +1055,11 @@
       var fiL = I('friend', BAN + 'happy_512.webp', 'sb-friend hop', rightCx + 8, charY + Math.round(charS * 0.08), Math.round(charS * 0.88), Math.round(charS * 0.88));
       fiL.setAttribute('data-pose', 'happy');
 
-      var rd = clamp(Math.round(H * 0.095), 32, 54), nb = 4 + (gold ? 1 : 0);
+      var rd = clamp(Math.round(H * 0.095), 32, 54), nb = shotCount(R) + (gold ? 1 : 0);
       var rw = nb * rd + (nb - 1) * 8 + 26, ry2 = charY + charS + 8;
       var rp = E('row', 'sb-pill', Math.round(rightCx - rw / 2), ry2, rw, rd + 12);
       rp.setAttribute('aria-label', 'Your shots'); rp.setAttribute('role', 'img');
-      var row = [0, 1, 2, 3].map(function (k) { return k < R.shots.length ? (R.shots[k] ? '' : ' miss') : ' empty'; });
+      var row = Array.from({length:shotCount(R)},function (_,k) { return k < R.shots.length ? (R.shots[k] ? '' : ' miss') : ' empty'; });
       if (gold) row.push(R.bonusShot ? ' star' : ' star miss');
       row.forEach(function (c) { var d = document.createElement('div'); d.className = 'sb-slot' + c; d.style.width = d.style.height = rd + 'px'; d.style.margin = '0 4px';
         d.innerHTML = '<img src="' + ART + (c.indexOf('star') >= 0 ? 'ball_gold_plain.webp' : 'ball.webp') + '" alt="" draggable="false">'; rp.appendChild(d); });
@@ -1095,9 +1102,9 @@
       UI.onTap(bk, function () { sfx('tap'); if (meadow) return goHome(); leave(A.ROOT + 'index.html#stickers'); });
       if (meadow && info.cleared) { nx.remove(); bk.style.left = (W - bdd2) / 2 + 'px'; }
       else UI.onTap(nx, function () { sfx('pop'); playAgain(); });
-      var rd2 = v(44, 58), nb2 = 4 + (gold ? 1 : 0), rw2 = nb2 * rd2 + (nb2 - 1) * v(8, 12) + v(28, 40), ry2p = byy2 - rd2 - v(30, 42);
+      var rd2 = v(44, 58), nb2 = shotCount(R) + (gold ? 1 : 0), rw2 = nb2 * rd2 + (nb2 - 1) * v(8, 12) + v(28, 40), ry2p = byy2 - rd2 - v(30, 42);
       var rp2 = E('row', 'sb-pill', cx - rw2 / 2, ry2p, rw2, rd2 + v(14, 20)); rp2.setAttribute('aria-label', 'Your shots'); rp2.setAttribute('role', 'img');
-      var row2 = [0, 1, 2, 3].map(function (k) { return k < R.shots.length ? (R.shots[k] ? '' : ' miss') : ' empty'; });
+      var row2 = Array.from({length:shotCount(R)},function (_,k) { return k < R.shots.length ? (R.shots[k] ? '' : ' miss') : ' empty'; });
       if (gold) row2.push(R.bonusShot ? ' star' : ' star miss');
       row2.forEach(function (c) { var d = document.createElement('div'); d.className = 'sb-slot' + c; d.style.width = d.style.height = rd2 + 'px'; d.style.margin = '0 ' + v(4, 6) + 'px';
         d.innerHTML = '<img src="' + ART + (c.indexOf('star') >= 0 ? 'ball_gold_plain.webp' : 'ball.webp') + '" alt="" draggable="false">'; rp2.appendChild(d); });
@@ -1134,7 +1141,13 @@
     var pre = W0.bonus ? ['ch_title'] : W0.hint ? ['fb_practice_again'] : [];
     if (W0.bonus) sfx('sparkle');
     G.log.push({ ev: 'say', w: W0.w, start: true });
-    say(pre.concat([K.wordPart(W0.w)]).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
+    // Exclude the read-aloud, feedback animation and the entire shot. If
+    // typing began during speech or the word was replayed, skip timing.
+    const E=A.PracticeEvidence, epoch=E?.interruptCount;
+    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
+    if(meadow && E && !W0.hint && !W0.bonus)Promise.resolve(playback).then(()=>{
+      if(G.W===W0 && !W0.started && !W0.replayed && epoch===E.interruptCount)W0.clock=E.clock();
+    });
   }
   function endRound() {
     var R = G.R; if (R.done) return; G.view = 'end';
@@ -1158,7 +1171,7 @@
     try { A.Rewards.celebrate(P, rewards); } catch (e) {}
   }
   function start() {
-    G.R = K.newRound(P); G.R.prevHad = !!(P.stickers && P.stickers.hoops_1); G.tst = Date.now(); G.log = G.log || []; G.endInfo = null;
+    G.R = K.newRound(P,meadow); G.R.prevHad = !!(P.stickers && P.stickers.hoops_1); G.tst = Date.now(); G.log = G.log || []; G.endInfo = null;
     G.log.push({ ev: 'round' }); nextWord();
   }
   function playAgain() {

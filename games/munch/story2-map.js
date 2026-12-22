@@ -392,6 +392,8 @@
   }
   function trailActivity(i) {
     if (S2.simple(P)) return '';
+    const world=S2.placeOfStop(i);
+    if(world>=2 && S2.LEVELS[world][2]===i && A.Domains.plan(P,world))return 'Picnic Puzzle';
     if (S2.LEVELS[1].includes(i)) return ['','','Word Picnic','Math Picnic','Lemonade Stand'][S2.LEVELS[1].indexOf(i)] || '';
     return ['', 'Spelling Basketball', 'Word Picnic', 'Math Picnic', 'Words + Math'][S2.LEVELS[0].indexOf(i)] || '';
   }
@@ -416,12 +418,20 @@
       render();
       items()[sel]?.focus({preventScroll:true});
     }
-    function set(count,close) {
-      return {plan:A.TrailPractice.plan(P),count,close,answer(ok){ if (ok) correct++; else wrong++; }};
+    function set(game,close) {
+      const plan=A.TrailPractice.plan(P);
+      const pace=A.StoryPace.lesson(P,game,plan);
+      // Each half of the mixed stop has its own goal. No extra screen between them.
+      const count=mixed?3:pace.count;
+      return {plan,count,pace:mixed?null:pace,close,answer(ok){ if (ok) correct++; else wrong++; }};
     }
-    function math() { A.storyMath(set(mixed?2:3,finish)); }
-    if (level===3) math();
-    else A.storyWords(set(mixed?2:4,done=>done && mixed ? math() : finish(done)),mixed?4:0);
+    function math() { A.storyMath(set('math',finish)); }
+    const puzzle=A.Domains.plan(P,S2.placeOfStop(i));
+    if(puzzle){
+      const options=set('math',finish);
+      A.storyMath({...options,puzzle,pace:null,count:5});
+    } else if (level===3) math();
+    else A.storyWords(set('word',done=>done && mixed ? math() : finish(done)));
   }
   function choose(i) {
     busy = true; sound('pop'); var boss = S2.isBoss(i), pl = S2.PLACES[S2.placeOfStop(i)];

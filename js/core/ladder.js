@@ -542,6 +542,35 @@
     return {...cfg, skill:r.skill, level:r.level,
       ladder:{...cfg.ladder, i:r.i, d:r.d, followUp:true}};
   }
+  // Map previews only peek. At a real game boundary, commit at most
+  // one upward decision using the same rating and caps as Free Play.
+  // Keep the boundary in memory so reloads cannot reuse an old set.
+  const starts=new WeakMap();
+  function beginStory(p,cfg,game){
+    const L=cfg?.ladder;
+    if(!L || !on(p) || !A.Domains || p.guest || p.math?.pin || cfg.helper ||
+       L.support || L.followUp || A.Story.path(p)==='little')return;
+    const s=st(p,L.subj);
+    starts.set(cfg,{game,n:s.n,cur:s.cur,last:A.PracticeEvidence.history(p).at(-1)});
+  }
+  function finishStory(p,cfg){
+    const before=starts.get(cfg);
+    if(!before)return;
+    starts.delete(cfg);
+    const {subj}=cfg.ladder,s=st(p,subj);
+    if(!on(p)||p.math?.pin||p.levels?.[subj]==='off'||s.cur!==before.cur||
+       s.n-before.n<4||s.hint||s.guided||s.teach||!s.log.endsWith('11'))return;
+    const history=A.PracticeEvidence.history(p);
+    const offset=before.last?history.lastIndexOf(before.last)+1:0;
+    if(before.last && !offset)return;
+    const rows=history.slice(offset).filter(x=>x.game===before.game && !x.retry && x.skill===cfg.skill);
+    if(!A.Domains.profile(rows).ready)return;
+    const next=rungs(subj)[s.cur+1];
+    if(!next || next.i>bounds(p,subj).hi || next.d>rungs(subj)[s.cur].d+.5 ||
+       next.d>dFor(s.th,CFG.target,gOf(p))-CFG.upBand || !upCap(s,false))return;
+    decide(p,subj,s,CFG.target,false);
+    sync(p,subj,s);
+  }
   function wireStory() {
     var ST = A.Story; if (!ST || !ST.config || ST.config._ladder) return;
     var prevCfg = ST.config;
@@ -556,6 +585,10 @@
       const worlds=A.Story2?.LEVELS;
       const bridge=worlds && !little && !A.Story2.simple(p) &&
         (i===worlds[0].at(-1) || worlds[1].slice(0,2).includes(i));
+      const adaptive=worlds && !little && !A.Story2.simple(p) && !c.helper && !p.math?.pin;
+      const carry=adaptive && A.Domains?.placement(p,'math') ? A.Domains.floor(p) : 0;
+      // A legacy early-concepts slot can otherwise bypass both subject ladders.
+      if(carry && ['shapes','colors'].includes(c.skill) && !['pk','k'].includes(p.levels?.concepts))subj='math';
       if(bridge)subj=p.levels?.math==='off'?'reading':'math';
       if (!SUBJ[subj] || (bridge && (!C.list(subj).length || p.levels?.[subj]==='off'))) return c;
       // A child already in guided practice should not also get a harder
@@ -565,14 +598,24 @@
       var P = support ? CFG.story0 : stopTarget(i);
       var r = peek(p, subj, P, support ? 0 : boss ? CFG.bossUp : 1);
       if (boss && !support) { var d0 = rungs(subj)[st(p, subj).cur].d; if (r.d + CFG.gap - d0 > .5) { var r1 = peek(p, subj, P, 1); r = r1.d + CFG.gap - d0 > .5 ? peek(p, subj, P, 0) : r1; } }   // algo review 1205: a boss is at most 0.5 grade over her rung (sparse PreK rungs: 2 rungs can be 0.8)
-      if(bridge && subj==='math' && !support && !p.math?.pin &&
+      if(adaptive && !support && !boss && A.Domains){
+        const target=A.Domains.target(p,r.skill,r.level,P);
+        if(target!==P){
+          P=target;
+          r=peek(p,subj,P,1);
+        }
+      }
+      if((bridge || (carry && !boss)) && subj==='math' && !support && !p.math?.pin &&
          !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {
         // A new/age-unspecified profile can still be seeded at make-five.
         // Require distinct, recent independent answers before lifting that floor.
-        const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:')).slice(-6);
+        const today=Date.parse(A.today());
+        const recent=(A.PracticeEvidence?.trailHistory(p)||[]).filter(x=>x.skill.startsWith('math:') &&
+          Date.parse(x.day)<=today && today-Date.parse(x.day)<14*86400000).slice(-6);
         const independent=recent.filter(x=>x.ok&&!x.help);
         const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key)).map(x=>x.item)).size>=3;
-        const arithmetic=boss?'missing':i===worlds[1][0]?'a_ndbl':'s_noX';
+        const add=bridge ? i===worlds[1][0] : ST.gameOf(p,i)!=='slugger';
+        const arithmetic=boss?'missing':add?'a_ndbl':'s_noX';
         const floor=ready('math:compare:')||ready('math:Two steps')?arithmetic:
           ready('math:Place value')?'teen':ready('math:Number bonds')?'make10':null;
         const step=floor && rungOf('math',floor,0);
@@ -580,6 +623,18 @@
             !learner.log?.endsWith('0') && step.i<=bounds(p,'math').hi){
           r={skill:floor,level:step.level,i:step.i,d:step.d};
           learner.by[floor]={level:step.level,d:step.d};
+        }
+      }
+      // Both mixed skills use the game's deck. Without an open item,
+      // the legacy generator always returns the same fallback question.
+      if(adaptive && subj==='math' && A.MathG2Games && ['g2_bb','g2_mu'].includes(r.skill)){
+        const pool=ST.gameOf(p,i)==='slugger' ? A.MathG2Games.openBB(p) : A.MathG2Games.openMU(p);
+        if(!pool.length){
+          const step=rungOf('math',r.skill==='g2_mu' && !support && introduced(p,'pv_hto') ? 'pv_cmp3' : 'pv_hto',0);
+          if(step && step.i<=bounds(p,'math').hi){
+            r={skill:step.skill,level:step.level,i:step.i,d:step.d};
+            learner.by[r.skill]={level:r.level,d:r.d};
+          }
         }
       }
       c.skill = r.skill; c.level = r.level; c.hard = false; c.tier = r.tier || 0; c.ladder = { subj: subj, i: r.i, d: r.d, target: P };
@@ -645,5 +700,5 @@
 
   var L = A.Ladder = { CFG: CFG, DEFAULT: DEFAULT, LOOKALIKE: LOOKALIKE, on: on, setOn: setOn, eligible: eligible, rungs: rungs, fineD: fineD, rungOf: rungOf, topRung: topRung,
     state: st, evidence: evidence, rateBoard: rateBoard, seed: seed, pick: pick, peek: peek, stretch: stretch, easier: easier, answer: answer, quit: quit, reseedAt: reseedAt, reset: reset, meter: meter,
-    line: line, info: info, pHat: pHat, warmUp: warmUp, WARM: WARM, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, storyPractice: storyPractice, lookalike: lookalike, _clear: function () { cache = {}; } };
+    line: line, info: info, pHat: pHat, warmUp: warmUp, WARM: WARM, SIDE: SIDE, sideBand: sideBand, rateSide: rateSide, dFor: dFor, agePrior: agePrior, dayN: dayN, stopTarget: stopTarget, beginStory, finishStory, storyPractice: storyPractice, lookalike: lookalike, _clear: function () { cache = {}; } };
 })(window.Arcade);
