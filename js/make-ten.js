@@ -285,8 +285,8 @@
       });
       lessons.forEach(l=>topic(l.name,l.icon,()=>{
         const p=A.Store.active(), skill='math:'+l.name;
-        const recent=A.PracticeEvidence.history(p).filter(x=>x.skill===skill && !x.retry);
-        const next=A.PracticeEvidence.report(p,skill,'math').next;
+        const recent=A.PracticeEvidence.recent(p).filter(x=>x.skill===skill);
+        const next=A.PracticeEvidence.recommendation(p,skill,'math').next;
         // A stronger track starts unaided within the SAME skill. Keep Help me available.
         const E=A.PracticeEvidence;
         const solo=!E.lessonSupport(p,l.name) && (next==='probe'||next==='stretch'||next==='try unaided'||
@@ -550,7 +550,7 @@
             practice(l,(index+1)%l.values.length,!guided && next.topic===l.name && next.guide);
           },feedback);
           button(guided?'Try on my own':'Play again',()=>{
-            const next=A.PracticeEvidence.report(A.Store.active(),'math','math:'+l.name).next;
+            const next=A.PracticeEvidence.recommendation(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
             practice(l,(index+1)%l.values.length,demonstrate);
           },'primary');
@@ -617,13 +617,15 @@
     }
     function puzzle(){
       const p=A.Store.active(),E=A.PracticeEvidence;
-      const {topic,level,guide}=solved===0 && trail.puzzle.review || trail.puzzle;
+      const review=solved===0 && trail.puzzle.review;
+      const {topic,level,guide}=review || trail.puzzle;
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
-      const prev=E.history(p).filter(x=>x.skill===key&&x.level===level).at(-1);
+      const prev=E.trailHistory(p).filter(x=>x.skill===key&&x.level===level).at(-1);
       const index=((prev?.sequence??-1)+1)%deck.length, q=deck[index];
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');
-      dialog.querySelector('h2').textContent=A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
+      dialog.querySelector('h2').textContent=review ? 'Review · 1/'+trail.count :
+        A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
       const story=A.el('<div class="compareStory"></div>');
       const replay=A.el('<button class="compareListen">Listen</button>');
       const say=()=>A.Voice.say([{id:q.id,text:q.text}],{kind:'tap',bubble:false});

@@ -6,9 +6,7 @@
     const E=A.PracticeEvidence;
     // Longer-term retention is handled by the existing review scheduler.
     // After a gap, start with a normal set instead of a stale pace decision.
-    const today=Date.parse(A.today());
-    const rows=E.trailHistory(p).filter(x=>x.game===game && !x.retry &&
-      Date.parse(x.day)<=today && today-Date.parse(x.day)<14*86400000 &&
+    const rows=E.recent(p).filter(x=>x.game===game &&
       (focus==='sounds' ? /^word:(first|middle|last)$/.test(x.skill) :
         focus.endsWith(':') ? x.skill.startsWith(focus) : x.skill===focus)).slice(-10);
     const solo=x=>x.ok&&!x.help;
@@ -19,7 +17,7 @@
     // Speed can corroborate independent success on comparable items. Never
     // transfer a clock between subjects or add practice because of slow work.
     const last=rows.at(-1);
-    const quick=last && E.report(p,last.skill,game,last.level).next==='stretch';
+    const quick=last && E.recommendation(p,last.skill,game,last.level).next==='stretch';
     const secure=distinct>=6 && recent.every(solo) && (days>=2 || quick);
     const reinforce=!support && !secure && recent.length===4 && recent.some(x=>!solo(x));
     const count={

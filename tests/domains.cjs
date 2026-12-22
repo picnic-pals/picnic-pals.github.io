@@ -23,6 +23,52 @@ const assert=require('node:assert/strict');
   const problems=await page.evaluate(()=>{
     const A=Arcade,D=A.Domains,E=A.PracticeEvidence,T=A.Story2,S=A.Story;
     const issues=[];
+    // Same 40/48, one miss in each possible position. Neither the last
+    // nor penultimate miss should keep an otherwise ready child stuck.
+    for(const game of ['munch','baseball']){
+      const gains=[];
+      for(let miss=0;miss<6;miss++){
+        const p=A.Store.blank('Trial','mochi');p.age=7;A.Store.startByAge(p);T.migrate(p);
+        const L=A.Ladder,s=L.state(p,'math'),initial=s.cur;
+        for(let round=0;round<8;round++){
+          const cfg=game==='munch'?S.config(p,20):S.sluggerConfig(p,21);
+          L.beginStory(p,cfg,game);
+          for(let j=0;j<6;j++){
+            const key=round*6+j,ok=j!==miss;
+            E.record(p,game,cfg.skill,key,ok,{level:cfg.level});
+            A.Curriculum.recordAnswer(p,cfg.skill,ok,{level:cfg.level,key,choices:4});
+          }
+          L.finishStory(p,cfg);
+        }
+        gains.push(s.cur-initial);
+      }
+      if(Math.min(...gains)<1 || Math.max(...gains)-Math.min(...gains)>1)issues.push([game,gains]);
+    }
+    const reader=A.Store.blank('Trial','mochi');
+    reader.age=6;A.Store.startByAge(reader);T.migrate(reader);
+    const ago=days=>A.today(new Date(Date.now()-days*86400000));
+    for(let i=0;i<5;i++){
+      E.record(reader,'puzzle','trail:vocab',i,true,{level:1,sequence:i});
+      E.history(reader).at(-1).day=ago(2);
+    }
+    if(D.plan(reader,4).review?.topic!=='vocab')issues.push('missed vocabulary review');
+    reader.levels={reading:'off'};
+    if(D.plan(reader,4).review)issues.push('disabled review');
+    reader.levels={};
+    E.record(reader,'puzzle','trail:vocab',5,true,{level:1,sequence:5});
+    for(let i=0;i<850;i++)E.record(reader,'hoops','spelling',i,true,{level:1});
+    const restored=JSON.parse(JSON.stringify(reader));
+    if(D.plan(restored,3).level!==2 || E.history(restored).length!==400 ||
+       restored.learn.trailPast.length>18)issues.push('lost vocabulary or oversized history');
+    E.reset(restored,'trail:vocab');
+    if(D.plan(restored,3).level!==1 || D.plan(reader,3).level!==2)issues.push('reset isolation');
+    for(let i=0;i<5;i++){
+      E.record(reader,'math','math:compare:'+['small','large','difference'][i%3],i,true);
+      E.history(reader).at(-1).day=ago(90);
+    }
+    E.record(reader,'math','math:Counting','5',true);
+    if(D.floor(reader)===3 || A.TrailPractice.plan(reader).topic==='Two steps' ||
+       E.comparisonPlan(reader).readyForTwoSteps)issues.push('stale comparison');
     if(D.grade('longvowel','1/4/0')!==4)issues.push('pitch level');
     for(const game of ['munch','baseball'])for(const kind of ['clean','assisted','repeated','retry']){
       const p=A.Store.blank('Trial','mochi');p.age=7;A.Store.startByAge(p);T.migrate(p);

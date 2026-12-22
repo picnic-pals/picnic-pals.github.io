@@ -2,7 +2,7 @@
 (function(A){
   'use strict';
   function plan(p){
-    const rows=A.PracticeEvidence.trailHistory(p);
+    const rows=A.PracticeEvidence.recent(p);
     const recent=key=>rows.filter(x=>x.skill.startsWith(key)||
       (key==='math:compare:'&&x.comparison));
     function ready(key,n=3){
