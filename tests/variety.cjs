@@ -8,6 +8,9 @@ const assert=require('node:assert/strict');
   const result=await page.evaluate(()=>{
     const {Grade1Words:G,Curriculum:C,VoiceLines:V}=Arcade;
     const verify=(ok,msg)=>{if(!ok) throw Error(msg);};
+    for(const [level,id,other] of [[0,8,9],[0,8,37],[0,3,5],[1,1,4],[1,22,2],[1,35,19]]){
+      verify(!G.sameReadingTask(level,id,other),'Unrelated tasks '+id+' and '+other);
+    }
     const counts=[];
     for(const level of [0,1]){
       const size=G.RC[level].length-G.RC_RETIRED[level].length;
@@ -15,6 +18,30 @@ const assert=require('node:assert/strict');
       const trail=G.storyDeck(level);
       verify(size>=62 && trail.length===size && new Set(trail).size===size &&
         trail.every(i=>G.RC[level][i]&&!G.RC_RETIRED[level].includes(i)),'Story coverage');
+      const record=(p,id,ok)=>Arcade.PracticeEvidence.record(p,'word','word:story'+level,id,ok,{level,sequence:id});
+      const fluent={age:7,engine:'ladder'};
+      for(const id of trail){
+        verify(G.nextStory(fluent,level)===id,'Normal rotation '+id);
+        record(fluent,id,true);
+        const child={age:7,engine:'ladder'};
+        record(child,id,false);
+        const next=G.nextStory(child,level);
+        verify(trail.includes(next) && next!==id && !!G.readingSkill(level,id) &&
+          G.readingSkill(level,id)===G.readingSkill(level,next) &&
+          G.RC[level][id][2]!==G.RC[level][next][2],'Matched follow-up '+level+'/'+id);
+        record(child,next,false);
+        const expected=trail[(trail.indexOf(id)+1)%size];
+        verify(G.nextStory(child,level)===(expected===next?trail[(trail.indexOf(id)+2)%size]:expected),'Resume after check '+id);
+      }
+      verify(G.nextStory(fluent,level)===trail[0],'Wrap normal rotation');
+      if(level===0){
+        const child={age:7,engine:'ladder'};
+        for(const id of [63,64,9])record(child,id,id!==9);
+        verify(G.nextStory(child,0)===trail[trail.indexOf(9)+1],'No fresh quantity example');
+        for(const settings of [{engine:'classic'},{levels:{reading:'off'}},{guest:true}]){
+          verify(!G.readingReview({...child,...settings},0),'Review disabled');
+        }
+      }
       let previous;
       for(let cycle=0;cycle<2;cycle++){
         const seen=new Set();

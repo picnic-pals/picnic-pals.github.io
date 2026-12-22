@@ -413,21 +413,8 @@
         const fresh=A.TrailPractice.plan(p);
         if(fresh.read)trail.plan=fresh;
       }
-      const level=trail.plan.level,stories=A.PracticeEvidence.trailHistory(p);
-      // Mix the new clues into the trail without changing any saved passage IDs.
-      const pool=bank.storyDeck(level);
-      const key='word:story'+level;
-      const past=stories.filter(x=>x.skill===key).slice(-12);
-      const review=bank.readingReview(p,level);
-      // Look ahead no more than six cards. After one focused check resume
-      // at the missed card's successor, skipping recently used stories.
-      const checking=past.at(-2)?.ok===false;
-      const anchor=past.at(checking?-2:-1)?.sequence;
-      const start=pool.indexOf(anchor)+1;
-      const fresh=pool.slice(start).concat(pool.slice(0,start))
-        .filter(id=>!past.some(x=>x.sequence===id));
-      const check=review && !checking ? fresh.slice(0,6).find(i=>bank.sameReadingTask(level,i,review.sequence)) : null;
-      const id=check ?? fresh[0];
+      const level=trail.plan.level, key='word:story'+level;
+      const id=bank.nextStory(p,level);
       const row=bank.RC[level][id], [story,question,answer]=row;
       let help=false,retry=false;
       reset(story);
