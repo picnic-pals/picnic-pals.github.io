@@ -204,7 +204,7 @@
     sk.ask = function (L, n) {
       var r = sk.gen(L), wrong = A.shuffle(G.rcWrong(G.RC[L][+r.rc.split('_')[2]])).slice(0, n - 1), cells = [r.good()].concat(wrong.map(function (w) { return wordCell(w, [r.rc]); }));
       var arr = A.shuffle(cells.slice());
-      return { text: r.text, hint:r.hint, say: [vl(r.rc)], sayAuto: r.sayAuto, story: true, kind: r.kind, fact: cells[0].fact, answer: arr.indexOf(cells[0]), target: r.target,
+      return { text: r.text, hint:r.hint, say: [vl(r.rc)], sayAuto: r.sayAuto, story: true, rc:r.rc, kind: r.kind, fact: cells[0].fact, answer: arr.indexOf(cells[0]), target: r.target,
         choices: arr.map(function (c) { return { label: c.label, html: c.html, say: [], k: c.k, long: String(c.label || '').length > 3 }; }) };
     };
   })(SK[SK.length - 1]);

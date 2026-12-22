@@ -231,16 +231,50 @@
     }
     return {correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
   }
-  // Share the mathematical relationship across formats, never their response times.
-  // A model is followed by a fresh independent check, even after a long run of misses.
+  // Reconstruct reviews from dated first attempts, including older saves.
+  // Calendar gaps of 1, 2 and 4 days give checks on days 1, 3 and 7.
+  // A late visit moves the remaining checks forward rather than stacking them.
+  function spacedReview(p,subject,identify){
+    if(!enabled(p) || p.levels?.[subject]==='off')return null;
+    const day=date=>Date.parse(date)/86400000;
+    const today=day(A.today()), pending=new Map();
+    let used=false;
+    for(const row of recent(p)){
+      const key=identify(row);
+      if(!key)continue;
+      const now=day(row.day), state=pending.get(key);
+      const due=state && now>=state.due;
+      if(due && now===today)used=true;
+      if(!row.ok){
+        pending.set(key,{due:now+1,stage:0,row});
+      }else if(due && !row.help){
+        // Reading IDs are shared across games. For comparisons, use the
+        // original problem fingerprint rather than the selected answer.
+        const repeated=subject==='reading' ? row.sequence===state.row.sequence :
+          row.item===state.row.item;
+        if(repeated)continue;
+        if(state.stage===2)pending.delete(key);
+        else pending.set(key,{due:now+(state.stage===0?2:4),stage:state.stage+1,row});
+      }
+    }
+    if(used)return null;
+    // Only one scheduled prompt per day in this activity. Natural practice
+    // can still supply evidence. Break ties in order of the original misses.
+    let first;
+    for(const state of pending.values()){
+      if(state.due<=today && (!first || state.due<first.due))first=state;
+    }
+    return first?.row || null;
+  }
+  const comparisonKind=x=>x.comparison || (x.skill.startsWith('math:compare:') && x.skill.split(':').pop());
   // Revisit the relationship in a different game, only inside a
   // word-problem slot. Never transfer reaction times between games.
   function comparisonReview(p,game){
     if(!enabled(p)||p.levels?.math==='off')return null;
     const rows=recent(p);
     const last=rows.findLast(x=>x.comparison || x.skill.startsWith('math:compare:'));
-    if(!last || last.game===game)return null;
-    if(!last.ok || last.help)return last.comparison || last.skill.split(':').pop();
+    if(!last)return null;
+    if(!last.ok || last.help)return last.game===game ? null : comparisonKind(last);
     const plan=comparisonPlan(p);
     return plan.overdue ? plan.missing : null;
   }
@@ -252,16 +286,8 @@
     const kind=x=>x.comparison || x.skill.split(':').pop();
     const last=rows.at(-1);
     const revisit=last && (!last.ok || last.help);
-    // At most one bonus check per day across games. A same-day recovery
-    // does not establish that the relationship stuck overnight.
-    const today=A.today();
-    const overdue=!revisit && last?.day<today && kinds.find(k=>{
-      const recent=rows.filter(x=>kind(x)===k).slice(-5);
-      const hard=recent.filter(x=>!x.ok||x.help);
-      const day=hard.at(-1)?.day;
-      return day && day<today && new Set(hard.map(x=>x.item)).size>=2 &&
-        !recent.some(x=>x.day>day&&x.ok&&!x.help);
-    });
+    const due=spacedReview(p,'math',comparisonKind);
+    const overdue=due && (!revisit || last.day!==A.today()) && kind(due);
     const missing=overdue || (!last ? kinds[0] : revisit ? kind(last) : kinds[(kinds.indexOf(kind(last))+1)%3]);
     const related=rows.filter(x=>kind(x)===missing);
     const model=!!(revisit && !last.ok && (last.help || related.at(-2)?.ok===false));
@@ -278,5 +304,5 @@
     return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

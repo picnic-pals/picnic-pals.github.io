@@ -18,6 +18,7 @@ node tests/story-pace.cjs
 node tests/domains.cjs
 node tests/variety.cjs
 node tests/teaching.cjs
+node tests/spaced-practice.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs
 node tests/placement.cjs

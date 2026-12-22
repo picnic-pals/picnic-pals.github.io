@@ -408,11 +408,16 @@
     return byId;
   });
   G.readingSkill=(L,id)=>skills[L]?.[id];
+  function readingRow(x,L){
+    return x.skill==='word:story'+L || (x.skill==='comprehension' &&
+      String(x.level).split('/')[0]===String(L) && Number.isInteger(x.sequence));
+  }
   G.readingReview=function(p,L){
-    if(!p || p.guest || !A.Ladder?.on(p) || p.levels?.reading==='off')return;
-    const last=A.PracticeEvidence?.recent(p).findLast(x=>x.skill==='word:story'+L);
-    if(!last || last.ok || !G.readingSkill(L,last.sequence))return;
-    return last;
+    if(!p || p.guest || !A.Ladder?.on(p) || p.levels?.reading==='off' || !A.PracticeEvidence)return;
+    const E=A.PracticeEvidence;
+    const last=E.recent(p).findLast(x=>readingRow(x,L));
+    if(last && last.day===A.today() && !last.ok && G.readingSkill(L,last.sequence))return last;
+    return E.spacedReview(p,'reading',x=>readingRow(x,L) && G.readingSkill(L,x.sequence));
   };
   G.sameReadingTask=function(L,id,previous){
     const skill=G.readingSkill(L,id);
@@ -420,7 +425,7 @@
       G.RC[L][id][2]!==G.RC[L][previous][2];
   };
   function recentStories(p,L){
-    return A.PracticeEvidence.trailHistory(p).filter(x=>x.skill==='word:story'+L).slice(-12);
+    return A.PracticeEvidence.trailHistory(p).filter(x=>readingRow(x,L)).slice(-12);
   }
   G.nextStory=function(p,L){
     const pool=G.storyDeck(L), past=recentStories(p,L);
@@ -431,8 +436,17 @@
     const start=pool.indexOf((checking?prior:last)?.sequence)+1;
     const fresh=pool.slice(start).concat(pool.slice(0,start))
       .filter(id=>!past.some(x=>x.sequence===id));
-    if(review && !checking){
+    const delayed=review && review.day!==A.today();
+    if(review && (delayed || !checking)){
       const matches=fresh.filter(id=>G.sameReadingTask(L,id,review.sequence));
+      // Small groups may have no unseen examples left. On a later day
+      // allow an older passage, never today's work or the last passage.
+      if(delayed && !matches.length){
+        for(const {sequence:id} of past){
+          if(id!==last?.sequence && G.sameReadingTask(L,id,review.sequence) &&
+            !past.some(x=>x.sequence===id && x.day===A.today()))matches.push(id);
+        }
+      }
       return matches.find(id=>id!==lastStory[L]) ?? matches[0] ?? fresh[0];
     }
     return fresh[0];
