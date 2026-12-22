@@ -168,6 +168,7 @@
   function inBand(p, id) {
     // qquality1: even/odd only after pairing / within-20 / skip-by-2s readiness (and only in the 2.OA.3 band via GL tags)
     if (id === 'e_evenodd' && A.Steps && A.Steps.evenOddReady && !A.Steps.evenOddReady(p)) return false;
+    if(id==='p_shape' && A.Domains?.placement(p,'math') && A.Domains.floor(p)>=3)return false;
     var Ln = LN(); if (!Ln) return true; var sb = Ln.bubbleSub(p, id); return sb >= 0 && Ln.kindOk(p, id, Math.max(sb, (data(p).steps[id] || {}).sub || 0));
   }
   function underCeil(p, id) { var Ln = LN(); if (!Ln) return true; var q = data(p).steps[id] || {}; return Ln.gl(id, q.sub || 0) == null || Ln.gl(id, q.sub || 0) <= Ln.ceil(p, Ln.subjOfKind(id)); }

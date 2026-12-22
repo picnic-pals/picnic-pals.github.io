@@ -100,7 +100,9 @@
   var ST = A.Story, STORYB = qs.mode === 'story', SI = STORYB ? +qs.stop : -1, SC = null;
   if (STORYB) {
     if (!ST || !ST.STOPS[SI] || ST.gameOf(P1, SI) !== 'slugger' || !ST.playable(P1, SI)) { location.replace('../munch/index.html?mode=story'); return; }
-    SC = ST.sluggerConfig(P1, SI); INNINGS = SC.innings; TWO = false; P2 = null;
+    SC = ST.sluggerConfig(P1, SI);
+    A.Ladder?.beginStory?.(P1,SC,'baseball');
+    INNINGS = SC.innings; TWO = false; P2 = null;
   }
   var MAPURL = '../munch/index.html?mode=story';
   function capFor(p) { if (TWO) return 5; return A.Age.little(p) ? 4 : A.Age.preReader(p) ? 5 : 6; }
@@ -1195,6 +1197,7 @@
     // stars like a Munch stop: cleared = 3 (no misses) / 2 (1-2 misses) / 1; not cleared = 2 if close, else 1
     var stars = fin ? (pl.wrong <= 1 ? 3 : pl.wrong <= 3 ? 2 : 1) : (frac >= .75 && pl.wrong <= 1 ? 2 : 1);
     // score on the same scale as a Munch stop: the goal counts as the stop's snacks (6-7), so a Slugger stop is worth about the same
+    A.Ladder?.finishStory?.(P,SC);
     var out = ST.record(P, SI, { correct: Math.round(SC.nOk * frac), wrong: pl.wrong, finished: fin, frac: frac, gaveUp: false, secsLeft: 0, timerOn: false, stars: stars });
     var x = bb(P); x.storyGames = (x.storyGames || 0) + 1; x.hits += pl.hits; x.homers += pl.homers; x.runs += totalRuns(pl); x.outs += pl.outs; x.pitches += pl.pitches; x.right += pl.right;
     A.Store.addTime(P, 'baseball', ms); A.Store.markPlayed(P);

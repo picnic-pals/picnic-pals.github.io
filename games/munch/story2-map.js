@@ -392,6 +392,8 @@
   }
   function trailActivity(i) {
     if (S2.simple(P)) return '';
+    const world=S2.placeOfStop(i);
+    if(world>=2 && S2.LEVELS[world][2]===i && A.Domains.plan(P,world))return 'Picnic Puzzle';
     if (S2.LEVELS[1].includes(i)) return ['','','Word Picnic','Math Picnic','Lemonade Stand'][S2.LEVELS[1].indexOf(i)] || '';
     return ['', 'Spelling Basketball', 'Word Picnic', 'Math Picnic', 'Words + Math'][S2.LEVELS[0].indexOf(i)] || '';
   }
@@ -424,7 +426,11 @@
       return {plan,count,pace:mixed?null:pace,close,answer(ok){ if (ok) correct++; else wrong++; }};
     }
     function math() { A.storyMath(set('math',finish)); }
-    if (level===3) math();
+    const puzzle=A.Domains.plan(P,S2.placeOfStop(i));
+    if(puzzle){
+      const options=set('math',finish);
+      A.storyMath({...options,puzzle,pace:null,count:5});
+    } else if (level===3) math();
     else A.storyWords(set('word',done=>done && mixed ? math() : finish(done)));
   }
   function choose(i) {

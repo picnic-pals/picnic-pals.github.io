@@ -160,7 +160,7 @@
   function practiceSummary(p) {
     const evidence=A.PracticeEvidence, rows=evidence?.history(p);
     if(!rows?.length) return '';
-    const games={math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
+    const games={puzzle:'Picnic Puzzle',math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
     const seen=new Set(), lines=[];
     for(const x of rows.slice().reverse()){
       const key=JSON.stringify([x.game,x.skill]);
@@ -172,6 +172,7 @@
         const target={large:'Find the larger group',small:'Find the smaller group',difference:'Find the difference'};
         label=target[x.skill.split(':')[2]] || 'Compare groups';
       }
+      if(x.game==='puzzle')label=A.Domains.domain(x.skill)||'Puzzle';
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.skill.startsWith('word:story')) label='Reading comprehension';
       else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
@@ -197,7 +198,19 @@
       '<div><b>' + nStk + ' / ' + A.Rewards.STICKERS.length + '</b><span>stickers</span></div>' +
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
-    h += familySummary(p)+practiceSummary(p);
+    h += familySummary(p);
+    const areas=A.Domains?.summary(p)||[];
+    if(areas.length){
+      h+='<details class="mixbox domainSummary"><summary>Across games · What to practice next</summary>'+
+        '<small>Last six weeks, up to 12 distinct first tries per area. Help counts as practice. These are suggestions, not grades.</small>';
+      for(const x of areas){
+        const next=x.supported?'Try a worked example together':x.due?'Review with a fresh example':
+          x.retained?'Strength · Try a new challenge':x.ready?'Check again another day':'Keep practicing';
+        h+='<p><b>'+A.esc(x.name)+'</b> · '+x.correct+' of '+x.total+' independently correct<br>'+next+'</p>';
+      }
+      h+='</details>';
+    }
+    h+=practiceSummary(p);
     if (A.Third) h += A.Third.report(p);
     h += '<div class="mixbox exportbox"><b>Progress snapshot</b> <button class="sbtn pri" data-exp="copy">📋 Copy progress summary</button> <button class="sbtn" data-exp="json">⬇ Download .json</button>' +
       ' <label class="anon"><input type="checkbox" data-anon' + (st.anon ? ' checked' : '') + '> Use “Player 1” instead of the name</label>' +

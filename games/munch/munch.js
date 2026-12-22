@@ -1678,6 +1678,7 @@
       var cfg = ST.config(P1, i), R = ST.run(P1), stop = ST.STOPS[i], practice = !stop.side && (R.done || i !== R.stop);
       if (!retry && A.Ladder?.storyPractice) cfg = A.Ladder.storyPractice(P1, i, cfg);
       SR = { i: i, cfg: cfg, practice: practice };
+      if(!retry)A.Ladder?.beginStory?.(P1,cfg,'munch');
       PL[0].round = { skill: C.byId[cfg.skill], level: cfg.level, nOk: cfg.nOk, timeX: cfg.timeX, story: true, stop: stop, review: false, hard: !!(cfg.hard || cfg.bossHarder), tier: cfg.tier || 0 };
       var artBoss = cfg.boss && A.Story2 && A.Story2.PLACES[A.Story2.placeOfStop(i)].art;
       var oldBanner = document.querySelector('.s2-fight-banner'); if (oldBanner) oldBanner.remove(); document.body.classList.toggle('s2-fighting', !!artBoss);
@@ -1799,6 +1800,7 @@
     stopTimer(); stopGrumbly(); G.active = false;
     var stars = gaveUp ? 0 : withBonus(starsFor(pl.correct, pl.wrong, pl.nOk, fin, GENTLE), pl);
     var runBefore = ST.run(P).score;
+    if(!gaveUp)A.Ladder?.finishStory?.(P,SR.cfg);
     var out = ST.record(P, SR.i, { correct: pl.correct, wrong: pl.wrong, finished: fin, frac: frac, gaveUp: gaveUp, secsLeft: T.left, timerOn: T.on, stars: stars, gentle: GENTLE, nOk: pl.nOk });
     A.Store.addTime(P, 'munch', ms); m.rounds++; if (!fin && !gaveUp) m.timeUps = (m.timeUps || 0) + 1; A.Store.markPlayed(P);
     if (fin && pl.wrong === 0) m.perfect++;
