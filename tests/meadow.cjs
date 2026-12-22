@@ -90,6 +90,7 @@ const assert=require('node:assert/strict');
   await page.waitForSelector('.wordBonus');
   assert.ok(await page.locator('.choice').evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)));
   assert.equal(await page.evaluate(()=>__munch.PL[0].round.boards),2);
+  await page.waitForFunction(()=>Date.now()-__munch.B.t0>=Arcade.Pace.CFG.FRESH_Q);
   await tap('.choice');
   await page.waitForFunction(()=>!__munch.B.open);
   // Finish both boards with real answer and save handlers. Board one alone
@@ -141,12 +142,26 @@ const assert=require('node:assert/strict');
   await page.keyboard.press('Escape');
   await page.waitForSelector('#wordPicnic',{state:'detached'});
   assert.equal(await current(),2);
-  const words=async list=>{
-    for(const word of list){
-      const button=page.locator('#wordPicnic section').getByRole('button',{name:word,exact:true});
-      await button.tap();
-    }
-  };
+  const wordDialog=page.locator('#wordPicnic');
+  const answerWord=word=>wordDialog.locator('section').getByRole('button',{name:word,exact:true}).tap();
+  // Hoops can move a recently spelled word to the end of the set.
+  // Check the visible prompt against the expected first deck in any order.
+  const targets=new Map(Object.entries({sat:'mat',fan:'man',fin:'fit',sit:'sat',set:'net',sum:'sun'}));
+  const positions=new Set();
+  async function sound(){
+    await wordDialog.locator('.swapModel .blank').waitFor();
+    const [base,mask]=await wordDialog.locator('.swapModel span').allTextContents();
+    const target=targets.get(base);
+    assert.ok(target,'Unexpected or repeated prompt: '+base);
+    targets.delete(base);
+    const pos=[...base].findIndex((letter,i)=>letter!==target[i]);
+    positions.add(pos);
+    assert.equal(mask,base.slice(0,pos)+'_'+base.slice(pos+1));
+    await answerWord(target);
+    await wordDialog.locator('.trailNext').waitFor();
+    assert.equal(await wordDialog.locator('.swapModel span').last().textContent(),target);
+    return target;
+  }
   async function passage(){
     await page.waitForSelector('#wordPicnic .passage button:enabled');
     const answer=await page.evaluate(()=>{
@@ -154,7 +169,7 @@ const assert=require('node:assert/strict');
       return Arcade.Grade1Words.RC.flat().find(row=>row[0]===d.querySelector('p').textContent &&
         row[1]===d.querySelector('.passage strong').textContent)[2];
     });
-    await words([answer]);
+    await answerWord(answer);
     await tap('#wordPicnic .trailNext');
   }
   async function math(comparisons,steps){
@@ -171,14 +186,23 @@ const assert=require('node:assert/strict');
     await page.waitForSelector('#makeTen',{state:'detached'});
   }
   await tap('.s2-lv[data-i="2"]');
-  await words(['mat']);
-  const wordDialog=page.locator('#wordPicnic');
+  const firstWord=await sound();
   await wordDialog.getByRole('button',{name:'Pause'}).tap();
   await page.waitForTimeout(1900);
-  assert.equal(await wordDialog.locator('.swapModel span').last().textContent(),'mat');
+  assert.equal(await wordDialog.locator('.swapModel span').last().textContent(),firstWord);
   await wordDialog.getByRole('button',{name:'Continue'}).press('Enter');
-  await words(['man','fit','sat','net']);
-  await passage();
+  for(let i=1;i<5;i++){
+    await sound();
+    await tap('#wordPicnic .trailNext');
+  }
+  // Five independent successes unlock a passage only after all three
+  // sound positions. If the middle sound came last, finish that clue.
+  if(positions.size===3)await passage();
+  else{
+    await sound();
+    assert.equal(positions.size,3);
+    await tap('#wordPicnic .trailNext');
+  }
   await page.waitForSelector('#wordPicnic',{state:'detached'});
   assert.equal(await current(),3);
   await tap('.s2-lv[data-i="3"]');
