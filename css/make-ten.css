@@ -141,9 +141,9 @@
   width:clamp(22px,4.4vh,34px); aspect-ratio:1;
 }
 #makeTen.puzzle .tileGrid span:nth-child(odd) {background:#a5e5cc}
-#makeTen.puzzle .ruler {font-size:16px;font-weight:800}
-#makeTen.puzzle .ruler span {text-indent:-.45em;padding-top:10px;height:34px;width:clamp(30px,8vw,44px);background:#fff6c7}
-#makeTen.puzzle .ruler::after {content:attr(data-end);position:absolute;left:100%;top:11px;transform:translateX(-50%)}
+#makeTen.puzzle .ruler {font-size:16px;font-weight:800;margin:5px auto 26px}
+#makeTen.puzzle .ruler span {height:20px;width:clamp(28px,8vw,44px);aspect-ratio:auto;background:#fff6c7}
+#makeTen.puzzle .ruler b {position:absolute;top:100%;transform:translateX(-50%);line-height:1.4;color:#173f39}
 #makeTen.puzzle:has(.compareStory) footer button.choice {font-size:clamp(17px,3vw,21px);min-height:44px;white-space:normal}
 #makeTen.puzzle .sum:empty,#makeTen.puzzle p:empty {display:none}
 @media (max-height:540px) and (orientation:landscape){

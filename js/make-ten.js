@@ -645,12 +645,17 @@
         grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
         for(let i=0;i<rows*cols;i++){
           const tile=document.createElement('span');
-          if(from!=null)tile.textContent=from+i;
+
           grid.append(tile);
         }
         if(from!=null){
           grid.classList.add('ruler');
-          grid.dataset.end=from+cols;
+          for(let i=0;i<=cols;i++){
+            const tick=document.createElement('b');
+            tick.style.left=(100*i/cols)+'%';
+            tick.textContent=from+i;
+            grid.append(tick);
+          }
         }
         model.append(grid);
       }

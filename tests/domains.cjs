@@ -85,6 +85,13 @@ const assert=require('node:assert/strict');
     await page.waitForSelector('#makeTen .choice');
     assert.ok(await page.evaluate(()=>{
       const d=document.querySelector('#makeTen');
+      const ruler=d.querySelector('.ruler'),ticks=[...ruler.querySelectorAll('b')];
+      const tiles=[...ruler.querySelectorAll('span')];
+      if(ticks.length!==tiles.length+1 || !ticks.every((tick,i)=>{
+        const r=tick.getBoundingClientRect();
+        const edge=i===0 ? tiles[0].getBoundingClientRect().left : tiles[i-1].getBoundingClientRect().right;
+        return Math.abs(r.x+r.width/2-edge)<1 && r.top>=ruler.getBoundingClientRect().bottom-1;
+      }))return false;
       return d.scrollWidth<=d.clientWidth+1&&[...d.querySelectorAll('.choice')].every(b=>{
         const r=b.getBoundingClientRect();
         return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;
