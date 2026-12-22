@@ -1370,3 +1370,43 @@ dialog .host {display:inline-block;width:42px;height:42px;vertical-align:middle;
   padding:3px 32px;border-radius:60px;font:inherit;font-size:30px;font-weight:800;margin:2px auto 8px;cursor:pointer}
 #modeBook img {width:64px;height:64px;object-fit:contain}
 #modeBook:focus-visible {outline:5px solid #274879;outline-offset:5px}
+
+/* Ask on the first screen, with a separate grown-up grade override. */
+#newkid #nkAge {display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px}
+#newkid #nkAge button {min-width:0; min-height:46px; padding:5px 0; font-size:18px}
+#newkid #nkAge .sel:not(:last-child) {background:#17645b; color:white; box-shadow:0 3px #104740}
+#newkid #nkAge button:focus-visible {outline:3px solid #54349e; outline-offset:2px}
+#newkid #nkAgeHelp {margin:0; line-height:1.2}
+#newkid .nkform {container-type:inline-size}
+@container (max-width:420px) {
+  #newkid #nkAge {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* Leave every friend and color tappable, even in a narrow stage. */
+html.stage-on #newkid .nkform, #newkid .nkform {padding:6px 10px 12px;overflow:hidden}
+#newkid .nkform > .nkfields {flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:5px;padding:5px 8px 10px;overscroll-behavior:contain}
+#newkid .nkfields > * {flex:none}
+#newkid #nkColor {grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#newkid #nkColor .opt {min-width:0;padding:4px 0}
+#newkid #nkColor .oa {width:40px;height:40px}
+#newkid #nkColor .on2 {font-size:14px}
+#newkid #nkAge button:last-child {background:white;color:var(--ink2);box-shadow:0 3px var(--line)}
+@container (max-width:440px) {
+  #newkid #nkColor {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #newkid #nkColor .opt {display:flex;flex-direction:column;align-items:center}
+  #newkid #nkColor .oa {width:30px;height:30px}
+}
+html.stage-on #newkid #nkGo, #newkid #nkGo {position:static; align-self:center}
+@container (max-width:420px) {
+  #newkid #nkBlob {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  #newkid #nkBlob .opt {min-width:0;padding-inline:1px;font-size:14px}
+  #newkid #nkBlob .oa {width:50px;height:50px}
+  #newkid #nkBlob .on2 {font-size:14px}
+}
+#newkid .nkAgeRow {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+#newkid #nkGrownup {font-size:14px;line-height:1.1;padding:5px 8px;margin:0;height:44px;min-height:44px !important}
+@container (max-width:440px) {
+  #newkid .nkfields {gap:4px; padding-block:4px}
+  #newkid #nkColor .opt {padding-block:1px}
+  #newkid .nkl {margin-top:0}
+  #newkid #nkColor .on2 {margin-top:0;line-height:1.05}
+}
