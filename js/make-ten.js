@@ -319,9 +319,34 @@
       words.append(q.text.slice(0,split),ask);
       story.append(replay,words);
       model.appendChild(story);
+      function updateControl(){
+        explore.textContent=missing==='difference'?'Cover pairs':'Cover extras';
+        explore.onclick=toggleCover;
+      }
+      let explore;
       function showBars(reveal){
+        if(!reveal && explore)updateControl();
         model.querySelector('.pairedBars')?.remove();
         model.appendChild(pictureRows(q,reveal));
+      }
+      // Cover the same part of both rows without moving the remaining objects.
+      // This is a model control only. It never submits a response.
+      function toggleCover(){
+        const bars=model.querySelector('.pairedBars');
+        const gap=missing==='difference';
+        const covered=bars.classList.toggle(gap?'coverPairs':'coverExtras');
+        bars.querySelectorAll('.pairLine').forEach(line=>{
+          line.querySelectorAll('img').forEach((img,i)=>{
+            img.classList.toggle('covered',covered && (gap ? i<small : i>=small));
+          });
+        });
+        explore.textContent=covered?'Show all':gap?'Cover pairs':'Cover extras';
+        const [id,text]=!covered?['teach_whole','Here are both rows again. Which part does the question ask for?']:
+          gap?['teach_gap','The pairs are covered. Count only the extras.']:
+          missing==='small'?['teach_take','The extras are covered. Count the pairs to find the smaller group.']:
+          ['teach_pairs','Each pair has one of each. Now add the extras to the top row.'];
+        dialog.querySelector('p').textContent=text;
+        A.Voice.say([{id,text}],{kind:'tap',bubble:false});
       }
       function guide(){
         help=true;signal('help-used');showBars(false);prompt(q.hint);
@@ -361,7 +386,9 @@
         if(trail)return trailNext(compare,feedback);
         button('Next story',compare,'primary');
       },'choice'));
-      helpButton('Help me',()=>{help=true;showBars(false);prompt(q.hint);});
+      button('Help me',guide);
+      explore=actions.lastElementChild;
+      if(help)updateControl();
     }
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.

@@ -352,8 +352,31 @@
   G.rcWrong = function (r) { return r[3].split('|'); };
   // 12/14: two older stories mention a cake / eggs; their recorded clips stay (numbers are kept) but the stories are no longer picked
   G.RC_RETIRED = { 0: [7], 1: [5] };
+  // One-based sentence containing a useful clue, keyed by permanent passage ID.
+  // An inference may still require combining it with the surrounding sentences.
+  G.clueSentence = [
+    [1,2,2,2,3,1,1,null,2,1, 1,2,4,2,1,1,2,2,2,2,
+     2,2,1,1,1,2,2,2,2,2, 1,2,2,2,3,1,2,2,1,1,
+     2,2,1, 1,2,1,1,2,2,3,2,2,2,3,2, 3,3,2,3,2,2,2,2],
+    [1,2,1,2,1,null,2,2,2,2, 3,1,1,1,3,1,2,1,2,3,
+     2,2,3,2,2,3,1,2,3,2, 3,3,3,2,2,2,3,3,1,2,
+     1,3,1,4, 2,2,4,2,1,1,3,2,3,2,1,3, 2,3,3,3,3,3,3,2]
+  ];
+  // Prefer one fresh example of the same reading task after an independent
+  // miss. Hearing the passage by preference is not evidence of difficulty.
+  G.readingReview=function(p,L){
+    if(!p || p.guest || !A.Ladder?.on(p) || p.levels?.reading==='off')return;
+    const last=A.PracticeEvidence?.recent(p).findLast(x=>x.skill==='word:story'+L);
+    if(!last || last.ok || !G.RC[L][last.sequence])return;
+    return last;
+  };
+  G.sameReadingTask=function(L,id,previous){
+    const row=G.RC[L][id], prior=G.RC[L][previous];
+    return id!==previous && row[4]===prior[4] && row[2]!==prior[2];
+  };
   // One deck per level for this play session. No new saved player data.
   var decks = [], lastStory = [];
+  const offered=new WeakSet();
   G.rcPick = function (L) {
     if (!decks[L] || !decks[L].length) {
       var ids = G.RC[L].map(function (_,i) { return i; }).filter(function (i) {
@@ -361,6 +384,17 @@
       });
       decks[L] = A.shuffle(ids);
       if (ids.length > 1 && ids[ids.length-1] === lastStory[L]) ids.unshift(ids.pop());
+    }
+    // Transfer at most once per missed passage in this session. Move an
+    // unused card to the front without replacing or duplicating any card.
+    const review=G.readingReview(A.Store?.active?.(),L);
+    if(review && !offered.has(review)){
+      const deck=decks[L];
+      const i=deck.findIndex(id=>id!==lastStory[L] && G.sameReadingTask(L,id,review.sequence));
+      if(i>=0){
+        deck.push(deck.splice(i,1)[0]);
+        offered.add(review);
+      }
     }
     return (lastStory[L] = decks[L].pop());
   };
