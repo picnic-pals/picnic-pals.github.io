@@ -596,9 +596,18 @@
     if (!b) { var ab = A.Age && A.Age.band ? A.Age.band(p || {}) : 'none'; b = { toddler: 'pk', pre: 'pk', pk: 'pk', k: 'k', g1: 'g1', g2: 'g2', g3: 'g3', none: 'k' }[ab] || 'k'; }
     return b;
   }
+  // An age estimate is only an opening set. Keep spelling separate
+  // from comprehension, shooting, reading aloud and existing stages.
+  function firstStage(p){
+    if(!A.Domains?.automatic(p,'reading'))return 1;
+    const age=A.Age.of(p);
+    if(age>=8)return 3;
+    if(age===7)return 2;
+    return 1;
+  }
   function data(p) {
     var g = p.games || (p.games = {}), d = g.hoops;
-    if (!d || d.v !== 1) d = g.hoops = { v: 1, stage: 1, last: [], missRun: 0, rounds: 0, words: 0, right: 0, shots: 0, makes: 0, bonusWords: 0, goldMakes: 0,
+    if (!d || d.v !== 1) d = g.hoops = { v: 1, stage: firstStage(p), last: [], missRun: 0, rounds: 0, words: 0, right: 0, shots: 0, makes: 0, bonusWords: 0, goldMakes: 0,
       sp: { T: SP0.T, g: SP0.g }, adapt: 0, shotRun: { make: 0, miss: 0 }, recent: [] };
     if (!d.sp) d.sp = { T: SP0.T, g: SP0.g };
     if (d.adapt == null) d.adapt = 0;   // (d.sp is the old saved speed; the meter now starts from the player's level and uses adapt)
@@ -617,7 +626,17 @@
     opt = opt || {}; var P = A.Progress;
     if (!opt.warm && stage !== d.stage) return null;
     if (P && p && !p.guest) {
-      P.sync(p, 'hoops', d.stage); var res = P.answer(p, 'hoops', !!ok);
+      const record=P.sync(p,'hoops',d.stage);
+      // checkWord has recorded this attempt. Only the first three
+      // different, unaided words at the starting stage can fast-track.
+      let opening=false;
+      if(!opt.warm && !record.warm && record.n===2 && record.since===2 &&
+          d.rounds===0 && A.Domains?.automatic(p,'reading')){
+        const rows=A.PracticeEvidence.recent(p).filter(x=>x.game==='hoops' &&
+          x.skill==='spelling' && x.level===stage && !x.help);
+        opening=rows.length===3 && new Set(rows.map(x=>x.item)).size===3;
+      }
+      var res = P.answer(p, 'hoops', !!ok,{opening});
       d.stage = P.level(p, 'hoops'); d.missRun = P.rec(p, 'hoops').missRun || 0; d.last = [];
       return res.change === 'back' ? 'up' : res.change;
     }

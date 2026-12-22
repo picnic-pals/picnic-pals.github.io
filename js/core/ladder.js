@@ -128,6 +128,17 @@
   function K_(s) { return Math.max(CFG.Kmin, CFG.K0 / (1 + s.n / CFG.Kn)); }
   // Give beginners several turns at the current level. A supported turn
   // can end a run of misses, but cannot trigger an upward move.
+  // During initial placement one familiar fact can repeat many times.
+  // Reuse the independent work window rather than saving a second log.
+  function needsVariety(p,subj,s){
+    if(!s.entry || s.n>=CFG.warm || s.lastUpN>0 || !A.Domains?.automatic(p,subj))return false;
+    let n=0;
+    for(const id of Object.keys(s.independent||{})){
+      n+=evidence(p.skills[id]).distinct;
+      if(n>=3)return false;
+    }
+    return true;
+  }
   function upCap(s, round) {
     if (s.log.endsWith('h')) return 0;
     const since = s.n - Math.max(s.lastUpN, 0);
@@ -138,7 +149,7 @@
   function hot(s) { return s.log.length >= 8 && s.log.slice(-8) === '11111111'; }
   // re-decide the rung (once per set of 5 answers, during the warm-up every time, or when the target changes)
   function decide(p, subj, s, P, round) {
-    var R = rungs(subj), b = bounds(p, subj), g = gOf(p), dT = dFor(s.th, P, g), up = upCap(s, round), want = Math.min(Math.max(s.cur, b.lo), b.hi), from = s.cur;
+    var R = rungs(subj), b = bounds(p, subj), g = gOf(p), dT = dFor(s.th, P, g), up = needsVariety(p,subj,s) ? 0 : upCap(s, round), want = Math.min(Math.max(s.cur, b.lo), b.hi), from = s.cur;
     while (want + 1 <= b.hi && R[want + 1].d <= dT - CFG.upBand && want - from < up) want++;
     while (want > b.lo && R[want].d > dT + CFG.downBand && from - want < CFG.maxDown) want--;
     s.decN = s.n; s.lastP = P;
@@ -158,6 +169,10 @@
       const skill = p.skills[k.id];
       if (!skill) continue;
       const follow = skill.recall?.follow;
+      // The age seed skips earlier material. Do not turn that skip into
+      // an easy review during the opening set. Keep scheduled recall.
+      if(skill.placed && !skill.attempts && !follow && !s.mast[k.id] &&
+          s.entry && s.n<CFG.warm && A.Domains?.automatic(p,subj))continue;
       if (skill.status === 'mastered' && !s.mast[k.id] && !follow)
         s.mast[k.id] = { since: null, h: 1, due: today, done: 1 };
       if (follow) candidates[k.id] = follow;
@@ -207,10 +222,42 @@
     return { review: w.kind === 'long' && q % WARM.every === WARM.every - 1 };
   }
   function serve(s, r, sk, kind, extra) { var o = { skill: sk.skill, level: sk.level, d: kind === 'stretch' ? r.d : null, i: r.i, kind: kind, tier: sk.tier || 0, tierHint: (sk.tier || 0) >= 3 }; for (var k in extra || {}) o[k] = extra[k]; s.srv = o; s.by[sk.skill] = { level: sk.level, d: o.d }; return o; }
+  // Only an unplayed age seed can move. Choose a real adjacent skill
+  // when the matching example is more than half a grade away.
+  function opening(p,subj,s){
+    if(s.n || s.seeded!=='age' || s.side || s.hint || s.guided || s.teach || s.lastT ||
+       !A.Domains?.automatic(p,subj))return null;
+    const signal=A.Domains.entry(p,subj);
+    if(!signal)return null;
+    const current=rungs(subj)[s.cur], goal=rungOf(subj,signal.skill,signal.level||0);
+    if(!goal)return null;
+    const dir=signal.support?-1:1;
+    const candidates=rungs(subj).filter(r=>!r.sub && (r.d-current.d)*dir>0 &&
+      (goal.d-r.d)*dir>=0 && Math.abs(r.d-current.d)<=.5 &&
+      (subj==='math' ? /^(make10|add10|teen|sub10|missing|a_dbl|a_ndbl)$/.test(r.skill) :
+        /^(cvc|digraph|begsound|sight)$/.test(r.skill)));
+    const next=candidates.find(r=>r.i===goal.i) || (dir>0?candidates.at(-1):candidates[0]);
+    if(!next)return null;
+    return next;
+  }
+  function applyOpening(p,subj,s,next){
+    const from=s.cur;
+    s.entry=true;
+    s.seeded='practice';
+    s.cur=next.i;
+    s.best=Math.max(s.best,s.cur);
+    s.th=+(next.d-dFor(0,CFG.target,gOf(p))).toFixed(4);
+    s.by[next.skill]={level:next.level,d:next.d};
+    s.srv=null;
+    move(s,'start',from,s.cur,'starting from recent independent practice');
+    sync(p,subj,s);
+  }
   /* the next thing to ask. o: {target, round: true (a whole round: Munch / a baseball half), mc: true (one multiple-choice question),
      story: true (no review / switch), untaughtOk: true (the caller plays the skill intro itself, e.g. Munch)} */
   function pick(p, subj, o) {
     o = o || {}; var s = st(p, subj), R = rungs(subj), P = o.target || CFG.target;
+    const first=opening(p,subj,s);
+    if(first)applyOpening(p,subj,s,first);
     if (o.round) s.rounds++; else s.q++;
     // a break warm-up comes first; its own reviews (1 in 3 after a long break) stand in for the regular review
     var W = warmUp(p, subj, s, o);
@@ -233,6 +280,7 @@
   function peek(p, subj, P, up) {
     var s = st(p, subj), R = rungs(subj), b = bounds(p, subj), want = idxFor(p, subj, s, s.th, P);
     if (s.entry && s.n < 3) want = s.cur;
+    else if(want>s.cur && needsVariety(p,subj,s))want=s.cur;
     // A more forgiving Story target should not move a successful beginner backwards.
     if (s.entry && s.n <= CFG.warm && /^1+$/.test(s.log)) want = Math.max(want,s.cur);
     want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + (up == null ? 1 : up))));
@@ -352,7 +400,11 @@
     const skill = p.skills[sid], today = dayN(), top = topRung(subj,sid);
     const previous=review && top && skill?.recall?.work?.findLast(x=>x[2]>=top.level && x[0]!=null);
     const keyed = !hint && skill?.recall && observeWork(skill,o.key,ok,level);
-    if (!hint) {
+    const work=skill?.recall?.work;
+    const familiar=ok && keyed && !review && s.entry && s.n<CFG.warm &&
+      A.Domains?.automatic(p,subj) && work.slice(0,-1).some(x=>x[1] &&
+        x[2]===level && x[0]===work.at(-1)[0]);
+    if (!hint && !familiar) {
       const weight = review ? .3 : ok && hot(s) ? 1.5 : 1;
       const pr = pHat(s.th, dd.d, gOf(p,o.choices));
       s.th = +(s.th + K_(s)*weight*((ok ? 1 : 0)-pr)).toFixed(4);
@@ -558,6 +610,8 @@
     if(!L || !on(p) || !A.Domains || p.guest || p.math?.pin || cfg.helper ||
        L.support || L.followUp || A.Story.path(p)==='little')return;
     const s=st(p,L.subj);
+    const first=opening(p,L.subj,s);
+    if(first && first.i===L.i && first.skill===cfg.skill)applyOpening(p,L.subj,s,first);
     starts.set(cfg,{game,n:s.n,cur:s.cur,last:A.PracticeEvidence.history(p).at(-1)});
   }
   function finishStory(p,cfg){
@@ -611,6 +665,12 @@
           P=target;
           r=peek(p,subj,P,1);
         }
+      }
+      // A map preview can suggest a start but cannot commit it.
+      const first=adaptive && !boss && !support && opening(p,subj,learner);
+      if(first){
+        r=first;
+        learner.by[r.skill]={level:r.level,d:r.d};
       }
       if((bridge || (carry && !boss)) && subj==='math' && !support && !p.math?.pin &&
          !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {

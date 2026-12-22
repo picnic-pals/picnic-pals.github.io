@@ -20,6 +20,7 @@ node tests/variety.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs
 node tests/placement.cjs
+node tests/natural-placement.cjs
 node tests/phonics.cjs
 node tests/spelling.cjs
 node tests/family.cjs
