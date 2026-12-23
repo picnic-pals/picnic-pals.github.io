@@ -1680,7 +1680,12 @@
       var kx = W / 1180, ky = H / 820, ks = Math.sqrt(kx * ky);
       var X = function (x) { return x * kx; }, Y = function (y) { return y * ky; };
       scene.style.width = W + 'px'; scene.style.height = H + 'px'; scene.style.transform = 'none';
-      var rw = 960 * ks, rh = Math.round(rb.h * rw / rb.w), cx = W / 2, cy = Y(118);
+      // ribbon as in the approved phone check (reference phone2.py): 600 wide, centered at y 64 on 915x412, scaled for other wide sizes.
+      // The check's scale is the geometric mean of width/1180 and height/820, the same ks used here.
+      var ps = ks / Math.sqrt((915 / 1180) * (412 / 820));
+      var rw = 600 * ps, rh = Math.round(rb.h * rw / rb.w), cx = W / 2, cy = 64 * ps;
+      // keep the whole ribbon, with a small margin, below the top edge even if the ribbon is larger than in the check
+      cy = Math.max(cy, rh / 2 + Math.max(4, 6 * ps));
       ribbon.style.left = (cx - rw / 2) + 'px'; ribbon.style.width = rw + 'px'; ribbon.style.height = rh + 'px'; ribbon.style.top = (cy - rh / 2) + 'px';
       tw.style.transformOrigin = '0 0'; tw.style.transform = 'scale(' + ks + ')';
       tw.style.left = (cx - 590 * ks) + 'px'; tw.style.top = (cy - 118 * ks) + 'px';
