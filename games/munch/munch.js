@@ -1587,8 +1587,9 @@
     caves:  { ribbon: 'gold', hero: [190, 670], cheers: [100, 250], cfeet: 805 }
   };
   var IM_INK = { pink: 'rgb(150,55,80)', gold: 'rgb(122,70,28)' };
-  // ribbon picture size, placed height at 960 wide, and the cream middle band measured on the placed ribbon
-  var IM_RIBBON = { pink: { w: 1173, h: 234, band: [45, 140] }, gold: { w: 1167, h: 213, band: [48, 131] } };
+  // ribbon picture size, placed height at 960 wide, the cream middle band measured on the placed ribbon,
+  // and the placed ribbon's top (band and top are y values on the 1180x820 preview, ribbon 960 wide centered at y 118)
+  var IM_RIBBON = { pink: { w: 1173, h: 234, band: [45, 140], top: 22 }, gold: { w: 1167, h: 213, band: [48, 131], top: 30 } };
   // alpha box of each friend picture inside its 512x512 file (threshold 12), so characters keep the preview sizes
   var IM_BOX = {
     happy: { apple: [37,115,475,469], avocado: [81,120,431,469], banana: [71,100,407,469], blueberry: [71,174,441,469], broccoli: [86,113,426,469], carrot: [98,66,414,469], cheese: [44,225,475,469], cherries: [49,70,463,469], cookie: [85,164,437,469], corn: [101,43,411,469], cupcake: [95,50,417,469], donut: [64,174,448,469], grapes: [91,86,421,469], lemon: [50,119,438,469], mochi: [44,92,468,469], onigiri: [78,120,434,469], pancake: [71,127,441,469], peach: [64,117,448,469], peapod: [122,69,390,469], pear: [81,83,431,469], pineapple: [105,56,407,469], pizza: [68,107,444,469], popcorn: [85,123,427,469], potato: [100,69,413,469], pretzel: [31,85,481,469], pumpkin: [64,69,448,469], strawberry: [64,85,448,469], sushi: [71,180,441,469], taco: [47,170,435,469], tomato: [74,91,439,469], waffle: [64,131,448,469], watermelon: [74,110,438,469] },
@@ -1640,7 +1641,8 @@
       function width(t, size) { g.font = '700 ' + size + 'px "Fredoka Arcade", sans-serif'; return g.measureText(t).width; }
       var size = 92; while (size > 20 && width(text, size) > 700) size -= 2;
       var rh = Math.round(rb.h * 960 / rb.w), rtop = 118 - rh / 2;
-      var band = [rtop + rb.band[0], rtop + rb.band[1]];
+      // band offsets are measured from the ribbon top, as in the approved previews (reference mockups2.py band_for)
+      var band = [rtop + (rb.band[0] - rb.top), rtop + (rb.band[1] - rb.top)];
       var hb = box('H', size, 200, 200) || { y0: 170, y1: 235 };
       var ay = (band[0] + band[1]) / 2 - ((hb.y0 - 200) + (hb.y1 - 200)) / 2;
       var tb = box(text, size, 590, 200) || { x0: 300, x1: 880 };
