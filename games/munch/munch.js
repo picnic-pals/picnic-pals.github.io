@@ -1573,11 +1573,139 @@
 
   /* ---------- level transitions: a short, skippable cutscene ----------
      o: {title, sub, voice, heroes:[profiles], starsFrom, starsTo, ms, finale, friends} — about 3.5 s; Space / Enter / F / tap skips. */
+
+  /* ---------- Story level intermission, Option A (locked by owner): the world's painted scene, the world name on a picnic ribbon ----------
+     Layout is authored on the 1180x820 preview canvas (reference mockups2.py). The scene is drawn on a 1180x820 layer that is
+     scaled uniformly to fit the screen; the same painting, scaled to cover, fills any spare space around it. */
+  var IM_WORLDS = {
+    meadow: { ribbon: 'pink', hero: [250, 650], cheers: [110, 265], cfeet: 800 },
+    lagoon: { ribbon: 'pink', hero: [235, 640], cheers: [110, 265], cfeet: 795 },
+    hills:  { ribbon: 'gold', hero: [220, 650], cheers: [120, 275], cfeet: 800 },
+    woods:  { ribbon: 'gold', hero: [200, 640], cheers: [110, 255], cfeet: 800 },
+    peaks:  { ribbon: 'gold', hero: [250, 660], cheers: [470, 610], cfeet: 790 },
+    bay:    { ribbon: 'pink', hero: [600, 812], cheers: [770, 910], cfeet: 815 },
+    caves:  { ribbon: 'gold', hero: [190, 670], cheers: [100, 250], cfeet: 805 }
+  };
+  var IM_INK = { pink: 'rgb(150,55,80)', gold: 'rgb(122,70,28)' };
+  // ribbon picture size, placed height at 960 wide, and the cream middle band measured on the placed ribbon
+  var IM_RIBBON = { pink: { w: 1173, h: 234, band: [45, 140] }, gold: { w: 1167, h: 213, band: [48, 131] } };
+  // alpha box of each friend picture inside its 512x512 file (threshold 12), so characters keep the preview sizes
+  var IM_BOX = {
+    happy: { apple: [37,115,475,469], avocado: [81,120,431,469], banana: [71,100,407,469], blueberry: [71,174,441,469], broccoli: [86,113,426,469], carrot: [98,66,414,469], cheese: [44,225,475,469], cherries: [49,70,463,469], cookie: [85,164,437,469], corn: [101,43,411,469], cupcake: [95,50,417,469], donut: [64,174,448,469], grapes: [91,86,421,469], lemon: [50,119,438,469], mochi: [44,92,468,469], onigiri: [78,120,434,469], pancake: [71,127,441,469], peach: [64,117,448,469], peapod: [122,69,390,469], pear: [81,83,431,469], pineapple: [105,56,407,469], pizza: [68,107,444,469], popcorn: [85,123,427,469], potato: [100,69,413,469], pretzel: [31,85,481,469], pumpkin: [64,69,448,469], strawberry: [64,85,448,469], sushi: [71,180,441,469], taco: [47,170,435,469], tomato: [74,91,439,469], waffle: [64,131,448,469], watermelon: [74,110,438,469] },
+    cheering: { cherries: [26,31,489,469], peapod: [50,9,463,469], potato: [41,42,471,469], pumpkin: [41,41,471,469], tomato: [41,53,471,469] }
+  };
+  function imBox(id, pose) { var t = IM_BOX[pose] || {}; return t[id] || (pose === 'cheering' ? [13, 6, 499, 469] : (IM_BOX.happy[id] || [13, 6, 499, 469])); }
+  function imId(id) { var OLD = { poppy: 'strawberry', dewdrop: 'blueberry', pickle: 'corn', clem: 'carrot', nova: 'grapes' }; return IM_BOX.happy[id] ? id : (OLD[id] || 'strawberry'); }
+  // place a character so its visible picture is "height" tall, centered at cx, feet (bottom of the picture) at "feet"
+  function imPlace(elm, id, pose, cx, feet, height) {
+    var b = imBox(imId(id), pose), S = height * 512 / (b[3] - b[1]);
+    elm.style.width = elm.style.height = S + 'px';
+    elm.style.left = (cx - S * ((b[0] + b[2]) / 2) / 512) + 'px';
+    elm.style.top = (feet - S * b[3] / 512) + 'px';
+    var sw = (b[2] - b[0]) / 512 * S * 0.8, sh = height * 0.12;
+    elm.style.setProperty('--shw', sw + 'px'); elm.style.setProperty('--shh', sh + 'px');
+    elm.style.setProperty('--shx', (S * ((b[0] + b[2]) / 2) / 512 - sw / 2) + 'px'); elm.style.setProperty('--shy', (S * b[3] / 512 - sh / 2) + 'px');
+  }
+  function imWorld(o) { return o && o.world && IM_WORLDS[o.world] ? o.world : null; }
+  function imHTML(o, world, cast, heroesHtml) {
+    var w = IM_WORLDS[world], rb = IM_RIBBON[w.ribbon], rh = Math.round(rb.h * 960 / rb.w), rtop = 118 - rh / 2;
+    var friends = cast.slice(0, 2).map(function (b, k) { return '<div class="cs-friend im-friend" data-blob="' + A.esc(b) + '" data-k="' + k + '" style="animation-delay:' + (k * .12) + 's">' + A.Blobs.svg({ blob: b, expr: 'cheering' }) + '</div>'; }).join('');
+    var skip = A.isTouchOnly() ? '<span class="kh im-skip"><span>Tap anywhere to skip</span></span>' : '<span class="kh im-skip"><span>Press</span><kbd class="wide">Space</kbd><span>to skip</span></span>';
+    return '<div class="cutscene intermission im-' + w.ribbon + '" data-world="' + world + '" role="dialog" aria-label="' + A.esc(o.title) + '" style="--im-ink:' + IM_INK[w.ribbon] + '">' +
+      '<div class="im-fill" style="background-image:url(../../art/worlds/' + world + '/intermission_bg.png)"></div>' +
+      '<div class="im-scene">' +
+        '<img class="im-bg" alt="" src="../../art/worlds/' + world + '/intermission_bg.png">' +
+        '<img class="im-ribbon" alt="" src="../../art/intermission/ribbon_' + w.ribbon + '.png" style="top:' + rtop + 'px;height:' + rh + 'px">' +
+        '<div class="im-titlewrap"><canvas class="im-title" width="1180" height="300" aria-hidden="true"></canvas></div><span class="im-title-text">' + A.esc(o.title) + '</span>' +
+        (o.sub ? '<div class="cs-sub im-sub" style="top:' + (118 + rh / 2 + 34) + 'px">' + A.esc(o.sub) + (o.subHtml || '') + '</div>' : '') +
+        heroesHtml +
+        '<div class="cs-friends im-friends">' + friends + '</div>' +
+        skip + '<span class="ph im-skip im-pad">Press ' + A.Pad.g('a') + ' to skip</span>' +
+      '</div></div>';
+  }
+  // title on the ribbon: Fredoka Bold up to 92 px, shrunk to fit 700 px; cap height centered in the ribbon's middle band,
+  // letters centered at x=590 (measured from the drawn glyph box, like the approved previews)
+  function imTitle(ov, world) {
+    var cv = ov.querySelector('.im-title'); if (!cv) return;
+    var w = IM_WORLDS[world], rb = IM_RIBBON[w.ribbon], text = ov.querySelector('.im-title-text').textContent;
+    var draw = function () {
+      var m = document.createElement('canvas'); m.width = 1180; m.height = 400; var g = m.getContext('2d', { willReadFrequently: true });
+      function box(t, size, x, y) {
+        g.clearRect(0, 0, m.width, m.height); g.font = '700 ' + size + 'px "Fredoka Arcade", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#000'; g.fillText(t, x, y);
+        var d = g.getImageData(0, 0, m.width, m.height).data, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+        for (var yy = 0; yy < m.height; yy++) for (var xx = 0; xx < m.width; xx++) if (d[(yy * m.width + xx) * 4 + 3] > 100) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+        return x1 < 0 ? null : { x0: x0, y0: y0, x1: x1 + 1, y1: y1 + 1 };
+      }
+      function width(t, size) { g.font = '700 ' + size + 'px "Fredoka Arcade", sans-serif'; return g.measureText(t).width; }
+      var size = 92; while (size > 20 && width(text, size) > 700) size -= 2;
+      var rh = Math.round(rb.h * 960 / rb.w), rtop = 118 - rh / 2;
+      var band = [rtop + rb.band[0], rtop + rb.band[1]];
+      var hb = box('H', size, 200, 200) || { y0: 170, y1: 235 };
+      var ay = (band[0] + band[1]) / 2 - ((hb.y0 - 200) + (hb.y1 - 200)) / 2;
+      var tb = box(text, size, 590, 200) || { x0: 300, x1: 880 };
+      var ax = 590 - ((tb.x0 + tb.x1) / 2 - 590);
+      var c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
+      c.font = '700 ' + size + 'px "Fredoka Arcade", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = 'rgba(255,255,255,0.627)'; c.fillText(text, ax, ay + 3);
+      c.fillStyle = IM_INK[w.ribbon]; c.fillText(text, ax, ay);
+      cv.dataset.size = size; cv.dataset.anchor = ax.toFixed(1) + ',' + ay.toFixed(1);
+    };
+    draw();
+    if (document.fonts && document.fonts.load) document.fonts.load('700 92px "Fredoka Arcade"').then(function () { if (cv.isConnected) draw(); }, function () {});
+  }
+  function imLayout(ov, world) {
+    var w = IM_WORLDS[world], scene = ov.querySelector('.im-scene'); if (!scene) return;
+    var rb = IM_RIBBON[w.ribbon], ribbon = ov.querySelector('.im-ribbon'), cv = ov.querySelector('.im-title'), sub = ov.querySelector('.im-sub'), tw = ov.querySelector('.im-titlewrap');
+    var rh0 = Math.round(rb.h * 960 / rb.w);
+    var fit = function () {
+      var W = ov.clientWidth || 1180, H = ov.clientHeight || 820;
+      var wide = W > H && W / H > 1180 / 820 + 0.02;
+      ov.classList.toggle('im-wide', wide);
+      ov.classList.toggle('im-letterbox', !wide && H / W > 820 / 1180 + 0.02);
+      if (!wide) {
+        var s = Math.min(W / 1180, H / 820);
+        scene.style.width = '1180px'; scene.style.height = '820px';
+        scene.style.transform = 'translate(' + ((W - 1180 * s) / 2) + 'px,' + ((H - 820 * s) / 2) + 'px) scale(' + s + ')';
+        ribbon.style.left = '110px'; ribbon.style.width = '960px'; ribbon.style.height = rh0 + 'px'; ribbon.style.top = (118 - rh0 / 2) + 'px';
+        tw.style.transform = ''; tw.style.left = '0px'; tw.style.top = '0px';
+        if (sub) { sub.style.left = ''; sub.style.top = (118 + rh0 / 2 + 34) + 'px'; sub.style.fontSize = ''; sub.style.lineHeight = ''; sub.style.padding = ''; }
+        A.$$('.cs-hero', ov).forEach(function (h) { imPlace(h, h.dataset.blob, 'happy', w.hero[0], w.hero[1], 150); });
+        A.$$('.im-friend', ov).forEach(function (f) { var k = +f.dataset.k; imPlace(f, f.dataset.blob, 'cheering', w.cheers[Math.min(k, 1)], w.cfeet, 118); });
+        ov.style.setProperty('--im-ks', 1);
+        return;
+      }
+      // wide screens (phone landscape): the painting covers the screen; across the screen positions follow the width,
+      // down the screen they follow the height, and ribbons, words and characters scale by the geometric mean of the two
+      var kx = W / 1180, ky = H / 820, ks = Math.sqrt(kx * ky);
+      var X = function (x) { return x * kx; }, Y = function (y) { return y * ky; };
+      scene.style.width = W + 'px'; scene.style.height = H + 'px'; scene.style.transform = 'none';
+      var rw = 960 * ks, rh = Math.round(rb.h * rw / rb.w), cx = W / 2, cy = Y(118);
+      ribbon.style.left = (cx - rw / 2) + 'px'; ribbon.style.width = rw + 'px'; ribbon.style.height = rh + 'px'; ribbon.style.top = (cy - rh / 2) + 'px';
+      tw.style.transformOrigin = '0 0'; tw.style.transform = 'scale(' + ks + ')';
+      tw.style.left = (cx - 590 * ks) + 'px'; tw.style.top = (cy - 118 * ks) + 'px';
+      if (sub) { sub.style.left = cx + 'px'; sub.style.top = (cy + rh / 2 + 34 * ks) + 'px'; sub.style.fontSize = (38 * ks) + 'px'; sub.style.lineHeight = (38 * ks) + 'px'; sub.style.padding = (8 * ks) + 'px ' + (26 * ks) + 'px'; }
+      A.$$('.cs-hero', ov).forEach(function (h) { imPlace(h, h.dataset.blob, 'happy', X(w.hero[0]), Y(w.hero[1]), 150 * ks); });
+      A.$$('.im-friend', ov).forEach(function (f) { var k = +f.dataset.k; imPlace(f, f.dataset.blob, 'cheering', X(w.cheers[Math.min(k, 1)]), Y(w.cfeet), 118 * ks); });
+      ov.style.setProperty('--im-ks', ks);
+    };
+    fit();
+    var onResize = function () { if (!ov.isConnected) { window.removeEventListener('resize', onResize); return; } fit(); };
+    window.addEventListener('resize', onResize);
+    imTitle(ov, world);
+  }
+  function imHost(ov) {
+    // the intermission covers the whole screen, including the margins around the scaled design stage
+    var frame = document.querySelector('.stage-frame');
+    if (frame && ov.parentNode !== frame && document.documentElement.classList.contains('stage-on')) frame.appendChild(ov);
+  }
   function cutscene(o) {
     return new Promise(function (resolve) {
-      var heroes = (o.heroes || [P1]).map(function (p, k) { return '<div class="cs-hero h' + k + '"><div class="hb">' + A.Blobs.forProfile(p, { expr: 'happy' }) + '</div></div>'; }).join('');
+      var imW = imWorld(o);
+      var heroes = (o.heroes || [P1]).map(function (p, k) { return '<div class="cs-hero h' + k + '"' + (imW ? ' data-blob="' + A.esc(p.blob || 'strawberry') + '"' : '') + '><div class="hb">' + A.Blobs.forProfile(p, { expr: 'happy' }) + '</div></div>'; }).join('');
       var starters = (A.Store && A.Store.STARTER_BLOBS) || ['strawberry', 'apple', 'corn', 'blueberry'];
       var cast = met(o.friends || starters).filter(function (b) { return !(o.heroes || [P1]).some(function (h) { return h.blob === b; }); }).slice(0, 4);
+      if (imW) cast = cast.slice(0, 2);
       var friends = cast.map(function (b, k) { return '<div class="cs-friend" style="animation-delay:' + (k * .12) + 's">' + A.Blobs.svg({ blob: b, expr: 'happy' }) + '</div>'; }).join('');
       var hasStars = o.starsFrom != null && o.starsTo != null;
       var ov = A.el('<div class="cutscene' + (o.finale ? ' finale' : '') + '" role="dialog" aria-label="' + A.esc(o.title) + '">' +
@@ -1587,7 +1715,9 @@
         '<h2 class="cs-title">' + A.esc(o.title) + '</h2>' + (o.sub ? '<div class="cs-sub">' + A.esc(o.sub) + (o.subHtml || '') + '</div>' : '') +
         '<div class="cs-friends">' + friends + '</div>' +
         '<span class="kh">' + (A.isTouchOnly() ? 'Tap to skip' : 'Press <kbd class="wide">Space</kbd> to skip') + '</span><span class="ph">Press ' + A.Pad.g('a') + ' to skip</span></div>');
-      document.body.appendChild(ov); UI.cardOpen = true; window.__munch && (window.__munch.cutscenes = (window.__munch.cutscenes || 0) + 1);
+      if (imW) ov = A.el(imHTML(o, imW, cast, heroes));
+      document.body.appendChild(ov); UI.cardOpen = true;
+      if (imW) { imHost(ov); imLayout(ov, imW); } window.__munch && (window.__munch.cutscenes = (window.__munch.cutscenes || 0) + 1);
       var timers = [], done = false, t0 = Date.now(), dur = o.ms || (o.finale ? 6500 : 3600);
       function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
       function boom() { if (done) return; var x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.12 + Math.random() * .3); fireworks(ov, x, y); SFX.pop(); }
@@ -1602,7 +1732,8 @@
       later(function () { close('auto'); }, dur);
       // heroes bounce along the dotted trail to the flag
       (function walk() {
-        var path = ov.querySelector('.cs-path path'), box = ov.querySelector('.cs-path'), L = path.getTotalLength(), hs = A.$$('.cs-hero', ov), t1 = Date.now(), span = o.finale ? 3000 : 2500;
+        var path = ov.querySelector('.cs-path path'), box = ov.querySelector('.cs-path'); if (!path || !box) return;   // the Story intermission keeps its hero in place
+        var L = path.getTotalLength(), hs = A.$$('.cs-hero', ov), t1 = Date.now(), span = o.finale ? 3000 : 2500;
         (function frame() {
           if (done) return;
           var bw = box.clientWidth, bh = box.clientHeight;
@@ -1724,9 +1855,10 @@
         }
         var parts = stop.side ? ['area_' + stop.area.id].concat(cfg.helper ? ['story_helper'] : []) : ['story_stop', stop.n].concat(cfg.helper ? ['story_helper'] : practice ? ['story_practice'] : []);
         var where = (ST.placeName && ST.placeName(stop)) || stop.area.name;
-        if (stop.side && cfg.boss) return cutscene({ title: where + '!', sub: 'Mini boss' + (C.byId[cfg.skill] ? ' · ' + C.byId[cfg.skill].name : ''), voice: ['s2_boss'], heroes: [P1], friends: met(A.Story2 ? [A.Story2.hero(P1)] : ['strawberry']) });
-        if (stop.side) return cutscene({ title: where + '!', sub: (C.byId[cfg.skill] ? C.byId[cfg.skill].name : 'Next stop') + (cfg.helper ? ' · a little easier' : ''), voice: parts, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
-        return cutscene({ title: where + '!', sub: (slug ? A.TITLES.baseball + ' · ' : stand ? A.TITLES.stand + ' · ' : bub ? A.TITLES.bubble + ' · ' : '') + ((ST.placeLevelLabel && ST.placeLevelLabel(stop)) || ('Stop ' + stop.n)) + (cfg.helper ? ' · a little easier' : practice ? ' · practice' : ''), voice: parts, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
+        var imWorldId = null; try { var imK = A.Story2 && A.Story.ON2 ? A.Story2.placeOfStop(i) : -1; if (imK >= 0 && A.Story2.PLACES[imK]) imWorldId = A.Story2.PLACES[imK].id; } catch (e) {}
+        if (stop.side && cfg.boss) return cutscene({ title: where + '!', sub: 'Mini boss' + (C.byId[cfg.skill] ? ' · ' + C.byId[cfg.skill].name : ''), voice: ['s2_boss'], world: imWorldId, heroes: [P1], friends: met(A.Story2 ? [A.Story2.hero(P1)] : ['strawberry']) });
+        if (stop.side) return cutscene({ title: where + '!', sub: (C.byId[cfg.skill] ? C.byId[cfg.skill].name : 'Next stop') + (cfg.helper ? ' · a little easier' : ''), voice: parts, world: imWorldId, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
+        return cutscene({ title: where + '!', sub: (slug ? A.TITLES.baseball + ' · ' : stand ? A.TITLES.stand + ' · ' : bub ? A.TITLES.bubble + ' · ' : '') + ((ST.placeLevelLabel && ST.placeLevelLabel(stop)) || ('Stop ' + stop.n)) + (cfg.helper ? ' · a little easier' : practice ? ' · practice' : ''), voice: parts, world: imWorldId, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
       }).then(async function () {
         if(quest && !await jamQuest()){ SR=null; return storyMap(i,i); }
         if (bub) return goBubble(i); if (stand) return goStand(i); if (slug) return goSlugger(i); M.play('game'); startLevel(); });
