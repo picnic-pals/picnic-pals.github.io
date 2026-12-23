@@ -11,6 +11,7 @@ const assert=require('node:assert/strict');
       await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8062/');
       await p.click('#bootPlay');
       await p.fill('#nkName','Alex');
+      await p.click('#nkAge button[aria-label="Age 6"]');
       await p.click('#nkGo');
       await p.waitForSelector('#modeFree');
       const second=await p.evaluate(()=>{

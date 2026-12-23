@@ -22,6 +22,7 @@ node tests/spaced-practice.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs
 node tests/placement.cjs
+node tests/new-player.cjs
 node tests/natural-placement.cjs
 node tests/phonics.cjs
 node tests/spelling.cjs
