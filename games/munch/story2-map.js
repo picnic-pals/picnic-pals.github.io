@@ -369,6 +369,7 @@
       requestAnimationFrame(function () { frameTrail(stg); });
     }
     if (pl.id === 'meadow' && A.MeadowCinematic) A.MeadowCinematic.enhanceMeadowMap(stg, board, { pl: pl, L: L, cur: cur, P: P, choose: choose, sound: sound });
+    if (A.SecretLevels) A.SecretLevels.mount(board, { pl: pl, P: P, root: root });   // optional secret spot (cosmetic)
     sel = Math.max(0, L.indexOf(cur)); focusSel();
   }
   function items() { return A.$$(view === 'world' ? '.s2-place' : '.s2-lv', root); }
