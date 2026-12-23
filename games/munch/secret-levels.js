@@ -1,12 +1,12 @@
 /* Picnic Pals — Story secret levels (optional, cosmetic). One hidden spot per world map, away from the trail.
-   Berry Meadow is the first: a picnic basket peeking out behind the bushes in the bottom-right corner. It appears once the
+   Berry Meadow is the first: a blue picnic basket behind two strawberry bushes in the bottom-right corner. It appears once the
    kid has beaten stop 3 (stop 1 in the toddler / age 3-and-under simple version). A small moving clue and a spoken hint give it
    away. Tapping it plays a short reveal, a picnic friend pops out and invites the kid, then a short round of the secret game
    (Fix-It Shop for Berry Meadow) opens. Coming back after finishing the round puts a picnic charm on the map, once.
    Secret state lives in p.storySecrets[placeId] = { found, completed, charm, plays, hinted }, apart from Story stops.
    It never unlocks stops, bosses or worlds and never touches mastery or scoring.
    Other worlds reuse this by adding an entry to SPOTS (spot art position, friend, game page, texts).
-   Art: every drawn piece here is a PLACEHOLDER (inline SVG) until the final art is chosen. Swap by setting art URLs in SPOTS. */
+   Art: Berry Meadow uses the locked secret-spot art (locked by owner) in art/worlds/meadow/secret/. */
 (function (A) {
   'use strict';
   var S2 = A.Story2, ST = A.Story;
@@ -14,19 +14,29 @@
   var ROOT = A.ROOT || '../../';
 
   /* ---------- per-world setup (only Berry Meadow is built) ---------- */
+  /* Locked placement, in 1600x1000 map pixels: every sprite is anchored by its bottom-center at the ground point.
+     w/h are the drawn sizes from the locked sheet; the top-left of each sprite is (gx - w/2, gy - h) rounded.
+     The charm floats above the open basket: its bottom sits 18 px below the top of the drawn open basket. */
   var SPOTS = {
     meadow: {
-      // centre of the spot on the 1600x1000 map art, bottom-right corner bushes
-      x: 1445, y: 875, w: 210, h: 175,
+      gx: 1340, gy: 925,
+      // tap area on the map (x, y, w, h): covers the bushes and some grass around them, kept inside the map
+      tap: [1206, 680, 268, 262],
+      art: {
+        dir: 'art/worlds/meadow/secret/',
+        hidden: { file: 'hidden.png', w: 197, h: 195 },
+        clue: { file: 'clue.png', w: 195, h: 229 },
+        parting: { file: 'reveal2_parting.png', w: 218, h: 190 },
+        open: { file: 'reveal3_open.png', w: 201, h: 213 },
+        charm: { file: 'charm.png', w: 123, h: 138, lift: 18 }
+      },
       friend: 'mochi', friendName: 'Mochi',
       game: 'fixit', gameURL: '../fixit/index.html?secret=meadow', gameName: 'Fix-It Shop',
       label: 'Secret picnic basket behind the bushes',
       hint: 'Psst! Look at the bushes in the corner. A picnic basket is hiding there!',
       invite: 'Hi! You found my secret picnic basket! Come and help me in the Fix-It Shop!',
       charmText: 'You earned the Berry Meadow picnic charm!',
-      charmName: 'Berry Meadow picnic charm',
-      // final art goes here later: { basket: url, basketOpen: url, bush: url, charm: url, reveal: url }
-      art: {}
+      charmName: 'Berry Meadow picnic charm'
     }
   };
 
@@ -48,39 +58,23 @@
   function sfxCheer() { [523, 659, 784, 1047].forEach(function (f, j) { tone(f, f, .16, 'triangle', .09, j * .11); }); }
   function friendImg(id, pose) { return ROOT + 'assets/picnic/friends/' + id + '/' + (pose || 'front') + '_256.webp'; }
 
-  /* ---------- placeholder art (inline SVG, easy to swap for final art) ---------- */
-  function basketSVG(open) {
-    var weave = '<path d="M30 92 H132 M32 106 H130 M56 80 L52 118 M81 80 V119 M106 80 L110 118" stroke="#b97c3c" stroke-width="3"/>';
-    var lid = open
-      ? '<g class="sl-lid sl-lid-open" transform="rotate(-118 27 76)"><path d="M27 76 Q29 50 81 50 Q133 50 135 76 Z" fill="#e0aa66" stroke="#7a4a22" stroke-width="5" stroke-linejoin="round"/><path d="M40 70 Q46 58 60 56 M122 70 Q116 58 102 56 M81 52 V74" fill="none" stroke="#b97c3c" stroke-width="3"/></g>'
-      : '<g class="sl-lid"><path d="M27 76 Q29 50 81 50 Q133 50 135 76 Z" fill="#e0aa66" stroke="#7a4a22" stroke-width="5" stroke-linejoin="round"/><path d="M40 70 Q46 58 60 56 M122 70 Q116 58 102 56 M81 52 V74" fill="none" stroke="#b97c3c" stroke-width="3"/></g>';
-    return '<svg class="sl-basket-svg" viewBox="0 0 162 130" aria-hidden="true">' +
-      '<path d="M50 74 Q50 6 81 6 Q112 6 112 74" fill="none" stroke="#7a4a22" stroke-width="7" stroke-linecap="round"/>' +
-      (open ? '<ellipse cx="81" cy="78" rx="52" ry="9" fill="#5e3416"/>' + lid : '') +
-      '<path d="M24 78 H138 L127 122 H35 Z" fill="#e8b46c" stroke="#7a4a22" stroke-width="5" stroke-linejoin="round"/>' + weave +
-      (open ? '' : lid) + '</svg>';
+  /* ---------- locked art placement ---------- */
+  // sprite box on the map, in map pixels (same rounding as the locked sheet)
+  function box(spot, key) {
+    // round half to even, the same way the locked sheet rounded its positions
+    var a = spot.art[key], left = roundHalfEven(spot.gx - a.w / 2), top = roundHalfEven(spot.gy - a.h);
+    if (key === 'charm') { var o = spot.art.open; top = Math.round(spot.gy - o.h) - a.h + a.lift; }
+    return { left: left, top: top, w: a.w, h: a.h };
   }
-  function bushSVG(flip) {
-    return '<svg class="sl-bush-svg" viewBox="0 0 120 90" aria-hidden="true"' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' +
-      '<path d="M8 84 Q-2 60 16 50 Q14 26 38 26 Q48 6 68 18 Q92 10 96 32 Q118 36 112 58 Q122 80 104 86 Z" fill="#5fae4e" stroke="#2f6b2c" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M30 60 Q40 48 52 54 M66 40 Q76 34 86 42" fill="none" stroke="#8fd27a" stroke-width="4" stroke-linecap="round"/>' +
-      '<circle cx="44" cy="70" r="5" fill="#e84d6f"/><circle cx="80" cy="64" r="5" fill="#6a63d8"/></svg>';
+  function url(spot, key) { return ROOT + spot.art.dir + spot.art[key].file; }
+  function roundHalfEven(v) { var f = Math.floor(v), d = v - f; if (Math.abs(d - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1; return Math.round(v); }
+  function pct(v, total) { return (v / total * 100).toFixed(4) + '%'; }
+  // an <img> placed by map pixels inside a container whose map rect is (ox, oy, ow, oh)
+  function sprite(spot, key, cls, ox, oy, ow, oh) {
+    var b = box(spot, key);
+    return '<img class="sl-spr ' + cls + '" alt="" draggable="false" src="' + url(spot, key) + '" style="left:' + pct(b.left - ox, ow) +
+      ';top:' + pct(b.top - oy, oh) + ';width:' + pct(b.w, ow) + ';height:' + pct(b.h, oh) + '">';
   }
-  function sparkleSVG() {
-    return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 L24 16 L38 20 L24 24 L20 38 L16 24 L2 20 L16 16 Z" fill="#fff6b0" stroke="#f2b632" stroke-width="2" stroke-linejoin="round"/></svg>';
-  }
-  function charmSVG() {
-    return '<svg class="sl-charm-svg" viewBox="0 0 80 96" aria-hidden="true">' +
-      '<path d="M40 4 V22" stroke="#c9456b" stroke-width="5" stroke-linecap="round"/>' +
-      '<circle cx="40" cy="8" r="6" fill="none" stroke="#c9456b" stroke-width="4"/>' +
-      '<circle cx="40" cy="56" r="32" fill="#ffd75e" stroke="#b5791c" stroke-width="5"/>' +
-      '<circle cx="40" cy="56" r="23" fill="#fff3c4"/>' +
-      '<path d="M27 62 H53 L50 72 H30 Z" fill="#d9a05b" stroke="#7a4a22" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<path d="M26 60 Q26 50 40 50 Q54 50 54 60 Z" fill="#e8b46c" stroke="#7a4a22" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<path d="M33 50 Q33 40 40 40 Q47 40 47 50" fill="none" stroke="#7a4a22" stroke-width="2.5"/>' +
-      '<circle cx="33" cy="60" r="3.5" fill="#e84d6f"/><circle cx="47" cy="60" r="3.5" fill="#6a63d8"/></svg>';
-  }
-  function piece(spot, key, fallback) { return spot.art && spot.art[key] ? '<img class="sl-art" alt="" src="' + spot.art[key] + '">' : fallback; }
 
   /* ---------- return trip from the secret game (sessionStorage only, never saved to the profile) ---------- */
   var TRIP = 'pp.secretTrip';
@@ -104,17 +98,22 @@
       if (!st.charm) { st.charm = Date.now(); firstCharm = true; }
       save();
     }
+    var t = spot.tap, ox = t[0], oy = t[1], ow = t[2], oh = t[3];
+    var inner = st.charm
+      // beaten: the open basket stays on the map, with the charm floating above it
+      ? sprite(spot, 'open', 'sl-open', ox, oy, ow, oh) +
+        '<span class="sl-charm" role="img" aria-label="' + A.esc(spot.charmName) + '">' + sprite(spot, 'charm', 'sl-charm-img', ox, oy, ow, oh) + '</span>'
+      // not beaten yet: the hidden spot, with the clue frame (lid open a crack, sparkles) popping in now and then
+      : sprite(spot, 'hidden', 'sl-hidden', ox, oy, ow, oh) + sprite(spot, 'clue', 'sl-clue', ox, oy, ow, oh);
     var el = A.el('<button type="button" class="sl-spot' + (st.charm ? ' sl-has-charm' : '') + (reduceMotion() ? ' sl-still' : '') + '" data-secret="' + pl.id + '"' +
       ' aria-label="' + A.esc(spot.label + (st.charm ? ', ' + spot.charmName + ' earned, play again' : '')) + '"' +
-      ' style="left:' + (spot.x / W * 100) + '%;top:' + (spot.y / H * 100) + '%;width:' + (spot.w / W * 100) + '%;height:' + (spot.h / H * 100) + '%">' +
-      '<span class="sl-basket">' + piece(spot, 'basket', basketSVG(false)) + '</span>' +
-      '<span class="sl-bush sl-bush-l">' + piece(spot, 'bush', bushSVG(false)) + '</span>' +
-      '<span class="sl-bush sl-bush-r">' + piece(spot, 'bush', bushSVG(true)) + '</span>' +
-      '<span class="sl-spark sl-spark-1">' + sparkleSVG() + '</span><span class="sl-spark sl-spark-2">' + sparkleSVG() + '</span>' +
-      (st.charm ? '<span class="sl-charm" role="img" aria-label="' + A.esc(spot.charmName) + '">' + piece(spot, 'charm', charmSVG()) + '</span>' : '') +
+      ' style="left:' + pct(ox, W) + ';top:' + pct(oy, H) + ';width:' + pct(ow, W) + ';height:' + pct(oh, H) + '">' + inner +
       '</button>');
+    // the charm wrapper must not move the charm image: place the wrapper over the whole tap box
+    var cw = el.querySelector('.sl-charm');
+    if (cw) { cw.style.left = '0'; cw.style.top = '0'; cw.style.width = '100%'; cw.style.height = '100%'; }
     board.appendChild(el);
-    el.addEventListener('click', function (e) { e.stopPropagation(); if (!busyReveal) reveal(board, ctx, spot, el); });
+    el.addEventListener('click', function (e) { e.stopPropagation(); if (!busyReveal) reveal(board, ctx, spot, el, W, H); });
     A.SecretLevels.lastSpot = pl.id;
 
     if (returning) {
@@ -138,30 +137,50 @@
   }
 
   /* ---------- reveal ---------- */
-  function reveal(board, ctx, spot, el) {
+  // the reveal plays on the map itself, at the spot: hidden, bushes shake open, basket opens; then Mochi pops out beside it
+  function reveal(board, ctx, spot, el, W, H) {
     var pl = ctx.pl, p = ctx.P, root = ctx.root;
     busyReveal = true;
     var st = state(p, pl.id); if (!st.found) { st.found = Date.now(); save(); }
     sfxRustle();
     el.classList.add('sl-opening');
     var still = reduceMotion();
+    // scene rect on the map: room to the left of the spot for Mochi
+    var sx = 1010, sy = 560, sw = 440, sh = 380;
+    var scene = '<div class="sl-rv-map' + (still ? ' sl-still' : '') + '" aria-hidden="true" style="left:' + pct(sx, W) + ';top:' + pct(sy, H) +
+      ';width:' + pct(sw, W) + ';height:' + pct(sh, H) + '">' +
+      sprite(spot, 'hidden', 'sl-rvf sl-rvf-1', sx, sy, sw, sh) +
+      sprite(spot, 'parting', 'sl-rvf sl-rvf-2', sx, sy, sw, sh) +
+      sprite(spot, 'open', 'sl-rvf sl-rvf-3', sx, sy, sw, sh) +
+      '<img class="sl-rv-friend" alt="" draggable="false" src="' + friendImg(spot.friend, 'cheering') + '" style="left:' + pct(1018 - sx, sw) +
+        ';top:' + pct(712 - sy, sh) + ';width:' + pct(180, sw) + ';height:' + pct(180, sh) + '">' +
+      '</div>';
+    board.insertAdjacentHTML('beforeend', scene);
+    var sc = board.querySelector('.sl-rv-map');
+    // keep the scene in view on maps that scroll (phone portrait)
+    requestAnimationFrame(function () {
+      var stage = board.parentNode; if (!stage || !sc) return;
+      try {
+        var l = sc.offsetLeft, r = l + sc.offsetWidth;
+        if (l < stage.scrollLeft) stage.scrollLeft = Math.max(0, l - 8);
+        else if (r > stage.scrollLeft + stage.clientWidth) stage.scrollLeft = r - stage.clientWidth + 8;
+      } catch (e) {}
+    });
     var ov = A.el('<div class="overlay on sl-reveal' + (still ? ' sl-still' : '') + '" role="dialog" aria-modal="true" aria-label="Secret picnic basket" data-secret="' + pl.id + '">' +
-      '<div class="sl-rv-scene">' +
-        '<div class="sl-rv-basket">' + piece(spot, 'basketOpen', basketSVG(true)) + '</div>' +
-        '<img class="sl-rv-friend" alt="' + A.esc(spot.friendName) + '" src="' + friendImg(spot.friend, 'cheering') + '">' +
-        '<div class="sl-rv-bush sl-rv-bush-l">' + bushSVG(false) + '</div>' +
-        '<div class="sl-rv-bush sl-rv-bush-r">' + bushSVG(true) + '</div>' +
-        '<span class="sl-spark sl-spark-1">' + sparkleSVG() + '</span><span class="sl-spark sl-spark-3">' + sparkleSVG() + '</span>' +
-      '</div>' +
       '<div class="sl-rv-card">' +
         '<p class="sl-rv-text">' + A.esc(spot.invite) + '</p>' +
         '<div class="sl-rv-btns"><button type="button" class="sl-btn sl-btn-back" data-sl-back>Back to map</button>' +
         '<button type="button" class="sl-btn sl-btn-go" data-sl-go>Let\'s go!</button></div>' +
       '</div></div>');
     root.appendChild(ov);
+    if (!still) {
+      setTimeout(function () { if (sc) sc.classList.add('sl-p2'); }, 450);
+      setTimeout(function () { if (sc) { sc.classList.add('sl-p3'); sfxRustle(); } }, 1000);
+      setTimeout(function () { if (sc) { sc.classList.add('sl-p4'); sfxPop(); } }, 1550);
+    } else { sc.classList.add('sl-p2', 'sl-p3', 'sl-p4'); }
     var prior = document.activeElement;
     var shut = function () {
-      busyReveal = false; ov.remove(); el.classList.remove('sl-opening');
+      busyReveal = false; ov.remove(); if (sc) sc.remove(); el.classList.remove('sl-opening');
       try { A.Voice.stop(); } catch (e) {}
       if (prior && prior.focus) try { prior.focus({ preventScroll: true }); } catch (e) {}
     };
@@ -172,15 +191,14 @@
       location.href = spot.gameURL;
     });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } }, true);
-    setTimeout(function () { sfxPop(); }, still ? 0 : 700);
-    setTimeout(function () { if (ov.isConnected) { say(spot.invite); var g = ov.querySelector('[data-sl-go]'); if (g) g.focus({ preventScroll: true }); } }, still ? 50 : 1100);
+    setTimeout(function () { if (ov.isConnected) { say(spot.invite); var g = ov.querySelector('[data-sl-go]'); if (g) g.focus({ preventScroll: true }); } }, still ? 50 : 2000);
   }
 
   /* ---------- first charm celebration ---------- */
   function celebrate(board, ctx, spot, el) {
     var root = ctx.root, still = reduceMotion();
     var c = el.querySelector('.sl-charm'); if (c) c.classList.add('sl-charm-pop');
-    var cheer = A.el('<div class="sl-cheer' + (still ? ' sl-still' : '') + '" role="status"><div class="sl-cheer-charm">' + piece(spot, 'charm', charmSVG()) + '</div>' +
+    var cheer = A.el('<div class="sl-cheer' + (still ? ' sl-still' : '') + '" role="status"><div class="sl-cheer-charm"><img class="sl-art" alt="" src="' + url(spot, 'charm') + '"></div>' +
       '<p>' + A.esc(spot.charmText) + '</p><div class="sl-confetti" aria-hidden="true">' +
       [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (j) { return '<i style="--j:' + j + '"></i>'; }).join('') + '</div></div>');
     root.appendChild(cheer);
