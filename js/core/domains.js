@@ -72,14 +72,20 @@
     return Array.from(by,([name,rows])=>({name,...profile(rows)}));
   }
   function floor(p){
-    const recentMath=A.PracticeEvidence.recent(p).filter(x=>x.skill.startsWith('math:')||
+    const recentMath=A.PracticeEvidence.recent(p).filter(x=>x.comparison||x.skill.startsWith('math:')||
       ['Operations','Number sense','Place value','Math reasoning'].includes(domain(x.skill))).slice(-8);
-    const last=recentMath.at(-1);
-    if(!last || !solo(last))return 0;
+    // One late slip should not send a child back to shape recognition.
+    // Repeated difficulty takes priority over older independent successes.
+    if(recentMath.slice(-3).filter(x=>!solo(x)).length>=2)return 0;
     for(const tag of [3,2]){
-      const rows=recentMath.filter(x=>grade(x.skill,x.level)>=tag);
-      if(rows.filter(solo).length>=.8*rows.length &&
-        new Set(rows.filter(solo).map(x=>x.item)).size>=3)return tag;
+      const seen=new Set();
+      const rows=recentMath.filter(x=>{
+        if((x.comparison?3:grade(x.skill,x.level))<tag || seen.has(x.item))return false;
+        seen.add(x.item);
+        return true;
+      });
+      const correct=rows.filter(solo).length;
+      if(correct>=3 && correct>=.8*rows.length)return tag;
     }
     return 0;
   }

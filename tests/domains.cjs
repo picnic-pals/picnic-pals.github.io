@@ -93,15 +93,22 @@ const assert=require('node:assert/strict');
     for(const q of cards){
       if(!A.Voice.ttsFor(q.id)||new Set([q.answer,...q.wrong]).size!==3||!q.standard)issues.push(q.id);
     }
-    for(const age of [6,7,8]){
+    for(const age of [6,7,8])for(const slip of [false,true]){
       const p=A.Store.blank('Trial','mochi');p.age=age;A.Store.startByAge(p);T.migrate(p);
-      for(let i=0;i<5;i++)E.record(p,'math','math:compare:large',i,true);
+      if(slip){
+        for(let i=0;i<3;i++)E.record(p,'math','math:compare:large',i,true);
+        E.record(p,'baseball','wordprob','new',true,{comparison:'small'});
+        E.record(p,'math','math:compare:large','slip',false);
+      }else for(let i=0;i<5;i++)E.record(p,'math','math:compare:large',i,true);
       if(D.floor(p)!==3)issues.push('floor '+age);
       for(const world of T.LEVELS)for(const i of world){
         const cfg=S.gameOf(p,i)==='slugger'?S.sluggerConfig(p,i):S.config(p,i);
         if(['colors','shapes','count10','pk_count10'].includes(cfg.skill))issues.push([age,i,cfg.skill]);
         S.record(p,i,{finished:true,correct:6,wrong:0,stars:1});
       }
+      if(!slip)E.record(p,'math','math:compare:large','slip',false);
+      E.record(p,'math','math:compare:large','another slip',false);
+      if(D.floor(p)!==0)issues.push('support '+age);
       if(D.plan(p,2)?.level!==age-5)issues.push('start '+age);
       p.levels={math:'off',reading:'1'};
       if(D.plan(p,2)||D.plan(p,3)?.level!==1)issues.push('override');
