@@ -126,6 +126,25 @@
   function gOf(p, ch) { return 1 / Math.max(2, ch || choices(p)); }
   function idxFor(p, subj, s, th, P) { var R = rungs(subj), b = bounds(p, subj), d = dFor(th, P, gOf(p)), k = b.lo; for (var i = b.lo; i <= b.hi; i++) if (R[i].d <= d) k = i; return k; }
   function K_(s) { return Math.max(CFG.Kmin, CFG.K0 / (1 + s.n / CFG.Kn)); }
+  // Calibrate each subject during ordinary play. A family grade anchors
+  // the first question just like an age start. Never reseed a saved rating.
+  function calibrating(p,subj,s){
+    return s.entry && !p.guest && !p.math?.pin && A.Store?.settings?.placement!==false &&
+      !p.learn?.probe?.[subj]?.asked && !['off','pk','k'].includes(p.levels?.[subj]) &&
+      (A.Age.of(p)==null || A.Age.of(p)>=6) &&
+      (s.startWork ? s.startWork.length<CFG.warm : !s.n);
+  }
+  // One step per three fresh examples. An isolated miss cannot lower the
+  // starting rung simply because Story uses an easier probability target.
+  function startLimits(p,subj,s){
+    if(!calibrating(p,subj,s))return null;
+    const work=s.startWork||[], since=work.length-(s.startMove||0);
+    const last=work.slice(-5), right=last.filter(x=>x[1]).length;
+    const up=since>=3 && right>=3 && right>=.8*last.length &&
+      !s.hint && !s.guided && !s.teach && !s.log.endsWith('h') && !s.log.endsWith('00');
+    const down=since>=3 && last.slice(-3).filter(x=>!x[1]).length>=2;
+    return {up,down};
+  }
   // Give beginners several turns at the current level. A supported turn
   // can end a run of misses, but cannot trigger an upward move.
   // During initial placement one familiar fact can repeat many times.
@@ -150,8 +169,14 @@
   // re-decide the rung (once per set of 5 answers, during the warm-up every time, or when the target changes)
   function decide(p, subj, s, P, round) {
     var R = rungs(subj), b = bounds(p, subj), g = gOf(p), dT = dFor(s.th, P, g), up = needsVariety(p,subj,s) ? 0 : upCap(s, round), want = Math.min(Math.max(s.cur, b.lo), b.hi), from = s.cur;
+    const limits=startLimits(p,subj,s);
+    if(limits)up=limits.up ? 1 : 0;
     while (want + 1 <= b.hi && R[want + 1].d <= dT - CFG.upBand && want - from < up) want++;
     while (want > b.lo && R[want].d > dT + CFG.downBand && from - want < CFG.maxDown) want--;
+    if(limits){
+      want=Math.max(from-(limits.down?1:0),want);
+      if(want!==from)s.startMove=s.startWork.length;
+    }
     s.decN = s.n; s.lastP = P;
     if (want !== from) { if (want > from) s.lastUpN = s.n; move(s, want > from ? 'up' : 'down', from, want, want > from ? 'strong answers, so one step up' : 'a bit hard, so a step easier'); }
     s.cur = want; if (s.cur > s.best) s.best = s.cur;
@@ -268,7 +293,7 @@
     // a review never takes the place of the hinted / guided question that follows misses
     var revDue = !o.story && !o.noReview && !(o.mc && (s.hint || s.guided)) && (o.round ? s.rounds % CFG.reviewRoundEvery === 0 : s.q % CFG.reviewEvery === 0);
     if (revDue) { var rv = reviewPick(p, subj, s, o.near); if (rv) { s.lastRev = rv.skill; var x = serve(s, rv, { skill: rv.skill, level: rv.level }, 'review', { review: true }); x.d = rv.d; s.by[rv.skill].d = rv.d; return x; } }
-    if (!(s.entry && s.n < 3) && (s.n < CFG.warm || s.n - s.decN >= CFG.set || P !== s.lastP || o.round)) decide(p, subj, s, P, !!o.round);
+    if (!(s.entry && s.n < 3) && (s.n < CFG.warm || calibrating(p,subj,s) || s.n - s.decN >= CFG.set || P !== s.lastP || o.round)) decide(p, subj, s, P, !!o.round);
     var r = R[s.cur], sk = resolve(p, r), d = dOfServed(subj, r, sk);
     // Fade the automatic picture on the next try at this same rung.
     if (sk.tier >= 3 && s.fade === sk.skill && !s.hint && !s.guided) sk.tier = 2;
@@ -284,6 +309,10 @@
     // A more forgiving Story target should not move a successful beginner backwards.
     if (s.entry && s.n <= CFG.warm && /^1+$/.test(s.log)) want = Math.max(want,s.cur);
     want = Math.max(Math.max(b.lo, s.cur - CFG.maxDown), Math.min(want, Math.min(b.hi, s.cur + (up == null ? 1 : up))));
+    const limits=startLimits(p,subj,s);
+    if(limits){
+      want=Math.max(s.cur-(limits.down?1:0),Math.min(want,s.cur+(limits.up?1:0)));
+    }
     var curSkill = C.track(p, subj).current;
     // a story stop only uses a skill she has been taught, her current skill, or an easier rung whose skill is at most one
     // catalog step past her current skill (the ladder sorts by grade, which can differ from the catalog order)
@@ -401,10 +430,20 @@
     const previous=review && top && skill?.recall?.work?.findLast(x=>x[2]>=top.level && x[0]!=null);
     const keyed = !hint && skill?.recall && observeWork(skill,o.key,ok,level);
     const work=skill?.recall?.work;
+    const placing=calibrating(p,subj,s);
+    let duplicate=false;
+    if(placing && !review){
+      const observations=s.startWork ||= [];
+      if(keyed){
+        const id=sid+'|'+level+'|'+work.at(-1)[0];
+        duplicate=observations.some(x=>x[0]===id);
+        if(!duplicate)observations.push([id,!!ok]);
+      }
+    }
     const familiar=ok && keyed && !review && s.entry && s.n<CFG.warm &&
       A.Domains?.automatic(p,subj) && work.slice(0,-1).some(x=>x[1] &&
         x[2]===level && x[0]===work.at(-1)[0]);
-    if (!hint && !familiar) {
+    if (!hint && !familiar && !duplicate) {
       const weight = review ? .3 : ok && hot(s) ? 1.5 : 1;
       const pr = pHat(s.th, dd.d, gOf(p,o.choices));
       s.th = +(s.th + K_(s)*weight*((ok ? 1 : 0)-pr)).toFixed(4);
@@ -460,6 +499,14 @@
       } else s.low = 0;
       s.setA = 0; s.setOk = 0;
     }
+    if(placing){
+      if(ev.eased)s.startMove=s.startWork.length;
+      // Older activities can supply no item key. Always hand off to normal pacing.
+      if(s.startWork.length>=CFG.warm || s.n>=2*CFG.warm){
+        delete s.startWork;
+        delete s.startMove;
+      }
+    }
     if (s.cur > s.best) s.best = s.cur;
     return ev;
   }
@@ -472,6 +519,7 @@
   // a grown-up picked a skill (Now practicing): start the rating there
   function reseedAt(p, sid, lv) {
     var subj = C.subjectOf(C.byId[sid]); if (!SUBJ[subj]) return; var s = st(p, subj), r = rungOf(subj, sid, lv) || rungOf(subj, sid); if (!r) return;
+    delete s.startWork; delete s.startMove; s.entry=false;
     var from = s.cur; s.th = +(r.d + .17).toFixed(3); s.cur = r.i; s.decN = s.n; s.missRun = 0; s.hint = false; s.guided = false; move(s, 'set', from, r.i, 'a grown-up picked ' + C.byId[sid].name); var T = C.track(p, subj); T.current = sid;
   }
   function reset(p, subj) { var all = store(p); delete all[subj]; return st(p, subj); }
@@ -647,9 +695,10 @@
       const bridge=worlds && !little && !A.Story2.simple(p) &&
         (i===worlds[0].at(-1) || worlds[1].slice(0,2).includes(i));
       const adaptive=worlds && !little && !A.Story2.simple(p) && !c.helper && !p.math?.pin;
-      const carry=adaptive && A.Domains?.placement(p,'math') ? A.Domains.floor(p) : 0;
+      const elementary=adaptive && A.Domains?.placement(p,'math')>0;
+      const carry=elementary ? A.Domains.floor(p) : 0;
       // A legacy early-concepts slot can otherwise bypass both subject ladders.
-      if(carry && ['shapes','colors'].includes(c.skill) && !['pk','k'].includes(p.levels?.concepts))subj='math';
+      if(elementary && ['shapes','colors'].includes(c.skill) && !['pk','k'].includes(p.levels?.concepts))subj='math';
       if(bridge)subj=p.levels?.math==='off'?'reading':'math';
       if (!SUBJ[subj] || (bridge && (!C.list(subj).length || p.levels?.[subj]==='off'))) return c;
       // A child already in guided practice should not also get a harder
@@ -676,16 +725,17 @@
          !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {
         // A new/age-unspecified profile can still be seeded at make-five.
         // Require distinct, recent independent answers before lifting that floor.
-        const recent=(A.PracticeEvidence?.recent(p)||[]).filter(x=>x.skill.startsWith('math:')).slice(-6);
+        const recent=(A.PracticeEvidence?.recent(p)||[]).filter(x=>x.skill.startsWith('math:') || x.comparison).slice(-8);
         const independent=recent.filter(x=>x.ok&&!x.help);
-        const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key)).map(x=>x.item)).size>=3;
+        const struggling=recent.slice(-3).filter(x=>!x.ok||x.help).length>=2;
+        const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key) || (key==='math:compare:' && x.comparison)).map(x=>x.item)).size>=3;
         const add=bridge ? i===worlds[1][0] : ST.gameOf(p,i)!=='slugger';
         const arithmetic=boss?'missing':add?'a_ndbl':'s_noX';
         const floor=ready('math:compare:')||ready('math:Two steps')?arithmetic:
           ready('math:Place value')?'teen':ready('math:Number bonds')?'make10':null;
         const step=floor && rungOf('math',floor,0);
-        if(step && r.d<step.d && recent.at(-1)?.ok && !recent.at(-1).help &&
-            !learner.log?.endsWith('0') && step.i<=bounds(p,'math').hi){
+        if(step && !struggling && r.d<step.d && (carry || (recent.at(-1)?.ok && !recent.at(-1).help)) &&
+            !learner.log?.endsWith('00') && step.i<=bounds(p,'math').hi){
           r={skill:floor,level:step.level,i:step.i,d:step.d};
           learner.by[floor]={level:step.level,d:step.d};
         }

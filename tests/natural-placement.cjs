@@ -85,6 +85,42 @@ const {chromium}=require('playwright');
         L.pick(child,subject,{mc:true,noReview:true});
         same(subject+' varied answers',state.cur>start,true);
       }
+      for(const subject of ['math','reading'])for(const grade of [false,true]){
+        let child=kid();
+        if(grade){
+          child=Store.blank('Trial','mochi');child.levels={math:'2',reading:'2'};
+          Store.startByAge(child);
+        }
+        const label=subject+(grade?' grade ':' age ');
+        const state=()=>L.state(child,subject);
+        const pick=()=>L.pick(child,subject,{mc:true,noReview:true});
+        function answer(key,ok=true,extra={}){
+          const item=pick();
+          A.Curriculum.recordAnswer(child,item.skill,ok,{level:item.level,key,...extra});
+        }
+        const start=state().cur;
+        answer('hint',true,{hint:true});
+        answer('retry',true,{retry:true});
+        answer('one');answer('two');
+        pick();
+        same(label+'independent only',[state().cur,state().startWork.length],[start,2]);
+        answer('three');pick();
+        const next=state().cur;
+        same(label+'single step',next,start+1);
+        answer('four');
+        const estimate=state().th;
+        child=JSON.parse(JSON.stringify(child));
+        for(let i=0;i<10;i++)answer('four');
+        same(label+'duplicates after reload',[state().cur,state().th,state().startWork.length],[next,estimate,4]);
+        answer('five',false);
+        pick();
+        same(label+'one slip',state().cur,next);
+        answer('six',false);
+        same(label+'support',[state().cur,state().hint],[next-1,true]);
+        same(label+'separate subjects',L.state(child,subject==='math'?'reading':'math').n,0);
+        for(let i=7;i<=15;i++)answer('item'+i);
+        same(label+'handoff',state().startWork,undefined);
+      }
       const a=kid(7);
       work(a,'baseball','a_dbl','001');
       work(a,'football','digraph','1111');
