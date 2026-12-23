@@ -10,6 +10,7 @@ const {chromium}=require('playwright');
     page.setDefaultTimeout(12000);
     await page.goto(process.env.TEST_URL);
     await page.fill('#nkName','Trial');
+    await page.tap('#nkAge button[aria-label="Age 6"]');
     await page.tap('#nkGo');
     await page.tap('#modeFree');
     await page.addScriptTag({url:'/games/hoops/hoops-core.js'});

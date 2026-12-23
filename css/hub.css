@@ -1410,3 +1410,10 @@ html.stage-on #newkid #nkGo, #newkid #nkGo {position:static; align-self:center}
   #newkid .nkl {margin-top:0}
   #newkid #nkColor .on2 {margin-top:0;line-height:1.05}
 }
+
+#newkid #nkAge.grades {grid-template-columns:repeat(6,minmax(0,1fr))}
+#newkid #nkAge button:last-child {background:#ebe3ff;color:#462b80;font-size:16px}
+#newkid #nkAgeHelp.needed {color:#8a233f;font-weight:800}
+@container (max-width:420px) {
+  #newkid #nkAge.grades {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

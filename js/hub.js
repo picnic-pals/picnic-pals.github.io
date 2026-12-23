@@ -311,17 +311,28 @@
         renderPlayers(); var f = A.$('#who .kid'); if (f) f.focus({ preventScroll: true });
       });
   }
-  /* ---------- new player: name, blob, color (+ optional age) ---------- */
-  var nk = { blob: 'mochi', color: 'classic', age: null, levels: {} };
+  /* ---------- new player: name, starting level, blob and color ---------- */
+  var nk = { blob: 'mochi', color: 'classic', age: null, grade: null, byGrade: false, levels: {} };
   var START_COLORS = ['classic', 'berry', 'mint', 'sunny', 'sky', 'grape', 'cocoa']; // a new player picks one starting color for free
   function openNew() {
     $("#nkGrownupPanel").hidden = true; $("#nkGrownup").hidden = false;
-    nk = { blob: A.pick(A.Store.STARTER_BLOBS), color: 'classic', age: null, levels: {} };
+    nk = { blob: A.pick(A.Store.STARTER_BLOBS), color: 'classic', age: null, grade: null, byGrade: false, levels: {} };
     $('#nkName').value = ''; renderNew(); show('newkid');
     function fx() { if (A.$('#newkid').classList.contains('on') && !A.Parent.isOpen()) $('#nkName').focus(); }
     setTimeout(fx, 60);
     if (document.readyState !== 'complete') window.addEventListener('load', function () { setTimeout(fx, 80); }, { once: true }); // first visit: the page finishing loading can drop focus
     A.Voice.say(['hub_new_player']);
+  }
+  function startingLevels() {
+    const levels = {...nk.levels};
+    for (const subject of ['math','reading']) {
+      if (nk.grade && (!levels[subject] || levels[subject]==='auto')) levels[subject]=nk.grade;
+    }
+    return levels;
+  }
+  function hasStart() {
+    const levels=startingLevels();
+    return nk.age!=null || ['math','reading'].every(s=>levels[s] && levels[s]!=='auto');
   }
   function renderNew() {
     var nm = $('#nkName').value.trim();
@@ -347,30 +358,68 @@
     var lv = $('#nkLv'); if (lv && A.Levels) { lv.innerHTML = '';   // per-subject start levels (Auto = by age)
       [['math', 'Math'], ['reading', 'Reading'], ['concepts', 'Early Concepts']].forEach(function (x) {
         if (!A.Curriculum.list(x[0]).length) return;
-        var cur = nk.levels[x[0]] || 'auto', opts = [['auto', 'Auto: ' + A.Levels.autoName({ age: nk.age }, x[0])]].concat(A.Levels.gradeOptions(x[0])).concat(x[0] === 'concepts' ? [['off', 'Off']] : []);
+        var cur = nk.levels[x[0]] || 'auto', opts = [['auto', 'Auto: ' + (nk.grade && x[0]!=='concepts' ? gradeLabel(nk.grade) : A.Levels.autoName({ age: nk.age }, x[0]))]].concat(A.Levels.gradeOptions(x[0])).concat(x[0] === 'concepts' ? [['off', 'Off']] : []);
         var sel = A.el('<label class="lvsel">' + x[1] + ' <select data-nav data-nklv="' + x[0] + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>');
-        A.UI.tip(sel.querySelector('select'), { math: 'Where Math starts. Auto picks by age.', reading: 'Where Reading starts. Auto picks by age.', concepts: 'Colors and shapes. Auto picks by age, or turn them off.' }[x[0]], { name: x[1] + ' level' });
+        A.UI.tip(sel.querySelector('select'), { math: 'Where Math starts. Auto uses your age or grade.', reading: 'Where Reading starts. Auto uses your age or grade.', concepts: 'Colors and shapes. Auto picks by age, or turn them off.' }[x[0]], { name: x[1] + ' level' });
         sel.querySelector('select').addEventListener('change', function (e) { nk.levels[x[0]] = e.target.value; A.Audio.sfx('tap'); });
         lv.appendChild(sel);
       });
-      var st = $('#nkStart'); if (st && A.Levels.ageText) st.textContent = 'Auto (by age): ' + (nk.age == null ? 'no age picked starts like age 5' : 'age ' + (nk.age >= 8 ? '8+' : nk.age) + ' starts at') + ' ' + A.Levels.ageText(nk.age) + '. You can also try the optional skill check.'; }
-    $("#findStart").disabled = nk.age != null && nk.age < 4;
-    var ag = $('#nkAge'); ag.innerHTML = '';
-    $('#nkAgeHelp').textContent = nk.age == null ? 'Your age helps us pick your first questions.' :
-      nk.age === 2 ? 'Start with Tap & Giggle.' : nk.age < 5 ? 'Play at your own pace with no timer.' :
-      'We’ll adjust the questions as you play.';
-    [2, 3, 4, 5, 6, 7, 8, null].forEach(function (a) {
-      var b = A.el('<button class="agechip' + (nk.age === a ? ' sel' : '') + '" data-nav>' + (a == null ? 'Skip' : a === 8 ? '8+' : a) + '</button>');
-      b.setAttribute('aria-pressed',String(nk.age===a));
-      A.UI.tip(b, a == null ? 'Skip the age. The games start like for a 5-year-old.' : (a === 2 ? 'Age 2: Tap & Giggle, with big pictures and no wrong answers.' : 'Age ' + (a === 8 ? '8 and up' : a) + ': starts at ' + (A.Levels && A.Levels.ageText ? A.Levels.ageText(a) : 'the right level') + '.'), { name: a == null ? 'Skip age' : 'Age ' + (a === 8 ? '8 and up' : a) });
-      b.addEventListener('click', function () { nk.age = a; A.Audio.sfx('tap'); renderNew(); var f = A.$('#nkAge .sel'); if (f) f.focus({ preventScroll: true }); });
-      ag.appendChild(b);
-    });
+      $('#nkStart').textContent = 'Choose a starting grade for each subject or use Auto to follow your selection above.';
+    }
+    $('#findStart').disabled = nk.age != null && nk.age < 4;
+    const ag = $('#nkAge');
+    ag.replaceChildren();
+    ag.classList.toggle('grades', nk.byGrade);
+    $('#nkAgeLabel').textContent = nk.byGrade ? '2. Pick your grade' : '2. Pick your age';
+    const help=$('#nkAgeHelp');
+    help.classList.remove('needed');
+    help.textContent = nk.age === 2 ? 'Start with Tap & Giggle.' :
+      nk.age != null && nk.age < 5 ? 'Play at your own pace with no timer.' :
+      hasStart() ? 'We’ll adjust the questions as you play.' :
+      'Choose your age or grade to get started.';
+    const choices=nk.byGrade ? A.Levels.GRADES.slice(0,5) : [2,3,4,5,6,7,8].map(a=>[a,a===8?'8+':String(a)]);
+    for (const [value,label] of choices) {
+      const selected=(nk.byGrade ? nk.grade : nk.age)===value;
+      const button=A.el('<button type="button" class="agechip" data-nav></button>');
+      button.classList.toggle('sel',selected);
+      button.textContent=label;
+      button.setAttribute('aria-pressed',String(selected));
+      const name=nk.byGrade ? gradeLabel(value) : 'Age '+(value===8?'8 and up':value);
+      button.setAttribute('aria-label',name);
+      button.onclick=()=>{
+        nk.age=nk.byGrade ? null : value;
+        nk.grade=nk.byGrade ? value : null;
+        A.Audio.sfx('tap');
+        renderNew();
+        ag.querySelector('.sel').focus({preventScroll:true});
+      };
+      ag.appendChild(button);
+    }
+    const change=A.el('<button type="button" class="agechip" data-nav></button>');
+    change.textContent=nk.byGrade?'Age':'Grade';
+    change.onclick=()=>{
+      nk.byGrade=!nk.byGrade;
+      nk.age=nk.grade=null;
+      renderNew();
+      ag.querySelector('button').focus();
+    };
+    ag.appendChild(change);
+  }
+  function gradeLabel(g) {
+    return g==='pk'?'Pre-K':g==='k'?'Kindergarten':'Grade '+g;
   }
   function createNew() {
     var nm = $('#nkName').value.trim().replace(/\s+/g, ' ');
     if (!nm) { var i = $('#nkName'); i.classList.remove('nudge'); void i.offsetWidth; i.classList.add('nudge'); A.Audio.sfx('locked'); A.Voice.say(['hub_new_player']); i.focus(); return; }
-    var p = A.Store.add(nm, nk.blob); p.color = nk.color; if (nk.color !== 'classic') p.unlocks.colors[nk.color] = Date.now(); p.age = nk.age; p.levels = Object.assign({}, nk.levels); p.flags.madeByKid = true; A.Store.startByAge(p);
+    if (!hasStart()) {
+      const help=$('#nkAgeHelp');
+      help.textContent=nk.byGrade?'Pick a grade before you play.':'Pick an age or choose Grade before you play.';
+      help.classList.add('needed');
+      $('#nkAge').scrollIntoView({block:'center'});
+      $('#nkAge button').focus({preventScroll:true});
+      return;
+    }
+    var p = A.Store.add(nm, nk.blob); p.color = nk.color; if (nk.color !== 'classic') p.unlocks.colors[nk.color] = Date.now(); p.age = nk.age; p.levels = startingLevels(); p.flags.madeByKid = true; A.Store.startByAge(p);
     A.Store.setActive(p.id); A.Store.save(); A.Audio.sfx('unlock');
     goHome(); A.UI.rain(30); A.Voice.say(homeSay(p, greet(p, 'hub_welcome', ['hub_welcome'])));
   }

@@ -11,9 +11,18 @@ const assert=require('node:assert/strict');
   const tap=s=>page.locator(s).first().tap();
   await page.goto(process.env.TEST_URL);
   await tap('#bootPlay');
-  await page.fill('#nkName','Trial');
+  // Keep the full historical route covered for saved players who skipped
+  // age before it was required. New-player routes are exercised in starts.
   await tap('text=Bloop');
-  await tap('#nkGo');
+  await page.evaluate(()=>{
+    const A=Arcade;
+    const p=A.Store.add('Trial',document.querySelector('#nkBlob .sel').dataset.v);
+    p.flags.madeByKid=true;
+    A.Store.startByAge(p);
+    A.Store.setActive(p.id);
+    A.Store.save();
+    window.__hub.goHome();
+  });
   assert.notEqual(await page.evaluate(()=>Arcade.Store.settings.placement),false);
   await tap('#modeStory');
   await page.waitForURL('**/games/munch/**');

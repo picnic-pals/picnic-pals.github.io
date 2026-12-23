@@ -11,6 +11,7 @@ const {chromium}=require('playwright');
     await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8000/');
     await p.fill('#nkName','Trial');
     await p.tap('text=Bloop');
+    await p.tap('#nkAge button[aria-label="Age 6"]');
     await p.tap('#nkGo');
     await p.evaluate(()=>{
       Arcade.Store.active().age=7;
