@@ -1,0 +1,147 @@
+/* Workshop Challenge demo (age 6+): two harder Fix-It Shop sample jobs with placeholder SVG art.
+   Isolated from the normal Fix-It Shop: everything lives under #wsDemo or the #wsEntry button.
+   Portrait stage 400x720, landscape stage 1024x640 (js/core/stage.js). */
+#wsEntry {
+  position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 186px;
+  min-height: 44px; padding: 4px 14px; box-sizing: border-box;
+  border: 3px solid #4a3424; border-radius: 999px; background: #fff3c4; color: #4a3424;
+  font: 800 15px/1.1 "Baloo 2", var(--font, system-ui), sans-serif; box-shadow: 0 3px 0 #c9a36a;
+  touch-action: manipulation; cursor: pointer;
+}
+html[data-stage="landscape"] #wsEntry { left: 14px; right: auto; transform: none; bottom: 76px; font-size: 17px; }
+
+#wsDemo {
+  position: absolute; inset: 0; z-index: 20; overflow: hidden;
+  font: 700 16px/1.2 "Baloo 2", var(--font, system-ui), sans-serif; color: #4a3424;
+  background: #f7d9b4 url(art/bg/bg_portrait.webp) center / cover no-repeat;
+}
+#wsDemo[hidden] { display: none !important; }
+#wsDemo button { font-family: inherit; color: #4a3424; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+#wsDemo [hidden] { display: none !important; }
+html[data-stage="landscape"] #wsDemo { background-image: url(art/bg/bg_landscape_v2.webp); }
+
+.ws-top { position: absolute; top: 4px; left: 8px; right: 8px; height: var(--tap, 60px); display: flex; align-items: center; gap: 6px; }
+.ws-back, .ws-tab, .ws-btn {
+  border: 3px solid #4a3424; border-radius: 16px; background: #fffdf6; font-weight: 800; box-shadow: 0 3px 0 #c9a36a;
+  min-height: var(--tap, 60px); box-sizing: border-box;
+}
+.ws-back { width: 76px; flex: none; font-size: 17px; }
+.ws-tabs { flex: 1; display: flex; gap: 6px; height: 100%; align-items: center; }
+.ws-tab { flex: 1; height: calc(var(--tap, 60px) - 6px); min-height: 0; font-size: 16px; padding: 0 4px; white-space: nowrap; }
+.ws-tab.on { background: #ffd98a; box-shadow: 0 3px 0 #b8863c; }
+
+.ws-prompt {
+  position: absolute; top: calc(10px + var(--tap, 60px)); left: 8px; right: 8px; height: 62px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px;
+  background: #fff8ec; border: 3px solid #6b4423; border-radius: 18px; box-shadow: 0 3px 0 rgba(107, 68, 35, .35);
+}
+.ws-ptext { flex: 1; min-width: 0; font-size: 17px; font-weight: 800; line-height: 1.15; color: #3a2714; }
+.ws-speak {
+  width: 48px; height: 48px; flex: none; border: 3px solid #4a3424; border-radius: 50%; background: #ffe9a8; box-shadow: 0 3px 0 #c9a36a;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.ws-speak svg { width: 60%; height: 60%; }
+
+.ws-scene { position: absolute; left: 4px; right: 4px; top: calc(78px + var(--tap, 60px)); height: 236px; }
+.ws-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.ws-msg {
+  position: absolute; left: 8px; right: 8px; top: calc(318px + var(--tap, 60px)); min-height: 44px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; padding: 4px 12px; text-align: center;
+  background: #fff8ec; border: 3px solid #6b4423; border-radius: 18px; font-size: 16px; font-weight: 800; line-height: 1.15;
+}
+.ws-msg.hint { background: #fff3c4; }
+.ws-msg.yay { background: #dff7e6; color: #1f6b43; }
+.ws-msg.oops { background: #ffe1d6; }
+.ws-msg:empty { visibility: hidden; }
+
+.ws-controls { position: absolute; left: 6px; right: 6px; top: calc(368px + var(--tap, 60px)); bottom: 6px; display: flex; flex-direction: column; gap: 6px; }
+
+/* plan slots */
+.ws-slots { display: flex; justify-content: center; gap: 10px; height: 70px; flex: none; }
+.ws-slot {
+  position: relative; width: 104px; height: 70px; padding: 0; box-sizing: border-box;
+  border: 3px dashed #8a5a22; border-radius: 16px; background: rgba(255, 253, 246, .8);
+  display: flex; align-items: center; justify-content: center;
+}
+.ws-slot.full { border-style: solid; background: #fffdf6; box-shadow: 0 3px 0 #c9a36a; }
+.ws-slot .ws-num {
+  position: absolute; left: -6px; top: -8px; width: 26px; height: 26px; border-radius: 50%;
+  background: #ffb347; border: 2px solid #4a3424; font-size: 15px; font-weight: 800; line-height: 22px; text-align: center;
+}
+.ws-slot img { width: 44px; height: 44px; object-fit: contain; }
+.ws-slot .ws-sword { font-size: 12px; font-weight: 800; max-width: 50px; line-height: 1; }
+.ws-slot.full { gap: 3px; }
+.ws-slot.lit { background: #fff3a8; border-color: #d98a1c; transform: scale(1.06); }
+.ws-slot.bad { background: #ffd2c4; border-color: #b3402a; animation: wsShake .4s ease 1; }
+.ws-slot.good { background: #dff7e6; border-color: #2f8a55; }
+
+.ws-tray { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px;
+  background: rgba(255, 244, 222, .75); border: 3px solid #8a5a22; border-radius: 16px; }
+.ws-tool {
+  min-width: 0; min-height: 0; padding: 2px 1px; border: 3px solid #4a3424; border-radius: 12px; background: #fffaf0; box-shadow: 0 3px 0 #6e4220;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+}
+.ws-tool img { width: auto; height: 60%; max-height: 52px; object-fit: contain; pointer-events: none; }
+.ws-tool span { font-size: 11px; font-weight: 800; line-height: 1.05; text-align: center; }
+.ws-tool.used { opacity: .45; }
+.ws-tool.wrong { animation: wsShake .4s ease 1; background: #ffd9cf; }
+.ws-tray.dim .ws-tool { opacity: .55; }
+
+.ws-actions { display: flex; gap: 8px; height: 58px; flex: none; }
+.ws-btn { flex: 1; font-size: 22px; }
+.ws-btn.ws-clear { flex: 0 0 96px; font-size: 17px; background: #fffdf6; }
+.ws-go { background: #9be29b; }
+.ws-go:disabled, .ws-btn:disabled { opacity: .5; cursor: default; }
+.ws-test { background: #ffcf6b; }
+
+/* wagon status row */
+.ws-status { display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; flex: none; }
+.ws-pill { padding: 6px 16px; border: 3px solid #6b4423; border-radius: 999px; background: #fff8ec; font-size: 17px; font-weight: 800; }
+.ws-pill i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8a5a22; margin-left: 5px; vertical-align: -1px; box-sizing: border-box; }
+.ws-pill i.on { background: #7fd18f; border-color: #2f6b43; }
+
+.ws-win {
+  position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); z-index: 30; width: 320px; box-sizing: border-box;
+  padding: 16px; text-align: center; background: #fff8ec; border: 4px solid #6b4423; border-radius: 24px; box-shadow: 0 6px 0 rgba(107, 68, 35, .35);
+}
+.ws-win img { width: 110px; height: 110px; object-fit: contain; }
+.ws-win p { margin: 4px 0 12px; font-size: 20px; font-weight: 800; }
+.ws-win .ws-btn { min-height: 56px; width: 100%; }
+
+/* ---------- landscape ---------- */
+html[data-stage="landscape"] .ws-prompt { left: 560px; right: 12px; top: calc(12px + var(--tap, 60px)); height: 76px; }
+html[data-stage="landscape"] .ws-ptext { font-size: 20px; }
+html[data-stage="landscape"] .ws-scene { left: 8px; right: auto; width: 544px; top: calc(10px + var(--tap, 60px)); height: 420px; }
+html[data-stage="landscape"] .ws-msg { left: 560px; right: 12px; top: calc(94px + var(--tap, 60px)); min-height: 58px; font-size: 18px; }
+html[data-stage="landscape"] .ws-controls { left: 560px; right: 12px; top: calc(160px + var(--tap, 60px)); bottom: 10px; }
+html[data-stage="landscape"] .ws-tray { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+html[data-stage="landscape"] .ws-tool img { max-height: 70px; }
+html[data-stage="landscape"] .ws-tool span { font-size: 15px; }
+html[data-stage="landscape"] .ws-slots { height: 76px; }
+html[data-stage="landscape"] .ws-slot { height: 76px; width: 130px; }
+html[data-stage="landscape"] .ws-tab { font-size: 19px; }
+html[data-stage="landscape"] .ws-win { left: 786px; top: 58%; }
+
+/* ---------- SVG scene states ---------- */
+.ws-svg .hide { display: none; }
+.ws-mochi { transition: opacity .3s; }
+@keyframes wsShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes wsBonk { 0% { transform: translateY(-30px); } 60% { transform: translateY(4px); } 100% { transform: translateY(0); } }
+@keyframes wsDrop { 0% { transform: translateY(-30px); opacity: 1; } 70% { transform: translateY(80px) rotate(14deg); opacity: 1; } 100% { transform: translateY(84px) rotate(16deg); opacity: 1; } }
+@keyframes wsWheelOff { 0% { transform: translate(0,0) rotate(0); } 100% { transform: translate(46px, 34px) rotate(75deg); } }
+.ws-wheel-off { animation: wsWheelOff .7s ease-in .2s both; transform-box: fill-box; transform-origin: center; }
+@keyframes wsHop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes wsRoll { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes wsWobble { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+@keyframes wsConfetti { 0% { transform: translateY(-40px) rotate(0); opacity: 1; } 100% { transform: translateY(260px) rotate(540deg); opacity: 0; } }
+.ws-anim-bonk { animation: wsBonk .5s ease-out both; transform-box: fill-box; }
+.ws-anim-drop { animation: wsDrop 1s ease-in .3s both; transform-box: fill-box; }
+.ws-anim-hop { animation: wsHop .5s ease 3; transform-box: fill-box; transform-origin: 50% 100%; }
+.ws-anim-shake { animation: wsShake .4s ease 2; transform-box: fill-box; }
+.ws-wheel-roll { animation: wsRoll 1.2s linear infinite; transform-box: fill-box; transform-origin: center; }
+.ws-wheel-wobble { animation: wsWobble .3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ws-confetti rect { animation: wsConfetti 1.8s ease-in both; transform-box: fill-box; }
+.ws-spot { cursor: pointer; }
+.ws-spot-focus { fill: none; stroke: #ffb347; stroke-width: 5; stroke-dasharray: 8 6; }
+.ws-wagon-move { transition: transform 2.2s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .ws-svg * { animation-duration: .01s !important; } }
