@@ -1866,7 +1866,7 @@
         if (stop.side) return cutscene({ title: where + '!', sub: (C.byId[cfg.skill] ? C.byId[cfg.skill].name : 'Next stop') + (cfg.helper ? ' · a little easier' : ''), voice: parts, world: imWorldId, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
         return cutscene({ title: where + '!', sub: (slug ? A.TITLES.baseball + ' · ' : stand ? A.TITLES.stand + ' · ' : bub ? A.TITLES.bubble + ' · ' : '') + ((ST.placeLevelLabel && ST.placeLevelLabel(stop)) || ('Stop ' + stop.n)) + (cfg.helper ? ' · a little easier' : practice ? ' · practice' : ''), voice: parts, world: imWorldId, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
       }).then(async function () {
-        if((quest || (artBoss && place.ix>0 && !practice && !A.Story2.simple(P1))) && !await jamQuest(place)){ SR=null; return storyMap(i,i); }
+        if((quest || (artBoss && place.ix>0 && !practice && !A.Story2.bossBeaten(P1,place.ix) && !A.Story2.simple(P1))) && !await jamQuest(place)){ SR=null; return storyMap(i,i); }
         if (bub) return goBubble(i); if (stand) return goStand(i); if (slug) return goSlugger(i); M.play('game'); startLevel(); });
     }
   }
