@@ -746,6 +746,7 @@
   }
 
   function home() {
+    if (A.returnFromSecret) return A.returnFromSecret();
     A.Voice.stop(); stopRace(); persist();
     if (!window.__noNav) location.href = A.ROOT + 'index.html?from=game#games';
   }

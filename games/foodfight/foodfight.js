@@ -479,7 +479,7 @@
       '<button class="ff-action" id="playAgain">Play again</button><button class="ff-secondary" id="resultsHome">Home</button></div>';
     if (A.UI && A.UI.onTap) { A.UI.onTap($('#playAgain'), function () { G = F.newMatch(P); window.__foodfight.G = G; saved = false; firstSpoken = false; celebrating = false; next(); }); A.UI.onTap($('#resultsHome'), home); } else { $('#playAgain').onclick = function () { G = F.newMatch(P); window.__foodfight.G = G; saved = false; firstSpoken = false; celebrating = false; next(); }; $('#resultsHome').onclick = home; }
   }
-  function home() { cancelAdvance(); A.Voice.stop(); A.Store.save(); location.href = A.ROOT + 'index.html?from=game#games'; }
+  function home() { if (A.returnFromSecret) return A.returnFromSecret(); cancelAdvance(); A.Voice.stop(); A.Store.save(); location.href = A.ROOT + 'index.html?from=game#games'; }
   if (A.UI && A.UI.bindHome) A.UI.bindHome($('#ffHome'), home); else $('#ffHome').onclick = home;
   if (A.UI && A.UI.onTap) { A.UI.onTap($('#ffSpeak'), function () { say(instruction()); }); A.UI.onTap($('#ffHelp'), function () { if (!G.band.supported) return; cancelAdvance(); returning = G.flips > 0; example = 'more'; render(); }); }
   else { $('#ffSpeak').onclick = function () { say(instruction()); }; $('#ffHelp').onclick = function () { if (!G.band.supported) return; cancelAdvance(); returning = G.flips > 0; example = 'more'; render(); }; }
