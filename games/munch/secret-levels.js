@@ -3,6 +3,9 @@
    Lemonade Lagoon: a three-turret sugar sandcastle in the lower-right lemonade water (opens Picnic Packer).
    Muffin Hills: a tiny bakery door with a striped awning at the foot of the big muffin on the right (opens Picnic Pass).
    Pretzel Grove: an upright mossy stump door on the mid-left mossy bank (opens Moon Picnic).
+   Pancake Peaks: a pancake-stack sled with butter and syrup on the grassy bank right of the yellow tent (opens Snack Racers).
+   Melon Bay: a blue rowboat with oars in the water beside Popsicle Pier (opens Pancake Stack Race).
+   Cookie Caves: a diagonal crystal crack on the back cave wall above Brownie Ledge (opens Food Fight).
    A spot appears once the kid has beaten stop 3 of that world (stop 1 in the toddler / age 3-and-under simple version).
    A small moving clue and a spoken hint give it away. Tapping it plays a short reveal, the world's picnic friend pops out
    beside it and invites the kid, then a short round of the secret game opens. Coming back after finishing the round puts a
@@ -109,6 +112,72 @@
       charmName: 'Pretzel Grove picnic charm',
       // the stump is on the left side of the map, so Pretzel pops out to its RIGHT, in the open space above the honey pot
       scene: [80, 180, 490, 470], friendPos: [370, 200, 180, 180]
+    },
+    /* Locked placement: ground point (1405, 678); spot sprites at 0.74, charm at 0.62, charm bottom 18 px below the open top. */
+    peaks: {
+      gx: 1405, gy: 678,
+      tap: [1300, 321, 210, 367],
+      art: {
+        dir: 'art/worlds/peaks/secret/',
+        hidden: { file: 'hidden.png', w: 188, h: 151 },
+        clue: { file: 'clue.png', w: 187, h: 179 },
+        parting: { file: 'reveal2_parting.png', w: 185, h: 166 },
+        open: { file: 'reveal3_open.png', w: 190, h: 210 },
+        charm: { file: 'charm.png', w: 101, h: 155, lift: 18 }
+      },
+      friend: 'pancake', friendName: 'Pancake',
+      game: 'racers', gameURL: '../racers/index.html?secret=peaks', gameName: 'Snack Racers',
+      label: 'Secret pancake sled by the yellow tent',
+      hint: 'Psst! Look by the yellow tent on the right. A little pancake sled is hiding there!',
+      invite: 'Hi! You found my secret pancake sled! Come and race with me in Snack Racers!',
+      charmText: 'You earned the Pancake Peaks picnic charm!',
+      charmName: 'Pancake Peaks picnic charm',
+      // the sled is on the right side of the map, so Pancake pops out to its LEFT, in front of the yellow tent
+      scene: [1100, 310, 500, 380], friendPos: [1112, 490, 180, 180]
+    },
+    /* Locked placement: ground point (575, 500); spot sprites at 0.60, charm at 0.42, charm bottom 40 px below the open top. */
+    bay: {
+      gx: 575, gy: 500,
+      tap: [479, 253, 192, 257],
+      art: {
+        dir: 'art/worlds/bay/secret/',
+        hidden: { file: 'hidden.png', w: 172, h: 125 },
+        clue: { file: 'clue.png', w: 159, h: 165 },
+        parting: { file: 'reveal2_parting.png', w: 145, h: 122 },
+        open: { file: 'reveal3_open.png', w: 152, h: 155 },
+        charm: { file: 'charm.png', w: 77, h: 122, lift: 40 }
+      },
+      friend: 'watermelon', friendName: 'Watermelon',
+      game: 'pancake', gameURL: '../pancake/index.html?secret=bay', gameName: 'Pancake Stack Race',
+      label: 'Secret rowboat in the water by Popsicle Pier',
+      hint: 'Psst! Look in the water by Popsicle Pier. A little rowboat is floating there!',
+      invite: 'Hi! You found my secret rowboat! Come and stack pancakes with me in Pancake Stack Race!',
+      charmText: 'You earned the Melon Bay picnic charm!',
+      charmName: 'Melon Bay picnic charm',
+      // Watermelon pops out in the open water to the LEFT of the rowboat, clear of Popsicle Pier
+      scene: [280, 240, 400, 300], friendPos: [296, 330, 180, 180]
+    },
+    /* Locked placement: ground point (505, 368); spot sprites at 0.74, charm at 0.46, charm bottom 96 px below the open top. */
+    caves: {
+      gx: 505, gy: 368,
+      tap: [400, 178, 210, 200],
+      art: {
+        dir: 'art/worlds/caves/secret/',
+        hidden: { file: 'hidden.png', w: 166, h: 167 },
+        clue: { file: 'clue.png', w: 164, h: 166 },
+        parting: { file: 'reveal2_parting.png', w: 178, h: 172 },
+        open: { file: 'reveal3_open.png', w: 190, h: 173 },
+        charm: { file: 'charm.png', w: 76, h: 103, lift: 96 }
+      },
+      friend: 'cookie', friendName: 'Cookie',
+      game: 'foodfight', gameURL: '../foodfight/index.html?secret=caves', gameName: 'Food Fight',
+      label: 'Secret crystal crack on the back cave wall',
+      hint: 'Psst! Look at the back cave wall above the brownies. A little crystal crack is hiding there!',
+      invite: 'Hi! You found my secret crystal crack! Come and play Food Fight with me!',
+      charmText: 'You earned the Cookie Caves picnic charm!',
+      charmName: 'Cookie Caves picnic charm',
+      // the crack is on the left cave wall, so Cookie pops out to its RIGHT, on the cave floor in front of the oven
+      scene: [390, 170, 420, 330], friendPos: [612, 300, 180, 180]
     }
   };
 
