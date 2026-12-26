@@ -49,6 +49,10 @@
   // All parts, totals and differences have matching spoken sentences.
   const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4],
     [4,5],[6,4],[6,7],[7,5],[7,6],[8,4],[8,7],[9,3],[9,5],[12,3],[13,4]];
+  // Only a missing total can use these sums. The other two formats
+  // read the total aloud, and need a recorded sentence for that number.
+  const sums=amounts.concat([[4,3],[4,7],[5,3],[5,6],[6,5],[7,4],[8,3],
+    [9,7],[12,4],[12,6],[12,7],[13,3],[13,5],[13,6]]);
   // A response suggests what to show next, never a permanent learner label.
   function comparisonHint(q,pattern,value){
     if(pattern==='near')return 'Check the last pair. Is there one too many or one too few?';
@@ -64,11 +68,13 @@
     return q.hint;
   }
   function comparisonCard({sequence,missing,fewer,easier,harder}){
-    const pool=amounts.filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
-    const cycle=Math.floor(sequence/(pool.length*pairs.length));
+    const pool=(missing==='large'?sums:amounts).filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
+    // Rotate the object pair on each pass through the numbers, even
+    // when a small practice pool shares a factor with the seven pairs.
+    const cycle=Math.floor(sequence/pool.length);
     // Shift the numbers each cycle so the same unknown isn't tied to the same quantities.
-    const [small,extra]=pool[(sequence+cycle)%pool.length];
-    return A.Curriculum.compareStory(small+extra,small,extra,...pairs[sequence%pairs.length],missing,fewer);
+    const [small,extra]=pool[sequence%pool.length];
+    return A.Curriculum.compareStory(small+extra,small,extra,...pairs[(sequence%pool.length+cycle)%pairs.length],missing,fewer);
   }
   // Signed changes let the second event either add to or take from the first result.
   const tasks=[['pick',8,4,-5],['1',14,-6,-3],['2',7,6,-4],
@@ -348,11 +354,35 @@
         dialog.querySelector('p').textContent=text;
         A.Voice.say([{id,text}],{kind:'tap',bubble:false});
       }
-      function guide(){
-        help=true;signal('help-used');showBars(false);prompt(q.hint);
+      function coach(pattern,value){
+        showBars(false);
+        const bars=model.querySelector('.pairedBars');
+        // Model an operation mix-up with the matched objects first.
+        // Leave answer buttons available to children who already see it.
+        if(pattern==='operation' && missing==='large'){
+          bars.classList.add('buildSum');
+          const extras=[...bars.querySelector('.pairLine').querySelectorAll('img')].slice(small);
+          extras.forEach((image,i)=>{
+            image.classList.add('covered');
+            image.style.setProperty('--beat',i*230+'ms');
+          });
+          explore.textContent='Add '+extra+' extras';
+          explore.onclick=()=>{
+            extras.forEach(image=>image.classList.remove('covered'));
+            bars.classList.remove('buildSum');
+            updateControl();
+            prompt(q.hint);
+          };
+        }else if(pattern==='operation'||pattern==='near'){
+          bars.classList.add(missing==='small'?'traceMatched':'traceExtras');
+        }
+        prompt(comparisonHint(q,pattern,value));
       }
-      if(plan.model || (solved===0 && trail?.pace?.support))guide();
-      else {
+      function guide(){
+        help=true;signal('help-used');coach(plan.model?plan.pattern:null);
+      }
+      const startGuided=plan.model || (solved===0 && trail?.pace?.support);
+      if(!startGuided){
         dialog.querySelector('p').textContent='';
         const start=A.PracticeEvidence.interruptCount;
         Promise.resolve(read('prompt')).then(()=>{
@@ -375,9 +405,8 @@
         A.Store.save();signal(ok?'correct':'miss');
         if(trail)trail.answer(ok);
         if(!ok){
-          retry=true;showBars(false);
+          retry=true;coach(pattern,value);
           if(pattern==='near'||pattern==='operation')equation(q.equation+' = ?');
-          prompt(comparisonHint(q,pattern,value));
           return;
         }
         actions.replaceChildren();showBars(true);
@@ -388,7 +417,7 @@
       },'choice'));
       button('Help me',guide);
       explore=actions.lastElementChild;
-      if(help)updateControl();
+      if(startGuided)guide();
     }
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.

@@ -301,7 +301,9 @@
       !windowRows.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
     const readyForTwoSteps=!revisit && !overdue && !needsSupport &&
       new Set(solo.map(x=>x.item)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
-    return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
+    // Use the specific cue again only after two matching independent errors.
+    const pattern=model && last.pattern && last.pattern===related.at(-2)?.pattern ? last.pattern : null;
+    return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
   A.PracticeEvidence={spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};

@@ -1797,12 +1797,11 @@
   }
   // play story stop i. retry: "Try again" straight back in (no story cards, no map)
   async function jamQuest() {
-    const rounds=[];
-    if(P1.levels?.reading!=='off')rounds.push(A.storyWords);
-    if(P1.levels?.math!=='off')rounds.push(A.storyMath);
-    for(const [index,lesson] of rounds.entries()){
+    const rounds=A.TrailPractice.rescue(P1);
+    for(const [index,{game,count,puzzle}] of rounds.entries()){
+      const lesson=game==='word'?A.storyWords:A.storyMath;
       const done=await new Promise(resolve=>{
-        lesson({mount:$('#game'),plan:A.TrailPractice.plan(P1),count:2,
+        lesson({mount:$('#game'),plan:A.TrailPractice.plan(P1),count,puzzle,
           answer(){},close:resolve});
         const dialog=$('#game dialog[open]');
         const badge=A.el('<strong class="jamStep">Bramble · '+(index+1)+' of '+(rounds.length+1)+'</strong>');
