@@ -659,3 +659,17 @@ html[data-stage="landscape"] .s2-win .s2-story-card {display:grid;grid-template-
 html[data-stage="landscape"] .s2-win .s2-scene {width:100%;max-height:none;grid-column:1;grid-row:1/4}
 html[data-stage="landscape"] .s2-win .s2-story-card > :not(.s2-scene) {grid-column:2;margin:0}
 html[data-stage="landscape"] .s2-win .s2-story-actions button {padding:9px;font-size:24px}
+
+/* The optional routes live in the map controls, clear of painted stops. */
+#meadowPaths,.berryPaths button {font:inherit;font-weight:700;color:#392b4d;background:#fff6cc;border:2px solid #efa847;border-radius:20px;box-shadow:0 3px #c98139;cursor:pointer}
+#meadowPaths {font-size:18px;width:78px;min-height:58px;flex:none;line-height:1.12}
+.berryPaths {color:#392b4d;border:4px solid white;border-radius:26px;background:#fff7e6;width:min(430px,92vw);box-sizing:border-box;padding:14px;max-height:92dvh;overflow:auto}
+.berryPaths::backdrop {background:#34204688}
+.berryPaths h2 {font-size:clamp(20px,4vw,27px);margin:0 0 12px;text-align:center}
+.berryPaths button {display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;margin:10px auto;min-height:46px;font-size:16px}
+.berryPaths button:has(img) {width:100%;text-align:left;background:#fff}
+.berryPaths img {width:15%;max-height:58px;object-fit:contain}
+.berryPaths span {flex:1;font-weight:500}
+.berryPaths b {display:block;font-size:1.1em}
+.berryPaths strong {color:#13664e}
+.berryPaths button:focus-visible,#meadowPaths:focus-visible {outline:4px solid #5346ba;outline-offset:2px}

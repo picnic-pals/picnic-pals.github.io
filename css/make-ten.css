@@ -158,3 +158,9 @@
 #makeTen .coverExtras strong,
 #makeTen .coverPairs b {visibility:hidden}
 #makeTen .pairedBars img.covered {animation:none}
+
+/* Keep the relevant group highlighted until the child tries again. */
+#makeTen .pairedBars.traceMatched b,
+#makeTen .pairedBars.traceExtras strong,
+#makeTen .pairedBars.buildSum b {outline:3px solid #17635a;outline-offset:1px;animation:none}
+#makeTen .pairedBars.buildSum strong {opacity:.45;animation:none}

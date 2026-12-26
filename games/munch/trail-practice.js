@@ -84,5 +84,48 @@
     return {topic,guide,
       sounds,read,level,stories,offset:recent('math:'+topic).length};
   }
-  A.TrailPractice={plan};
+  // The two Meadow paths borrow the grade decks without advancing
+  // another world. A visit is cosmetic, only the actual answers count.
+  function paths(p){
+    if(A.Story2.simple(p) || A.Story.path(p)==='little')return [];
+    const stops=A.Story2.LEVELS[0];
+    const routes=[
+      ['vocab',3,1,'Berry Clues','Find the word that fits.'],
+      ['reason',5,3,'Basket Detective','Solve picnic number puzzles.']
+    ];
+    return routes.flatMap(([id,world,after,name,task])=>{
+      if(!A.Story2.passed(p,stops[after]))return [];
+      const puzzle=A.Domains.plan(p,world);
+      if(!puzzle)return [];
+      // Stay on the advertised subject, including when a review is due.
+      delete puzzle.review;
+      return [{id,name,task,puzzle,done:!!p.meadowPaths?.[id]}];
+    });
+  }
+
+  function rescue(p){
+    const rounds=[];
+    const practice=plan(p);
+    for(const game of ['word','math']){
+      if(p.levels?.[game==='word'?'reading':'math']==='off')continue;
+      const pace=A.StoryPace.lesson(p,game,practice);
+      rounds.push({game,count:pace.secure?3:2});
+    }
+    if(A.Ladder?.on(p) && !p.guest){
+      const recent=A.PracticeEvidence.recent(p);
+      const candidates=paths(p).filter(path=>path.done);
+      // Sample a fresh card from one unfinished idea. A repeat with the
+      // answer exposed cannot clear it, but independent success can.
+      for(const row of recent.slice().reverse()){
+        const i=candidates.findIndex(x=>row.skill==='trail:'+x.id);
+        if(i<0)continue;
+        const [path]=candidates.splice(i,1);
+        if(row.ok && !row.help)continue;
+        rounds.push({game:'math',count:1,puzzle:path.puzzle});
+        break;
+      }
+    }
+    return rounds;
+  }
+  A.TrailPractice={plan,paths,rescue};
 })(window.Arcade);

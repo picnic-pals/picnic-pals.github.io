@@ -181,6 +181,7 @@
   function render() {
     if (A.MeadowCinematic) A.MeadowCinematic.teardownMap();
     var note = root.querySelector('.s2-pan-note'); if (note) note.remove();
+    root.querySelector('#meadowPaths')?.remove();
     heroChip(); var stg = root.querySelector('#s2Stage'); stg.innerHTML = ''; stg.classList.remove('s2-art-stage'); root.dataset.view = view;
     if (view === 'world') return renderWorld(stg);
     renderPlace(stg);
@@ -334,6 +335,7 @@
   }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {
+    if(pl.id==='meadow')mountPaths();
     const mission=pl.id==='meadow' && !S2.simple(P) && [
       '', 'The wind scattered the letters! Spell two words per shot.',
       'Read the clues to follow the trail.', 'Help pack the picnic.',
@@ -390,6 +392,45 @@
     var c = board.querySelector('[data-i="' + cur + '"]'); if (c) { c.classList.remove('nudge'); void c.offsetWidth; c.classList.add('nudge'); }
     var old = root.querySelector('.s2-lock-note'); if (old) old.remove();
     var n = A.el('<div class="s2-lock-note" role="status">Play the bouncing level first!</div>'); root.appendChild(n); setTimeout(function () { n.remove(); }, 2200);
+  }
+  function mountPaths(){
+    const paths=A.TrailPractice.paths(P);
+    if(!paths.length)return;
+    const entry=A.el('<button type="button" id="meadowPaths">Side trails</button>');
+    root.querySelector('#s2Book').before(entry);
+    entry.onclick=()=>{
+      if(busy)return;
+      busy=true;
+      V.stop();
+      const card=A.el('<dialog class="berryPaths" aria-labelledby="pathsTitle"><h2 id="pathsTitle">Meadow side trails</h2></dialog>');
+      root.append(card);
+      let chosen;
+      for(const path of paths){
+        const btn=A.el('<button type="button"><img alt="" src="'+img(path.id==='vocab'?'strawberry':'blueberry','happy')+'"><span><b>'+path.name+'</b>'+path.task+'</span><strong>'+(path.done?'Replay':'Play')+'</strong></button>');
+        btn.onclick=()=>{chosen=path;card.close();};
+        card.append(btn);
+      }
+      const exit=A.el('<button type="button">Back to map</button>');
+      exit.onclick=()=>card.close();
+      card.append(exit);
+      function leave(){
+        busy=false;
+        entry.focus({preventScroll:true});
+      }
+      card.onclose=()=>{
+        card.remove();
+        if(!chosen)return leave();
+        A.storyMath({puzzle:chosen.puzzle,count:4,answer(){},close(done){
+          if(done){
+            (P.meadowPaths ||= {})[chosen.id]=true;
+            A.Store.save();
+            sound('win');
+          }
+          leave();
+        }});
+      };
+      card.showModal();
+    };
   }
   function trailActivity(i) {
     if (S2.simple(P)) return '';
@@ -470,6 +511,11 @@
   }
   function onKey(e) {
     if (e.target?.closest?.('dialog[open]')) return;
+    if (e.target?.id==='meadowPaths' && (e.key==='Enter'||e.key===' ')){
+      e.preventDefault(); e.stopPropagation();
+      if(!e.repeat)e.target.click();
+      return;
+    }
     if (!isOpen() || busy || A.StoryWelcome?.active() || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }

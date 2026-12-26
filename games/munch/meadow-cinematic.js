@@ -364,6 +364,8 @@
       var pl = opts.pl;
       const fullQuest=!S2.simple(opts.profile) && ST.path(opts.profile)!=='little' &&
         opts.profile.levels?.math!=='off' && opts.profile.levels?.reading!=='off';
+      const extraPuzzle=fullQuest && A.TrailPractice.rescue(opts.profile).some(r=>r.puzzle);
+      const questLabel=extraPuzzle?'Words · Math · Puzzle · Chomp':'Words · Math · Chomp';
       var heroId = opts.heroId;
       var fitFaceoff = opts.fitFaceoff;
       var faceoffHTML = opts.faceoffHTML;
@@ -481,7 +483,7 @@
         try {
           V.stop();
           const parts=[{ id: 'meadow_rescue', text: 'Bramble. ' + dialogueText }];
-          if(fullQuest)
+          if(fullQuest && !extraPuzzle)
             parts.push({id:'bramble_quest',text:'Three challenges! Solve them with me to clear the jam.'});
           Promise.resolve(V.say(parts,
             { kind: kind })).then(ended, ended);
@@ -494,7 +496,7 @@
         unveiled = true;
         ov.classList.remove('is-sil');
         ov.classList.add('is-on');
-        setBeat('ready', 'Bramble', fullQuest?'Words · Math · Chomp':doraName + ' needs help');
+        setBeat('ready', 'Bramble', fullQuest?questLabel:doraName + ' needs help');
         if (A.StoryMap2) A.StoryMap2.revealState = 'on';
         requestAnimationFrame(function () {
           if (fitFaceoff) fitFaceoff(ov);
@@ -627,7 +629,7 @@
 
       if (reduced) {
         if (A.StoryMap2) A.StoryMap2.revealState = 'on';
-        setBeat('ready', 'Bramble', fullQuest?'Words · Math · Chomp':doraName + ' needs help');
+        setBeat('ready', 'Bramble', fullQuest?questLabel:doraName + ' needs help');
         var goBtn = ov.querySelector('.s2-go');
         if (goBtn) goBtn.focus({ preventScroll: true });
         readDialogue(false);

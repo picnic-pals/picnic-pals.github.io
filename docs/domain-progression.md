@@ -47,3 +47,11 @@ New strands use the selected subject level or an age estimate. Related struggles
 The [Illinois curriculum review](illinois-k5.md) covers the original scope. New cards carry standards references. [Illustrative Mathematics Grade 1](https://im.kendallhunt.com/k5/teachers/grade-1/course-guide/scope-and-sequence.html) and [Grade 2](https://im.kendallhunt.com/k5/teachers/grade-2/course-guide/scope-and-sequence.html) inform the sequence. [Khan Academy Kids](https://khankids.zendesk.com/hc/en-us/articles/360048828572-Learn-more-about-the-Learning-Path) and [i-Ready](https://www.curriculumassociates.com/programs/i-ready-learning/personalized-instruction) describe adapting instruction by topic. Picnic Pals uses its own heuristics and does not access school records.
 
 Run tests/domains.cjs with the local test server. It walks all Story stop configurations for three fictional profiles, checks the registered skill bands, exercises delayed practice, and plays a measurement stop through reload. It does not play every possible board, validate every distractor pedagogically or establish effectiveness with students.
+
+## Meadow side trails and rescue
+
+On the full Meadow map, Berry Clues opens after stop two and Basket Detective after stop four when the corresponding elementary subject is available. Each is a four-card optional visit using the existing vocabulary or reasoning deck. A completed visit marks only the corresponding boolean in meadowPaths. Individual answers follow the ordinary puzzle practice rules. No Story stops, stars or mastery are awarded for the visit.
+
+Bramble uses two examples per enabled lesson, or three for a secure subject. One fresh puzzle may follow if the latest recent first attempt in a completed side trail was missed or helped. This is an opportunity for practice. It does not gate future worlds on an independent answer. The final board remains Chomp Champ.
+
+Comparison teaching distinguishes a given number, a possible operation mix-up and a nearby answer. The interactive model is optional. Retries remain assisted, and a matching cue carries to a guided example only after two matching errors. Missing totals use 36 quantity pairs. The other two question types use 22 each to keep the spoken totals available offline.
