@@ -119,9 +119,22 @@
   }
 
   function rescue(p,k=0){
+    if(k){
+      // Use the world's decks even when the optional trails were skipped.
+      // A guided first example is followed by a fresh independent attempt.
+      // Keep a fluent strand brief and revisit a recent miss first.
+      const recent=A.PracticeEvidence.recent(p);
+      return paths(p,k).map(({puzzle})=>{
+        const rows=recent.filter(x=>x.skill==='trail:'+puzzle.topic && x.level===puzzle.level);
+        const last=rows.at(-1);
+        const revisit=!!last && (!last.ok || last.help);
+        const count=A.Domains.profile(rows).ready && !puzzle.guide ? 1 : 2;
+        return {game:'math',puzzle,count,revisit};
+      }).sort((a,b)=>Number(b.revisit)-Number(a.revisit));
+    }
     const rounds=[];
     const practice=plan(p);
-    for(const game of k?[]:['word','math']){
+    for(const game of ['word','math']){
       if(p.levels?.[game==='word'?'reading':'math']==='off')continue;
       const pace=A.StoryPace.lesson(p,game,practice);
       rounds.push({game,count:pace.secure?3:2});

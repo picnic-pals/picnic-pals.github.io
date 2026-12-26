@@ -38,10 +38,19 @@ const assert=require('node:assert/strict');
     }
     for(let k=1;k<7;k++){
       const paths=T.paths(p,k);
-      if(paths.length!==2||paths[0].puzzle.topic!=='context'||T.rescue(p,k).length)failures.push(k);
+      if(paths.length!==2||paths[0].puzzle.topic!=='context')failures.push(k);
+      const rounds=T.rescue(p,k);
+      const topic=['','measure','geometry','reason','geometry','measure','reason'][k];
+      if(rounds.length!==2 || rounds[0].puzzle.topic!=='context' || rounds[1].puzzle.topic!==topic ||
+          rounds.some(r=>r.count!==2))failures.push(['boss',k,rounds]);
     }
+    const copy=JSON.parse(JSON.stringify(p));
+    for(let n=0;n<4;n++)E.record(copy,'puzzle','trail:context','word'+n,true,{level:1});
+    if(T.rescue(copy,1)[0].count!==1)failures.push('short review');
+    E.record(copy,'puzzle','trail:measure','ruler',false,{level:1});
+    if(T.rescue(copy,1)[0].puzzle.topic!=='measure')failures.push('review order');
     p.levels={reading:'off'};
-    if(T.paths(p,1).length!==1)failures.push('disabled');
+    if(T.paths(p,1).length!==1 || T.rescue(p,1).length!==1 || T.rescue(p,1)[0].puzzle.topic!=='measure')failures.push('disabled');
     p.levels={};
     for(const w of ['drum','cat','dog','bat'])E.record(p,'hoops','spelling',w,w!=='drum',{level:1});
     if(A.WordTrails.next(p,1).answer!=='drum')failures.push('transfer');
@@ -69,7 +78,20 @@ const assert=require('node:assert/strict');
   assert.deepEqual(await page.evaluate(()=>{
     const A=Arcade,p=A.Store.active();
     return [p.games.hoops.revisit.drum.recalled,A.TrailPractice.rescue(p,1)[0]?.puzzle.topic,A.TrailPractice.rescue(p,2).length];
-  }),[false,'context',0]);
+  }),[false,'context',2]);
+  await tap(".s2-lv.boss");
+  await tap(".s2-reveal [data-action=next]");
+  await page.waitForSelector("#makeTen .jamStep");
+  assert.match(await page.innerText(".jamStep"),/1 of 3/);
+  for(let n=0;n<2;n++){
+    const word=await page.evaluate(()=>Arcade.WordTrails.next(Arcade.Store.active(),1).answer);
+    await page.locator('#makeTen footer').getByRole('button',{name:word,exact:true}).tap();
+    await tap('.trailNext');
+  }
+  await page.locator('.jamStep').filter({hasText:'2 of 3'}).waitFor();
+  assert.match(await page.innerText('.jamStep'),/2 of 3/);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector("#meadowPaths");
   await page.goto(process.env.TEST_URL);
   await page.locator('#bootPlay').evaluate(b=>b.click());
   await page.locator('#playBtn:visible,#modeFree:visible').first().waitFor();
