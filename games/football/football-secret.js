@@ -22,7 +22,7 @@
 
   function hits() { var d = P.games && P.games.football; return (d && d.hits) || 0; }
   var ROUND = 3, catches = 0, ended = false, leaving = false, readyAt = 0;
-  var lastHits = hits();
+  var initialHits = hits(), lastHits = initialHits;
 
   var banner = document.createElement('div');
   banner.className = 'sl-game-banner'; banner.setAttribute('role', 'status');
@@ -43,12 +43,10 @@
     try { A.Store.save(); } catch (e) {}
     if (!window.__noNav) location.href = mapURL;
   }
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest && e.target.closest('#fbHome, #fbEndHome');
-    if (!t) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    goBack(catches >= ROUND);
-  }, true);
+  // Use the game's Home route for pointer release and keyboard alike.
+  // Read live progress in case Home precedes the next banner refresh.
+  A.secretRoundComplete = function () { return hits() - initialHits >= ROUND; };
+  A.returnFromSecret = function () { goBack(A.secretRoundComplete()); };
 
   function endCard() {
     if (ended) return; ended = true;

@@ -22,7 +22,7 @@
 
   var ROUND = 3, packed = 0, ended = false, leaving = false;
   var stats = P.games.packer || {};
-  var lastOrders = stats.orders || 0;
+  var initialOrders = stats.orders || 0, lastOrders = initialOrders;
 
   function orders() { var s = P.games.packer; return (s && s.orders) || 0; }
 
@@ -43,12 +43,10 @@
     if (!window.__noNav) location.href = mapURL;
   }
   // Home (header) and the win card's Home both go back to the Lagoon map
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest && e.target.closest('#pkHome, #pkWinHome');
-    if (!t) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    goBack(packed >= ROUND);
-  }, true);
+  // Use the game's Home route for pointer release and keyboard alike.
+  // Read live progress in case Home precedes the next banner refresh.
+  A.secretRoundComplete = function () { return orders() - initialOrders >= ROUND; };
+  A.returnFromSecret = function () { goBack(A.secretRoundComplete()); };
 
   function endCard() {
     if (ended) return; ended = true;
@@ -57,8 +55,10 @@
     ov.innerHTML = '<div class="sl-game-card" role="dialog" aria-modal="true" aria-label="Secret round done">' +
       '<h2>Secret round done!</h2><p>You packed ' + ROUND + ' orders! Let\'s go back to ' + NAME + '.</p>' +
       '<button type="button" id="slSecretGo">' + BACK + '</button></div>';
-    document.body.appendChild(ov);
-    Array.prototype.forEach.call(document.body.children, function (node) { if (node !== ov) node.inert = true; });
+    // Stage adopts body children. Keep the card outside the inert game layer.
+    var host = document.querySelector("[data-stage-root]") || document.body;
+    host.appendChild(ov);
+    Array.prototype.forEach.call(host.children, function (node) { if (node !== ov) node.inert = true; });
     var button = document.getElementById('slSecretGo');
     button.onclick = function () { goBack(true); };
     button.onkeydown = function (e) {

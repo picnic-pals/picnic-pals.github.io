@@ -25,7 +25,7 @@
   var G = MN.G;
 
   var banner = document.createElement('div');
-  banner.className = 'sl-game-banner'; banner.setAttribute('role', 'status');
+  banner.className = 'sl-game-banner sl-moon'; banner.setAttribute('role', 'status');
   banner.textContent = NAME + ' secret: fly to the picnic!';
   document.body.appendChild(banner);
 
@@ -35,7 +35,10 @@
       if (h.getAttribute('aria-label') !== BACK) h.setAttribute('aria-label', BACK);
     });
     banner.classList.toggle('sl-gb-low', atPicnic());
-    if (atPicnic() && banner.textContent.indexOf('landed') < 0) banner.textContent = NAME + ' secret: you made it to the picnic!';
+    if (atPicnic() && !banner.classList.contains('sl-arrived')) {
+      banner.classList.add('sl-arrived');
+      banner.textContent = NAME + ' secret: you made it to the picnic!';
+    }
   }
 
   function goBack(done) {
@@ -45,17 +48,9 @@
     try { A.Store.save(); } catch (e) {}
     if (!window.__noNav) location.href = mapURL;
   }
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest && e.target.closest('.mp-home');
-    if (!t) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    goBack(atPicnic() || arrivedAt > 0);
-  }, true);
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    goBack(atPicnic() || arrivedAt > 0);
-  }, true);
+  // Use the game's Home route for pointer release and keyboard alike.
+  // Read live progress in case Home precedes the next banner refresh.
+  A.returnFromSecret = function () { goBack(atPicnic() || arrivedAt > 0); };
 
   function endCard() {
     if (ended) return; ended = true;

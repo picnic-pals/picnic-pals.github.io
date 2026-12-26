@@ -456,7 +456,7 @@
 
   /* ---------- leave, resize, keys ---------- */
   function leave(url) { stopNarr(); try { V.stop(); } catch (e) {} save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
-  function goHome() { leave(A.ROOT + 'index.html?from=game#games'); }
+  function goHome() { if (A.returnFromSecret) return A.returnFromSecret(); leave(A.ROOT + 'index.html?from=game#games'); }
   function redraw() {
     if (G.view === 'pad') renderPad(); else if (G.view === 'q') renderQ(false); else if (G.view === 'story') renderStory(false); else if (G.view === 'tod') renderTod(false);
     else if (G.view === 'pic') renderPic(false); else if (G.view === 'book') { renderPic(false); G.view = 'book'; drawBook(G.newStk && G.newStk.id, false); }
