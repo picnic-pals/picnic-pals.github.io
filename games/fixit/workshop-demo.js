@@ -63,14 +63,17 @@
     show(which || 'plan');
   }
   function close() {
+    var hadWin = !!(demo && demo.querySelector('.ws-win'));
     clearTimers();
     try { A.Voice.stop(); } catch (e) {}
     if (demo) demo.hidden = true;
     var entry = $('#wsEntry'); if (entry) entry.hidden = false;
     if (direct) { direct = false; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    if (hadWin || winReturn) restoreWinFocus(true);
   }
 
   function show(which) {
+    var hadWin = !!(demo && demo.querySelector('.ws-win'));
     clearTimers();
     sample = which;
     demo.innerHTML =
@@ -92,6 +95,7 @@
     $('#wsSpeak').onclick = function () { say($('#wsPrompt').textContent, 'tap'); };
     if (which === 'plan') { plan = { slots: [null, null, null], state: 'idle', result: null }; renderPlan(); }
     else { wagon = { fixed: { nut: false, handle: false, nail: false }, sel: null, state: 'idle', lastFail: null }; renderWagon(); }
+    if (hadWin || winReturn) restoreWinFocus(false);
   }
 
   function setPrompt(t) { var p = $('#wsPrompt'); if (p) p.textContent = t; }
@@ -476,17 +480,78 @@
   }
 
   /* ======================= win card ======================= */
+  var winReturn = null;
+
+  function winFocusables(card) {
+    return Array.prototype.filter.call(card.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'), function (el) {
+      return !el.hidden && el.getClientRects().length > 0;
+    });
+  }
+
+  function setWinBehindInert(card, on) {
+    if (!demo) return;
+    Array.prototype.forEach.call(demo.children, function (node) {
+      if (node !== card) node.inert = !!on;
+    });
+  }
+
+  function restoreWinFocus(leaving) {
+    var prev = winReturn;
+    winReturn = null;
+    var target = null;
+    if (!leaving && prev && prev.isConnected && !prev.disabled && typeof prev.focus === 'function') target = prev;
+    if (!target && leaving) {
+      var entry = document.getElementById('wsEntry');
+      if (entry && !entry.hidden) target = entry;
+      else target = document.getElementById('fxHome');
+    }
+    if (!target && demo && !demo.hidden) target = document.getElementById('wsBack');
+    if (target && typeof target.focus === 'function') {
+      try { target.focus(); } catch (e) {}
+    }
+  }
+
+  function trapWinFocus(card, e) {
+    if (e.key !== 'Tab') return;
+    var items = winFocusables(card);
+    if (!items.length) { e.preventDefault(); card.focus(); return; }
+    var i = items.indexOf(document.activeElement);
+    if (e.shiftKey) {
+      if (i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+    } else if (i === items.length - 1 || i < 0) {
+      e.preventDefault();
+      items[0].focus();
+    }
+  }
+
   function winCard(text, which) {
-    var old = demo.querySelector('.ws-win'); if (old) old.remove();
+    var old = demo.querySelector('.ws-win');
+    if (old) {
+      setWinBehindInert(old, false);
+      old.remove();
+    } else {
+      var active = document.activeElement;
+      winReturn = (active && active !== document.body && active !== document.documentElement) ? active : null;
+    }
     var card = document.createElement('div');
-    card.className = 'ws-win'; card.setAttribute('role', 'dialog');
+    card.className = 'ws-win';
+    card.id = 'wsWin';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'wsWinTitle');
+    card.setAttribute('tabindex', '-1');
     var other = which === 'plan' ? 'wagon' : 'plan';
-    card.innerHTML = '<img src="' + MOCHI + 'cheering_256.webp" alt="Mochi cheering"><p>' + esc(text) + '</p>' +
+    card.innerHTML = '<img src="' + MOCHI + 'cheering_256.webp" alt="Mochi cheering"><p id="wsWinTitle">' + esc(text) + '</p>' +
       '<button type="button" class="ws-btn ws-go" id="wsWinNext">' + (which === 'plan' ? 'Try the Wagon Check' : 'Try the Bench Plan') + '</button>' +
       '<button type="button" class="ws-btn" id="wsWinAgain" style="margin-top:8px;width:100%">Play Again</button>';
     demo.appendChild(card);
+    setWinBehindInert(card, true);
+    card.addEventListener('keydown', function (e) { trapWinFocus(card, e); });
     $('#wsWinNext').onclick = function () { sfx('tap'); show(other); };
     $('#wsWinAgain').onclick = function () { sfx('tap'); show(which); };
+    var primary = document.getElementById('wsWinNext');
+    if (primary) primary.focus();
+    else card.focus();
   }
 
   /* ======================= boot ======================= */
