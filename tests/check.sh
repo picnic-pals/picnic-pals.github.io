@@ -20,6 +20,7 @@ node tests/secret-round.cjs
 node tests/secret-worlds.cjs
 node tests/variety.cjs
 node tests/teaching.cjs
+node tests/clue-coach.cjs
 node tests/spaced-practice.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs

@@ -1,0 +1,67 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  const errors=[];
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  const tap=s=>page.locator(s).first().tap();
+  await page.goto(process.env.TEST_URL||'http://127.0.0.1:8000/');
+  await page.locator('#bootPlay').evaluate(b=>b.click());
+  await page.fill('#nkName','Trial');
+  await tap('text=Bloop');
+  await tap('#nkAge button[aria-label="Age 6"]');
+  await tap('#nkGo');
+  assert.notEqual(await page.evaluate(()=>Arcade.Store.settings.placement),false);
+  await tap('#modeStory');
+  await page.waitForURL('**/games/munch/**');
+  await page.waitForSelector('#sbkSkip',{state:'attached'});
+  await tap('#sbkSkip');
+  await page.waitForSelector('.s2-place');
+  await page.evaluate(()=>{
+    const A=Arcade;
+    A.Store.settings.muteAll=true;
+    A.Store.settings.voice=false;
+    A.Store.active().age=7;
+    A.Store.active().engine='ladder';
+    window.lesson={count:3,answer(){},close(){}};
+    A.storyMath({...lesson,plan:{topic:'Two steps'}});
+  });
+  const press=name=>page.getByRole('button',{name,exact:true}).tap();
+  const history=()=>page.evaluate(()=>Arcade.Store.active().learn?.practice?.length||0);
+  const before=await history();
+  await press('Help me');
+  assert.equal(await page.locator('.stepDots .joined').count(),4);
+  await press('See step 2');
+  assert.equal(await page.locator('.stepDots .taken').count(),5);
+  await press('See step 1');
+  assert.equal(await history(),before);
+  await page.keyboard.press('Escape');
+  const clue=await page.evaluate(()=>{
+    const G=Arcade.Grade1Words;
+    G.nextStory=()=>65;
+    Arcade.storyWords({...lesson,plan:{read:true,level:1}});
+    return G.clueSentence[1][65]-1;
+  });
+  await press('Find a clue');
+  const lines=page.locator('#wordPicnic .findClue button');
+  await lines.nth(clue?0:1).tap();
+  await lines.nth(clue).press('Enter');
+  assert.equal(await page.locator('#wordPicnic mark').count(),1);
+  assert.equal(await history(),before);
+  await press('relieved');
+  assert.equal(await page.evaluate(()=>Arcade.Store.active().learn.practice.at(-1).help),true);
+  assert.deepEqual(await page.evaluate(()=>{
+    const A=Arcade,p=A.Store.blank("Test","mochi");
+    p.age=6; A.Store.startByAge(p);
+    for(let n=0;n<2;n++)A.PracticeEvidence.record(p,"word","word:story0",n,true,{level:0,sequence:n,help:true,listened:true});
+    const saved=JSON.parse(JSON.stringify(p));
+    return [saved.learn.practice.at(-1).listened,A.TrailPractice.plan(saved).read];
+  }),[true,true]);
+  assert.deepEqual(errors,[]);
+  console.log('Clue coach checks passed');
+ }finally{await browser.close();}
+})();

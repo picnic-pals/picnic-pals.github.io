@@ -82,3 +82,5 @@
 
 #wordPicnic .passage > strong {grid-column:1/-1}
 #wordPicnic u, #wordPicnic mark {background:#ffebad;color:#502f13;border-radius:4px;text-decoration:underline 2px;text-underline-offset:2px}
+#wordPicnic .findClue button {display:block;width:100%;font:inherit;text-align:left;min-height:44px;padding:5px 10px;margin:5px 0;border-radius:10px}
+#wordPicnic:has(.passage) footer button {font-size:16px;padding:6px 10px}

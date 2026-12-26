@@ -43,8 +43,8 @@
       x.skill+'|'+String(x.level??0).split('/')[0];
     const key=group(row);
     const past=p.learn.trailPast ||= [];
-    const {skill,game,item,ok,help,comparison,sequence,day,level,topic,link}=row;
-    past.push({skill,game,item,ok,help,comparison,sequence,day,level,topic,link});
+    const {skill,game,item,ok,help,comparison,sequence,day,level,topic,link,listened}=row;
+    past.push({skill,game,item,ok,help,comparison,sequence,day,level,topic,link,listened});
     const max=key==='comparison'?20:12;
     let n=0;
     for(let i=past.length-1;i>=0;i--){
@@ -177,12 +177,13 @@
     const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
     return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null,link=null}={}){
+  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null,link=null,listened=null}={}){
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
     list.push({game,skill,item:fingerprint(item),level,ok,help:!!help,retry:!!retry,ms,day:A.today()});
     const row=list[list.length-1];
+    if(listened!=null && help && game==='word' && skill.startsWith('word:story'))row.listened=!!listened;
     if(!link && game==='hoops' && skill==='spelling')link=word(item,true);
     if(!link && game==='word' && /^word:(first|middle|last)$/.test(skill))link=word(item);
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){

@@ -744,7 +744,7 @@
     function twoSteps(){
       const index=nextTwoStep(A.Store.active());
       clearLesson('Two steps');
-      const {id,a,c,first,answer,sum,last,cue}=twoStepCard(index);
+      const {id,a,b,c,first,answer,sum,last,cue}=twoStepCard(index);
       const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
       const line=id=>Object.keys(lines).find(text=>lines[text]==='lagoon_'+id);
       const text=line(id);
@@ -767,7 +767,23 @@
       dialog.querySelector('p').textContent='';
       function hint(reason=cue){
         help=true;
-        equation(sum+' = '+first+' → '+last+' = ?');
+        const display=dialog.querySelector('.sum');
+        function step(second){
+          const start=second?first:a, change=second?c:b;
+          const title=second?last+' = ?':sum+' = '+first;
+          const dots=A.el('<span class="stepDots" aria-hidden="true"></span>');
+          for(let i=0;i<start+Math.max(0,change);i++){
+            const dot=document.createElement('i');
+            if(i>=start)dot.className='joined';
+            else if(i>=start+change)dot.className='taken';
+            dots.append(dot);
+          }
+          display.replaceChildren((second?'2. ':'1. ')+title,dots);
+          toggle.textContent=second?'See step 1':'See step 2';
+          toggle.onclick=()=>step(!second);
+        }
+        const toggle=actions.lastElementChild;
+        step(reason==='step_one');
         prompt(line(reason));
       }
       A.shuffle([answer,first,a+c]).forEach(value=>button(value,()=>{

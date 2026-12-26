@@ -416,16 +416,32 @@
       const level=trail.plan.level, key='word:story'+level;
       const id=bank.nextStory(p,level);
       const row=bank.RC[level][id], [story,question,answer]=row;
-      let help=false,retry=false;
+      let help=false,retry=false,narrated=false,scaffold=false;
       reset(story);
       parts.className='passage';
       const q=document.createElement('strong');
       q.textContent=question;
       parts.appendChild(q);
+      const sentences=story.match(/[^.]+\.?/g).map(line=>line.trim());
+      const at=bank.clueSentence[level][id]-1;
+      const skill=bank.readingSkill(level,id);
+      const cue={
+        prediction:'What might happen next? Look for a hint in the last action.',
+        feeling:'What did the character do or say that shows a feeling?',
+        trait:'Which action shows what this character is like?',
+        lesson:'What did the character learn from what happened?',
+        inferPlace:'Look for objects or sounds that tell you where they are.',
+        inferCharacter:'Which detail points to one character?',
+        inferObject:'What could someone use to do that?',
+        cause:'Look for the reason something changed.',
+        solution:'What did someone do to fix the problem?',
+        inferComparison:'Compare both details. What is different?',
+        evidence:'Which detail supports your idea?'
+      }[skill];
       function hint(){
         help=true;
-        const sentences=story.match(/[^.]+\.?/g).map(line=>line.trim());
-        const at=bank.clueSentence[level][id]-1;
+        scaffold=true;
+        message.classList.remove('findClue');
         if(sentences[at] && !message.querySelector('mark')){
           const mark=document.createElement('mark');
           mark.textContent=sentences[at];
@@ -437,12 +453,12 @@
         }
         const cues={who:'Look for a name.',where:'Look for a place.',when:'Look for a time or the order of events.',
           why:'What happened just before? Look for a reason.',how:'Find the part that explains what happened.'};
-        note.textContent=row[5]||(row[4]==='inf' && 'Use the highlighted clue. What does it tell you?')||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
+        note.textContent=row[5]||cue||(row[4]==='inf' && 'Use the highlighted clue. What does it tell you?')||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
       }
       for(const value of A.shuffle([answer,...A.shuffle(bank.rcWrong(row)).slice(0,2)])){
         button(parts,value,()=>{
           const ok=value===answer;
-          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,clock,sequence:id,level});
+          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,clock,sequence:id,level,listened:narrated&&!scaffold});
           A.Store.save();
           signal(ok?'correct':'miss');
           trail.answer(ok);
@@ -450,12 +466,14 @@
           stop();
           parts.querySelectorAll('button').forEach(b=>b.disabled=true);
           controls.replaceChildren();
+          if(message.classList.contains('findClue'))hint();
           note.textContent='You got it! '+answer;
           solved++;
           A.afterStoryAnswer(d,null,()=>solved===trail.count?d.close():passage(),controls);
         });
       }
       function readStory(){
+        narrated=true;
         help=true;
         signal('help-used');
         A.Voice.say(['rc_'+level+'_'+id],{kind:'tap',bubble:false});
@@ -463,6 +481,26 @@
       if(A.Store.settings.voice&&A.Store.settings.ttsClips){
         button(controls,'Read aloud',readStory);
         if(A.ReadAloud.on(A.Store.active()))readStory();
+      }
+      if(cue && sentences[at] && sentences.length>1){
+        const seek=button(controls,'Find a clue',()=>{
+          help=scaffold=true;
+          signal('help-used');
+          seek.hidden=true;
+          note.textContent='Tap a sentence. '+cue;
+          message.classList.add('findClue');
+          message.replaceChildren();
+          sentences.forEach((text,i)=>{
+            if(i)message.append(' ');
+            button(message,text,()=>{
+              if(i===at){
+                hint();
+                parts.querySelector('button').focus({preventScroll:true});
+              }else note.textContent='Look for another clue. '+cue;
+            });
+          });
+          message.querySelector('button').focus({preventScroll:true});
+        });
       }
       button(controls,'Help me',()=>{signal('help-used');hint();});
       note.textContent='Story '+(solved+1)+' of '+trail.count;
