@@ -33,6 +33,7 @@ node tests/retention.cjs
 node tests/story-review.cjs
 node tests/third.cjs
 node tests/meadow-coach.cjs
+node tests/word-trails.cjs
 node tests/meadow.cjs
 node tests/meadow-cinematic.cjs
 node tests/world-faceoffs.cjs

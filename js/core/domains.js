@@ -13,13 +13,13 @@
     ['Phonics',/^(letters|begsound|rhymes|cvc|digraph|longvowel|p_(letter|begin)|e_(rhyme|missing)|word:(first|middle|last)|third:decode)/],
     ['Spelling',/^(spelling|e_spell)/],
     ['Word recognition',/^(sight|e_sight|o_read)/],
-    ['Vocabulary',/^(affixes|opposites|homophones|nounverb|e_(homo|prefix)|third:(grammar|vocab|edit)|trail:vocab)/],
+    ['Vocabulary',/^(affixes|opposites|homophones|nounverb|e_(homo|prefix)|third:(grammar|vocab|edit)|trail:(vocab|context))/],
     ['Comprehension',/^(comprehension|passages|word:story|third:(story|craft|compareStories|info|sources))/],
     ['Mixed math',/^g2_(bb|mu)$/],
     ['Early concepts',/^(colors|p_color|t_|p_combo|o_)/],
     ['Topic practice',/^(an_|cs_|sw_|lt_|p_animal|bb_where|bonus_)/]
   ];
-  const labels={geometry:'Geometry',measure:'Measurement',vocab:'Vocabulary',reason:'Math reasoning'};
+  const labels={context:'Which word fits?',geometry:'Geometry',measure:'Measurement',vocab:'Vocabulary',reason:'Math reasoning'};
   function domain(skill){return groups.find(([,pattern])=>pattern.test(skill))?.[0];}
   function grade(skill,level=0){
     // Slugger stores level/choice count/stretch together to keep timings comparable.

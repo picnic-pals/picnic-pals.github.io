@@ -173,6 +173,7 @@
         label=target[x.skill.split(':')[2]] || 'Compare groups';
       }
       if(x.game==='puzzle')label=A.Domains.domain(x.skill)||'Puzzle';
+      if(x.skill==='trail:context')label='Word Hunt · Grade '+x.level;
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.skill.startsWith('word:story')) label='Reading comprehension';
       else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
@@ -199,6 +200,14 @@
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
     h += familySummary(p);
+    const review=Object.entries(p.games?.hoops?.revisit||{})
+      .filter(([word,row])=>/^[a-z]{2,12}$/.test(word)&&Number.isFinite(row?.due))
+      .sort((a,b)=>a[1].due-b[1].due).slice(0,4);
+    if(review.length && p.levels?.reading!=='off'){
+      h+='<div class="mixbox spellingPractice"><b>Spelling to revisit</b><p>'+
+        review.map(([word,row])=>A.esc(word)+(row.recalled?' (one successful review)':'')).join(' · ')+
+        '</p><small>Say each word in a sentence. Ask your child to spell it without seeing it, then check together. Basketball checks spelling again on a later day.</small></div>';
+    }
     const areas=A.Domains?.summary(p)||[];
     if(areas.length){
       h+='<details class="mixbox domainSummary"><summary>Across games · What to practice next</summary>'+
