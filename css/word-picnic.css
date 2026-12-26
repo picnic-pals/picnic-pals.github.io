@@ -82,3 +82,14 @@
 
 #wordPicnic .passage > strong {grid-column:1/-1}
 #wordPicnic u, #wordPicnic mark {background:#ffebad;color:#502f13;border-radius:4px;text-decoration:underline 2px;text-underline-offset:2px}
+#wordPicnic .findClue button {display:block;width:100%;font:inherit;text-align:left;min-height:44px;padding:5px 10px;margin:5px 0;border-radius:10px}
+#wordPicnic:has(.passage) footer button {font-size:16px;padding:6px 10px}
+/* On small screens, show the answers again after a clue or Help me. */
+@media (max-height:700px) and (orientation:portrait), (max-height:420px) {
+  #wordPicnic .findClue ~ .passage button {display:none}
+  #wordPicnic:has(.passage) {padding:10px 12px;max-height:96dvh}
+  #wordPicnic:has(.passage) p {font-size:17px;margin:6px auto}
+  #wordPicnic section.passage {padding:4px 0 8px;gap:6px}
+  #wordPicnic section.passage button {font-size:17px;padding:4px 6px;min-height:44px}
+  #wordPicnic:has(.passage) small {margin:6px auto 0}
+}

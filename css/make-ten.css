@@ -164,3 +164,7 @@
 #makeTen .pairedBars.traceExtras strong,
 #makeTen .pairedBars.buildSum b {outline:3px solid #17635a;outline-offset:1px;animation:none}
 #makeTen .pairedBars.buildSum strong {opacity:.45;animation:none}
+#makeTen .stepDots {display:grid;grid-template-columns:repeat(10,13px);gap:4px;width:max-content;margin:6px auto}
+#makeTen .stepDots i {height:13px;background:#176658;border-radius:50%}
+#makeTen .stepDots .joined {border-radius:3px;background:#a74313}
+#makeTen .stepDots .taken {background:linear-gradient(135deg,transparent 40%,#782433 41% 58%,transparent 59%),#eed4d4;outline:1px solid #782433}
