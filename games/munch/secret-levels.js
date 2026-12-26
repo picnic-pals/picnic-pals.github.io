@@ -80,7 +80,7 @@
   var TRIP = 'pp.secretTrip';
   function readTrip() { try { return JSON.parse(sessionStorage.getItem(TRIP) || 'null'); } catch (e) { return null; } }
   function clearTrip() { try { sessionStorage.removeItem(TRIP); } catch (e) {} }
-  function startTrip(id) { try { sessionStorage.setItem(TRIP, JSON.stringify({ place: id, done: false, at: Date.now() })); } catch (e) {} }
+  function startTrip(id, playerId) { try { sessionStorage.setItem(TRIP, JSON.stringify({ place: id, playerId: playerId, done: false, at: Date.now() })); } catch (e) {} }
 
   /* ---------- map spot ---------- */
   var busyReveal = false;
@@ -88,7 +88,10 @@
     var pl = ctx.pl, p = ctx.P, spot = SPOTS[pl.id];
     if (!spot || !board) return;
     var k = pl.ix, trip = readTrip(), returning = !!(trip && trip.place === pl.id);
-    if (returning) clearTrip();
+    if (returning) {
+      clearTrip();
+      returning = !!p.id && trip.playerId === p.id;
+    }
     if (!unlocked(p, k)) return;
     var st = state(p, pl.id), W = pl.art.size[0], H = pl.art.size[1];
     var firstCharm = false;
@@ -179,18 +182,27 @@
       setTimeout(function () { if (sc) { sc.classList.add('sl-p4'); sfxPop(); } }, 1550);
     } else { sc.classList.add('sl-p2', 'sl-p3', 'sl-p4'); }
     var prior = document.activeElement;
+    var background = Array.from(root.children).filter(function (node) { return node !== ov && !node.inert; });
+    background.forEach(function (node) { node.inert = true; });
+    ov.tabIndex = -1;
+    ov.focus({ preventScroll: true });
     var shut = function () {
+      background.forEach(function (node) { node.inert = false; });
       busyReveal = false; ov.remove(); if (sc) sc.remove(); el.classList.remove('sl-opening');
       try { A.Voice.stop(); } catch (e) {}
       if (prior && prior.focus) try { prior.focus({ preventScroll: true }); } catch (e) {}
     };
     ov.querySelector('[data-sl-back]').addEventListener('click', shut);
     ov.querySelector('[data-sl-go]').addEventListener('click', function () {
-      sfxPop(); startTrip(pl.id); save();
+      sfxPop(); startTrip(pl.id, p.id); save();
       try { A.Voice.stop(); } catch (e) {}
       location.href = spot.gameURL;
     });
-    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } }, true);
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Tab') {
+      e.preventDefault();
+      var go = ov.querySelector('[data-sl-go]'), back = ov.querySelector('[data-sl-back]');
+      (document.activeElement === go ? back : go).focus({ preventScroll: true });
+    } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } }, true);
     setTimeout(function () { if (ov.isConnected) { say(spot.invite); var g = ov.querySelector('[data-sl-go]'); if (g) g.focus({ preventScroll: true }); } }, still ? 50 : 2000);
   }
 

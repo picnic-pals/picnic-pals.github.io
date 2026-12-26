@@ -588,7 +588,7 @@
       const slot=(id,q)=>'<img class="s2-freed" alt="'+A.esc(S2.heroName(id))+'" src="'+img(id,'happy')+'" style="left:'+(q.x/16)+'%;top:'+((q.ground_y-q.h)/10)+'%;width:'+(q.w/16)+'%;height:'+(q.h/10)+'%">';
       let html='<div class="s2-scene"><img alt="The way is open" src="'+S2.artURL(pl,'defeat')+'">'+
         slot(S2.hero(player),{x:250,w:240,h:300,ground_y:870});
-      if(freed)html+=slot(pl.art.friend,pl.art.freedSlot);
+      if(freed && pl.art.friend!==S2.hero(player))html+=slot(pl.art.friend,pl.art.freedSlot);
       return html+'</div>';
     }
     var html = '<div class="s2-scene"><img alt="' + (which === 'locked_scene' ? 'A friend waits as a faceless silhouette' : 'The way is open') + '" src="' + S2.artURL(pl, which) + '">';
