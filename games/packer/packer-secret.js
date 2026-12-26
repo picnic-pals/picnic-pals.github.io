@@ -55,8 +55,10 @@
     ov.innerHTML = '<div class="sl-game-card" role="dialog" aria-modal="true" aria-label="Secret round done">' +
       '<h2>Secret round done!</h2><p>You packed ' + ROUND + ' orders! Let\'s go back to ' + NAME + '.</p>' +
       '<button type="button" id="slSecretGo">' + BACK + '</button></div>';
-    document.body.appendChild(ov);
-    Array.prototype.forEach.call(document.body.children, function (node) { if (node !== ov) node.inert = true; });
+    // Stage adopts body children. Keep the card outside the inert game layer.
+    var host = document.querySelector("[data-stage-root]") || document.body;
+    host.appendChild(ov);
+    Array.prototype.forEach.call(host.children, function (node) { if (node !== ov) node.inert = true; });
     var button = document.getElementById('slSecretGo');
     button.onclick = function () { goBack(true); };
     button.onkeydown = function (e) {
