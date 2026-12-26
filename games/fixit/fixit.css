@@ -243,3 +243,8 @@ html.fx-tap-lg[data-stage="landscape"] .fx-card.fx-new { padding-bottom: 18px; }
 html.fx-tap-lg[data-stage="landscape"] .fx-new h2 { margin-bottom: 20px; }
 html.fx-tap-lg[data-stage="landscape"] .fx-new .fx-card-pic { height: 120px; }
 html.fx-tap-lg[data-stage="landscape"] .fx-new .fx-card-pic .fx-timg { width: 116px; height: 116px; }
+
+/* Story secret round banner (only with ?secret=...) */
+.fx-secret { position: absolute; left: 10px; right: auto; transform: none; top: 282px; z-index: 3; background: #fff3c4; border: 3px solid #e8b46c; border-radius: 14px; padding: 3px 12px;
+  font-weight: 700; color: #4a3424; font-size: 15px; pointer-events: none; white-space: nowrap; }
+html[data-stage="landscape"] .fx-secret { transform: none; right: auto; left: 14px; top: calc(10px + var(--tap, 60px)); }
