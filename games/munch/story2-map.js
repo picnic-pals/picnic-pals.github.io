@@ -581,13 +581,14 @@
     });
   }
   function sceneArt(pl, which, freed, player) {
+    // Meadow win screens use the locked defeat scene (8:5), like Worlds 2-7. The hero stands on the
+    // grass just left of the rescued friend's freedSlot, which keeps its Worlds 2-7 placement.
     if(pl.id==='meadow' && which==='defeat' && player){
-      const friends=new Set([S2.hero(player)]);
-      if(freed)friends.add(pl.art.friend);
-      return '<div class="s2-scene meadowClear"><img alt="Bramble at the overlook" src="'+
-        A.StoryArt.faceoffURL('meadow','landscape')+'"><div class="friendsHome">'+
-        [...friends].map(id=>'<img alt="'+A.esc(S2.heroName(id))+'" src="'+img(id,'happy')+'">').join('')+
-        '</div></div>';
+      const slot=(id,q)=>'<img class="s2-freed" alt="'+A.esc(S2.heroName(id))+'" src="'+img(id,'happy')+'" style="left:'+(q.x/16)+'%;top:'+((q.ground_y-q.h)/10)+'%;width:'+(q.w/16)+'%;height:'+(q.h/10)+'%">';
+      let html='<div class="s2-scene"><img alt="The way is open" src="'+S2.artURL(pl,'defeat')+'">'+
+        slot(S2.hero(player),{x:250,w:240,h:300,ground_y:870});
+      if(freed)html+=slot(pl.art.friend,pl.art.freedSlot);
+      return html+'</div>';
     }
     var html = '<div class="s2-scene"><img alt="' + (which === 'locked_scene' ? 'A friend waits as a faceless silhouette' : 'The way is open') + '" src="' + S2.artURL(pl, which) + '">';
     if (freed) { var q = pl.art.freedSlot; html += '<img class="s2-freed" alt="' + A.esc(S2.heroName(pl.art.friend)) + '" src="' + img(pl.art.friend, 'happy') + '" style="left:' + (q.x / 16) + '%;top:' + ((q.ground_y - q.h) / 10) + '%;width:' + (q.w / 16) + '%;height:' + (q.h / 10) + '%">'; }
