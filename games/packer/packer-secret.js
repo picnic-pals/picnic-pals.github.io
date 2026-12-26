@@ -22,7 +22,7 @@
 
   var ROUND = 3, packed = 0, ended = false, leaving = false;
   var stats = P.games.packer || {};
-  var lastOrders = stats.orders || 0;
+  var initialOrders = stats.orders || 0, lastOrders = initialOrders;
 
   function orders() { var s = P.games.packer; return (s && s.orders) || 0; }
 
@@ -43,12 +43,10 @@
     if (!window.__noNav) location.href = mapURL;
   }
   // Home (header) and the win card's Home both go back to the Lagoon map
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest && e.target.closest('#pkHome, #pkWinHome');
-    if (!t) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    goBack(packed >= ROUND);
-  }, true);
+  // Use the game's Home route for pointer release and keyboard alike.
+  // Read live progress in case Home precedes the next banner refresh.
+  A.secretRoundComplete = function () { return orders() - initialOrders >= ROUND; };
+  A.returnFromSecret = function () { goBack(A.secretRoundComplete()); };
 
   function endCard() {
     if (ended) return; ended = true;

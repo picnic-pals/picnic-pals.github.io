@@ -102,6 +102,7 @@
 
   function goHome() {
     clearTimers();
+    if (A.returnFromSecret) return A.returnFromSecret();
     if (A.go) A.go('index.html#games');
     else location.href = A.ROOT + 'index.html#games';
   }
@@ -827,6 +828,7 @@
   }
 
   function startNextQuestion() {
+    if (A.secretRoundComplete?.()) return;
     G.cheerId = null;
     G.missedChoices = {};
     G.qCardSelected = false;
@@ -867,7 +869,7 @@
 
   // Keyboard support: 1-4 answer, Space/Enter throw/lock, R read aloud
   document.addEventListener('keydown', function (ev) {
-    if (ev.repeat) return;
+    if (ev.repeat || document.getElementById('slSecretEnd')) return;
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (ev.target.closest('button')) return;
       if (ev.target.id === 'fbQCard') {
