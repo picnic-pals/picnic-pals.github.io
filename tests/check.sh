@@ -16,6 +16,7 @@ node tests/learning.cjs
 node tests/learning-scenarios.cjs
 node tests/story-pace.cjs
 node tests/domains.cjs
+node tests/secret-round.cjs
 node tests/variety.cjs
 node tests/teaching.cjs
 node tests/spaced-practice.cjs
