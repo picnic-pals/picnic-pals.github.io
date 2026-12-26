@@ -86,10 +86,14 @@
   }
   // The two Meadow paths borrow the grade decks without advancing
   // another world. A visit is cosmetic, only the actual answers count.
-  function paths(p){
+  function paths(p,k=0){
     if(A.Story2.simple(p) || A.Story.path(p)==='little')return [];
-    const stops=A.Story2.LEVELS[0];
-    const routes=[
+    const stops=A.Story2.LEVELS[k];
+    const mathDeck=[0,4,2,5,2,4,5][k];
+    const routes=k?[
+      ['context',3,1,'Word Hunt','Complete the sentence.'],
+      ['math',mathDeck,3,'Puzzle Hunt','Solve four '+({2:'shape',4:'measurement',5:'number'})[mathDeck]+' puzzles.']
+    ]:[
       ['vocab',3,1,'Berry Clues','Find the word that fits.'],
       ['reason',5,3,'Basket Detective','Solve picnic number puzzles.']
     ];
@@ -99,25 +103,36 @@
       if(!puzzle)return [];
       // Stay on the advertised subject, including when a review is due.
       delete puzzle.review;
-      return [{id,name,task,puzzle,done:!!p.meadowPaths?.[id]}];
+      if(id==='context'){
+        puzzle.topic='context';
+        // A spelling or vocabulary score alone cannot raise the reading level.
+        const start=A.Domains.placement(p,'reading');
+        const recent=A.PracticeEvidence.recent(p).filter(x=>x.skill==='trail:context'&&Math.abs(x.level-start)<=1);
+        const profile=A.Domains.profile(recent.filter(x=>x.level===start));
+        const struggling=recent.slice(-3).filter(x=>!x.ok||x.help).length>=2;
+        puzzle.guide=struggling;
+        puzzle.level=Math.max(1,Math.min(3,start+(struggling?-1:profile.retained&&!profile.due?1:0)));
+      }
+      const key=k?k+'-'+id:id;
+      return [{id:key,name,task,puzzle,done:!!p.meadowPaths?.[key]}];
     });
   }
 
-  function rescue(p){
+  function rescue(p,k=0){
     const rounds=[];
     const practice=plan(p);
-    for(const game of ['word','math']){
+    for(const game of k?[]:['word','math']){
       if(p.levels?.[game==='word'?'reading':'math']==='off')continue;
       const pace=A.StoryPace.lesson(p,game,practice);
       rounds.push({game,count:pace.secure?3:2});
     }
     if(A.Ladder?.on(p) && !p.guest){
       const recent=A.PracticeEvidence.recent(p);
-      const candidates=paths(p).filter(path=>path.done);
+      const candidates=paths(p,k).filter(path=>path.done);
       // Sample a fresh card from one unfinished idea. A repeat with the
       // answer exposed cannot clear it, but independent success can.
       for(const row of recent.slice().reverse()){
-        const i=candidates.findIndex(x=>row.skill==='trail:'+x.id);
+        const i=candidates.findIndex(x=>row.skill==='trail:'+x.puzzle.topic);
         if(i<0)continue;
         const [path]=candidates.splice(i,1);
         if(row.ok && !row.help)continue;

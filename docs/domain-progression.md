@@ -55,3 +55,9 @@ On the full Meadow map, Berry Clues opens after stop two and Basket Detective af
 Bramble uses two examples per enabled lesson, or three for a secure subject. One fresh puzzle may follow if the latest recent first attempt in a completed side trail was missed or helped. This is an opportunity for practice. It does not gate future worlds on an independent answer. The final board remains Chomp Champ.
 
 Comparison teaching distinguishes a given number, a possible operation mix-up and a nearby answer. The interactive model is optional. Retries remain assisted, and a matching cue carries to a guided example only after two matching errors. Missing totals use 36 quantity pairs. The other two question types use 22 each to keep the spoken totals available offline.
+
+## Word Hunt and Puzzle Hunt
+
+On the full route, Worlds 2–7 offer four-card vocabulary and math visits after stops two and four respectively, subject to the family settings and elementary placement. Visits are optional and the map stores a separate completion flag per world. The next boss can revisit one recently missed or assisted topic from a completed route. Correcting a retry does not clear it.
+
+Word Hunt uses two contexts per target word. Its sentence is a reading prompt. The recorded word plays after a correct answer when speech is enabled. The game spaces the last five targets, prioritizes unresolved misses from earlier days, and can draw a related word from a recent missed spelling. A vocabulary answer cannot clear Basketball Spelling's review queue. The parent progress view shows up to four queued words.

@@ -561,6 +561,46 @@
     ["kitten", null, "A baby cat."],
     ["garden", null, "A place to grow flowers."]
   );
+  // Append to keep existing rotations and saved word identities intact.
+  STAGES[1].words.push(
+    ['sad',null,'How you might feel when a friend moves away.'],
+    ['mad',null,'Another word for angry.'],
+    ['sum',null,'The answer when you add numbers.'],
+    ['sit',null,'Rest on a chair.'],
+    ['sat',null,'Yesterday I ___ on a chair to rest.'],
+    ['vet',null,'A doctor for animals.'],
+    ['wet',null,'How a towel feels after a swim.'],
+    ['gum',null,'A chewy treat you can blow bubbles with.'],
+    ['tin',null,'A soft metal used to coat cans.'],
+    ['pit',null,'The hard center of a peach.'],
+    ['big',null,'The opposite of little.'],
+    ['top',null,'The highest part of a hill.']);
+  STAGES[2].words.push(
+    ['pant',null,'Breathe quickly after a run.'],
+    ['strut',null,'Walk with proud, high steps.'],
+    ['bolt',null,'A metal fastener that fits a nut.']);
+  STAGES[3].words.push(
+    ['stretch',null,'Reach your arms out as far as you can.'],
+    ['what',null,'A question word for asking about a thing.']);
+  STAGES[4].words.push(
+    ['made',null,'Yesterday we built a fort. We ___ it ourselves.'],
+    ['rode',null,'Yesterday I traveled on my bike. I ___ it to school.'],
+    ['pane',null,'One sheet of glass in a window.'],
+    ['cope',null,'Manage a difficult situation.']);
+  STAGES[5].words.push(
+    ['pie',null,'A dessert with a crust and filling.'],
+    ['leaves',null,'Green parts of a tree that may fall in autumn.']);
+  STAGES[6].words.push(['stars',null,'Bright points of light in the night sky.']);
+  STAGES[7].words.push(
+    ['slow',null,'The opposite of fast.'],
+    ['throw',null,'Send a ball through the air with your hand.'],
+    ['out',null,'The opposite of in.']);
+  STAGES[8].words.push(
+    ['castle',null,'A large stone home with towers and walls.'],
+    ['mittens',null,'Warm hand coverings with a separate thumb.'],
+    ['quiet',null,'Making very little noise.'],
+    ['raccoon',null,'A masked animal with a striped tail.'],
+    ['empty',null,'With nothing inside.']);
   var MAXST = 8, BY = {};
   STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; BY[o.w] = o; return o; }); });
   function clipFiles() { var M = window.ARCADE_TTS_MANIFEST; return (M && M.files) || {}; }

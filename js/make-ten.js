@@ -677,7 +677,9 @@
       const {topic,level,guide}=review || trail.puzzle;
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
       const prev=E.trailHistory(p).filter(x=>x.skill===key&&x.level===level).at(-1);
-      const index=((prev?.sequence??-1)+1)%deck.length, q=deck[index];
+      const context=topic==='context';
+      const q=context?A.WordTrails.next(p,level):deck[((prev?.sequence??-1)+1)%deck.length];
+      const index=context?q.index:deck.indexOf(q);
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');
       dialog.querySelector('h2').textContent=review ? 'Review · 1/'+trail.count :
@@ -688,7 +690,7 @@
       const note=dialog.querySelector('p');
       let help=false,retry=false;
       note.textContent='';
-      if(A.Store.settings.voice && A.Store.settings.ttsClips){
+      if(!context && A.Store.settings.voice && A.Store.settings.ttsClips){
         replay.onclick=say;
         story.append(replay);
         if(A.ReadAloud.on(p))say();
@@ -723,7 +725,7 @@
       }
       A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>{
         const ok=value===q.answer;
-        E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index});
+        E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index,link:context?E.word(q.answer):null});
         A.Store.save();
         trail.answer(ok);
         signal(ok?'correct':'miss');
@@ -731,7 +733,9 @@
         A.Voice.stop();
         actions.replaceChildren();
         note.textContent='You did it! '+q.answer+'. '+q.hint;
-        trailNext(puzzle);
+        const voice=context && A.Store.settings.voice && A.Store.settings.ttsClips ?
+          A.Voice.say([A.Hoops.wordPart(q.answer)],{kind:'prompt',bubble:false}):null;
+        trailNext(puzzle,voice);
       },'choice'));
       helpButton('Help me',hint);
       if(guide && !solved)hint();

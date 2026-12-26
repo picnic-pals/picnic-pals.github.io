@@ -335,7 +335,7 @@
   }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {
-    if(pl.id==='meadow')mountPaths();
+    mountPaths(pl);
     const mission=pl.id==='meadow' && !S2.simple(P) && [
       '', 'The wind scattered the letters! Spell two words per shot.',
       'Read the clues to follow the trail.', 'Help pack the picnic.',
@@ -393,8 +393,8 @@
     var old = root.querySelector('.s2-lock-note'); if (old) old.remove();
     var n = A.el('<div class="s2-lock-note" role="status">Play the bouncing level first!</div>'); root.appendChild(n); setTimeout(function () { n.remove(); }, 2200);
   }
-  function mountPaths(){
-    const paths=A.TrailPractice.paths(P);
+  function mountPaths(pl){
+    const paths=A.TrailPractice.paths(P,pl.ix);
     if(!paths.length)return;
     const entry=A.el('<button type="button" id="meadowPaths">Side trails</button>');
     root.querySelector('#s2Book').before(entry);
@@ -402,11 +402,11 @@
       if(busy)return;
       busy=true;
       V.stop();
-      const card=A.el('<dialog class="berryPaths" aria-labelledby="pathsTitle"><h2 id="pathsTitle">Meadow side trails</h2></dialog>');
+      const card=A.el('<dialog class="berryPaths" aria-labelledby="pathsTitle"><h2 id="pathsTitle">'+A.esc(pl.name)+' side trails</h2></dialog>');
       root.append(card);
       let chosen;
       for(const path of paths){
-        const btn=A.el('<button type="button"><img alt="" src="'+img(path.id==='vocab'?'strawberry':'blueberry','happy')+'"><span><b>'+path.name+'</b>'+path.task+'</span><strong>'+(path.done?'Replay':'Play')+'</strong></button>');
+        const btn=A.el('<button type="button"><img alt="" src="'+img(['vocab','context'].includes(path.puzzle.topic)?'strawberry':'blueberry','happy')+'"><span><b>'+path.name+'</b>'+path.task+'</span><strong>'+(path.done?'Replay':'Play')+'</strong></button>');
         btn.onclick=()=>{chosen=path;card.close();};
         card.append(btn);
       }
