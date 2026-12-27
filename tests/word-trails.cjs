@@ -92,6 +92,35 @@ const assert=require('node:assert/strict');
   assert.match(await page.innerText('.jamStep'),/2 of 3/);
   await page.keyboard.press('Escape');
   await page.waitForSelector("#meadowPaths");
+  await page.goto(process.env.TEST_URL+"games/munch/index.html?mode=story&to="+url);
+  await page.waitForSelector("#meadowPaths");
+  await tap('.s2-lv.boss');
+  await tap('.s2-reveal [data-action=next]');
+  await page.waitForSelector('#makeTen .jamStep');
+  {
+    const word=await page.evaluate(()=>Arcade.WordTrails.next(Arcade.Store.active(),1).answer);
+    await page.locator('#makeTen footer').getByRole('button',{name:word,exact:true}).tap();
+    await tap('.trailNext');
+  }
+  await page.locator('.jamStep').filter({hasText:'2 of 3'}).waitFor();
+  await page.locator('#makeTen .choice').filter({hasText:/^3$/}).tap();
+  await tap('.trailNext');
+  const press=name=>page.locator('#makeTen').getByRole('button',{name,exact:true});
+  const count=()=>page.evaluate(()=>Arcade.Store.active().learn.practice.length);
+  const before=await count();
+  await press('Add one inch').tap();
+  await press('Remove one inch').tap();
+  await press('Add one inch').press('Enter');
+  assert.equal(await count(),before);
+  await press('Check').tap();
+  assert.ok(await press('Check').isDisabled());
+  for(let i=0;i<3;i++)await press('Add one inch').tap();
+  assert.equal(await page.locator('.inchStrip i').count(),4);
+  await press('Check').tap();
+  assert.deepEqual(await page.evaluate(()=>Arcade.Store.active().learn.practice.slice(-2).map(x=>[x.ok,x.help,x.retry])),
+    [[false,false,false],[true,true,true]]);
+  await tap('.trailNext');
+  await page.waitForFunction(()=>window.__munch.G.active);
   await page.goto(process.env.TEST_URL);
   await page.locator('#bootPlay').evaluate(b=>b.click());
   await page.locator('#playBtn:visible,#modeFree:visible').first().waitFor();
