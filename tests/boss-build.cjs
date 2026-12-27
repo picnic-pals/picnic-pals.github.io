@@ -39,6 +39,25 @@ const assert=require('node:assert/strict');
     await tap('.trailNext');
     await page.waitForSelector('#makeTen',{state:'detached'});
   }
+  for(const level of [1,2,3]){
+    const [answer,before]=await page.evaluate(level=>{
+      const A=Arcade,deck=A.TrailCards['reason'+level];
+      A.storyMath({boss:true,world:'caves',puzzle:{topic:'reason',level},count:1,answer(){},close(){}});
+      return [deck[deck[0].nextIndex??1].answer,A.Store.active().learn.practice.length];
+    },level);
+    const press=name=>page.locator('#makeTen').getByRole('button',{name,exact:true});
+    await press('Add 10 cookies').press('Enter');
+    await press('Remove 10 cookies').tap();
+    assert.ok(await press('Seal tray').isDisabled());
+    for(let n=0;n<Math.floor(answer/10);n++)await press('Add 10 cookies').tap();
+    for(let n=0;n<answer%10;n++)await press('Add 1 cookie').tap();
+    assert.equal(await page.locator('.cookieTray b').count(),Math.floor(answer/10));
+    assert.equal(await page.locator('.cookieTray i').count(),answer%10);
+    assert.equal(await page.evaluate(()=>Arcade.Store.active().learn.practice.length),before);
+    await press('Seal tray').tap();
+    await tap('.trailNext');
+    await page.waitForSelector('#makeTen',{state:'detached'});
+  }
   for(const world of ['hills','peaks'])for(const level of [1,2,3]){
     const {answer,before}=await page.evaluate(([world,level])=>{
       const A=Arcade,p=A.Store.active(),topic='geometry';

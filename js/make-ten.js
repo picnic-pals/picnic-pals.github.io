@@ -159,12 +159,19 @@
   function openLesson(retry,trail) {
     let solved=0;
     let basket;
+    const jam=trail?.world==='meadow';
     function trailNext(next,voice){
       solved++;
-      basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
-      basket.style.setProperty('--packed',solved);
-      basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
-      dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      if(jam){
+        basket.querySelector('.jamBlob')?.remove();
+        basket.setAttribute('aria-label',solved+' of '+trail.count+' spills cleared');
+        dialog.querySelector('h2').textContent=solved===trail.count?'Path clear!':'Jam cleared · '+solved+'/'+trail.count;
+      }else{
+        basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
+        basket.style.setProperty('--packed',solved);
+        basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
+        dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      }
       A.Audio.sfx('pop');
       A.afterStoryAnswer(dialog,voice,()=>{
         if(solved===trail.count) dialog.close();
@@ -203,6 +210,11 @@
     else {
       dialog.classList.add('trailPack');
       basket=A.el('<div class="trailBasket" role="img" aria-label="Empty picnic basket"></div>');
+      if(jam){
+        dialog.classList.add('jamRescue');
+        basket.setAttribute('aria-label',trail.count+' jam spills');
+        basket.innerHTML='<i class="jamBlob"></i>'.repeat(trail.count);
+      }
       dialog.querySelector('header').prepend(basket);
     }
     dialog.showModal();
@@ -673,20 +685,29 @@
     }
     // Edits are exploration. Only Check goes through the normal evidence path.
     function buildAnswer(strip,submit){
+      const bridge=strip && trail.world==='lagoon';
+      const cookies=trail.world==='caves';
       const box=A.el('<div class="bossBuild"></div>');
       const instruction=document.createElement('strong');
-      instruction.textContent=strip?'Build a strip of the same length.':'Enter your answer.';
+      instruction.textContent=cookies?'Pack the answer in tens and ones.':
+        bridge?'Build a bridge the same length.':strip?'Build a strip of the same length.':'Enter your answer.';
       const value=document.createElement('output');
       const keys=A.el('<div class="buildKeys"></div>');
       const units=A.el('<div class="inchStrip" aria-hidden="true"></div>');
       box.append(instruction,value);
-      if(strip)box.append(units);
+      if(bridge)units.classList.add('lemonBridge');
+      if(cookies)units.classList.add('cookieTray');
+      if(strip || cookies)box.append(units);
       box.append(keys);
       actions.append(box);
       let entry='',last=null;
       function paint(){
         value.textContent=strip?(entry||'0')+(entry==='1'?' inch':' inches'):entry||'—';
         if(strip)units.innerHTML='<i></i>'.repeat(Number(entry));
+        if(cookies){
+          units.innerHTML='<b>10</b>'.repeat(Math.floor(Number(entry)/10))+
+            '<i></i>'.repeat(Number(entry)%10);
+        }
         check.disabled=!entry || entry===last;
       }
       function key(text,label,edit){
@@ -696,7 +717,16 @@
         b.onclick=()=>{entry=edit(entry);paint();};
         keys.append(b);
       }
-      if(strip){
+      if(cookies){
+        for(const change of [10,1,-1,-10]){
+          const n=Math.abs(change);
+          key((change>0?'+':'−')+n,(change>0?'Add ':'Remove ')+n+(n===1?' cookie':' cookies'),s=>{
+            const total=Number(s)+change;
+            return total<0 || total>49?s:total?String(total):'';
+          });
+        }
+      }else if(strip){
+        if(bridge)key('+ 5','Add five inches',s=>Number(s)>5?s:String(Number(s)+5));
         key('+ 1','Add one inch',s=>String(Math.min(10,Number(s)+1)));
         key('− 1','Remove one inch',s=>Number(s)>1?String(Number(s)-1):'');
       }else{
@@ -704,7 +734,7 @@
           key(digit,digit,s=>s.length<2?String(Number(s+digit)):s);
         key('⌫','Delete last digit',s=>s.slice(0,-1));
       }
-      button('Check',()=>{
+      button(cookies?'Seal tray':'Check',()=>{
         last=entry;
         submit(Number(entry));
         if(box.isConnected){
@@ -780,7 +810,7 @@
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
       const prev=E.trailHistory(p).filter(x=>x.skill===key&&x.level===level).at(-1);
       const context=topic==='context';
-      const q=context?A.WordTrails.next(p,level):deck[((prev?.sequence??-1)+1)%deck.length];
+      const q=context?A.WordTrails.next(p,level):deck[deck[prev?.sequence]?.nextIndex ?? ((prev?.sequence??-1)+1)%deck.length];
       const index=context?q.index:deck.indexOf(q);
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');
@@ -788,7 +818,7 @@
         A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
       const story=A.el('<div class="compareStory"></div>');
       const replay=A.el('<button class="compareListen">Listen</button>');
-      const say=()=>A.Voice.say([{id:q.id,text:q.text}],{kind:'tap',bubble:false});
+      const say=()=>A.Voice.say(q.lessonVoice?A.Voice.lessonParts(q.text):[{id:q.id,text:q.text}],{kind:'tap',bubble:false});
       const note=dialog.querySelector('p');
       let help=false,retry=false;
       note.textContent='';
@@ -929,8 +959,8 @@
       el.onclick = fn;
       if (trail && cls==='choice') {
         // A tap or a drop submits once. Dropping elsewhere never scores.
-        el.title='Tap or drag to the basket';
-        el.setAttribute('aria-description','Tap to pack this answer or drag it to the basket.');
+        el.title=jam?'Tap or drag to the jam':'Tap or drag to the basket';
+        el.setAttribute('aria-description',el.title);
         let start,dragged=false;
         const reset=()=>{
           el.style.transform='';
