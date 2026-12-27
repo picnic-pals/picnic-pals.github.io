@@ -12,6 +12,7 @@
   var zoomTimer = 0, zooming = false;
   var ZOOM_MS = 350, SWITCH_PAN_MS = 520, SWITCH_ZOOM_MS = 400, REVEAL_MS = 900;
   var lastOrient = null;
+  var starlightRet = null, focusPortal = false;   // Starlight Picnic (hidden World 8)
   // world map slots (percent of the stage), a winding trail; only reached ones are drawn
   var WXY = [[12, 72], [30, 50], [50, 70], [66, 44], [84, 62], [72, 22], [46, 22]];
   var LXY = [[12, 70], [28, 46], [44, 68], [60, 42], [76, 64], [90, 36]];
@@ -183,7 +184,15 @@
     var note = root.querySelector('.s2-pan-note'); if (note) note.remove();
     root.querySelector('#meadowPaths')?.remove();
     heroChip(); var stg = root.querySelector('#s2Stage'); stg.innerHTML = ''; stg.classList.remove('s2-art-stage'); root.dataset.view = view;
-    if (view === 'world') return renderWorld(stg);
+    if (view === 'starlight' && A.Starlight && A.Starlight.unlocked(P)) return A.Starlight.renderMap(stg, { P: P, root: root, ret: starlightRet });
+    view = view === 'starlight' ? 'world' : view; root.dataset.view = view;
+    if (view === 'world') {
+      renderWorld(stg);
+      // Starlight Picnic: 7-charm tracker and portal (hidden World 8, per player, cosmetic)
+      if (A.Starlight) A.Starlight.mountSelect(stg, stg.querySelector('.s2-overview-board'), { P: P, root: root, focusPortal: focusPortal, goStarlight: function () { starlightRet = null; view = 'starlight'; render(); } });
+      focusPortal = false;
+      return;
+    }
     renderPlace(stg);
   }
   function fitOverview(stg, board, orient) {
@@ -488,6 +497,7 @@
     if (busy) return; sound('pop'); V.stop();
     // quality1 (C4): Back from a place goes to the world map, toddlers too once they have reached a 2nd place (so an earlier
     // place can always be replayed); a toddler with one place goes straight home
+    if (view === 'starlight') { view = 'world'; focusPortal = true; render(); return; }
     if (view === 'place' && (!TOD() || S2.reachedList(P).length > 1)) { view = 'world'; render(); return; }
     close(); var f = resolveFn; resolveFn = null; if (f) f('back');
   }
@@ -533,6 +543,14 @@
     o = o || {}; P = p; S2.migrate(p); if (!root) build(); busy = false; root.classList.toggle('s2-tod', TOD());
     var sd = ST.data(p); sd.seen = sd.seen || {}; sd.seen.prologue = sd.seen.prologue || Date.now();   // the picture book is the prologue in v2
     root.classList.add('on'); var to = o.to != null ? +o.to : null, k = to != null ? S2.placeOfStop(to) : -1;
+    if (A.Starlight) {
+      var slr = A.Starlight.takeReturn(p);
+      if (slr.back) {
+        starlightRet = slr;
+        if (A.Starlight.unlocked(p)) { view = 'starlight'; render(); return new Promise(function (res) { resolveFn = res; }); }
+        view = 'world'; render(); return new Promise(function (res) { resolveFn = res; });
+      }
+    }
     const welcome=A.StoryWelcome?.takeEntry() && !TOD() && o.from==null && to==null;
     let arrival=Promise.resolve();
     if (k >= 0 && S2.reached(p, k)) {
