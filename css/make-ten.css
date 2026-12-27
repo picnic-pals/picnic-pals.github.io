@@ -193,3 +193,15 @@
   @keyframes stackPiece {from {transform:translateY(-9px)}}
   @keyframes flipCake {from {transform:rotateX(120deg)}}
 }
+
+#makeTen.jamRescue:has(.choice) h2::after {content:"Tap or drag to clear the jam"}
+#makeTen.jamRescue .trailBasket {align-items:center;background:linear-gradient(150deg,#fff1c5,#dcad66);border-radius:20px;border:2px dashed #995327}
+#makeTen.jamRescue .trailBasket:empty::before {content:"";position:absolute;width:22px;height:12px;border:solid #166541;border-width:0 0 5px 5px;transform:rotate(-45deg)}
+#makeTen .jamBlob {position:relative;width:26px;background:radial-gradient(circle at 26% 27%,#ffd9ee 7%,#dc356e 12%,#991942 75%);border-radius:65% 40% 68% 50%;box-shadow:3px 4px #801339}
+#makeTen .jamBlob:nth-child(even) {transform:rotate(70deg)}
+#makeTen .lemonBridge {padding:5px;background:repeating-linear-gradient(170deg,#b8effb 0 5px,#8fdaed 6px 9px);border-radius:12px}
+#makeTen .lemonBridge i {background:linear-gradient(#ffdb82,#d89246);border-color:#723f19;height:25px}
+#makeTen .cookieTray {align-items:center;gap:2px;padding:5px;background:#e2d4bd;border-radius:10px;min-height:24px}
+#makeTen .cookieTray b {background:#783e21;color:white;border-radius:5px;font-size:15px;padding:2px}
+#makeTen .cookieTray i {box-sizing:border-box;width:15px;height:15px;flex-shrink:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,#643014 10%,transparent 13%),radial-gradient(circle at 67% 60%,#643014 11%,#e6a653 13%)}
+#makeTen.puzzle .cookieTray + .buildKeys button {flex-basis:50px}
