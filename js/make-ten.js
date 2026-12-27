@@ -671,6 +671,50 @@
       else if(topic==='Two steps')twoSteps();
       else compare();
     }
+    // Edits are exploration. Only Check goes through the normal evidence path.
+    function buildAnswer(strip,submit){
+      const box=A.el('<div class="bossBuild"></div>');
+      const instruction=document.createElement('strong');
+      instruction.textContent=strip?'Build a strip of the same length.':'Enter your answer.';
+      const value=document.createElement('output');
+      const keys=A.el('<div class="buildKeys"></div>');
+      const units=A.el('<div class="inchStrip" aria-hidden="true"></div>');
+      box.append(instruction,value);
+      if(strip)box.append(units);
+      box.append(keys);
+      actions.append(box);
+      let entry='',last=null;
+      function paint(){
+        value.textContent=strip?(entry||'0')+(entry==='1'?' inch':' inches'):entry||'—';
+        if(strip)units.innerHTML='<i></i>'.repeat(Number(entry));
+        check.disabled=!entry || entry===last;
+      }
+      function key(text,label,edit){
+        const b=document.createElement('button');
+        b.textContent=text;
+        b.setAttribute('aria-label',label);
+        b.onclick=()=>{entry=edit(entry);paint();};
+        keys.append(b);
+      }
+      if(strip){
+        key('+ 1','Add one inch',s=>String(Math.min(10,Number(s)+1)));
+        key('− 1','Remove one inch',s=>Number(s)>1?String(Number(s)-1):'');
+      }else{
+        for(const digit of '1234567890')
+          key(digit,digit,s=>s.length<2?String(Number(s+digit)):s);
+        key('⌫','Delete last digit',s=>s.slice(0,-1));
+      }
+      button('Check',()=>{
+        last=entry;
+        submit(Number(entry));
+        if(box.isConnected){
+          paint();
+          keys.firstElementChild.focus({preventScroll:true});
+        }
+      },'primary');
+      const check=actions.lastElementChild;
+      paint();
+    }
     function puzzle(){
       const p=A.Store.active(),E=A.PracticeEvidence;
       const review=solved===0 && trail.puzzle.review;
@@ -723,7 +767,7 @@
         help=true;
         note.textContent=q.hint;
       }
-      A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>{
+      function submit(value){
         const ok=value===q.answer;
         E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index,link:context?E.word(q.answer):null});
         A.Store.save();
@@ -736,7 +780,10 @@
         const voice=context && A.Store.settings.voice && A.Store.settings.ttsClips ?
           A.Voice.say([A.Hoops.wordPart(q.answer)],{kind:'prompt',bubble:false}):null;
         trailNext(puzzle,voice);
-      },'choice'));
+      }
+      if(trail.boss && (solved || trail.count===1) && ['measure','reason'].includes(topic)){
+        buildAnswer(topic==='measure' && level<3,submit);
+      }else A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>submit(value),'choice'));
       helpButton('Help me',hint);
       if(guide && !solved)hint();
       actions.querySelector('button').focus({preventScroll:true});

@@ -1801,7 +1801,7 @@
     for(const [index,{game,count,puzzle}] of rounds.entries()){
       const lesson=game==='word'?A.storyWords:A.storyMath;
       const done=await new Promise(resolve=>{
-        lesson({mount:$('#game'),plan:A.TrailPractice.plan(P1),count,puzzle,
+        lesson({mount:$('#game'),plan:A.TrailPractice.plan(P1),count,puzzle,boss:true,
           answer(){},close:resolve});
         const dialog=$('#game dialog[open]');
         const badge=A.el('<strong class="jamStep">'+A.esc(place.boss)+' · '+(index+1)+' of '+(rounds.length+1)+'</strong>');
