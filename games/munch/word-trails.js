@@ -44,6 +44,49 @@
       ['north','mouth','month','The compass needle pointed ___.','We traveled ___ from Mexico to Canada.']
     ]
   ];
+  // Append so saved sequence numbers and earlier word links remain valid.
+  rows[0].push(
+    ['jam','jar','ham','Pip spread berry ___ on toast.','We cooked plums and sugar to make ___.'],
+    ['hen','pen','ten','The ___ laid a brown egg.','A mother ___ called her chicks.'],
+    ['fox','box','fog','A red ___ hid in its den.','The ___ had a bushy tail and red fur.'],
+    ['cup','cap','cub','I drank from a red ___.','My ___ has a handle for sipping tea.'],
+    ['web','wet','bed','A spider spun a ___.','A fly got stuck in the sticky ___.'],
+    ['ant','art','hat','A tiny ___ carried a crumb.','The ___ carried food back to its colony.'],
+    ['lamp','camp','lump','Turn on the ___ so I can read.','The ___ on my desk lit up the room.'],
+    ['nest','net','vest','A robin built a ___ for its eggs.','Baby birds slept in a ___ of twigs.'],
+    ['crab','crib','cab','A ___ walked sideways on the sand.','The ___ pinched seaweed with its claws.'],
+    ['shell','shelf','bell','A clam has a hard ___.','We heard the sea in a pink ___.'],
+    ['duck','dock','dust','A ___ quacked in the pond.','The ___ flapped its wings and swam away.'],
+    ['sock','sack','rock','I put a ___ on my foot.','My toe poked through a hole in my ___.']
+  );
+  rows[1].push(
+    ['rope','rose','robe','We pulled the sled with a ___.','The thick ___ held the boat to the pier.'],
+    ['hive','five','hide','The bees flew home to their ___.','The beekeeper took honey from the ___.'],
+    ['plate','plane','place','We put the cake on a ___.','I washed my fork and dinner ___.'],
+    ['gate','game','late','Open the ___ in the fence.','We shut the ___ to keep the goats in.'],
+    ['grape','grip','grade','I picked a purple ___ from the vine.','One round ___ fell off the bunch.'],
+    ['bike','bite','bake','I rode my ___ to school.','Pip put a bell on the handlebars of a ___.'],
+    ['train','rain','tray','A ___ rolled along the tracks.','We rode the ___ from station to station.'],
+    ['soap','soup','soak','Wash your hands with ___.','The bar of ___ made bubbles in the tub.'],
+    ['peach','beach','reach','The ripe ___ had fuzzy skin.','A juicy ___ has a hard pit inside.'],
+    ['key','knee','keep','This ___ fits the lock.','Pip turned the ___ to open the door.'],
+    ['coat','goat','boat','Put on a warm ___ before you go out.','I zipped my ___ up to my chin.'],
+    ['leaf','loaf','leap','A green ___ grew on the twig.','In fall the maple ___ turned red.']
+  );
+  rows[2].push(
+    ['magnet','market','magic','A ___ attracted the steel pins.','We used a ___ to hold the photo on the fridge.'],
+    ['lantern','ladder','letter','We lit a ___ to guide us through the cave.','The ___ cast a circle of light inside the tent.'],
+    ['feather','weather','father','A soft ___ drifted from the wing.','A bird lost a tail ___ in the wind.'],
+    ['cactus','castle','candle','A desert ___ stores water in its stem.','The sharp spines of a ___ protect it from animals.'],
+    ['ribbon','robin','rabbit','We tied a satin ___ around the gift.','Pip curled a strip of ___ into a bow.'],
+    ['pocket','rocket','packet','My jacket has a ___ for coins.','I slipped a note into the ___ of my jeans.'],
+    ['turtle','tunnel','turn','A ___ pulled its head into its shell.','The sea ___ used its flippers to swim.'],
+    ['guitar','garden','guard','I strummed the strings of my ___.','Pip played a chord on a six-string ___.'],
+    ['hammer','hamper','hammock','Use a ___ to drive a nail into wood.','The claw of the ___ pulled out a bent nail.'],
+    ['sunset','sunrise','sunlight','At ___ the sun sank below the hills.','We watched the evening sky turn pink at ___.'],
+    ['dolphin','doll','donkey','A ___ leaped beside our boat in the ocean.','The ___ breathed through a blowhole as it swam.'],
+    ['napkin','pumpkin','napping','I wiped my lips with a paper ___.','At dinner I unfolded a cloth ___ on my lap.']
+  );
   const words=new Map(A.Hoops.allWords().map(w=>[w.w,w]));
   const alternate={brush:'A tool with bristles for spreading paint.',wave:'A moving rise in the water.',fork:'A place where one path divides into two.',yard:'A unit of length equal to three feet.',bark:'The protective outer layer of a tree.',horn:'A device that makes a loud warning sound.'};
   function next(p,level){

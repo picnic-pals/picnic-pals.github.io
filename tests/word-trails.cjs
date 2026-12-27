@@ -28,13 +28,13 @@ const assert=require('node:assert/strict');
     for(let grade=1;grade<=3;grade++){
       const u=A.Store.blank('Trial','mochi');u.age=grade+5;A.Store.startByAge(u);
       const seen=new Set();
-      for(let n=0;n<24;n++){
+      for(let n=0;n<48;n++){
         const q=A.WordTrails.next(u,grade);
         if(!q.hint||new Set([q.answer,...q.wrong]).size!==3||!A.Voice.ttsFor(A.Hoops.wordPart(q.answer).id))failures.push(q.answer);
         seen.add(q.text);
         E.record(u,'puzzle','trail:context',q.id,true,{level:grade,sequence:q.index,link:E.word(q.answer)});
       }
-      if(seen.size!==24)failures.push([grade,seen.size]);
+      if(seen.size!==48)failures.push([grade,seen.size]);
     }
     for(let k=1;k<7;k++){
       const paths=T.paths(p,k);
@@ -129,6 +129,6 @@ const assert=require('node:assert/strict');
   await page.evaluate(()=>Arcade.Parent.open({tab:'progress'}));
   assert.match(await page.innerText('.spellingPractice'),/drum/);
   assert.deepEqual(errors,[]);
-  console.log('72 contexts, 6 maps, transfer, retry, boss review and reload passed');
+  console.log('144 contexts, 6 maps, transfer, retry, boss review and reload passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
