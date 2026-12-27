@@ -83,8 +83,8 @@
       deck.push({id:'trail_reason'+grade+'_'+deck.length,topic:'reason',grade,
         standard:deck[0].standard,text,answer,wrong:[x,y],hint,lessonVoice:true});
     }
-    // Mix each original card with three new ones, including on old saves.
-    const order=Array.from({length:8},(_,i)=>[i,8+3*i,9+3*i,10+3*i]).flat();
+    // Mix each original card with five new ones, including on old saves.
+    const order=Array.from({length:8},(_,i)=>[i,8+3*i,32+2*i,9+3*i,33+2*i,10+3*i]).flat();
     order.forEach((index,i)=>deck[index].nextIndex=order[(i+1)%order.length]);
   }
   extendReason(1,[
@@ -111,7 +111,23 @@
     ["There are 7 more cups than plates. There are 4 plates. How many cups are there?",11,4,7,"Start with the plates. Add the extra cups."],
     ["There are 3 fewer stones than shells. There are 9 shells. How many stones are there?",6,9,3,"Start with the shells. Take away the difference to find the stones."],
     ["There are 5 more cups than plates. There are 12 plates. How many cups are there?",17,12,5,"Start with the plates. Add the extra cups."],
-    ["There are 6 fewer stones than shells. There are 9 shells. How many stones are there?",3,9,6,"Start with the shells. Take away the difference to find the stones."]
+    ["There are 6 fewer stones than shells. There are 9 shells. How many stones are there?",3,9,6,"Start with the shells. Take away the difference to find the stones."],
+    ["There are 9 pears. There are 4 apples. How many more pears than apples are there?",5,9,4,"Match one pear to each apple. Count the extra pears."],
+    ["There are 12 spoons. There are 8 forks. How many fewer forks than spoons are there?",4,12,8,"Match one spoon to each fork. Count the extra spoons."],
+    ["There are 15 ducks. There are 7 frogs. How many more ducks than frogs are there?",8,15,7,"Match one duck to each frog. Count the extra ducks."],
+    ["There are 9 cups. There are 6 plates. How many fewer plates than cups are there?",3,9,6,"Match one cup to each plate. Count the extra cups."],
+    ["There are 12 shells. There are 5 stones. How many more shells than stones are there?",7,12,5,"Match one shell to each stone. Count the extra shells."],
+    ["There are 14 pears. There are 4 apples. How many fewer apples than pears are there?",10,14,4,"Match one pear to each apple. Count the extra pears."],
+    ["There are 17 spoons. There are 4 forks. How many more spoons than forks are there?",13,17,4,"Match one spoon to each fork. Count the extra spoons."],
+    ["There are 10 ducks. There are 8 frogs. How many fewer frogs than ducks are there?",2,10,8,"Match one duck to each frog. Count the extra ducks."],
+    ["There are 13 cups. There are 7 plates. How many more cups than plates are there?",6,13,7,"Match one cup to each plate. Count the extra cups."],
+    ["There are 17 shells. There are 6 stones. How many fewer stones than shells are there?",11,17,6,"Match one shell to each stone. Count the extra shells."],
+    ["There are 9 lemons. There are 5 peaches. How many more lemons than peaches are there?",4,9,5,"Match one lemon to each peach. Count the extra lemons."],
+    ["There are 12 lemons. There are 4 peaches. How many fewer peaches than lemons are there?",8,12,4,"Match one lemon to each peach. Count the extra lemons."],
+    ["There are 15 muffins. There are 4 cookies. How many more muffins than cookies are there?",11,15,4,"Match one muffin to each cookie. Count the extra muffins."],
+    ["There are 10 muffins. There are 8 cookies. How many fewer cookies than muffins are there?",2,10,8,"Match one muffin to each cookie. Count the extra muffins."],
+    ["There are 12 pears. There are 7 apples. How many more pears than apples are there?",5,12,7,"Match one pear to each apple. Count the extra pears."],
+    ["There are 14 spoons. There are 6 forks. How many fewer forks than spoons are there?",8,14,6,"Match one spoon to each fork. Count the extra spoons."]
   ]);
   extendReason(2,[
     ["Bloop puts 8 lemons in a basket. Crisp adds 4 lemons. They use 5 for lemonade. How many lemons are left?",7,12,8,"First 8 + 4 = 12. Then subtract 5."],
@@ -137,7 +153,23 @@
     ["There are 12 ducks in the pond. Then 4 swim away and 7 swim back. How many ducks are in the pond now?",15,8,16,"First 12 − 4 = 8. Then add 7."],
     ["Pip finds 4 red leaves, 6 gold leaves and 3 green leaves. How many leaves does Pip find in all?",13,10,14,"First 4 + 6 = 10. Then add 3."],
     ["Bloop has 10 coins. She spends 3 on juice and earns 5 at the stand. How many coins does she have now?",12,7,13,"First 10 − 3 = 7. Then add 5."],
-    ["There are 6 tents by the lake. The pals set up 3 more in the morning and 8 more at noon. How many tents are there now?",17,9,18,"First 6 + 3 = 9. Then add 8."]
+    ["There are 6 tents by the lake. The pals set up 3 more in the morning and 8 more at noon. How many tents are there now?",17,9,18,"First 6 + 3 = 9. Then add 8."],
+    ["Pip puts 7 muffins on a tray. Jammy adds 8 more. The pals eat 6. How many muffins are left?",9,15,10,"First 7 + 8 = 15. Then subtract 6."],
+    ["Crisp brings 18 carrots. He feeds 7 to rabbits and 5 to ponies. How many carrots are left?",6,11,7,"First 18 − 7 = 11. Then subtract 5."],
+    ["Jammy packs 5 pears, 8 apples and 4 peaches. How many pieces of fruit does she pack?",17,13,18,"First 5 + 8 = 13. Then add 4."],
+    ["There are 11 bees on a flower. Then 6 fly away and 8 land. How many bees are there now?",13,5,14,"First 11 − 6 = 5. Then add 8."],
+    ["The pals have 20 balloons. Then 5 pop and 9 float away. How many balloons are left?",6,15,7,"First 20 − 5 = 15. Then subtract 9."],
+    ["Bloop has 9 postcards. She buys 4 more and mails 7. How many postcards does she have left?",6,13,7,"First 9 + 4 = 13. Then subtract 7."],
+    ["Pip has 17 crackers. Pip eats 8 and gives 3 to Crisp. How many crackers does Pip have left?",6,9,7,"First 17 − 8 = 9. Then subtract 3."],
+    ["Jammy makes 6 sandwiches. Bloop makes 7 more. They pack 5 for a hike. How many still need packing?",8,13,9,"First 6 + 7 = 13. Then subtract 5."],
+    ["Crisp sees 3 blue boats, 9 red boats and 6 white boats. How many boats does he see in all?",18,12,19,"First 3 + 9 = 12. Then add 6."],
+    ["There are 14 shells in a bucket. Pip takes out 5 and puts in 3 new ones. How many shells are in the bucket now?",12,9,13,"First 14 − 5 = 9. Then add 3."],
+    ["Pip picks 8 flowers. Crisp picks 7 more. They give 3 to Bloop. How many flowers are left?",12,15,13,"First 8 + 7 = 15. Then subtract 3."],
+    ["Bloop has 16 sticks. She uses 7 to build a raft and finds 4 more. How many sticks does she have now?",13,9,14,"First 16 − 7 = 9. Then add 4."],
+    ["Pip draws 7 fish. Bloop draws 4 fish. Crisp draws 8 fish. How many fish do they draw in all?",19,11,20,"First 7 + 4 = 11. Then add 8."],
+    ["Bloop packs 19 cups. She sets 8 on a table and 5 on a blanket. How many cups are still packed?",6,11,7,"First 19 − 8 = 11. Then subtract 5."],
+    ["There are 15 birds in a tree. Then 9 fly away and 7 land. How many birds are in the tree now?",13,6,14,"First 15 − 9 = 6. Then add 7."],
+    ["Crisp has 13 stickers. He puts 4 on his bag and 6 on his book. How many stickers are left?",3,9,4,"First 13 − 4 = 9. Then subtract 6."]
   ]);
   A.TrailCards=decks;
 })(window.Arcade);

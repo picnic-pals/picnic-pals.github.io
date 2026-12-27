@@ -21,7 +21,11 @@
     const s=record(p,u.id), today=day();
     const due=s.due!=null && today>=s.due;
     s[outcome]++;
-    s.next=(index+1)%u.count;
+    s.next=u.nextIndex?u.nextIndex(index):(index+1)%u.count;
+    // Leave at least one eligible question even in a three-passage unit.
+    const span=Math.min(3,u.count-1);
+    const replay=(s.lastItems||[]).includes(index);
+    s.lastItems=[...(s.lastItems||[]),index].slice(-span);
     s.support=outcome!=='right';
     if(s.support){
       if(s.due!=null) s.due=today+1;
@@ -31,7 +35,7 @@
         const item=u.generate(index);
         if (!s.seen.some(n=>{const earlier=u.generate(n);return earlier.text===item.text && earlier.model===item.model;})) s.seen.push(index);
       }
-      if(due){
+      if(due && !replay){
         s.checks=(s.checks||0)+1;
         s.streak=(s.streak||0)+1;
         s.due=today+[2,7,14,30][Math.min(s.streak-1,3)];

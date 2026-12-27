@@ -56,8 +56,16 @@
     const ready=!supported && items>=4 && right.length>=.8*last.length &&
       (round || rows.slice(-2).every(solo));
     // A later date needs a fresh, independently solved example.
-    const retained=ready&&days>=2&&right.some((x,i)=>right.slice(0,i).filter(y=>y.day!==x.day).length>=3&&
-      right.slice(0,i).every(y=>x.skill!==y.skill||x.item!==y.item));
+    const retained=ready && days>=2 && last.some((x,i)=>{
+      if(!solo(x))return false;
+      const prior=last.slice(0,i);
+      const same=y=>x.skill===y.skill && x.item===y.item;
+      // A previous miss or model on this item makes it practice, not
+      // transfer. Allow older successes to rotate back into small decks.
+      if(prior.slice(-3).some(same) || prior.some(y=>same(y)&&!solo(y)))return false;
+      const earlier=prior.filter(y=>solo(y)&&y.day<x.day&&!same(y));
+      return new Set(earlier.map(y=>y.skill+'|'+y.item)).size>=3;
+    });
     const due=ready&&age(rows.at(-1))>=(retained?7:1);
     return {items,days,supported,ready,retained,due,correct:right.length,total:last.length};
   }
@@ -189,13 +197,15 @@
     if(!automatic(p,subject))return null;
     const rows=A.PracticeEvidence.recent(p);
     if(subject==='math'){
-      const work=rows.filter(x=>x.game==='math' &&
+      const work=rows.filter(x=>x.skill==='trail:reason' || x.skill==='third:steps' || x.game==='math' &&
         /^math:(Number bonds|Make Ten|Place value|compare:|Two steps)/.test(x.skill));
       const skill=work.at(-1)?.skill;
       if(!skill)return null;
       const group=skill.startsWith('math:compare:')?'math:compare:':skill;
       const current=work.filter(x=>x.skill.startsWith(group));
       const {support,ready}=sample(current);
+      // A missed story problem alone does not diagnose a calculation gap.
+      if(group==='trail:reason' || group==='third:steps')return ready?{skill:'missing'}:null;
       if(support)return {skill:'make10',support:true};
       if(!ready)return null;
       if(group==='math:compare:' || group==='math:Two steps')return {skill:'missing'};
