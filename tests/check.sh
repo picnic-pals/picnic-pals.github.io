@@ -18,6 +18,7 @@ node tests/story-pace.cjs
 node tests/domains.cjs
 node tests/secret-round.cjs
 node tests/secret-worlds.cjs
+node tests/starlight.cjs
 node tests/variety.cjs
 node tests/teaching.cjs
 node tests/clue-coach.cjs

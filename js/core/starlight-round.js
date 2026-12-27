@@ -22,7 +22,13 @@
   var TRIP = 'pp.starlightTrip', trip = null;
   try { trip = JSON.parse(sessionStorage.getItem(TRIP) || 'null'); } catch (e) {}
   var active = A.Store.active();
-  if (!trip || trip.stop !== stop || !trip.playerId || !active || trip.playerId !== active.id) {
+  function hasAllCharms(p) {
+    var worlds = ['meadow', 'lagoon', 'hills', 'woods', 'peaks', 'bay', 'caves'];
+    var s = (p && p.storySecrets) || {};
+    return worlds.every(function (id) { return !!(s[id] && s[id].charm); });
+  }
+  if (!trip || trip.stop !== stop || !trip.playerId || !active || trip.playerId !== active.id || !hasAllCharms(active)) {
+    try { sessionStorage.removeItem(TRIP); } catch (e) {}
     location.replace(A.ROOT + 'index.html?from=game#games'); return;
   }
   var P = active;
@@ -67,7 +73,11 @@
     }
     if (stop === 'foodfight') {
       var F = window.__foodfight, G2 = F && F.G;
-      return (G2 && G2.phase === 'done') || !!document.querySelector('.ff-results') ? 1 : 0;
+      // The unsupported-level screen also uses .ff-results, so only a real finished match counts.
+      if (!G2 || (G2.band && G2.band.supported === false)) return 0;
+      var notice = document.querySelector('.ff-results h2');
+      if (notice && /bigger deck/i.test(notice.textContent || '')) return 0;
+      return G2.phase === 'done' && (G2.flips || 0) > 0 ? 1 : 0;
     }
     return 0;
   }
@@ -105,6 +115,7 @@
     if (leaving) return; leaving = true;
     try { trip.done = !!isDone || !!trip.done; sessionStorage.setItem(TRIP, JSON.stringify(trip)); } catch (e) {}
     try { A.Voice.stop(); } catch (e) {}
+    restorePlacement();
     try { A.Store.save(); } catch (e) {}
     if (!window.__noNav) location.href = MAP;
   }
@@ -160,11 +171,43 @@
     try { button.focus({ preventScroll: true }); } catch (e) {}
   }
 
+  /* Unsupported grades (for example Grade 3) normally see "A bigger deck is growing!".
+     In a Starlight championship, offer the hardest supported deck instead, without changing saved placement. */
+  var placementSnap = null, altRound = false;
+  function placementOf(p) {
+    return JSON.stringify({ levels: p.levels || null, prog: p.prog || null, learn: p.learn || null, skills: p.skills || null });
+  }
+  function restorePlacement() {
+    if (!altRound || placementSnap == null) return;
+    var now = placementOf(P);
+    if (now === placementSnap) return;
+    var snap = JSON.parse(placementSnap);
+    if (snap.levels == null) delete P.levels; else P.levels = snap.levels;
+    if (snap.prog == null) delete P.prog; else P.prog = snap.prog;
+    if (snap.learn == null) delete P.learn; else P.learn = snap.learn;
+    if (snap.skills == null) delete P.skills; else P.skills = snap.skills;
+  }
+  function playableAlternative() {
+    if (stop !== 'foodfight') return;
+    var FF = window.__foodfight, G = FF && FF.G;
+    if (!G || !G.band || G.band.supported !== false) return;
+    if (placementSnap == null) placementSnap = placementOf(P);
+    altRound = true;
+    G.band = { id: 'g2', toddler: false, min: 21, max: 120, supported: true };
+    G.step = 2; G.stepQ = 2;
+    try { G.prof = null; } catch (e) {}
+    try { FF.next(); } catch (e) {}
+    restorePlacement();
+  }
+
   function boot() {
     document.body.appendChild(banner);
     document.body.classList.add('st-starlight-round');
+    playableAlternative();
     bannerText(); labelHome();
     setInterval(function () {
+      playableAlternative();
+      restorePlacement();
       bannerText(); labelHome();
       if (done() && !finishedAt) finishedAt = Date.now();
       var wait = stop === 'foodfight' ? 2600 : 1400;

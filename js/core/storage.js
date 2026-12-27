@@ -191,21 +191,23 @@
     // the player on this device that an import would replace (same id or same name), or null
     clash: function (p) { return A.Store.profiles().filter(function (q) { return q.id === p.id; })[0] || A.Store.profiles().filter(function (q) { return q.name.toLowerCase() === p.name.toLowerCase(); })[0] || null; },
     // add (or, if `replace` is given, replace that player with) an imported player
-    importPlayer: function (p, replace) { var d = D || load(); if (replace) { var i = d.profiles.indexOf(replace); p.id = replace.id; d.profiles[i] = p; } else { if (A.Store.get(p.id)) p.id = 'p_' + A.uid(); d.profiles.push(p); } save(); return p; },
+
+    importPlayer: function (p, replace) { try { sessionStorage.removeItem('pp.starlightTrip'); } catch (e) {} var d = D || load(); if (replace) { var i = d.profiles.indexOf(replace); p.id = replace.id; d.profiles[i] = p; } else { if (A.Store.get(p.id)) p.id = 'p_' + A.uid(); d.profiles.push(p); } save(); return p; },
     add: function (name, blob) {
       var p = blankProfile(String(name || '').trim().slice(0, 16) || 'Player', blob);
       if (A.Curriculum) A.Curriculum.ensure(p);
       (D || load()).profiles.push(p); save(); return p;
     },
     rename: function (id, name) { var p = A.Store.get(id); if (p && String(name).trim()) { p.name = String(name).trim().slice(0, 16); save(); } return p; },
-    remove: function (id) { var d = D || load(); d.profiles = d.profiles.filter(function (p) { return p.id !== id; }); if (d.activeId === id) d.activeId = null; save(); },
+    remove: function (id) { try { sessionStorage.removeItem('pp.starlightTrip'); } catch (e) {} var d = D || load(); d.profiles = d.profiles.filter(function (p) { return p.id !== id; }); if (d.activeId === id) d.activeId = null; save(); },
     resetProgress: function (id) {
+      try { sessionStorage.removeItem('pp.starlightTrip'); } catch (e) {}
       var d = D || load(), i = d.profiles.findIndex(function (p) { return p.id === id; }); if (i < 0) return;
       var old = d.profiles[i], p = blankProfile(old.name, old.blob); p.id = old.id; p.flags.preset = old.flags.preset; p.age = old.age; p.timerPace = old.timerPace; if (old.toddler) p.toddler = old.toddler; if (old.talk) p.talk = old.talk; p.unlocks.blobs[p.blob] = Date.now();
       startByAge(p);
       d.profiles[i] = p; save(); return p;
     },
-    resetAll: function () { try { localStorage.removeItem(KEY); } catch (e) {} D = null; load(); },
+    resetAll: function () { try { sessionStorage.removeItem('pp.starlightTrip'); } catch (e) {} try { localStorage.removeItem(KEY); } catch (e) {} D = null; load(); },
     // lastPlayed only. Prize play-days (weekly goal, friendship) are set in earnStars, so opening, visiting, or coloring does not count as a prize day.
     markPlayed: function (p) { p.lastPlayed = Date.now(); },
     /* stars: always go through here, so the never-spent total and the spendable star-bit wallet stay in step */

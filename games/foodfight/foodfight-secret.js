@@ -32,7 +32,12 @@
 
   function matchDone() {
     var G = FF.G;
-    return matches() > initialMatches || !!(G && G.phase === 'done') || !!document.querySelector('.ff-results');
+    // The unsupported-level screen also uses .ff-results. Only a real finished match earns the charm.
+    if (G && G.band && G.band.supported === false) return false;
+    var notice = document.querySelector('.ff-results h2');
+    if (notice && /bigger deck/i.test(notice.textContent || '')) return false;
+    if (matches() > initialMatches) return true;
+    return !!(G && G.phase === 'done' && (G.flips || 0) > 0);
   }
   function labelHome() {
     var h = document.getElementById('ffHome');

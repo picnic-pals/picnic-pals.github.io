@@ -166,7 +166,8 @@
     clearTrip();
     if (!trip.playerId || trip.playerId !== p.id) return { back: false, first: null };
     var first = null;
-    if (trip.done && STOPS.some(function (s) { return s.id === trip.stop; })) {
+    // Re-check the active player still has all 7 charms. A reset or replaced save awards nothing.
+    if (trip.done && unlocked(p) && STOPS.some(function (s) { return s.id === trip.stop; })) {
       var d = data(p);
       d.stops[trip.stop] = d.stops[trip.stop] || {};
       d.stops[trip.stop].plays = (d.stops[trip.stop].plays || 0) + 1;
@@ -257,6 +258,7 @@
       '<button type="button" class="st-btn st-btn-go" data-st-go>' + (done ? 'Play again!' : 'Let\'s go!') + '</button></div></div></div>', { prior: btn });
     d.el.querySelector('[data-st-back]').addEventListener('click', d.close);
     d.el.querySelector('[data-st-go]').addEventListener('click', function () {
+      if (!unlocked(p)) { d.close(); return; }
       sfxPop(); startTrip(s.id, p.id); save();
       try { A.Voice.stop(); } catch (e) {}
       location.href = s.url;
