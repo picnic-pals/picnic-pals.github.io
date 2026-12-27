@@ -178,3 +178,18 @@
 #makeTen .inchStrip {display:flex;justify-content:center;min-height:18px;margin:4px auto}
 #makeTen .inchStrip i {width:20px;height:18px;border-radius:3px;background:#fecc52;border:1px solid #824511;box-shadow:none}
 #makeTen .bossBuild ~ button:disabled {opacity:.55}
+
+#makeTen .shapeGame {flex:0 0 100%;min-width:0;font-size:17px}
+#makeTen .shapeTray {display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0}
+#makeTen.puzzle .shapeTray button {flex:0 0 46px;padding:4px;font-size:28px}
+#makeTen .shapeBlock {flex:0 1 170px;background:#afebda;border:3px solid #176658;box-shadow:0 5px #176658;border-radius:12px;padding:8px;font-weight:bold;color:#133f39}
+#makeTen .shapeTray svg {display:block;width:30px;height:30px;margin:0 auto}
+#makeTen.puzzle .shapeTray .shapeCake {flex:1 1 0;min-width:0;min-height:74px;font-size:clamp(14px,3vw,17px);color:#54270c;overflow-wrap:anywhere;border:3px solid #ab5617;border-radius:40%;background:radial-gradient(#ffe6a8 42%,#efaa40);box-shadow:0 4px #94420e}
+#makeTen.puzzle .shapeTray .shapeCake[aria-pressed=true] {background:#bdf5dc;border-color:#12634c;box-shadow:0 4px #12634c;transform:translateY(-5px)}
+#makeTen .shapeGame ~ button:disabled {opacity:.55}
+@media (prefers-reduced-motion:no-preference){
+  #makeTen .shapeBlock span {display:block;animation:stackPiece .22s ease-out}
+  #makeTen .shapeCake[aria-pressed=true] span {display:block;animation:flipCake .28s ease-out}
+  @keyframes stackPiece {from {transform:translateY(-9px)}}
+  @keyframes flipCake {from {transform:rotateX(120deg)}}
+}

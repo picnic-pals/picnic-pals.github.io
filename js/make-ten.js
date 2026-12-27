@@ -715,6 +715,64 @@
       const check=actions.lastElementChild;
       paint();
     }
+    function shapeGame(q,submit){
+      const tower=trail.world==='hills';
+      const options=A.shuffle([q.answer,...q.wrong]);
+      const panel=A.el('<div class="shapeGame"></div>');
+      const title=document.createElement('strong');
+      title.textContent=tower?'Choose a block to stack.':'Pick a pancake to serve.';
+      const tray=A.el('<div class="shapeTray"></div>');
+      panel.append(title,tray);
+      actions.append(panel);
+      function face(value){
+        const label=document.createElement('span');
+        label.textContent=value;
+        const shapes={
+          Circle:'<circle cx="18" cy="18" r="15"/>',
+          Square:'<rect x="4" y="4" width="28" height="28"/>',
+          Rectangle:'<rect x="1" y="9" width="34" height="18"/>',
+          Triangle:'<path d="M18 2L35 33H1Z"/>',
+          Pentagon:'<path d="M18 1L35 14L28 33H8L1 14Z"/>',
+          Hexagon:'<path d="M9 3H27L36 18L27 33H9L0 18Z"/>'
+        };
+        if(shapes[value])label.insertAdjacentHTML('afterbegin',
+          '<svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">'+shapes[value]+'</svg>');
+        return label;
+      }
+      function control(text,fn){
+        const b=document.createElement('button');
+        b.textContent=text;
+        b.onclick=fn;
+        tray.append(b);
+        return b;
+      }
+      let selected=-1;
+      if(tower){
+        const block=A.el('<output class="shapeBlock"></output>');
+        function move(by){
+          selected=(selected+by+options.length)%options.length;
+          block.replaceChildren(face(options[selected]));
+        }
+        control('‹',()=>move(-1)).setAttribute('aria-label','Previous block');
+        tray.append(block);
+        control('›',()=>move(1)).setAttribute('aria-label','Next block');
+        move(1);
+      }else{
+        options.forEach((value,i)=>{
+          const cake=control('',()=>{
+            selected=i;
+            for(const other of tray.children)other.setAttribute('aria-pressed',String(other===cake));
+            check.disabled=false;
+          });
+          cake.className='shapeCake';
+          cake.append(face(value));
+          cake.setAttribute('aria-pressed','false');
+        });
+      }
+      button(tower?'Stack':'Serve',()=>submit(options[selected]),'primary');
+      const check=actions.lastElementChild;
+      check.disabled=!tower;
+    }
     function puzzle(){
       const p=A.Store.active(),E=A.PracticeEvidence;
       const review=solved===0 && trail.puzzle.review;
@@ -781,7 +839,9 @@
           A.Voice.say([A.Hoops.wordPart(q.answer)],{kind:'prompt',bubble:false}):null;
         trailNext(puzzle,voice);
       }
-      if(trail.boss && (solved || trail.count===1) && ['measure','reason'].includes(topic)){
+      if(trail.boss && topic==='geometry' && ['hills','peaks'].includes(trail.world)){
+        shapeGame(q,submit);
+      }else if(trail.boss && (solved || trail.count===1) && ['measure','reason'].includes(topic)){
         buildAnswer(topic==='measure' && level<3,submit);
       }else A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>submit(value),'choice'));
       helpButton('Help me',hint);

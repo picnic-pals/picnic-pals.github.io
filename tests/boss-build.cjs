@@ -39,6 +39,34 @@ const assert=require('node:assert/strict');
     await tap('.trailNext');
     await page.waitForSelector('#makeTen',{state:'detached'});
   }
+  for(const world of ['hills','peaks'])for(const level of [1,2,3]){
+    const {answer,before}=await page.evaluate(([world,level])=>{
+      const A=Arcade,p=A.Store.active(),topic='geometry';
+      const prev=A.PracticeEvidence.trailHistory(p).findLast(x=>x.skill==='trail:geometry'&&x.level===level);
+      A.storyMath({boss:true,world,puzzle:{topic,level},count:1,answer(){},close(){}});
+      return {answer:A.TrailCards[topic+level][(prev?.sequence??-1)+1].answer,before:p.learn.practice.length};
+    },[world,level]);
+    for(const [width,height] of [[320,568],[844,390]]){
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(150);
+      const size=await page.locator('#makeTen').evaluate(e=>[e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]);
+      assert.deepEqual(size,[0,0],world+level+' at '+width);
+    }
+    const press=name=>page.locator('#makeTen').getByRole('button',{name,exact:true});
+    if(world==='hills'){
+      await press('Previous block').press('Enter');
+      for(let i=0;i<2 && !(await page.innerText('.shapeBlock')).includes(answer);i++)
+        await press('Next block').press('Enter');
+    }else{
+      assert.ok(await press('Serve').isDisabled());
+      await tap('.shapeCake');
+      await press(answer).tap();
+    }
+    assert.equal(await page.evaluate(()=>Arcade.Store.active().learn.practice.length),before);
+    await press(world==='hills'?'Stack':'Serve').tap();
+    await tap('.trailNext');
+    await page.waitForSelector('#makeTen',{state:'detached'});
+  }
   assert.deepEqual(errors,[]);
   console.log('Grade 1–3 boss builders passed');
  }finally{await browser.close()}
