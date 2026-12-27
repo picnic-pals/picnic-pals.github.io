@@ -1178,7 +1178,7 @@
     var go = function () { start(); };
     if (A.PlayTime && A.PlayTime.checkpoint) A.PlayTime.checkpoint().then(function (ok) { if (ok !== false) go(); }); else go();
   }
-  function leave(url) { V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
+  function leave(url) { if (A.returnFromSecret) return A.returnFromSecret(); V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
   function goHome() { if (meadow) return leave('../munch/index.html?mode=story&from=' + stop + '&to=' + A.Story2.current(P, 0)); leave(A.ROOT + 'index.html?from=game#games'); }
   function render() {
     frame();
