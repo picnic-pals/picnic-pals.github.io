@@ -45,7 +45,7 @@
       splats: 0, splatTotal: 0, parties: 0, giant: false };
     g.wildAt = g.rng() < .25 ? num(g, 3, 8) : -1;
     g.step = 1; g.stepQ = 1;
-    if (A.Progress && p && !p.guest && !g.band.toddler) { Object.defineProperty(g, 'prof', { value: p, enumerable: false, writable: true }); A.Progress.start(p, 'foodfight'); g.step = g.stepQ = A.Progress.level(p, 'foodfight'); }
+    if (g.band.supported && A.Progress && p && !p.guest && !g.band.toddler) { Object.defineProperty(g, 'prof', { value: p, enumerable: false, writable: true }); A.Progress.start(p, 'foodfight'); g.step = g.stepQ = A.Progress.level(p, 'foodfight'); }
     return g;
   }
   function card(v, suit, label) { return { value: v, suit: suit, label: label || String(v) }; }

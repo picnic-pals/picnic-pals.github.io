@@ -12,6 +12,7 @@ for attempt in {1..50}; do
 done
 kill -0 "$server"
 curl -fsS "$TEST_URL" >/dev/null
+node tests/foodfight-start.cjs
 node tests/learning.cjs
 node tests/learning-scenarios.cjs
 node tests/story-pace.cjs
