@@ -14,7 +14,7 @@
    - Guards: 2 misses in a row -> one rung down + an automatic picture hint; a 3rd -> a 2-choice guided item. A set of 5 under
      50% -> switch subject next round; twice on the bottom rung -> teach mode (the skill's intro plays again) + a grown-up flag.
      A guided item on the same skill on 2 different days -> a grown-up flag.
-   - Review: 1 question in 8 (about 1 round in 5 for round games) from a different mastered skill, never a look-alike of the
+   - Review: up to 1 question in 5 (about 1 round in 5 for round games) from a different mastered skill, never a look-alike of the
      current skill. Each reviewed skill has a timer that doubles after a right review and halves after a miss.
    - Mastery (labels, friends): theta >= the skill's top rung + 0.3 with accurate, varied independent work makes it "pending"; a right review on a
      LATER day makes it mastered.
@@ -24,7 +24,7 @@
   var C = A.Curriculum, Ln = A.Learn, Q = A.Questions, K = A.Coach;
   if (!C || !Ln || !Q) return;
   var CFG = { target: .78, story0: .90, story: .85, boss: .72, bossUp: 2, roundUp: 2, stretch: .35, slope: 1.8, off: .3, K0: .6, Kn: 10, Kmin: .08, warm: 15, gap: .15, subStep: .12,
-    upBand: .02, downBand: .10, maxDown: 2, set: 5, reviewEvery: 8, reviewRoundEvery: 5, mastPlus: .3, mastMin: 10, mastDistinct: 6, mastAccuracy: .85, stretchGap: 5, littleCeil: 2.5 };
+    upBand: .02, downBand: .10, maxDown: 2, set: 5, reviewEvery: 5, reviewRoundEvery: 5, mastPlus: .3, mastMin: 10, mastDistinct: 6, mastAccuracy: .85, stretchGap: 5, littleCeil: 2.5 };
   var SUBJ = { math: 1, reading: 1 };
   // look-alike skills: never reviewed right next to each other (associative interference; Math Academy, ADAPTIVE_PLAN 9.2)
   var LOOKALIKE = [['add10', 'sub10'], ['add20', 'sub20'], ['pk_more1', 'pk_less1'], ['pk_next20', 'pk_before20'], ['pk_next30', 'pk_before20'],
@@ -194,10 +194,9 @@
       const skill = p.skills[k.id];
       if (!skill) continue;
       const follow = skill.recall?.follow;
-      // The age seed skips earlier material. Do not turn that skip into
-      // an easy review during the opening set. Keep scheduled recall.
-      if(skill.placed && !skill.attempts && !follow && !s.mast[k.id] &&
-          s.entry && s.n<CFG.warm && A.Domains?.automatic(p,subj))continue;
+      // An age seed is not evidence. Reserve review slots for actual
+      // practice, pending checks or an explicit recovery follow-up.
+      if(skill.placed && !skill.attempts && !follow && !s.mast[k.id]?.since)continue;
       if (skill.status === 'mastered' && !s.mast[k.id] && !follow)
         s.mast[k.id] = { since: null, h: 1, due: today, done: 1 };
       if (follow) candidates[k.id] = follow;
@@ -427,7 +426,9 @@
     // A regular practice question can expose a gap before the next scheduled review.
     if (recheck && !review && s.mast[sid]) s.mast[sid].due = dayN() + 1;
     const skill = p.skills[sid], today = dayN(), top = topRung(subj,sid);
-    const previous=review && top && skill?.recall?.work?.findLast(x=>x[2]>=top.level && x[0]!=null);
+    // A short exclusion window keeps small decks playable. The final
+    // independent check must differ from the last three top-level items.
+    const previous=review && top && skill?.recall?.work?.filter(x=>x[2]>=top.level && x[0]!=null).slice(-3);
     const keyed = !hint && skill?.recall && observeWork(skill,o.key,ok,level);
     const work=skill?.recall?.work;
     const placing=calibrating(p,subj,s);
@@ -453,7 +454,7 @@
     // Placement is a starting point. It must pass the same evidence gate
     // before a later review can convert it to earned mastery.
     const ready = keyed && ok && top && level >= top.level && qualifies(skill,top.level);
-    const repeatedCheck=previous && previous[0]===skill.recall.work.at(-1)?.[0];
+    const repeatedCheck=previous && previous.some(x=>x[0]===work.at(-1)?.[0]);
     if (!proven && (!m || (m.done && skill.placed)) && ready && s.th >= top.d + CFG.mastPlus) {
       s.mast[sid] = {since:today, h:1, due:today+1, done:0};
       ev.pending = sid;
@@ -725,13 +726,13 @@
          !['pk','k'].includes(p.levels?.math) && (p.age==null || A.Age.of(p)>=6)) {
         // A new/age-unspecified profile can still be seeded at make-five.
         // Require distinct, recent independent answers before lifting that floor.
-        const recent=(A.PracticeEvidence?.recent(p)||[]).filter(x=>x.skill.startsWith('math:') || x.comparison).slice(-8);
+        const recent=(A.PracticeEvidence?.recent(p)||[]).filter(x=>x.skill.startsWith('math:') || x.comparison || x.skill==='trail:reason' || x.skill==='third:steps').slice(-8);
         const independent=recent.filter(x=>x.ok&&!x.help);
         const struggling=recent.slice(-3).filter(x=>!x.ok||x.help).length>=2;
         const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key) || (key==='math:compare:' && x.comparison)).map(x=>x.item)).size>=3;
         const add=bridge ? i===worlds[1][0] : ST.gameOf(p,i)!=='slugger';
         const arithmetic=boss?'missing':add?'a_ndbl':'s_noX';
-        const floor=ready('math:compare:')||ready('math:Two steps')?arithmetic:
+        const floor=ready('math:compare:')||ready('math:Two steps')||ready('trail:reason')||ready('third:steps')?arithmetic:
           ready('math:Place value')?'teen':ready('math:Number bonds')?'make10':null;
         const step=floor && rungOf('math',floor,0);
         if(step && !struggling && r.d<step.d && (carry || (recent.at(-1)?.ok && !recent.at(-1).help)) &&

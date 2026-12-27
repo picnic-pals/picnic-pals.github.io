@@ -91,21 +91,21 @@ const assert=require('node:assert/strict');
     for(const grade of [1,2]){
       const deck=A.TrailCards['reason'+grade],seen=new Set();
       let index=0;
-      for(let i=0;i<32;i++){
+      for(let i=0;i<48;i++){
         const q=deck[index];
         seen.add(q.text);
         if(i && q.lessonVoice){
           const [delta,n]=q.text.match(/\d+/g).map(Number);
-          const expected=grade===1?n+(q.text.includes(' fewer ')?-delta:delta):
+          const expected=grade===1 && index>=32?delta-n:grade===1?n+(q.text.includes(' fewer ')?-delta:delta):
             A.PicnicProblems.twoStepCard(index-8).answer;
           if(expected!==q.answer)issues.push(q.id);
         }
         index=q.nextIndex;
       }
-      if(seen.size!==32 || index!==0)issues.push('reason rotation '+grade);
+      if(seen.size!==48 || index!==0)issues.push('reason rotation '+grade);
     }
     const cards=Object.values(A.TrailCards).flat();
-    if(cards.length!==132)issues.push(cards.length);
+    if(cards.length!==164)issues.push(cards.length);
     for(const q of cards){
       const parts=q.lessonVoice?A.Voice.lessonParts(q.text):[q];
       if(!parts.every(part=>part.id&&A.Voice.ttsFor(part.id))||new Set([q.answer,...q.wrong]).size!==3||!q.standard)issues.push(q.id);
@@ -204,6 +204,6 @@ const assert=require('node:assert/strict');
   await tap('.domainSummary summary');
   assert.match(await page.innerText('.domainSummary'),/Measurement/);
   assert.deepEqual(errors,[]);
-  console.log('Story domains, seven worlds, 132 voiced cards, review, rotation and save passed');
+  console.log('Story domains, seven worlds, 164 voiced cards, review, rotation and save passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1;});
