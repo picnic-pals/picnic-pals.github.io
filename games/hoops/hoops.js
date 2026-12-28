@@ -611,7 +611,7 @@
   function checkWord() {
     var W0 = G.W, R = G.R, got = G.box.map(function (ti) { return G.letters[ti]; }).join(''), ok = got === W0.w;
     A.PracticeEvidence?.record(P, 'hoops', 'spelling', W0.w, ok, {
-      level: W0.stage || W0.o.stage, retry: W0.hint, help: W0.hint, clock:()=>W0.elapsed??null
+      choice: got, level: W0.stage || W0.o.stage, retry: W0.hint, help: W0.hint, clock:()=>W0.elapsed??null
     });
     G.log.push({ ev: 'check', w: W0.w, got: got, ok: ok });
     if (ok) {
@@ -645,7 +645,16 @@
     setMood('wink', 'oops', 'wobble');
     var later = !W0.hint && !W0.bonus && R.idx < R.goal - 1, res2 = K.wordDone(P, R, W0, false); A.Store.save();
     refreshTopPills({});
-    const cue=K.spellingCue(W0.w,got,W0.stage || W0.o.stage);
+    const stage=W0.stage || W0.o.stage;
+    const focus=stage===1 && !W0.hint && A.PracticeEvidence?.soundFocus(P,'Spell');
+    let cue=K.spellingCue(W0.w,got,stage);
+    if(focus && A.PracticeEvidence.contrastIndex(W0.w,got,-1)===focus.index &&
+        W0.w[focus.index]===focus.letter){
+      const letter=focus.letter.toUpperCase();
+      const anchor={a:'cat',e:'bed',i:'pig',o:'hot',u:'sun'}[focus.letter];
+      if(focus.index===1 && anchor!==W0.w)cue=letter+' as in '+anchor;
+      if(focus.index!==1)cue=(focus.index===0?'Start with ':'End with ')+letter;
+    }
     if (later) {
       const diff=Array.from(got, (letter,i)=>letter===W0.w[i] ? -1 : i).filter(i=>i>=0);
       const note=cardBanner(cue);

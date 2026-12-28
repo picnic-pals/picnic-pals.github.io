@@ -131,6 +131,67 @@
     return seen.size>=2 ? {pattern,seen} : null;
   }
   function mathFocus(p,topic){return focusFor(linked(p,'math'),topic)?.pattern;}
+  // Word Picnic has two valid letter matches. Only a conflict with a
+  // visible letter is a decoding signal. Missing the clue is ambiguous.
+  function contrastIndex(target,answer,blank){
+    if(!/^[a-z]{3}$/.test(answer))return -1;
+    const diff=[0,1,2].filter(i=>i!==blank && target[i]!==answer[i]);
+    return diff.length===1 ? diff[0] : -1;
+  }
+  function shortWord(w){
+    return /^[bcdfghjklmnpqrstvwxyz][aeiou][bcdfghjklmnpqstvwxz]$/.test(w);
+  }
+  function markSound(p,row,target,choice,contrast){
+    const spell=row.game==='hoops' && row.skill==='spelling' && row.level===1;
+    const blank=['word:first','word:middle','word:last'].indexOf(row.skill);
+    if(!spell && !(row.game==='word' && blank>=0))return;
+    if(!shortWord(target) || row.help || row.retry)return;
+    if(!row.ok){
+      const i=contrastIndex(target,choice,blank);
+      // Store just the position and expected letter, never the child's guess.
+      if(i>=0)row.sound=i+target[i];
+      return;
+    }
+    // Only close needs this item actually tested. A modeled word or an
+    // exact replay does not demonstrate transfer to a different word.
+    const recentRows=linked(p,'reading').filter(r=>r!==row).slice(-12);
+    if(recentRows.some(r=>r.link===row.link))return;
+    const checked=new Set();
+    for(const r of recentRows){
+      if(!r.sound)continue;
+      const i=Number(r.sound[0]);
+      if((spell || i===contrast) && target[i]===r.sound[1])checked.add(r.sound);
+    }
+    if(checked.size)row.checked=[...checked];
+  }
+  function soundFocus(p,format){
+    const rows=linked(p,'reading').slice(-12);
+    const pending=new Map();
+    const needs=new Set();
+    for(const r of rows){
+      if(r.help || r.retry)continue;
+      // Reading a word cannot discharge a spelling need or vice versa.
+      if(r.topic===format && Array.isArray(r.checked)){
+        for(const key of r.checked){
+          pending.delete(key);
+          needs.delete(key);
+        }
+      }
+      if(!r.sound)continue;
+      if(!pending.has(r.sound))pending.set(r.sound,new Set());
+      if(pending.get(r.sound).add(r.link).size>=2){
+        needs.delete(r.sound);
+        needs.add(r.sound);
+      }
+    }
+    const active=[...needs].at(-1);
+    if(!active)return null;
+    const index=Number(active[0]), letter=active[1];
+    return {index,letter,matches(w){
+      return shortWord(w) && w[index]===letter &&
+        !rows.some(r=>r.link===fingerprint(w));
+    }};
+  }
   function enabled(p){
     return !!p && !p.guest && !!A.Ladder?.on(p);
   }
@@ -234,7 +295,7 @@
     const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
     return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,choice=null,sequence=null,link=null,listened=null}={}){
+  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,choice=null,contrast=null,sequence=null,link=null,listened=null}={}){
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
@@ -246,6 +307,7 @@
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
       row.link=fingerprint(link.key);
       row.topic=link.topic;
+      if(link.topic==='Read'||link.topic==='Spell')markSound(p,row,item,choice,contrast);
       if(!ok && !help && !retry){
         const cue=arithmeticCue(link,choice);
         if(cue)row.pattern=cue.pattern;
@@ -368,5 +430,5 @@
     return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

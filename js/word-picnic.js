@@ -275,6 +275,11 @@
       }
       return line;
     }
+    function contrast(round){
+      const [base,,target,...others]=round;
+      const blank=[0,1,2].find(i=>base[i]!==target[i]);
+      return others.map(other=>A.PracticeEvidence.contrastIndex(target,other,blank)).find(i=>i>=0);
+    }
     function challenge(guided=false) {
       let retry=false, supported=false, clock=null, replay=false;
       const [word,,target,...others]=rounds[index];
@@ -325,7 +330,7 @@
       }
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
-          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,clock,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
+          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{choice:answer,contrast:contrast(rounds[index]),retry,clock,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
           if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
           const firstTry=!retry;
@@ -349,7 +354,10 @@
               const expected=document.createElement('u');
               expected.textContent=tile.textContent;
               tile.replaceChildren(expected);
-              note.textContent=keep+' “'+answer+'” has “'+answer[mismatch]+'” where we need “'+word[mismatch]+'”.';
+              const focus=A.PracticeEvidence.soundFocus(A.Store.active(),'Read');
+              const tip=focus && focus.index===mismatch && focus.letter===word[mismatch] ?
+                ['Keep the first letter.','Keep the middle vowel.','Keep the last letter.'][mismatch] : keep;
+              note.textContent=tip+' “'+answer+'” has “'+answer[mismatch]+'” where we need “'+word[mismatch]+'”.';
               if(voiced)A.Voice.say([{id:'teach_letters',text:'Look at the underlined letters. These letters need to match.'}],{kind:'tap',bubble:false});
             }else{
               note.textContent=answer+' fits the letters. '+hints[target];
@@ -547,7 +555,8 @@
     const weak=history.slice(-4).filter(x=>!x.ok||x.help).map(x=>x.skill);
     // Look beyond the current deck for an under-practiced sound.
     // Keep the first visit predictable and Free Play in full rotations.
-    if(history.length)rounds=bank;
+    const E=A.PracticeEvidence, focus=E.soundFocus(A.Store.active(),'Read');
+    if(history.length || focus)rounds=bank;
     const order=rounds.map((_,i)=>(i+cursor)%rounds.length);
     const recent=history.slice(-6);
     const practiced=new Set(recent.filter(x=>x.ok&&!x.help).map(x=>x.skill));
@@ -557,11 +566,18 @@
       if(!recent.length)return 0;
       return Number(weak.includes(skill))+Number(!practiced.has(skill));
     };
-    const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'word','reading');
+    const plan=E.planner(A.Store.active(),'word','reading');
     const score=i=>plan ? plan.rank(E.word(rounds[i][2])) : 0;
     const seen=new Set(recent.map(x=>x.item));
     const repeated=i=>Number(seen.has(E.wordFingerprint(rounds[i][2])));
     order.sort((a,b)=>repeated(a)-repeated(b)||priority(b)-priority(a)||score(b)-score(a));
+    // One new clue must actually contrast the missed letter. Keep due
+    // reviews ahead of it and leave the Free Play rotation untouched.
+    if(focus && score(order[0])<=0){
+      const at=order.findIndex(i=>!repeated(i) && score(i)>=0 &&
+        focus.matches(rounds[i][2]) && contrast(rounds[i])===focus.index);
+      if(at>0)order.unshift(order.splice(at,1)[0]);
+    }
     // Follow one focused example with a mix of sound positions.
     if(history.length){
       const used=new Set();
