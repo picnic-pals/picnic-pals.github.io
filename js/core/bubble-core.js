@@ -287,15 +287,23 @@
     // but partial words, replayed clues and corrections cannot advance a skill.
     if (!r.ok) {
       t.miss++;
-      if(t.miss>1 || t.practiceHelp){ s.fast=0; return ev; }
+      if(t.miss>1 || (t.practiceHelp && t.why!=='warmup')){ s.fast=0; return ev; }
       s.h5.push(0); if (s.h5.length > 5) s.h5.shift(); s.fast = 0;
       if (t.why !== 'warmup' && s.h5.filter(function (x) { return !x; }).length >= 3 && s.h5.length >= 5) { if (T.drop.day !== d) T.drop = { day: d, n: 0 }; if (T.drop.n < 2 && STEPS[t.step].ix > 0) { T.drop.n++; T.dropNext = true; ev.easier = true; s.h5 = []; } }
       if (bandOf(p) === 'T' || t.why === 'warmup') { if (t.why === 'warmup' && T.probe) { endProbe(p, T); ev.warmupDone = true; } }
-      return ev; }
-    t.got++; data(p).pops++;
-    if(t.got<t.need)return ev;
-    if(t.practiceHelp){ s.fast=0; return ev; }
-    var credit = first ? 1 : 0; s.n++; s.ok += credit; s.days[d] = 1; s.win.push(first ? 1 : 0); if (s.win.length > 20) s.win.shift(); if(first){ s.h5.push(1); if (s.h5.length > 5) s.h5.shift(); }
+      if(t.why==='warmup' || bandOf(p)==='T')return ev;
+    }else{
+      t.got++; data(p).pops++;
+      if(t.got<t.need || t.miss)return ev;
+      if(t.practiceHelp){
+        s.fast=0;
+        if(t.why==='warmup' && T.probe){endProbe(p,T);ev.warmupDone=true;}
+        return ev;
+      }
+    }
+    // Count the first miss immediately, even if the player then leaves.
+    // Only independent successes establish a new practice day.
+    var credit = first ? 1 : 0; s.n++; s.ok += credit; if(first)s.days[d] = 1; s.win.push(first ? 1 : 0); if (s.win.length > 20) s.win.shift(); if(first){ s.h5.push(1); if (s.h5.length > 5) s.h5.shift(); }
     if (s.back) { s.back.n++; s.back.ok += credit; }
     if (t.why === 'warmup' && T.probe) { var pr = T.probe; pr.n++; if (t.got >= t.need) { if (pr.n >= 2) { pr.right = pr.plan[pr.k]; pr.k++; pr.n = 0; if (pr.k >= pr.plan.length) { endProbe(p, T); ev.warmupDone = true; } } } return ev; }
     if (t.why === 'review') { var q = s; q.revOk = (q.revOk || 0) + (first ? 1 : 0); q.revN = (q.revN || 0) + 1; if (q.revN >= 6) { if (q.revOk / q.revN >= .8) q.gap = Math.min((q.gap || 0) + 1, GAPS.length - 1); else q.gap = 0; q.due = now() + GAPS[q.gap] * DAY; q.revOk = q.revN = 0; ev.reviewed = true; } return ev; }
