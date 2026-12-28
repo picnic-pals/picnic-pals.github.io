@@ -544,10 +544,10 @@
           good: function () { return mk(N); }, bad: function () { return mk(near(N, 0, L ? 9 : 5, [-2, -1, 1, 2])); } };
       } },
     { id: 'add20', name: 'Adding to 20', short: 'Addition within 20', strand: 'Add & subtract', std: '1.OA.6', grade: '1', sayFact: true,
-      levels: ['Sums 11–14', 'Sums 13–18'],
+      levels: ['Sums 11–14', 'Sums 13–20'],
       intro: { line: 'skill_add20', example: '<b>9 + 4</b>: make 10, then 3 more = <b>13</b>' },
       gen: function (L) {
-        var T = L ? rnd(13, 18) : rnd(11, 14);
+        var T = L ? rnd(13, 20) : rnd(11, 14);
         var mix = equalsMix(T, { max: 20, plus: true, minus: true, numeral: true, lo: 10, hi: 20 });
         return { text: 'Munch the equations that equal ' + em(T), hint: mix.mixed ? 'Look for adding or taking away that makes ' + T + '. Tip: make 10 first!' : 'Tip: make 10 first!', say: ['munch_rule_make', T],
           good: mix.good, bad: mix.bad };

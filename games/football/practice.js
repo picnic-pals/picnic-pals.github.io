@@ -35,6 +35,15 @@
         say=['bbq_how_many_dots'];
         hint='Count each row of five, then the extras.';
       }else if(q.pic||picture||!/^((What’s |What's )?\d+ [−+×-] (\d+|\?) ?(= \d+)?\??)$/.test(prompt))return;
+      const fact=E.fact(prompt);
+      if(fact?.topic==='Make Ten'){
+        const [small,big]=fact.key.split('+').map(Number);
+        hint='Move '+(10-big)+' from '+small+' to '+big+'. Add what’s left to 10.';
+      }else if(fact?.topic==='Subtract'){
+        const [whole,part]=fact.key.split('-').map(Number);
+        if(whole>10 && part>whole-10)
+          hint='Take away '+(whole-10)+' to reach 10. Then take away '+(part-(whole-10))+'.';
+      }
       if(!hint)hint=prompt.includes('=')?'Count up from the first number to the total.':
         /[−-]/.test(prompt)?'Start with the first number. Count back.':
         prompt.includes('×')?'Add equal groups.':'Start with the larger number. Count on.';

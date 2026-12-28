@@ -803,7 +803,7 @@
       var ok = all.filter(function (k) { return Ln.gl(k, 0) >= f; }); return ok.length ? ok : ['bb_where', 'bb_towin', 'bb_totie']; };
     // first-try answers in Bubble Pop (one per target) and Lemonade Stand (one per order) nudge the rating
     if (A.Bubble && A.Bubble.record && !A.Bubble.record._ladder) { var bRec = A.Bubble.record; A.Bubble.record = function (p, t, r) {
-      try { if (t && !t._lr && t.step && (!t.seq || !r?.ok || t.got+1===t.need)) {
+      try { if (t && !t._lr && t.step && (!r?.ok || (t.got||0)+1===(t.need||1))) {
         t._lr = 1;
         if(!t.practiceHelp && t.why!=='warmup')rateSide(p,t.step,t.sub ?? A.Bubble.state(p,t.step)?.sub,!!r?.ok);
       } } catch (e) {}

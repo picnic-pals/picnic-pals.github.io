@@ -67,6 +67,9 @@
     const q=String(text).replace(/^What[’']s /i,'').replace(/\s/g,'').replace('−','-');
     const bond=/^([1-9])\+\?=10$/.exec(q);
     if(bond)return {topic:'Number bonds',key:'bond:'+bond[1]};
+    const gap=/^([1-9])\+\?=(\d{1,2})$/.exec(q);
+    if(gap && +gap[2]>+gap[1] && +gap[2]<=20)
+      return {topic:'Missing addend',key:'gap:'+gap[1]+':'+gap[2]};
     const m=/^(\d{1,2})([+-])(\d{1,2})=?\??$/.exec(q);
     if(!m)return null;
     const a=+m[1], b=+m[3];
@@ -108,7 +111,10 @@
   // discharge a spelling need, or count an assisted correction as a solve.
   function planner(p,game,subject){
     const rows=linked(p,subject);
-    if(!rows.some(r=>r.game!==game))return null;
+    // Arcade rounds lose their local lists on reload. Keep rotating the
+    // child's recent facts even if this is the only game they play.
+    const arcade=['munch','baseball','football','bubble'].includes(game);
+    if(!rows.length || (!arcade && !rows.some(r=>r.game!==game)))return null;
     const today=A.today(), recent=new Set(), latest=new Map();
     rows.forEach((r,i)=>{
       if(r.day===today && i>=rows.length-3)recent.add(r.link);
@@ -133,6 +139,8 @@
       const fluent=days>=2 && report(p,r.skill,r.game,r.level,rows).next==='stretch';
       if(elapsed>=gap+(fluent?1:0))review.add(id);
     }
+    const local=new Set(arcade ? rows.filter(r=>r.game===game && r.day===today)
+      .slice(-10).map(r=>r.link) : []);
     const due=new Map();
     for(const i of latest.values()){
       const r=rows[i];
@@ -150,6 +158,8 @@
         const id=item.topic+':'+key;
         if(i!=null && !(latest.get(id)>i))return rows[i].day===today?1:2;
         if(frequent.has(id))return -1;
+        // Preserve delayed review and the game's own teaching overrides.
+        if(local.has(key) && !review.has(id))return -.25;
         return review.has(id)?0.5:0;
       },
       // Keep the game's preferred order and random tie breaking.
