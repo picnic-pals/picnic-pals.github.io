@@ -78,6 +78,24 @@ const assert=require('node:assert/strict');
   assert.deepEqual(await page.evaluate(()=>Arcade.Store.active().learn.practice.slice(-3)
     .map(x=>[x.skill,x.ok,x.help,x.retry])),[
     ['word:first',false,false,false],['word:first',true,true,true],['word:first',true,false,false]]);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#wordPicnic',{state:'detached'});
+  // Two independent middle-letter misses in Hoops should produce a new
+  // contrast in Story, without showing the answer or starting with help.
+  await page.evaluate(()=>{
+    const A=Arcade,p=A.Store.active();
+    for(const [word,choice] of [['bed','bid'],['hen','hin']])
+      A.PracticeEvidence.record(p,'hoops','spelling',word,false,{level:1,choice});
+    A.storyWords({...lesson,plan:{sounds:[]}});
+  });
+  const mask=await page.locator('#wordPicnic .swapModel span').last().textContent();
+  assert.equal(mask[1],'e');
+  const options=await page.locator('#wordPicnic section button').allTextContents();
+  assert.ok(options.some(w=>w[1]!=='e'));
+  assert.ok(!options.includes('bed') && !options.includes('hen'));
+  await press(options.find(w=>w[1]!=='e'));
+  assert.match(await page.locator('#wordPicnic small').innerText(),/Keep the middle vowel/);
+  assert.equal(await page.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active()).at(-1).sound),'1e');
   assert.deepEqual(errors,[]);
   console.log('Clue coach checks passed');
  }finally{await browser.close();}

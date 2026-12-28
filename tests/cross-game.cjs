@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
     page.on('pageerror',e=>errors.push(e.message));
     page.setDefaultTimeout(10000);
     await page.goto(process.env.TEST_URL||'http://127.0.0.1:8000/');
-    await page.tap('#bootPlay');
+    await page.locator('#bootPlay').evaluate(button=>{if(window.__brandBoot.isVisible())button.click();});
     await page.fill('#nkName','Trial');
     await page.tap('#nkAge button[aria-label="Age 6"]');
     await page.tap('#nkGo');
@@ -234,6 +234,37 @@ const assert=require('node:assert/strict');
       const words=E.planner(speller,'bubble','reading');
       checks.recognition=words.rank(E.word(w,true))===2 && words.rank(E.word(w))===0;
       checks.private=E.history(speller).every(r=>r.item!==w && r.link!==w);
+      {
+        const child=learner();
+        const read=(target,choice,extra={})=>E.record(child,'word','word:first',target,target===choice,
+          {choice,contrast:1,...extra});
+        const spell=(target,choice,extra={})=>E.record(child,'hoops','spelling',target,target===choice,
+          {choice,level:1,...extra});
+        read('mat','cat'); // Fits _at. Only the meaning is wrong.
+        spell('cat','act');
+        spell('hat','hot',{help:true});
+        spell('hat','hot',{retry:true});
+        checks.noGuess=E.history(child).every(r=>!r.sound);
+        read('mat','sit');
+        read('mat','sit');
+        checks.oneExample=!E.soundFocus(child,'Spell');
+        read('man','fin');
+        const saved=JSON.parse(JSON.stringify(child));
+        const f=E.soundFocus(saved,'Spell');
+        checks.letterFocus=f?.index===1 && f.letter==='a' && !f.matches('mat') &&
+          !E.soundFocus(learner(),'Spell') && !E.history(saved).some(r=>'choice' in r);
+        const fresh=H.nextWord(saved,H.newRound(saved));
+        checks.freshHoops=fresh.stage===1 && f?.matches(fresh.w);
+        read('pan','pan');
+        checks.readOnly=!E.soundFocus(child,'Read') && !!E.soundFocus(child,'Spell');
+        spell('rat','rat',{help:true});
+        spell('rat','rat');
+        checks.modelExcluded=!!E.soundFocus(child,'Spell');
+        spell('bat','bat');
+        checks.spellTransfer=!E.soundFocus(child,'Spell');
+        E.history(saved).forEach(r=>r.day=ago(15));
+        checks.soundExpiry=!E.soundFocus(saved,'Read');
+      }
       const vendor=learner();
       vendor.skills.add10={status:'mastered'};
       const money=S.track(vendor,'money');

@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
    p.on('pageerror',e=>errors.push(e.message));
    p.on('response',r=>{if(r.status()>=400 && r.url().includes('voice-tts')) errors.push(r.url());});
    await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8061/');
-   await p.click('#bootPlay');
+   await p.locator('#bootPlay').evaluate(button=>{if(window.__brandBoot.isVisible())button.click();});
    await p.fill('#nkName','Trial');
    await p.tap('#nkAge button[aria-label="Age 6"]');
    await p.tap('#nkGo');

@@ -733,7 +733,7 @@
     }
     return diff.length===1 ? 'Try '+word[a].toUpperCase()+' here' : 'Look at these letters';
   }
-  function draw(d, stage, R, plan) {
+  function draw(d, stage, R, plan, focus) {
     var seen = d.seen[stage] || (d.seen[stage] = []);
     var available = STAGES[stage].words.filter(function (o) { return !R.used[o.w]; });
     var normal = available.filter(function (o) { return !d.revisit[o.w]; });
@@ -746,7 +746,9 @@
     const last=R.slots[R.idx-1];
     const pattern=last && !last.ok && !last.hint && BY[last.w]?.stage===stage && spellingPattern(last.w,stage);
     const related=pattern && preferred.filter(x=>spellingPattern(x.w,stage)===pattern);
-    var o = pick(related?.length ? related : preferred);
+    // Preserve scheduled reviews, stage placement and the normal rotation.
+    const transfer=focus && preferred.filter(x=>focus.matches(x.w));
+    var o = pick(transfer?.length ? transfer : related?.length ? related : preferred);
     seen.push(o.w);
     return o;
   }
@@ -769,7 +771,8 @@
     for (var i = 0; i < R.retry.length; i++) if (R.retry[i].due <= R.idx) { var r = R.retry.splice(i, 1)[0]; return { w: r.w, o: BY[r.w], hint: true, stage: BY[r.w].stage }; }
     var a = A.Progress && p && !p.guest ? (A.Progress.sync(p, 'hoops', d.stage), A.Progress.ask(p, 'hoops')) : null, st = a ? Math.max(1, Math.min(MAXST, a.lvl)) : d.stage;
     var o = (!(a && a.warm) && review(d, st, R)) ||
-      draw(d,st,R,!a?.warm && A.PracticeEvidence?.planner(p,'hoops','reading'));
+      draw(d,st,R,!a?.warm && A.PracticeEvidence?.planner(p,'hoops','reading'),
+        st===1 && !a?.warm && A.PracticeEvidence?.soundFocus?.(p,'Spell'));
     R.used[o.w] = 1;
     d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
     return { w: o.w, o: o, hint: false, stage: o.stage, warm: !!(a && a.warm) };
