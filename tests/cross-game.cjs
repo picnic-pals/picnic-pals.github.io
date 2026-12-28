@@ -100,6 +100,88 @@ const assert=require('node:assert/strict');
       const clean=B.makeTarget(reader,R);
       while(clean.got<clean.need)pop(clean,true);
       checks.complete=E.history(reader).length===3 && E.history(reader).at(-1).ok && rs.side===start+2;
+      const spelling=B.state(reader,'e_spell');
+      checks.wordCredit=spelling.n===2 && spelling.ok===1 && spelling.fast===0;
+      const paused=B.makeTarget(reader,R);
+      pop(paused,true);
+      checks.noPartialCredit=spelling.n===2;
+      const quick=learner(), step=B.state(quick,'e_missing');
+      quick.age=7; quick.levels={math:'1'};
+      B.track(quick).learn=['e_missing'];
+      Object.assign(step,{status:'open',sub:2,n:9,ok:9,fast:9,days:{'2020-01-01':1}});
+      const easy=B.makeTarget(quick,{step:'e_missing',why:'learn'});
+      const event=B.record(quick,easy,{ok:true,ms:100},{});
+      checks.noSpeedMastery=!event.mastered && step.status==='open';
+      for(let i=0;i<18;i++)B.record(quick,{...easy,got:0},{ok:true,ms:100},{});
+      checks.noRepeatMastery=step.status==='open';
+      for(const text of ['duck','fish','ship','jump']){
+        B.record(quick,{...easy,got:0,say:['bp_missing',{text}]},{ok:true,ms:3000},{});
+      }
+      checks.variedMastery=step.status==='mastered';
+      for(const game of ['baseball','bubble','football','munch']){
+        const child=learner();
+        for(const text of ['5+7','3+4','3+6','4+4']){
+          const link=game==='munch'?E.match(text):E.fact(text);
+          E.record(child,game,'add10',text,true,{link});
+        }
+        const plan=E.planner(JSON.parse(JSON.stringify(child)),game,'math');
+        const identify=game==='munch'?E.match:E.fact;
+        checks[game+'Rotation']=plan.best(['7+5','3+4','6+5'],identify).join()==='6+5';
+      }
+      checks.gaps=E.fact('3 + ? = 8')?.key==='gap:3:8' && !E.fact('9 + ? = 3');
+      // Seed only the generator audit. Restore randomness for the UI.
+      const random=Math.random;
+      let seed=490;
+      const rng=()=> (seed= (Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
+      try{
+        Math.random=rng;
+        B.setRng(rng);
+        const totals=new Set(),boards=new Set(),popTotals=new Set(),facts=new Set();
+        let valid=true;
+        for(let i=0;i<700;i++){
+          for(const id of ['add20','sub20']){
+            const q=Q.make(id,1,{choices:4});
+            if(q.variant)continue;
+            const [a,b]=q.text.match(/\d+/g).map(Number);
+            const result=id==='add20'?a+b:a-b;
+            valid &&= result>=0 && result<=20 && +q.choices[q.answer].label===result &&
+              new Set(q.choices.map(c=>c.label)).size===4;
+            if(id==='add20'){totals.add(result);facts.add(E.question(q).key);}
+          }
+          const board=A.Curriculum.byId.add20.gen(1);
+          const goal=board.say[1];
+          boards.add(goal);
+          for(const good of [true,false]){
+            const label=(good?board.good():board.bad()).label;
+            const [x,y]=label.match(/\d+/g).map(Number);
+            const value=y==null?x:label.includes('+')?x+y:x-y;
+            valid &&= (value===goal)===good;
+          }
+          const t=B.STEPS.e_add.gen({sub:2});
+          const [x,y]=t.show.text.match(/\d+/g).map(Number);
+          const sum=t.show.text.includes('+')?x+y:x-y;
+          popTotals.add(sum);
+          valid &&= sum===t.good[0].v && sum<=20 && sum>0 && t.bad.every(c=>c.v!==sum);
+        }
+        checks.arithmetic=valid;
+        for(const [id,count] of [['a_mix',190],['s_mix',154]]){
+          const skill=A.Curriculum.byId[id], bank=skill.facts();
+          checks[id+'Size']=new Set(bank.map(f=>f.label)).size===count;
+          let teen=false, correct=true;
+          for(let j=0;j<250;j++){
+            const q=Q.make(id,0,{choices:4}), f=q.f;
+            if(!q.variant)correct &&= +q.choices[q.answer].label===f.v;
+            if(id==='a_mix' && Math.max(f.a,f.b)>10){
+              teen=true;
+              correct &&= q.hint.includes('Keep the ten') && !q.hint.includes('Move -');
+            }
+            const board=skill.gen(0);
+            correct &&= board.good().f.v===board.target && board.bad().f.v!==board.target;
+          }
+          checks[id+'Teaching']=correct && (id==='s_mix'||teen);
+        }
+        checks.coverage=[totals,boards,popTotals].every(set=>set.has(19)&&set.has(20)) && facts.size>=45;
+      }finally{Math.random=random;B.setRng(null);}
       const speller=learner(), round=H.newRound(speller);
       const w=H.STAGES[H.data(speller).stage].words[0].w;
       E.record(speller,'word','word:first',w,false);

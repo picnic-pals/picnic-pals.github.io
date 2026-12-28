@@ -167,7 +167,8 @@
   }
   function equationBoard(round,rule){
     return !rule.lib && rule.bd==null && !rule.wp &&
-      ['add10','sub10','make10','add20','sub20'].includes(round.skill?.id) &&
+      (['add10','sub10','make10','add20','sub20'].includes(round.skill?.id) ||
+        (rule.step===round.skill?.id && !!round.skill?.facts && rule.step!=='s_think')) &&
       (!rule.deckKind || rule.deckKind===round.skill.id);
   }
   function buildLevel(cont) {
@@ -202,9 +203,10 @@
       const transfer=pickable && !hard && !pl.round.review && !pl.round.guided &&
         !pl.round.tier && !pl.round.hint && equationBoard(pl.round,R) && E?.planner(pl.P,'munch','math');
       var seen = {}, ck = function (c) { return String((c.k || c.label || '') + (R && R.rhymes ? '' : '|' + (c.html || ''))); };
-      var fresh = function (fn) { var c, t = 0; do { c = fn(); } while (seen[ck(c)] && ++t < 12); seen[ck(c)] = 1; return c; };
+      var fresh = function (fn, defer) { var c, t = 0; do { c = fn(); } while (seen[ck(c)] && ++t < 12); if(!defer)seen[ck(c)] = 1; return c; };
       for (i = 0; i < nOk; i++) {
-        var g = fresh(R.good);
+        // Only reserve the snack the coach actually puts on the board.
+        var g = fresh(R.good,pickable);
         if (pickable) {
           let cands = [g, R.good(), R.good()].filter((c,k)=>!k || !seen[ck(c)])
             .map(c=>({key:c.label,cell:c}));
