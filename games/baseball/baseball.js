@@ -45,13 +45,43 @@
     var lv = GUEST[kind] || GUEST.medium; C.place(g, lv[0]); C.state(g, lv[0]).level = lv[1]; C.state(g, lv[0]).introduced = true; return g;
   }
   var SPEED = 1;                      // tests speed the animations up
+  var _rafs = new Set(), _fxTimers = new Set();
+  function isReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  function fxTimer(fn, ms) {
+    var id = setTimeout(function () { _fxTimers.delete(id); fn(); }, ms);
+    _fxTimers.add(id);
+    return id;
+  }
+  function fxCleanup() {
+    _rafs.forEach(function (id) { cancelAnimationFrame(id); });
+    _rafs.clear();
+    _fxTimers.forEach(function (id) { clearTimeout(id); });
+    _fxTimers.clear();
+    var fxEl = document.getElementById('fx');
+    if (fxEl) fxEl.innerHTML = '';
+    var tg = document.getElementById('trailG');
+    if (tg) tg.innerHTML = '';
+    var dg = document.getElementById('dustG');
+    if (dg) dg.innerHTML = '';
+  }
+  window.addEventListener('pagehide', fxCleanup);
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms / SPEED); }); }
   function tween(ms, fn, ease) {
+    if (isReducedMotion()) { fn(1); return Promise.resolve(); }
     ms = ms / SPEED;
+    if (ms <= 0) { fn(1); return Promise.resolve(); }
     return new Promise(function (res) {
       var t0 = performance.now();
-      function f(now) { var t = Math.min(1, (now - t0) / ms); fn(ease ? ease(t) : t); if (t < 1) requestAnimationFrame(f); else res(); }
-      if (ms <= 0) { fn(1); res(); } else requestAnimationFrame(f);
+      function f(now) {
+        var t = Math.min(1, (now - t0) / ms);
+        fn(ease ? ease(t) : t);
+        if (t < 1) { var id = requestAnimationFrame(function (n2) { _rafs.delete(id); f(n2); }); _rafs.add(id); }
+        else res();
+      }
+      var first = requestAnimationFrame(function (n1) { _rafs.delete(first); f(n1); });
+      _rafs.add(first);
     });
   }
   function eio(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
@@ -212,52 +242,76 @@
   var G = { phase: 'intro', inning: 1, half: 0, outs: 0, strikes: 0, pa: 0, halfRuns: 0, missLast: false, recentAt: [], scoreQ: {}, bonusN: 0, hitN: 0, walkoff: false, bases: [null, null, null], q: null, accept: false, busy: false, sel: -1, qT0: 0, voiceDone: false, over: false, t0: Date.now(), recent: [], pitchN: 0, clockT: null, timer: null };
   function bat() { return PL[G.half]; }
 
-  /* ---------- the ballpark (one SVG, 1600 × 900; extends past its box so wide/tall screens show more sky and grass) ---------- */
-  var VB = { x: 120, y: 66, w: 1360, h: 765 };   // the camera: a slightly zoomed-in view of the 1600 × 900 scene
-  var W = 1600, H = 900, HOME = { x: 800, y: 700 }, BASES = [{ x: 1085, y: 560 }, { x: 800, y: 432 }, { x: 515, y: 560 }], MOUND = { x: 800, y: 556 };
+  /* ---------- the ballpark (Concept B: Cider Mill Orchard Diamond + Starlight Stadium, 16:9 SVG) ---------- */
+  var VB = { x: 40, y: -15, w: 1520, h: 855 };
+  var W = 1600, H = 900, HOME = { x: 800, y: 706 }, BASES = [{ x: 1305, y: 562 }, { x: 800, y: 455 }, { x: 295, y: 562 }], MOUND = { x: 800, y: 556 };
   var PATH = [HOME, BASES[0], BASES[1], BASES[2], HOME];
-  var FIELDERS = [{ x: 430, y: 408 }, { x: 800, y: 378 }, { x: 1170, y: 408 }];
-  var FANCOL = ['#ffd6e3', '#d4f7e8', '#dcefff', '#fff6cf', '#eee6ff', '#ffe1cc', '#c9f2ff', '#ffc9d9'];
+  var FIELDERS = [{ x: 460, y: 392 }, { x: 800, y: 365 }, { x: 1140, y: 392 }];
+  function spectatorBlobs() {
+    var cast = (B && B.CAST && B.CAST.length) ? B.CAST.map(function (c) { return c.id; }) : ['strawberry', 'blueberry', 'corn', 'carrot', 'grapes', 'mochi', 'apple', 'banana', 'peach', 'watermelon'];
+    var activeBlob = P1 && P1.blob ? P1.blob : '';
+    var pool = cast.filter(function (id) { return id !== activeBlob; });
+    if (pool.length < 10) pool = cast;
+    return pool;
+  }
   function parkSVG() {
     var s = '<svg id="parkSvg" viewBox="' + VB.x + ' ' + VB.y + ' ' + VB.w + ' ' + VB.h + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>' +
-      '<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6fc2ff"/><stop offset="1" stop-color="#d4f0ff"/></linearGradient>' +
-      '<linearGradient id="gGrass" x1="0" y1="350" x2="0" y2="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6fcf73"/><stop offset="1" stop-color="#4fb85a"/></linearGradient>' +
-      '<radialGradient id="gDirt" cx="50%" cy="70%" r="70%"><stop offset="0" stop-color="#f6d4a0"/><stop offset="1" stop-color="#e5b77c"/></radialGradient>' +
-      '<radialGradient id="gSun"><stop offset="0" stop-color="#fffbd1"/><stop offset=".7" stop-color="#ffe066"/><stop offset="1" stop-color="#ffc93c"/></radialGradient></defs>';
-    s += '<rect x="-3000" y="-3000" width="7600" height="3001" fill="#6fc2ff"/><rect x="-3000" y="0" width="7600" height="340" fill="url(#gSky)"/>';
-    // sun + clouds
-    s += '<g class="sun" transform="translate(1440 92)"><g class="rays">';
-    for (var i = 0; i < 12; i++) s += '<rect x="-7" y="-92" width="14" height="30" rx="7" fill="#ffd23c" opacity=".8" transform="rotate(' + i * 30 + ')"/>';
-    s += '</g><circle r="54" fill="url(#gSun)"/><circle cx="-17" cy="-6" r="5" fill="#4a3b6b"/><circle cx="17" cy="-6" r="5" fill="#4a3b6b"/><path d="M-16 12 Q0 26 16 12" stroke="#4a3b6b" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-30" cy="10" rx="9" ry="5" fill="#ff9fb8" opacity=".7"/><ellipse cx="30" cy="10" rx="9" ry="5" fill="#ff9fb8" opacity=".7"/></g>';
-    [[150, 70, 1], [520, 40, .8], [1120, 60, .9], [-260, 90, .9], [1850, 50, 1]].forEach(function (c, k) {
-      s += '<g class="cloud c' + k + '" transform="translate(' + c[0] + ' ' + c[1] + ') scale(' + c[2] + ')"><ellipse cx="0" cy="20" rx="80" ry="26" fill="#fff"/><ellipse cx="-36" cy="6" rx="38" ry="30" fill="#fff"/><ellipse cx="22" cy="-4" rx="46" ry="38" fill="#fff"/></g>';
+      '<linearGradient id="gSkyDay" x1="0" y1="-400" x2="0" y2="260" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7bc6f7"/><stop offset="1" stop-color="#cbeeff"/></linearGradient>' +
+      '<linearGradient id="gSkyStar" x1="0" y1="-400" x2="0" y2="260" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#191642"/><stop offset="1" stop-color="#3c2f73"/></linearGradient>' +
+      '<linearGradient id="gBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b8" stop-opacity=".68"/><stop offset="1" stop-color="#fff4b8" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="gLoaded" cx="50%" cy="52%" r="48%"><stop offset="0" stop-color="#ffe066" stop-opacity=".42"/><stop offset="65%" stop-color="#ffb830" stop-opacity=".18"/><stop offset="100" stop-color="#ffb830" stop-opacity="0"/></radialGradient></defs>';
+    s += '<rect x="-2400" y="-1200" width="6400" height="1600" fill="url(#gSkyDay)"/>';
+    s += '<rect class="sky-bleed-star" x="-2400" y="-1200" width="6400" height="1600" fill="url(#gSkyStar)"/>';
+    s += '<rect x="-2400" y="680" width="6400" height="1600" fill="#7ab248"/>';
+    s += '<image id="bgDay" href="art/stadium-orchard-day.jpg" x="-40" y="-88" width="1680" height="822" preserveAspectRatio="none"/>';
+    s += '<image id="bgStarlight" href="art/stadium-orchard-starlight.jpg" x="-40" y="-88" width="1680" height="822" preserveAspectRatio="none"/>';
+    s += '<g class="orch-clouds">';
+    [[340, 22, .72, 'oc0'], [840, 10, .62, 'oc1'], [1260, 34, .68, 'oc2']].forEach(function (c) {
+      s += '<g class="orch-cloud ' + c[3] + '" transform="translate(' + c[0] + ' ' + c[1] + ') scale(' + c[2] + ')" opacity=".42"><ellipse cx="0" cy="18" rx="74" ry="20" fill="#fffdf6"/><ellipse cx="-30" cy="6" rx="34" ry="24" fill="#fffdf6"/><ellipse cx="24" cy="0" rx="40" ry="28" fill="#fffdf6"/></g>';
     });
-    // pennants + stands + crowd of tiny blobs
-    s += '<path d="M-3000 150 H4600" stroke="#fff" stroke-width="3" opacity=".8"/>';
-    for (var px = -400; px < 2000; px += 60) s += '<path d="M' + px + ' 150 l30 0 l-15 26z" fill="' + ['#ff8fb1', '#ffd23c', '#8fe3c0', '#9fd2ff', '#c9b2ff'][((px + 400) / 60) % 5] + '"/>';
-    s += '<rect x="-3000" y="176" width="7600" height="150" fill="#6f7fd0"/>';
-    for (var r = 0; r < 4; r++) s += '<rect x="-3000" y="' + (184 + r * 36) + '" width="7600" height="6" fill="#8796e0"/>';
-    s += '<g id="crowd">';
-    for (var row = 0; row < 3; row++) for (var fx = -380 + (row % 2) * 18; fx < 1990; fx += 36) {
-      var col = FANCOL[(Math.abs(fx * 7 + row * 13)) % FANCOL.length], y = 204 + row * 38, d = ((fx * 13 + row * 7) % 100) / 100;
-      s += '<g class="fan" style="--d:' + (d * 1.6).toFixed(2) + 's"><g transform="translate(' + fx + ' ' + y + ')"><path d="M-14 12 C-16 -10 16 -10 14 12Z" fill="' + col + '" stroke="#00000014" stroke-width="2"/><circle cx="-5" cy="0" r="2.3" fill="#4a3b6b"/><circle cx="5" cy="0" r="2.3" fill="#4a3b6b"/><path d="M-4 5 Q0 8 4 5" stroke="#4a3b6b" stroke-width="1.6" fill="none"/></g></g>';
+    s += '</g>';
+    s += '<g class="sl-stars">';
+    [[260, 18, 4, 0], [420, 44, 3, .6], [620, 14, 4.5, 1.1], [760, 38, 3.2, .3], [920, 22, 4, 1.5], [1160, 42, 3.5, .9], [1310, 16, 4.2, 1.9], [520, 62, 2.8, 1.3], [1020, 56, 3, .4]].forEach(function (st) {
+      s += '<circle class="sl-star" cx="' + st[0] + '" cy="' + st[1] + '" r="' + st[2] + '" fill="#fff6bf" style="--d:' + st[3] + 's"/>';
+    });
+    s += '</g>';
+    s += '<g class="sl-lights">' +
+      '<polygon class="sl-beam b0" points="165,20 265,20 560,540 220,540" fill="url(#gBeam)"/>' +
+      '<polygon class="sl-beam b1" points="515,72 595,72 860,520 540,520" fill="url(#gBeam)"/>' +
+      '<polygon class="sl-beam b2" points="1010,72 1090,72 1060,520 740,520" fill="url(#gBeam)"/>' +
+      '<polygon class="sl-beam b3" points="1335,20 1435,20 1380,540 1040,540" fill="url(#gBeam)"/>' +
+      '</g>';
+    s += '<g class="bunting-sway b1" opacity=".88"><path d="M585 206 Q790 258 996 206" fill="none" stroke="#fff6d6" stroke-width="2.5" opacity=".75"/>';
+    for (var b1 = 0; b1 < 9; b1++) {
+      var bx1 = 608 + b1 * 44, by1 = 213 + Math.sin((b1 + .5) / 9 * Math.PI) * 24;
+      s += '<polygon points="' + (bx1 - 12) + ',' + by1 + ' ' + (bx1 + 12) + ',' + by1 + ' ' + bx1 + ',' + (by1 + 22) + '" fill="' + ['#ff7899', '#ffd23c', '#74d6a8', '#7ac2ff', '#c5a6ff'][b1 % 5] + '" opacity=".88"/>';
     }
     s += '</g>';
-    // outfield wall + foul poles
-    s += '<rect x="-3000" y="318" width="7600" height="36" fill="#2f8f5b"/><rect x="-3000" y="316" width="7600" height="6" fill="#ffd23c"/>';
-    [[430, '330'], [800, '400'], [1170, '330']].forEach(function (m) { s += '<text x="' + m[0] + '" y="345" font-size="20" font-weight="700" fill="#fff" opacity=".9" text-anchor="middle" font-family="sans-serif">' + m[1] + '</text>'; });
-    s += '<rect x="-3000" y="354" width="7600" height="3000" fill="url(#gGrass)"/>';
-    for (var st = 0; st < 10; st++) s += '<rect x="-3000" y="' + (354 + st * 60) + '" width="7600" height="30" fill="#fff" opacity=".05"/>';
-    s += '<rect x="86" y="200" width="10" height="154" fill="#ffd23c"/><rect x="1504" y="200" width="10" height="154" fill="#ffd23c"/>';
-    // infield
-    s += '<path d="M800 790 L1190 556 Q800 300 410 556 Z" fill="url(#gDirt)"/>';
-    s += '<path d="M800 668 L1036 556 L800 466 L564 556 Z" fill="#62c46a"/><path d="M800 668 L1036 556 L800 466 L564 556 Z" fill="#fff" opacity=".06"/>';
-    s += '<path d="M800 700 L1508 354 M800 700 L92 354" stroke="#fff" stroke-width="5" opacity=".9"/>';
-    s += '<ellipse cx="800" cy="556" rx="56" ry="22" fill="#e9bd83"/><rect x="784" y="550" width="32" height="7" rx="2" fill="#fff"/>';
-    s += '<ellipse cx="800" cy="704" rx="110" ry="44" fill="#ecc28a"/>';
-    s += '<rect x="712" y="684" width="60" height="44" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/><rect x="828" y="684" width="60" height="44" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>';
-    s += '<path d="M786 696 H814 V706 L800 714 L786 706 Z" fill="#fff" stroke="#d8c7a8" stroke-width="2"/>';
-    BASES.forEach(function (b, k) { s += '<g class="base-g b' + k + '" transform="translate(' + b.x + ' ' + b.y + ')"><rect class="base" x="-15" y="-15" width="30" height="30" rx="4" fill="#fff" stroke="#d8c7a8" stroke-width="2.5" transform="rotate(45)"/></g>'; });
+    s += '<g class="bunting-sway b2" opacity=".88"><path d="M996 206 Q1125 244 1255 198" fill="none" stroke="#fff6d6" stroke-width="2.5" opacity=".75"/>';
+    for (var b2 = 0; b2 < 6; b2++) {
+      var bx2 = 1018 + b2 * 40, by2 = 208 + Math.sin((b2 + .5) / 6 * Math.PI) * 18;
+      s += '<polygon points="' + (bx2 - 11) + ',' + by2 + ' ' + (bx2 + 11) + ',' + by2 + ' ' + bx2 + ',' + (by2 + 20) + '" fill="' + ['#ffd23c', '#74d6a8', '#ff7899', '#c5a6ff', '#7ac2ff'][b2 % 5] + '" opacity=".88"/>';
+    }
+    s += '</g>';
+    var seats = [
+      [118, 298, 48, 0.0], [174, 308, 50, 0.45], [224, 316, 48, 0.9], [150, 340, 54, 0.25], [352, 344, 48, 0.7],
+      [1248, 344, 48, 0.15], [1376, 316, 48, 0.6], [1426, 308, 50, 1.05], [1482, 298, 48, 0.4], [1450, 340, 54, 0.85]
+    ];
+    var pals = spectatorBlobs();
+    s += '<g id="crowd">';
+    seats.forEach(function (st, idx) {
+      var palId = pals[idx % pals.length];
+      var palSvg = B && B.svg ? B.svg({ blob: palId, color: 'classic', outfit: 'none', expr: 'happy' }) : '';
+      s += '<g class="fan-pal" style="--d:' + st[3].toFixed(2) + 's"><g transform="translate(' + st[0] + ' ' + st[1] + ')">' +
+        '<g transform="translate(' + (-st[2] / 2) + ' ' + (-st[2]) + ')"><svg width="' + st[2] + '" height="' + st[2] + '" viewBox="0 0 120 120" overflow="visible">' + palSvg + '</svg></g></g></g>';
+    });
+    s += '</g>';
+    s += '<ellipse class="loaded-aura" cx="800" cy="566" rx="560" ry="155" fill="url(#gLoaded)"/>';
+    BASES.forEach(function (b, k) {
+      s += '<g class="base-g b' + k + '" transform="translate(' + b.x + ' ' + b.y + ')">' +
+        '<ellipse class="base-ring" cx="0" cy="2" rx="34" ry="16"/>' +
+        '<rect class="base" x="-14" y="-10" width="28" height="20" rx="4" fill="#fffdf7" fill-opacity="0" stroke="none"/></g>';
+    });
     s += '<g id="dustG"></g><g id="fielders"></g><g id="runners"></g><g id="pitcherG"></g><g id="batterG"></g><g id="swingFx"></g><g id="trailG"></g><g id="ballG"><ellipse id="ballShadow" rx="12" ry="5" fill="#2d2547" opacity="0"/><g id="ball" opacity="0"><g id="ballSpin"><circle r="13" fill="#fff" stroke="#d9d2c4" stroke-width="2"/><path d="M-7 -10 Q-2 0 -7 10 M7 -10 Q2 0 7 10" stroke="#ff5a6e" stroke-width="2.4" fill="none" stroke-linecap="round"/></g></g></g>';
     return s + '</svg>';
   }
@@ -281,10 +335,17 @@
     sv.setAttribute('class', cls + ' x-' + (expr || 'happy'));
   }
   function syncBaseGlow() {
+    var count = 0;
     for (var k = 0; k < 3; k++) {
+      var on = !!(G && G.bases && G.bases[k]);
+      if (on) count++;
       var bg = svg.querySelector('.base-g.b' + k);
-      if (bg) bg.classList.toggle('occupied', !!(G && G.bases && G.bases[k]));
+      if (bg) { bg.classList.toggle('occupied', on); bg.classList.toggle('lit', on); }
     }
+    var loaded = count === 3;
+    park.classList.toggle('bases-loaded', loaded);
+    var bbEl = $('#basesBadge');
+    if (bbEl) bbEl.hidden = !loaded;
   }
   function pulseBase(idx) {
     if (idx < 0 || idx > 2) return;
@@ -348,10 +409,79 @@
   setPitcher();
   var fielders = FIELDERS.map(function (f, k) { var g = actor($('#fielders'), B.svg({ blob: ['blueberry', 'apple', 'corn'][k], color: 'grape', outfit: 'cap', expr: 'happy' }), 70, { cls: 'fielder' }); place(g, f.x, f.y); return g; });
   var batter = null, batEl = null;
+  var STADIUM_MODE = 'day';
+  function isStarlightMode() { return STADIUM_MODE === 'starlight'; }
+  function setStadiumMode(mode) {
+    STADIUM_MODE = mode === 'starlight' ? 'starlight' : 'day';
+    var on = STADIUM_MODE === 'starlight';
+    park.classList.toggle('starlight', on);
+    if (document.body) document.body.classList.toggle('bb-starlight', on);
+    var sb = $('#stadiumBtn');
+    if (sb) {
+      sb.classList.toggle('is-starlight', on);
+      sb.setAttribute('aria-pressed', on ? 'true' : 'false');
+      sb.setAttribute('aria-label', on ? 'Switch to Daytime Orchard Diamond (N)' : 'Switch to Starlight Stadium (N)');
+    }
+  }
+  function initStadiumMode() {
+    var starParam = /[?&]starlight=(?:slugger|1|true)\b/i.test(location.search || '');
+    var starBody = !!(document.body && document.body.classList.contains('st-starlight-round'));
+    setStadiumMode((starParam || starBody) ? 'starlight' : 'day');
+  }
+  initStadiumMode();
+
+  var _cineSkip = null;
+  function skipCinematic() {
+    if (_cineSkip) { var fn = _cineSkip; _cineSkip = null; fn(); return true; }
+    return false;
+  }
+  function showCinematic(opts) {
+    opts = opts || {};
+    var el = $('#cinematic');
+    if (!el || isReducedMotion() || /[?&]nointro=1(?:&|$)/.test(location.search || '')) return Promise.resolve();
+    skipCinematic();
+    el.className = 'bb-cinematic' + (isStarlightMode() ? ' starlight-cine' : '');
+    el.innerHTML = '<div class="cine-av">' + (opts.art || '') + '</div>' +
+      '<div class="cine-txt"><span class="cine-kicker">' + A.esc(opts.kicker || '') + '</span>' +
+      '<span class="cine-title">' + A.esc(opts.title || '') + '</span>' +
+      '<span class="cine-skip">Tap or press Space to skip</span></div>';
+    el.hidden = false;
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        _cineSkip = null;
+        el.hidden = true;
+        el.innerHTML = '';
+        el.removeEventListener('click', finish);
+        resolve();
+      }
+      _cineSkip = finish;
+      el.addEventListener('click', finish);
+      fxTimer(finish, (opts.ms || 1550) / SPEED);
+    });
+  }
+
+  function chaseFielder(idx, to) {
+    var f = fielders[idx], base = FIELDERS[idx];
+    if (!f || !base) return Promise.resolve();
+    var tx = lerp(base.x, Math.max(240, Math.min(1360, to.x)), 0.58);
+    var ty = lerp(base.y, Math.max(335, Math.min(480, to.y)), 0.58);
+    return tween(420, function (t) {
+      place(f, lerp(base.x, tx, t), lerp(base.y, ty, t) - Math.abs(Math.sin(t * Math.PI * 2)) * 10);
+    }, eout).then(function () {
+      B.anim(f.firstChild, 'hop', 420);
+      return wait(220);
+    }).then(function () {
+      return tween(460, function (t) { place(f, lerp(tx, base.x, t), lerp(ty, base.y, t)); }, eio);
+    });
+  }
+
   function newBatter(walkIn) {
     if (batter) batter.remove();
     var pl = bat();
-    batter = actor($('#batterG'), blobOf(pl, { expr: 'bat' }), 180, { cls: 'batter' });   // food friends hold their own bat in the 'batting' pose
+    batter = actor($('#batterG'), blobOf(pl, { expr: 'bat' }), 180, { cls: 'batter locked-in' });
     batEl = document.createElementNS(NS, 'g'); batEl.setAttribute('class', 'bat'); batEl.style.display = 'none';
     batEl.innerHTML = '<path d="M-6 -4 L10 -5 L112 -11 Q124 -10 124 0 Q124 10 112 11 L10 5 L-6 4 Z" fill="#e0a868" stroke="#a8743a" stroke-width="2.5"/><rect x="-10" y="-6" width="20" height="12" rx="4" fill="#4a3b6b"/><path d="M30 -5 L100 -9" stroke="#fff" stroke-width="2" opacity=".5"/>';
     batter.appendChild(batEl); setBat(-118);
@@ -360,7 +490,12 @@
   }
   function setBat(a) { batEl._a = a; batEl.setAttribute('transform', 'translate(50 -66) rotate(' + a.toFixed(1) + ')'); }
   function swing(hit, kind) {
-    FX.whoosh(); B.anim(batter.firstChild, 'swing', 420); swingFx(hit, kind);
+    FX.whoosh();
+    if (batter && batter.firstChild) {
+      batter.firstChild.classList.remove('locked-in');
+      B.anim(batter.firstChild, kind === 'hr' ? 'bat-flip' : 'swing', kind === 'hr' ? 850 : 420);
+    }
+    swingFx(hit, kind);
     return tween(170, function (t) { setBat(lerp(-118, hit ? 8 : 40, t)); }, eout).then(function () { return wait(hit ? 120 : 260); })
       .then(function () { return tween(260, function (t) { setBat(lerp(hit ? 8 : 40, 70, t)); }); });
   }
@@ -437,7 +572,7 @@
   }
   function scoreRun(pl, r) {
     pl.runsBy[G.inning - 1] = (pl.runsBy[G.inning - 1] || 0) + 1; renderBoard();
-    SFX.star(); popText('+1 RUN!', HOME.x, HOME.y - 126, 'run');
+    SFX.star(); popText('+1 RBI!', HOME.x, HOME.y - 134, 'run rbi');
     setExpr(r, 'cheer'); B.anim(r.firstChild, 'jump', 600); dustAt(HOME.x, HOME.y + 8, 4, '#ffe98a');
     return wait(400).then(function () { return tween(320, function (t) { r.setAttribute('opacity', 1 - t); }); }).then(function () { r.remove(); });
   }
@@ -466,12 +601,18 @@
   function pct(x, y) { return 'left:' + ((x - VB.x) / VB.w * 100).toFixed(2) + '%;top:' + ((y - VB.y) / VB.h * 100).toFixed(2) + '%'; }
   function popText(t, x, y, cls) { var e = A.el('<span class="pop ' + (cls || '') + '" style="' + pct(x, y) + '">' + A.esc(t) + '</span>'); $('#fx').appendChild(e); setTimeout(function () { e.remove(); }, 1400); }
   function fireworks(n) {
-    for (var k = 0; k < n; k++) (function (k) {
-      setTimeout(function () {
-        var x = 200 + Math.random() * 1200, y = 60 + Math.random() * 180, col = ['#ffd23c', '#ff8fb1', '#8fe3c0', '#9fd2ff', '#c9b2ff', '#ff9f4a'][k % 6], box = A.el('<div class="fw" style="' + pct(x, y) + '"></div>');
-        for (var i = 0; i < 18; i++) { var a = i / 18 * Math.PI * 2, d = 50 + Math.random() * 60; box.insertAdjacentHTML('beforeend', '<i style="--dx:' + (Math.cos(a) * d).toFixed(0) + 'px;--dy:' + (Math.sin(a) * d).toFixed(0) + 'px;background:' + col + '"></i>'); }
-        $('#fx').appendChild(box); FX.boom(); setTimeout(function () { box.remove(); }, 1500);
-      }, k * 380 / SPEED);
+    if (isReducedMotion()) return;
+    var count = Math.min(12, Math.max(1, n || 4));
+    for (var k = 0; k < count; k++) (function (k) {
+      fxTimer(function () {
+        var fxEl = $('#fx'); if (!fxEl) return;
+        var x = 220 + Math.random() * 1160, y = 36 + Math.random() * 170;
+        var palette = isStarlightMode() ? ['#ffe359', '#ff7fb0', '#7af2c2', '#82c8ff', '#d0a8ff', '#ff9f4a'] : ['#ffd23c', '#ff8fb1', '#8fe3c0', '#9fd2ff', '#c9b2ff', '#ff9f4a'];
+        var col = palette[k % palette.length], box = A.el('<div class="fw" style="' + pct(x, y) + '"></div>');
+        var sparks = isStarlightMode() ? 20 : 16;
+        for (var i = 0; i < sparks; i++) { var a = i / sparks * Math.PI * 2, d = 52 + Math.random() * 62; box.insertAdjacentHTML('beforeend', '<i style="--dx:' + (Math.cos(a) * d).toFixed(0) + 'px;--dy:' + (Math.sin(a) * d).toFixed(0) + 'px;background:' + col + '"></i>'); }
+        fxEl.appendChild(box); FX.boom(); fxTimer(function () { box.remove(); }, 1450);
+      }, k * 320 / SPEED);
     })(k);
   }
   function crowd(on, big) { var c = $('#crowd'); c.classList.toggle('cheer', on); if (on) { FX.cheer(big); clearTimeout(c._t); c._t = setTimeout(function () { c.classList.remove('cheer'); }, (big ? 3200 : 1800) / SPEED); } }
@@ -999,7 +1140,18 @@
       banner(bText, 'hit ' + z.k, z.k === 'hr' ? 2800 : 1400);
       popText(z.k === 'hr' ? (loaded ? '4 runs! Over the wall!' : 'Over the wall!') : 'To ' + FIELD[to.x < 700 ? 0 : to.x > 900 ? 2 : 1] + '!', to.x, Math.max(190, to.y - 40), 'dir');
       var flight = fly(to, peak, ms, sc, false, z.k, fOpt);
-      if (z.k !== 'hr') flight = flight.then(function () { var f = fielders[to.x < 700 ? 0 : to.x > 900 ? 2 : 1]; B.anim(f.firstChild, 'hop', 500); });
+      if (z.k !== 'hr') {
+        var fIdx = to.x < 700 ? 0 : to.x > 900 ? 2 : 1;
+        chaseFielder(fIdx, to);
+      } else if (loaded) {
+        park.classList.remove('grand-slam'); void park.offsetWidth; park.classList.add('grand-slam');
+        fxTimer(function () { park.classList.remove('grand-slam'); }, 1500);
+        popText('GRAND SLAM! +4 RBI!', HOME.x, 340, 'slam');
+        fireworks(isStarlightMode() ? 10 : 7);
+        crowd(true, true);
+      } else if (isStarlightMode()) {
+        fireworks(5);
+      }
       var pre = bq === 'where' ? flight.then(function () { return runQuestion(z, null, true); }) : Promise.resolve();
       return pre.then(function () {
         var adOpt = bq === 'where' ? { extra: false } : (z.k === 'hr' ? { hr: true } : null);
@@ -1039,7 +1191,12 @@
     }).then(function () {
       FX.aww();
       if (rightCaught) { setExpr(batter, 'happy'); B.anim(batter.firstChild, 'jump', 550); }
-      else { setExpr(batter, 'oops'); B.anim(batter.firstChild, 'wobble', 550); setTimeout(function () { setExpr(batter, 'bat'); }, 750 / SPEED); }
+      else {
+        setExpr(batter, 'oops');
+        if (batter && batter.firstChild) B.anim(batter.firstChild, 'dust-off', 650);
+        popText('Nice swing! Next pitch!', HOME.x, HOME.y - 128, 'encourage');
+        fxTimer(function () { setExpr(batter, 'bat'); }, 750 / SPEED);
+      }
       var hEl = $('#qHint'); if (hEl) hEl.hidden = true;
       var outTxt = 'Out ' + G.outs + (G.outs >= maxOuts() ? '' : ' of ' + maxOuts());
       var right = q && !q.bonus && q.choices && q.choices[q.answer] ? q.choices[q.answer].label : '';
@@ -1116,6 +1273,15 @@
       if (G.inning === 1 || TWO) M.charge();
       // the very first inning of a solo game does not wait for the inning call-out: the first question comes straight up
       var quick = !TWO && !STORYB && G.inning === 1;
+      if (G.inning === 1 && !G.walkupShown) {
+        G.walkupShown = true;
+        showCinematic({
+          kicker: isStarlightMode() ? 'STARLIGHT STADIUM' : 'NOW BATTING',
+          title: pl.name + ' steps up!',
+          art: blobOf(pl, { expr: 'cheer' }),
+          ms: 1550
+        });
+      }
       return Promise.all([newBatter(true), quick ? Promise.resolve() : sayWait(voice, 7000)]).then(function () { return quick ? null : wait(200); }).then(scoreQuestion).then(nextPitch);
     });
   }
@@ -1184,7 +1350,15 @@
     }).join('') + '</div><h4>' + E('🏆') + ' Family high scores</h4>' + boardHTML(PL.map(function (p) { return p.P.id; }));
     for (var s1 = 0; s1 < res[0].stars + (res[1] ? res[1].stars : 0); s1++) setTimeout(SFX.star, 400 + s1 * 300);
     G.result = { res: res.map(function (r) { return { name: r.pl.name, runs: r.runs, stars: r.stars, newBest: r.newBest }; }), winner: winner, them: RIVALON ? them : null, outcome: soloRes, walkoff: G.walkoff };
-    return wait(1200).then(function () {
+    var celeb = soloRes !== 'loss'
+      ? (fireworks(isStarlightMode() ? 8 : 4), crowd(true, true), showCinematic({
+          kicker: isStarlightMode() ? 'STARLIGHT CHAMPIONSHIP' : 'BALLGAME!',
+          title: (res[0] && res[0].pl ? res[0].pl.name : 'Slugger') + ' shines!',
+          art: res[0] && res[0].pl ? blobOf(res[0].pl, { expr: 'cheer' }) : '',
+          ms: 1850
+        }))
+      : wait(900);
+    return celeb.then(function () {
       return UI.card({ tag: 'Final score', title: title, html: html, sub: sub, btn: btn, voice: voice, cls: 'celebrate bbend' + (soloRes ? ' ' + soloRes : ''), confetti: soloRes !== 'loss', sfx: soloRes === 'loss' ? 'soft' : undefined, minMs: 900 });
     }).then(function () {
       var chain = Promise.resolve();
@@ -1237,6 +1411,8 @@
     var k = e.key;
     if (k === 'm' || k === 'M') { M.toggle(); musicBtn(); return; }
     if (k === 'r' || k === 'R') { G.practiceClock=null; G.repeatedPrompt=true; if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); } return; }
+    if (k === 'n' || k === 'N') { e.preventDefault(); SFX.tap(); setStadiumMode(isStarlightMode() ? 'day' : 'starlight'); return; }
+    if ((k === ' ' || k === 'Enter' || k === 'Escape') && _cineSkip) { e.preventDefault(); skipCinematic(); return; }
     if (k === 'Escape') { e.preventDefault(); UI.confirm({ title: 'Stop this game?', sub: 'You can play again any time.', yes: 'Stop', no: 'Keep playing' }).then(function (y) { if (y) { V.stop(); M.stop(); if (A.returnFromSecret) return A.returnFromSecret(); location.href = STORYB ? MAPURL : 'index.html'; } }); return; }
     if (!G.q || !G.accept) { if (k === ' ' || k === 'Enter') e.preventDefault(); return; }
     var n = G.q.choices.length;
@@ -1247,6 +1423,8 @@
   });
   function musicBtn() { var b = $('#musicBtn'); b.classList.toggle('off', S.music === false); b.setAttribute('aria-label', S.music === false ? 'Music is off (M)' : 'Music is on (M)'); }
   $('#musicBtn').addEventListener('click', function () { M.toggle(); musicBtn(); });
+  var stadiumBtn = $('#stadiumBtn');
+  if (stadiumBtn) stadiumBtn.addEventListener('click', function () { SFX.tap(); setStadiumMode(isStarlightMode() ? 'day' : 'starlight'); });
   $('#speakBtn').addEventListener('click', function () { G.practiceClock=null; G.repeatedPrompt=true; if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); });
   // instant-start-1209: solo opens straight on the field; 2 Players is one tap away here
   var twoBtn = $('#twoBtn');
@@ -1276,6 +1454,9 @@
     enterPassageAsk: function () { if (G.q && G.q.passage) enterPassageAsk(G.q); },
     enterPassageRead: function () { if (G.q && G.q.passage) enterPassageRead(G.q, true); },
     fitCards: fitCards, renderQuestion: renderQuestion,
+    setStadiumMode: setStadiumMode, getStadiumMode: function () { return STADIUM_MODE; },
+    skipCinematic: skipCinematic, triggerFireworks: fireworks, syncBaseGlow: syncBaseGlow,
+    isReducedMotion: isReducedMotion, fxCleanup: fxCleanup,
 
     set speed(v) { SPEED = v; }, get speed() { return SPEED; },
     scoreQ: scoreQuestion, sbPic: sbPic, runQ: runQuestion,   // v2p1a test hooks (+ quality1: runQ for the base-running picture)
