@@ -53,6 +53,29 @@
         else if(topic==='Number bonds' && A.Domains.grade(last)>=2)topic='Place value';
       }
     }
+    // Fresh, independent work in one arithmetic skill can replace a
+    // starter lesson. A weak comparison or a family override still wins.
+    const D=A.Domains;
+    if(D?.automatic(p,'math') && math>=1 && !comparisons.length && !openingHelp &&
+        ['Number bonds','Place value'].includes(topic)){
+      const related=rows.filter(x=>['Operations','Place value'].includes(D.domain(x.skill)));
+      const last=related.at(-1);
+      if(last && !last.help && last.ok && D.grade(last.skill,last.level)>=3 &&
+         !D.profile(related).supported && D.sample(related.filter(x=>
+           x.skill===last.skill && x.level===last.level)).ready)topic='Compare groups';
+    }
+    // Grade 3 starts with equal groups. Use a model on difficulty, not a
+    // reset to making ten. Keep existing comparison remediation in place.
+    const groups=['Multiply','Share equally','Make groups'];
+    const groupRow=x=>groups.some(name=>x.skill==='math:'+name);
+    const groupWork=rows.filter(groupRow);
+    if(D?.placement(p,'math')===3 && !review && !support(compare) &&
+        !p.guest && A.Store.settings.placement!==false){
+      const facts=rows.filter(x=>x.skill==='ff:g3:muldiv'||x.skill==='third:facts'||groupRow(x));
+      openingHelp=D.profile(facts).supported;
+      topic=groups[(groupWork.length+Math.floor(groupWork.length/12))%3];
+      if(openingHelp && groupWork.length)topic=groupWork.at(-1).skill.slice(5);
+    }
     const sounds=rows.filter(x=>/^word:(first|middle|last)$/.test(x.skill));
     const last=sounds.slice(-6);
     const independent=last.filter(x=>x.ok&&!x.help);
@@ -82,7 +105,7 @@
     const guide=openingHelp || A.PracticeEvidence.lessonSupport(p,topic) ||
       (support('math:'+topic)&&!recent('math:'+topic).at(-1)?.help);
     return {topic,guide,
-      sounds,read,level,stories,offset:recent('math:'+topic).length};
+      sounds,read,level,stories,offset:groups.includes(topic)?groupWork.length:recent('math:'+topic).length};
   }
   // The two Meadow paths borrow the grade decks without advancing
   // another world. A visit is cosmetic, only the actual answers count.

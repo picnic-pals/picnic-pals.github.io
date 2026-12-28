@@ -24,6 +24,7 @@ node tests/secret-worlds.cjs
 node tests/starlight.cjs
 node tests/variety.cjs
 node tests/teaching.cjs
+node tests/continuity.cjs
 node tests/clue-coach.cjs
 node tests/spaced-practice.cjs
 node tests/make-ten.cjs

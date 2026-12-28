@@ -160,7 +160,7 @@
     let solved=0;
     let basket;
     const jam=trail?.world==='meadow';
-    function trailNext(next,voice){
+    function trailNext(next,voice,groupPractice=false){
       solved++;
       if(jam){
         basket.querySelector('.jamBlob')?.remove();
@@ -178,7 +178,13 @@
         else {
           const p=A.Store.active();
           const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved);
-          const fresh=transfer && A.TrailPractice.plan(p);
+          // Only a clean run earns the final two-step application. A model
+          // or correction gets a fresh problem in the same format first.
+          if(groupPractice && transfer && solved===trail.count-1 && A.TrailCards?.reason3){
+            trail.puzzle={topic:'reason',level:3};
+            return puzzle();
+          }
+          const fresh=!groupPractice && transfer && A.TrailPractice.plan(p);
           if(fresh && fresh.topic!==trail.plan.topic && !fresh.guide){
             trail.changed=true;
             startTopic(fresh);
@@ -433,8 +439,9 @@
     }
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.
-    function baskets(mode, round, solo) {
+    function baskets(mode, round, solo, retrying=false) {
       const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6],[2,3],[3,5],[4,2],[3,3],[2,5],[4,6]];
+      round%=examples.length;
       const [groups,size]=examples[round];
       const total=groups*size;
       const sharing=mode===1, packing=mode===2;
@@ -496,9 +503,17 @@
       function finish() {
         actions.replaceChildren();
         equation(expression+' = '+target);
-        prompt([groups+' groups of '+size+' make '+total+' apples in all.',
+        const feedback=prompt([groups+' groups of '+size+' make '+total+' apples in all.',
           total+' apples shared across '+groups+' baskets gives '+size+' apples in each basket.',
           total+' apples packed in groups of '+size+' fill '+groups+' baskets.'][mode]);
+        if(trail){
+          // Count one academic response per snack. Keep the Free Play
+          // follow-up about units outside the Story turn budget.
+          return trailNext(()=>{
+            const next=neededHint || !solo ? mode : (mode+1)%3;
+            baskets(next,round+1,true);
+          },feedback,true);
+        }
         if(sharing){
           prompt('Jammy says, “Everyone gets '+size+' apples!” '+total+' ÷ '+groups+' = '+size+'.');
           dialog.querySelector('p').insertAdjacentHTML('afterbegin','<span class="host cheering" aria-hidden="true">'+A.Blobs.svg({blob:'strawberry',expr:'cheer'})+'</span>');
@@ -525,19 +540,20 @@
         });
       }
       function ask() {
-        const note=observe(title,expression,!solo);
+        const note=observe(title,expression,!solo,retrying);
         actions.replaceChildren();
         prompt(question);
         const distractor=mode===0?groups+size:sharing?groups:size;
         const options=[target,target+1,distractor===target || distractor===target+1?target-1:distractor];
         A.shuffle(options).forEach(value=>button(value,()=>{
           note(value===target);
+          if(trail)trail.answer(value===target);
           if(value!==target) neededHint=true;
           signal(value===target?'correct':'miss');
-          if(value===target) meaning();
-          else prompt(clue[mode]);
+          if(value===target) return trail ? finish() : meaning();
+          prompt(clue[mode]);
         },'choice'));
-        if(solo) helpButton('Help me',()=>baskets(mode,round,false));
+        if(solo) helpButton('Help me',()=>baskets(mode,round,false,neededHint));
       }
       function step() {
         served.clear();
@@ -678,6 +694,8 @@
     else if(trail)startTopic(trail.plan);
     else menu();
     function startTopic({topic,offset,guide}){
+      const mode=['Multiply','Share equally','Make groups'].indexOf(topic);
+      if(mode>=0)return baskets(mode,offset||0,!(guide || (solved===0 && trail.pace?.support)));
       const lesson=lessons.find(l=>l.name===topic);
       if(lesson)practice(lesson,opening(lesson,offset),guide || (solved===0 && trail.pace?.support));
       else if(topic==='Two steps')twoSteps();
