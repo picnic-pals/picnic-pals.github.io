@@ -269,9 +269,21 @@
   // which bubbles match: any (toddler free pops), a sequence (next one), or a good content key
   function matches(t, c) { if (t.any) return true; if (t.seq) return t.seq[t.got] && t.seq[t.got].key === c.key; return t.good.some(function (g) { return g.key === c.key; }); }
   /* ---------- answers → rules ---------- */
-  var RULE = { min: 20, acc: .85, days: 2 }, RULE_E = { min: 24, acc: .85, days: 2 }, STEADY = { min: 40, acc: .80, days: 3 }, KEEPGOING = { min: 90, acc: .60, days: 7 };   // keep-going: a kid who keeps trying moves on (with review later)
+  var RULE = { min: 20, acc: .85, days: 2 }, RULE_E = { min: 24, acc: .85, days: 2 }, STEADY = { min: 40, acc: .80, days: 3 }, RECOVERY = { min: 90, days: 7 };
   function acc(s) { return s.n ? s.ok / s.n : 0; }
-  function ready(id, s) { var R = STEPS[id].band === 'E' ? RULE_E : RULE, dn = Object.keys(s.days).length, a = acc(s); return (s.n >= R.min && a >= R.acc && dn >= R.days) || (s.n >= STEADY.min && a >= STEADY.acc && dn >= STEADY.days) || (s.n >= KEEPGOING.min && a >= KEEPGOING.acc && dn >= KEEPGOING.days); }
+  function ready(id, s) {
+    const rule=STEPS[id].band==='E' ? RULE_E : RULE;
+    const days=Object.keys(s.days).length;
+    const accuracy=acc(s);
+    // Rest and rotate difficult kinds separately. Persistence alone cannot
+    // earn mastery. Allow strong recent work to recover from early misses.
+    const recent=(s.win||[]).slice(-20);
+    const correct=recent.filter(x=>x===1).length;
+    if(recent.length===20 && correct<16)return false;
+    return (s.n>=rule.min && accuracy>=rule.acc && days>=rule.days) ||
+      (s.n>=STEADY.min && accuracy>=STEADY.acc && days>=STEADY.days) ||
+      (s.n>=RECOVERY.min && days>=RECOVERY.days && recent.length===20 && correct>=17);
+  }
   function subUp(s) { s.ldays = {}; s.N = (s.N || 0) + s.n; s.sub = (s.sub || 0) + 1; s.n = 0; s.ok = 0; s.days = {}; s.fast = 0; s.win = []; }   // a new level inside a kind: counts start again
   function master(p, id, how) { var s = sst(p, id); s.status = 'mastered'; s.placed = false; s.by = how; s.at = now(); s.gap = 0; s.due = now() + GAPS[0] * DAY; delete s.back; fill(p, track(p), LAD[bandOf(p)]); }
   /* one pop on a target: r = { ok (it matched), ms }. Returns events. A corrected target stays practice. */
