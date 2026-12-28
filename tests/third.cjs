@@ -69,6 +69,15 @@ const assert=require('node:assert/strict');
      Third.score(reader,tiny,0,'right');
      if(reader.third.units.compareStories.checks!==1)throw Error('small deck stalled');
      const steps=ThirdUnits.find(x=>x.id==='steps'),order=new Set();
+     for(let i=0;i<steps.count;i++){
+       const p={};
+       Third.score(p,steps,i,'miss');
+       const follow=JSON.parse(JSON.stringify(p)).third.units.steps.next;
+       if(Math.floor(i/24)!==Math.floor(follow/24) || steps.generate(i).answer===steps.generate(follow).answer)throw Error('bad follow-up '+i);
+       Third.score(p,steps,follow,'right');
+       if(p.third.units.steps.next!==steps.nextIndex(i))throw Error('rotation lost');
+     }
+     if(!steps.coach(0,12).includes('all the pears') || !steps.coach(48,6).includes('one basket'))throw Error('miss coaching');
      let pos=0;
      for(let i=0;i<72;i++){order.add(pos);pos=steps.nextIndex(pos);}
      if(order.size!==72 || pos!==0)throw Error('two-step rotation');

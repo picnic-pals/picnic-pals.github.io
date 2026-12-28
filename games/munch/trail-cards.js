@@ -171,5 +171,79 @@
     ["There are 15 birds in a tree. Then 9 fly away and 7 land. How many birds are in the tree now?",13,6,14,"First 15 − 9 = 6. Then add 7."],
     ["Crisp has 13 stickers. He puts 4 on his bag and 6 on his book. How many stickers are left?",3,9,4,"First 13 − 4 = 9. Then subtract 6."]
   ]);
+  // Use the relationship being practiced, not the player's chosen answer,
+  // to find a different example. No new player data is needed.
+  function strategy(q){
+    if(q.topic==='measure')return ['','length','ruler','area'][q.grade];
+    if(q.topic!=='reason')return null;
+    if(q.grade===3)return 'groups';
+    if(q.grade===2)return q.lessonVoice?A.PicnicProblems.twoStepCard(q.index-8).cue:'smaller';
+    if(q.text.includes('How many more')||q.text.includes('How many fewer'))return 'difference';
+    return q.text.includes(' fewer ')?'smaller':'larger';
+  }
+
+  function feedback(q,value){
+    const [x,y]=q.wrong;
+    const kind=strategy(q);
+    if(kind==='ruler' && value===x)return 'That is the end mark. Count the spaces from the circled '+q.model[2]+'.';
+    if(kind==='area'){
+      if(value===x)return 'That counts rows plus columns. Each row has '+q.model[0]+' squares. Count by rows.';
+      if(value===y)return 'Check for an extra row. There are '+q.model[1]+' rows.';
+    }
+    if(kind==='larger'){
+      if(value===x)return 'That is the smaller group. Start with '+x+' and add the extras.';
+      if(value===y)return 'That is just the extra amount. Add it to the group of '+x+'.';
+    }
+    if(kind==='smaller'){
+      if(value===x)return 'That is the larger group. Take away the extras to find the smaller group.';
+      if(value===y && q.grade===2)return 'Adding makes a larger group. Which group has fewer?';
+      if(value===y)return 'That is the difference. Start with '+x+' and subtract it.';
+    }
+    if(kind==='difference' && (value===x || (q.lessonVoice && value===y)))
+      return 'That counts a whole group. Pair them up. How many are left without a partner?';
+    if(kind==='groups'){
+      if(value===x)return 'That is the total in all the bags. Now take away what Pip gave away.';
+      if(value===y)return 'Giving some away makes the total smaller. Subtract the gift.';
+    }
+    if(q.topic==='reason' && q.grade===2 && q.lessonVoice){
+      const {first,c}=A.PicnicProblems.twoStepCard(q.index-8);
+      if(value===first)return 'You found the first total! Now '+(c>0?'add ':'take away ')+Math.abs(c)+'.';
+      if(value===first-c)return 'Check the last change. Does the amount get '+(c>0?'bigger':'smaller')+'?';
+    }
+    if(kind && Math.abs(value-q.answer)===1)return 'Check for one more or one less. '+q.hint;
+    return q.hint;
+  }
+
+  function nextCard(deck,rows){
+    const last=rows.at(-1), prev=deck[last?.sequence];
+    if(!prev)return deck[0];
+    const advance=q=>deck[q.nextIndex??(q.index+1)%deck.length];
+    const kind=strategy(prev);
+    if(!kind)return advance(prev);
+    const recent=new Set(rows.slice(-4).map(x=>x.sequence));
+    // One targeted follow-up, then resume the rotation. Prefer unseen
+    // cards, including after leaving a round and returning to it later.
+    const seen=new Set();
+    for(const row of rows){
+      if(!deck[row.sequence])continue;
+      seen.add(row.sequence);
+      if(seen.size===deck.length)seen.clear();
+    }
+    const prior=rows.at(-2);
+    const follow=(!last.ok||last.help) && !(prior && (!prior.ok||prior.help));
+    let normal,fresh,same;
+    for(let q=advance(prev);q!==prev;q=advance(q)){
+      if(recent.has(q.index))continue;
+      normal ||= q;
+      if(!seen.has(q.index))fresh ||= q;
+      if(follow && strategy(q)===kind && q.answer!==prev.answer){
+        if(!seen.has(q.index))return q;
+        same ||= q;
+      }
+    }
+    return same||fresh||normal||advance(prev);
+  }
+  for(const deck of Object.values(decks))deck.forEach((q,index)=>q.index=index);
+  A.TrailCoach={strategy,feedback,nextCard};
   A.TrailCards=decks;
 })(window.Arcade);

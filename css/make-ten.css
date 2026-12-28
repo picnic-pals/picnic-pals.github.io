@@ -205,3 +205,13 @@
 #makeTen .cookieTray b {background:#783e21;color:white;border-radius:5px;font-size:15px;padding:2px}
 #makeTen .cookieTray i {box-sizing:border-box;width:15px;height:15px;flex-shrink:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,#643014 10%,transparent 13%),radial-gradient(circle at 67% 60%,#643014 11%,#e6a653 13%)}
 #makeTen.puzzle .cookieTray + .buildKeys button {flex-basis:50px}
+
+/* A wrong answer or a hint groups the tiles without changing the layout. */
+#makeTen.puzzle .tileGrid.countRows span {background:#fff0b2}
+#makeTen.puzzle .tileGrid.countRows .countRow {background:#a3e3d9;border-block-width:2px}
+#makeTen.puzzle .tileGrid.countSpaces span::before {content:"";display:block;width:7px;height:7px;margin:5px auto;border-radius:50%;background:#135346}
+#makeTen.puzzle .tileGrid.countSpaces b:first-of-type {outline:2px solid #80385d;border-radius:50%;min-width:21px;text-align:center}
+@media (prefers-reduced-motion:no-preference) {
+  #makeTen.puzzle .tileGrid:is(.countSpaces,.countRows) span {animation:countTrailUnit .58s ease-in-out calc(var(--count-order)*.52s)}
+  @keyframes countTrailUnit {50% {background:#ffbb62;box-shadow:inset 0 0 0 2px #813a06}}
+}
