@@ -82,11 +82,11 @@ async function fresh(page, opts={}){
     assert.equal(finished.levels,'3');
     assert.equal(finished.place, placement, 'Grade 3 learning placement stays unchanged');
 
-    // ?secret=caves unsupported screen must not count as a finished match.
+    // ?secret=caves unsupported screen (Grade 4+) must not count as a finished match.
     await page.goto(BASE);
     await page.evaluate(()=>{
       const S=Arcade.Store; const pl=S.active();
-      pl.age=8; pl.levels=pl.levels||{}; pl.levels.math='3';
+      pl.age=9; pl.levels=pl.levels||{}; pl.levels.math='4';
       S.save();
       sessionStorage.setItem('pp.secretTrip', JSON.stringify({place:'caves', playerId:pl.id, done:false}));
     });

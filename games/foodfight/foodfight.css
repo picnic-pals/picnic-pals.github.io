@@ -246,3 +246,473 @@ html.stage-on .ff-header button {
 @media (prefers-reduced-motion:reduce) {
   .ff-wild-pop { background:#2a1b0c66; }
 }
+
+
+/* ================= Food Fight 2.0 Enhancements ================= */
+.ff-friend {
+  background: radial-gradient(circle at 50% 45%, #fffdf6 0%, #ffeac2 82%, #f0c97e 100%);
+  border: 3px solid #e6b865;
+  border-radius: 50%;
+  padding: 3px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 10px rgba(87, 57, 31, .22), inset 0 2px 4px rgba(255, 255, 255, .75);
+  transition: transform .18s ease;
+}
+.ff-you .ff-friend {
+  border-color: #e87699;
+  background: radial-gradient(circle at 50% 45%, #fff9fb 0%, #ffdce8 82%, #f2a8c2 100%);
+  box-shadow: 0 5px 12px rgba(176, 56, 98, .26), inset 0 2px 4px rgba(255, 255, 255, .8);
+}
+.ff-friend.ff-throw { animation: ffThrow .34s ease-out; }
+.ff-friend.ff-oops { animation: ffOops .4s ease-in-out; }
+@keyframes ffThrow {
+  0% { transform: scale(1) translateY(0); }
+  35% { transform: scale(1.12) translateY(6px) rotate(-8deg); }
+  75% { transform: scale(1.14) translateY(-10px) rotate(6deg); }
+  100% { transform: scale(1) translateY(0); }
+}
+@keyframes ffOops {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(-6px) rotate(-6deg); }
+  75% { transform: translateX(6px) rotate(6deg); }
+}
+
+/* Badges & Combo Streaks */
+.ff-streak-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffbe3b, #ff7f32);
+  color: #3f1d00;
+  font-size: .72em;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #b84f0d;
+  white-space: nowrap;
+}
+.ff-perk-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.ff-shield-pill { background: #d4f4e4; color: #195e42; border: 2px solid #59b88a; }
+.ff-rival-pill { background: #362c6e; color: #ffe88e; border: 2px solid #f0c24b; }
+
+/* Showdown & Double Scoop Glow */
+.ff-showdown .ff-banner {
+  background: linear-gradient(135deg, #fff1a8, #ffd257);
+  border-color: #d98d12;
+  color: #4a2800;
+  box-shadow: 0 3px 0 #b56d00, 0 0 18px rgba(255, 204, 64, .65);
+}
+.ff-showdown .ff-mat {
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .6), 0 0 20px rgba(255, 200, 60, .42);
+}
+.ff-double-on .ff-mat.ff-pink {
+  box-shadow: inset 0 0 0 4px #ffe87a, 0 0 22px rgba(255, 196, 56, .6);
+}
+
+/* Visual Fractions on Cards */
+.ff-frac-wrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 3cqw, 22px);
+  width: 86%;
+  height: 76%;
+  pointer-events: none;
+}
+.ff-frac-svg {
+  flex: 0 1 auto;
+  max-height: 86%;
+  filter: drop-shadow(0 2px 3px rgba(87, 57, 31, .18));
+}
+.ff-frac-pie { width: min(44%, 110px); height: auto; }
+.ff-frac-bar { width: min(56%, 168px); height: auto; }
+.ff-frac-num {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(22px, 5.2vh, 38px);
+  font-weight: 800;
+  line-height: 1;
+  color: #5b3316;
+  min-width: 1.4em;
+}
+.ff-frac-barline {
+  display: block;
+  width: 1.15em;
+  height: 4px;
+  border-radius: 2px;
+  background: #5b3316;
+  margin: 4px 0;
+}
+
+/* Missing-Number Equation Layout */
+.ff-missing-prompt {
+  cursor: default;
+  pointer-events: none;
+}
+.ff-missing-eq {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(24px, 6vw, 44px);
+  font-weight: 800;
+  color: #573419;
+  letter-spacing: .02em;
+  text-align: center;
+  padding: 0 14px;
+}
+.ff-missing-choices {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.5vw, 18px);
+  width: 100%;
+  height: 100%;
+  padding: 4px 6px;
+  box-sizing: border-box;
+}
+.ff-missing-choice {
+  flex: 1 1 0;
+  max-width: 148px;
+  min-width: 68px;
+  min-height: 64px;
+  height: min(86%, 112px);
+  border-radius: 20px;
+  border: 3px solid #d46b8e;
+  background: linear-gradient(180deg, #fffdf8 0%, #ffeef4 100%);
+  color: #5b2539;
+  font-family: inherit;
+  font-size: clamp(24px, 5vw, 38px);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #c75b80, 0 8px 14px rgba(130, 40, 74, .16);
+  transition: transform .12s ease, box-shadow .12s ease;
+  touch-action: manipulation;
+}
+.ff-missing-choice:hover:not(:disabled),
+.ff-missing-choice:focus-visible:not(:disabled) {
+  transform: translateY(-2px);
+  outline: 3px solid #ffbe3b;
+  outline-offset: 2px;
+}
+.ff-missing-choice:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #c75b80;
+}
+.ff-missing-choice.ff-mc-right {
+  background: linear-gradient(180deg, #e2fae9, #b5ecc6);
+  border-color: #2f9959;
+  color: #164f2c;
+  box-shadow: 0 4px 0 #267d48, 0 0 16px rgba(68, 204, 118, .55);
+}
+.ff-missing-choice.ff-mc-wrong {
+  background: #fde3e6;
+  border-color: #c94e5d;
+  color: #7a212c;
+  opacity: .85;
+}
+
+/* Footer Tools: Hint, Double Scoop, Retry */
+.ff-footer {
+  padding: 2px 4px;
+  box-sizing: border-box;
+}
+.ff-footer-feedback p {
+  font-weight: 700;
+  background: rgba(255, 250, 236, .92);
+  padding: 5px 12px;
+  border-radius: 12px;
+  border: 2px solid #e6c993;
+  color: #4a2d14;
+}
+.ff-hint-box {
+  background: #eef6ff;
+  border: 2px solid #7ab3e8;
+  color: #1a4166;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.ff-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ff-mini-btn {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 6px 14px;
+  min-height: 40px;
+  min-width: 72px;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 2px solid #b58d52;
+  background: #fff6db;
+  color: #543416;
+  box-shadow: 0 2px 0 #c9a165;
+  touch-action: manipulation;
+}
+.ff-hint-btn { background: #e8f4ff; border-color: #5fa0db; color: #19446b; box-shadow: 0 2px 0 #5fa0db; }
+.ff-double-btn { background: linear-gradient(135deg, #ffe97a, #ffbe3b); border-color: #c97c0c; color: #4a2600; box-shadow: 0 2px 0 #b36b00; }
+.ff-retry-btn { background: #ffe4c4; border-color: #d97b29; color: #5c2c04; box-shadow: 0 2px 0 #bd6214; }
+.ff-active-perk {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffcf40;
+  color: #4a2600;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* Animated Food Projectiles & Juicy Splat Bursts */
+.ff-projectile {
+  position: absolute;
+  z-index: 35;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(40, 20, 10, .32));
+}
+.ff-projectile svg { width: 100%; height: 100%; display: block; }
+.ff-proj-star {
+  filter: drop-shadow(0 0 12px rgba(255, 224, 112, .95)) drop-shadow(0 4px 6px rgba(40, 20, 10, .3));
+}
+.ff-splat-burst {
+  position: absolute;
+  z-index: 36;
+  pointer-events: none;
+  animation: ffSplatPop .48s cubic-bezier(.18, .89, .32, 1.28) forwards;
+}
+.ff-splat-burst svg { width: 100%; height: 100%; display: block; }
+@keyframes ffSplatPop {
+  0% { transform: scale(.2) rotate(-18deg); opacity: .95; }
+  55% { transform: scale(1.12) rotate(8deg); opacity: 1; }
+  100% { transform: scale(.96) rotate(4deg); opacity: 0; }
+}
+
+/* Results Screen Pals */
+.ff-results-pals {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+.ff-results-pals > img, .ff-results-pals > .blob {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+}
+.ff-result-btns {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ================= Starlight Championship Nighttime Arena ================= */
+body.ff-starlight-body {
+  background-color: #161538;
+  background-image:
+    radial-gradient(2px 2px at 14% 18%, #fff7cc, transparent),
+    radial-gradient(2px 2px at 82% 14%, #c7f0ff, transparent),
+    radial-gradient(1.8px 1.8px at 28% 42%, #ffffff, transparent),
+    radial-gradient(2.2px 2.2px at 72% 36%, #ffe699, transparent),
+    radial-gradient(1.5px 1.5px at 90% 62%, #ffffff, transparent),
+    radial-gradient(2px 2px at 12% 76%, #ffe699, transparent),
+    radial-gradient(ellipse at 50% 0%, #3b2d7a 0%, #1d1b4b 54%, #11102e 100%);
+  color: #fff6dc;
+}
+#foodfight.ff-starlight .ff-header h1 {
+  color: #ffe896;
+  text-shadow: 0 2px 10px rgba(255, 212, 92, .45);
+}
+#foodfight.ff-starlight .ff-header button {
+  background: #2b2763;
+  border-color: #d9b04c;
+  color: #fff5d4;
+}
+#foodfight.ff-starlight .ff-header svg { stroke: #ffe896; }
+.ff-table-starlight .ff-garland {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 100%;
+  height: 36px;
+  pointer-events: none;
+  z-index: 2;
+}
+.ff-table-starlight .ff-mat.ff-yellow {
+  background: radial-gradient(ellipse, #3a3276, #252054);
+  border-color: #f0c24b;
+  box-shadow: inset 0 0 0 3px rgba(255, 232, 148, .25), 0 0 18px rgba(240, 194, 75, .28);
+}
+.ff-table-starlight .ff-mat.ff-pink {
+  background: radial-gradient(ellipse, #462b6e, #2a1c4d);
+  border-color: #f28cb6;
+  box-shadow: inset 0 0 0 3px rgba(255, 190, 224, .22), 0 0 18px rgba(242, 140, 182, .25);
+}
+.ff-table-starlight .ff-banner {
+  background: linear-gradient(135deg, #fff1ad, #f7c954);
+  border-color: #d99b1e;
+  color: #361e00;
+  box-shadow: 0 3px 0 #9e6b06, 0 0 18px rgba(255, 216, 102, .5);
+}
+.ff-table-starlight .ff-progress { color: #ffe896; }
+.ff-table-starlight .ff-name { background: #362c6e; border: 2px solid #e6ba4c; color: #fff7dc; }
+.ff-table-starlight .ff-footer p { color: #fff4d2; }
+.ff-table-starlight .ff-footer-feedback p { background: #262259; border-color: #d9b04c; color: #fff6dc; }
+.ff-table-starlight .ff-hint-box { background: #20315e; border-color: #7cc0ff; color: #e8f5ff; }
+
+/* Starlight Championship Entrance Overlay */
+.ff-starlight-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(14, 12, 40, .82);
+}
+.ff-si-card {
+  background: linear-gradient(180deg, #2b2666, #1b1846);
+  border: 4px solid #f0c24b;
+  border-radius: 26px;
+  padding: 20px 26px;
+  max-width: min(92vw, 440px);
+  text-align: center;
+  color: #fff6dc;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 0 28px rgba(255, 214, 96, .35);
+}
+.ff-si-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #ffd75e;
+  color: #422400;
+  font-weight: 800;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.ff-si-versus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 8px 0 12px;
+}
+.ff-si-pal { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 700; }
+.ff-si-pal img, .ff-si-pal .blob { width: 78px; height: 78px; object-fit: contain; }
+.ff-si-vs { font-size: 28px; color: #ffe47a; text-shadow: 0 2px 8px rgba(255, 228, 122, .5); }
+
+/* Golden Star Crown Results Celebration */
+.ff-results-starlight {
+  background: linear-gradient(180deg, #292461, #191642);
+  border: 4px solid #f0c24b;
+  color: #fff7dc;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .45), 0 0 32px rgba(255, 214, 96, .35);
+}
+.ff-results-starlight h2 { color: #ffe57f; }
+.ff-results-starlight .ff-result-scores span {
+  background: rgba(255, 244, 200, .12);
+  border: 1px solid rgba(240, 194, 75, .45);
+  color: #fff6dc;
+}
+.ff-results-starlight .ff-result-scores b { color: #ffe57f; }
+.ff-crown-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 118px;
+  margin-bottom: 6px;
+}
+.ff-crown-halo {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 230, 120, .55) 0%, rgba(255, 210, 70, .18) 52%, transparent 72%);
+  pointer-events: none;
+}
+.ff-crown-art {
+  position: relative;
+  z-index: 2;
+  width: 108px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(255, 214, 80, .55));
+}
+.ff-crown-pal {
+  position: relative;
+  z-index: 2;
+  width: 82px;
+  height: 82px;
+}
+.ff-crown-pal .blob, .ff-crown-pal img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Compact Phone Landscape Support (e.g., 844x390) */
+@media (max-height: 460px) and (orientation: landscape) {
+  #foodfight { max-width: 100%; padding: 4px 10px; }
+  .ff-header { min-height: 44px; }
+  .ff-header button { min-width: 46px; min-height: 44px; font-size: 14px; }
+  .ff-table {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 210px) minmax(0, 1fr);
+    grid-template-rows: 46px minmax(0, 1fr) 48px;
+    grid-template-areas:
+      "sunny banner you"
+      "sunmat banner youmat"
+      "foot foot foot";
+    gap: 4px 8px;
+  }
+  .ff-sunny { grid-area: sunny; }
+  .ff-mat.ff-yellow { grid-area: sunmat; }
+  .ff-banner { grid-area: banner; align-self: center; font-size: 16px; padding: 6px; flex-wrap: wrap; }
+  .ff-mat.ff-pink { grid-area: youmat; }
+  .ff-you { grid-area: you; }
+  .ff-footer { grid-area: foot; flex-direction: row; justify-content: space-between; padding: 0 6px; }
+  .ff-footer p { font-size: 13px; }
+  .ff-friend { height: 42px; }
+  .ff-name { font-size: 13px; padding: 3px 8px; }
+  .ff-slot { width: 22px; height: 22px; }
+  .ff-missing-choice { min-height: 48px; height: 74%; font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-friend, .ff-friend.ff-throw, .ff-friend.ff-oops, .ff-splat-burst { animation: none !important; transition: none !important; }
+}
+
+/* Polish: center banner wrapping + Starlight top banner clearance */
+.ff-banner { flex-wrap: wrap; padding: 6px 10px; box-sizing: border-box; }
+.ff-banner .ff-streak-pill { margin-left: 0; }
+html.stage-on[data-stage="landscape"] .ff-banner {
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: clamp(18px, 2.2vw, 24px);
+}
+body.ff-starlight-body .st-game-banner.sl-foodfight {
+  top: max(4px, env(safe-area-inset-top));
+  font-size: clamp(13px, 1.8vw, 15px);
+  padding: 2px 12px;
+}
+#foodfight.ff-starlight .ff-header {
+  margin-top: 30px;
+}
+@media (max-width: 480px) {
+  #foodfight.ff-starlight .ff-header { margin-top: 34px; }
+}
