@@ -307,6 +307,10 @@
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
       row.link=fingerprint(link.key);
       row.topic=link.topic;
+      if(game==='hoops' && skill==='spelling' && level>=2 && level<=5 && !help && !retry){
+        const chunks=A.Hoops?.chunks?.(item,level,ok?item:choice);
+        if(chunks?.length && (ok || typeof choice==='string'))row.chunks=chunks;
+      }
       if(link.topic==='Read'||link.topic==='Spell')markSound(p,row,item,choice,contrast);
       if(!ok && !help && !retry){
         const cue=arithmeticCue(link,choice);

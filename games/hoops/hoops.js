@@ -647,7 +647,8 @@
     refreshTopPills({});
     const stage=W0.stage || W0.o.stage;
     const focus=stage===1 && !W0.hint && A.PracticeEvidence?.soundFocus(P,'Spell');
-    let cue=K.spellingCue(W0.w,got,stage);
+    const pattern=!W0.hint && K.chunkFocus(P,stage);
+    let cue=K.chunkCue(W0.w,got,stage,pattern) || K.spellingCue(W0.w,got,stage);
     if(focus && A.PracticeEvidence.contrastIndex(W0.w,got,-1)===focus.index &&
         W0.w[focus.index]===focus.letter){
       const letter=focus.letter.toUpperCase();

@@ -265,6 +265,38 @@ const assert=require('node:assert/strict');
         E.history(saved).forEach(r=>r.day=ago(15));
         checks.soundExpiry=!E.soundFocus(saved,'Read');
       }
+      for(const [stage,first,a,second,b,key,cue,due] of [
+        [2,'plant','plank','tent','tens','nt','Blend N + T','frog'],
+        [3,'wish','wist','ship','chip','sh','SH as in wish','duck'],
+        [4,'cake','caks','gate','gite','a_e','Silent E, long A','kite'],
+        [5,'boat','boot','goat','goet','oa','OA as in boat','tree']
+      ]){
+        const kid=learner();
+        H.data(kid).stage=stage;
+        const spell=(w,choice,extra={})=>E.record(kid,'hoops','spelling',w,w===choice,{choice,level:stage,...extra});
+        spell(first,a);
+        spell(first,a);
+        spell(second,b,{help:true});
+        spell(second,b,{retry:true});
+        checks['distinct'+stage]=!H.chunkFocus(kid,stage);
+        spell(second,b);
+        const copy=JSON.parse(JSON.stringify(kid));
+        const focus=H.chunkFocus(copy,stage);
+        checks['cue'+stage]=focus?.key===key && H.chunkCue(second,b,stage,focus)===cue &&
+          !H.chunkFocus(learner(),stage) && !H.chunkFocus(copy,stage+1);
+        const next=H.nextWord(copy,H.newRound(copy));
+        checks['transfer'+stage]=next.stage===stage && focus?.matches(next.w) && !next.hint;
+        H.data(kid).revisit[due]={due:0,recalled:false};
+        checks['due'+stage]=H.nextWord(kid,H.newRound(kid)).w===due;
+        spell(first,first);
+        spell(next.w,next.w,{help:true});
+        spell(next.w,next.w);
+        checks['repeat'+stage]=!!H.chunkFocus(kid,stage);
+        E.record(copy,'hoops','spelling',next.w,true,{level:stage});
+        checks['clear'+stage]=!H.chunkFocus(copy,stage);
+        E.history(kid).forEach(r=>r.day=ago(15));
+        checks['expire'+stage]=!H.chunkFocus(kid,stage);
+      }
       const vendor=learner();
       vendor.skills.add10={status:'mastered'};
       const money=S.track(vendor,'money');
