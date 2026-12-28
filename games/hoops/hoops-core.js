@@ -716,6 +716,65 @@
       /sh|ch|th|ck|ng|wh|nk/,null,/ee|ea|ai|ay|oa|ie|ey/,/air|ear|ar|or|ir|ur|er/,/oo|ou|ow|oi|oy/][stage];
     return re ? (w.match(re)||[])[0] : '';
   }
+  // A word can have a blend at each end. Match the actual error position.
+  // A one-letter substitution is useful evidence. Swaps and other ambiguous
+  // guesses still get feedback, but cannot establish a recurring pattern.
+  function chunks(w,stage,guess=w){
+    if(!BY[w] || BY[w].stage!==stage || typeof guess!=='string' || guess.length!==w.length)return [];
+    const diff=[...w].flatMap((letter,i)=>letter===guess[i]?[]:[i]);
+    if(diff.length>1)return [];
+    const parts=[];
+    function add(key,...indices){
+      if(!diff.length || indices.includes(diff[0]))parts.push(key);
+    }
+    if(stage===2){
+      const start=/^(bl|cl|fl|pl|sl|gr|dr|cr|st|sp|sw|sn|tr|fr|sm|sk|tw)/.exec(w);
+      const end=/(nd|nt|mp|sk|st|lk|ft|ld|lt)$/.exec(w);
+      if(start)add(start[0],0,1);
+      if(end)add(end[0],w.length-2,w.length-1);
+    }else if(stage===3 || stage===5){
+      const match=(stage===3 ? /tch|sh|ch|th|ck|ng|wh|nk/ : /ee|ea|ai|ay|oa|ie|ey/).exec(w);
+      if(match)add(match[0],...[...match[0]].map((_,i)=>match.index+i));
+    }else if(stage===4 && /[aiou][^aeiour]e$/.test(w)){
+      // The consonant between the vowel and silent e is a separate skill.
+      add(w.at(-3)+'_e',w.length-3,w.length-1);
+    }
+    return parts;
+  }
+  function chunkFocus(p,stage){
+    const E=A.PracticeEvidence;
+    if(stage<2 || stage>5 || !E?.recent || !A.Ladder?.on?.(p) || p.guest || p.levels?.reading==='off')return null;
+    const rows=E.recent(p).filter(r=>r.game==='hoops' && r.topic==='Spell' && r.level===stage).slice(-12);
+    const seen=new Set(), misses=new Map();
+    for(const row of rows){
+      const fresh=!seen.has(row.link);
+      seen.add(row.link);
+      if(row.help || row.retry || !Array.isArray(row.chunks))continue;
+      for(const key of row.chunks){
+        if(row.ok){
+          if(fresh)misses.delete(key);
+        }else{
+          const examples=misses.get(key)||new Set();
+          misses.delete(key);
+          misses.set(key,examples.add(row.link));
+        }
+      }
+    }
+    const key=[...misses].reverse().find(([,examples])=>examples.size>=2)?.[0];
+    if(!key)return null;
+    return {key,matches:w=>!seen.has(E.wordFingerprint(w)) && chunks(w,stage).includes(key)};
+  }
+  function chunkCue(w,got,stage,focus){
+    if(!focus || !chunks(w,stage,got).includes(focus.key))return '';
+    const letters=focus.key.toUpperCase();
+    if(stage===4)return 'Silent E, long '+letters[0];
+    if(stage===2)return 'Blend '+letters.split('').join(' + ');
+    // Anchor feedback to an earlier example. Never display a transfer
+    // candidate just before asking the child to spell it independently.
+    const example=STAGES[stage].words.find(o=>o.w!==w && !focus.matches(o.w) &&
+      chunks(o.w,stage).includes(focus.key));
+    return example ? letters+' as in '+example.w : 'Look for '+letters;
+  }
   // Coach only the part the child actually missed, after scoring.
   function spellingCue(word, got, stage) {
     const diff=Array.from(word,(_,i)=>i).filter(i=>word[i]!==got[i]);
@@ -772,7 +831,7 @@
     var a = A.Progress && p && !p.guest ? (A.Progress.sync(p, 'hoops', d.stage), A.Progress.ask(p, 'hoops')) : null, st = a ? Math.max(1, Math.min(MAXST, a.lvl)) : d.stage;
     var o = (!(a && a.warm) && review(d, st, R)) ||
       draw(d,st,R,!a?.warm && A.PracticeEvidence?.planner(p,'hoops','reading'),
-        st===1 && !a?.warm && A.PracticeEvidence?.soundFocus?.(p,'Spell'));
+        !a?.warm && (st===1 ? A.PracticeEvidence?.soundFocus?.(p,'Spell') : chunkFocus(p,st)));
     R.used[o.w] = 1;
     d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
     return { w: o.w, o: o, hint: false, stage: o.stage, warm: !!(a && a.warm) };
@@ -890,7 +949,7 @@
   }
 
   A.Hoops = { LEVELS: LEVELS, levelOf: levelOf, ADAPT_MIN: ADAPT_MIN, ADAPT_MAX: ADAPT_MAX, STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
-    spellingCue: spellingCue, data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
+    chunks, chunkFocus, chunkCue, spellingCue: spellingCue, data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
     bonusEarned: bonusEarned, tiles: tiles, tileCount: tileCount, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
     wordPart: wordPart, letterPart: letterPart, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
     _rng: function (f) { RNG = f || Math.random; } };
