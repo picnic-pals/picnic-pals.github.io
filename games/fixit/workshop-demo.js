@@ -1,56 +1,119 @@
-/* Workshop Challenge demo (age 6+): two harder Fix-It Shop sample jobs, placeholder SVG art.
-   Sample 1 "Plan-then-Go": replace a missing bench seat board. Load 3 tools in order, then press Go.
-     Right plan: tape measure, saw, hammer (measure the gap, cut the spare board, nail it in).
-   Sample 2 "Inspect-and-Test": a picnic wagon with 3 hidden problems. Fix each, then press Test.
-     Loose wheel nut -> wrench; splintery handle -> sandpaper; nail sticking up on the side rail -> hammer.
-   Demo only: it never reads or writes Fix-It progress, stars, scoring or mastery.
-   Opens from the "Workshop Challenge" button (age 6+ only, never in secret rounds) or games/fixit/index.html?demo=workshop. */
+/* Fix-It Shop 2.0 — Concept A Sunlit Treehouse Workbench Controller.
+   All 6 modes (Repair the Bridge, Gear Trouble, Picnic Power, Wagon Rescue, Bench Plan, Wagon Check)
+   across Preschool through Grade 3. Strictly isolated to games/fixit/.
+   Preserves existing Fix-It Shop, ?secret=meadow, per-player saves, and window.__workshop API. */
 (function (A) {
   'use strict';
-  var K = A.FixIt, $ = A.$, P = A.Store && A.Store.active();
-  if (!P || !K) return;
+  var K = A.FixIt, Pz = A.FixItPuzzles, Hooks = A.FixItWorkshopHooks;
+  var $ = A.$, P = A.Store && A.Store.active();
+  if (!P || !K || !Pz || !Hooks) return;
 
   var params = new URLSearchParams(location.search);
   var secret = params.has('secret');
-  var direct = params.get('demo') === 'workshop';
-  var tier = K.tierOf(P);
+  var direct = params.get('demo') === 'workshop' || params.has('mode');
   var root = $('#fixit');
   if (!root || secret) return;
 
   var TOOLS = K.TOOL_BY;
-  var PLAN_TRAY = ['tape', 'saw', 'hammer', 'screwdriver', 'glue', 'paintbrush'];
-  var WAGON_TRAY = ['wrench', 'screwdriver', 'sandpaper', 'saw', 'hammer', 'glue'];
-  var RIGHT = ['tape', 'saw', 'hammer'];
   var MOCHI = A.ROOT + 'assets/picnic/friends/mochi/';
+  var PAL_ID = (P.blob && typeof P.blob === 'string') ? P.blob : 'mochi';
+  var PAL_BASE = A.ROOT + 'assets/picnic/friends/' + PAL_ID + '/';
   var SPEAKER = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 15 H13 L22 7 V33 L13 25 H6 Z" fill="#4a3424"/><path d="M27 13 Q32 20 27 27 M31 9 Q39 20 31 31" fill="none" stroke="#4a3424" stroke-width="3.5" stroke-linecap="round"/></svg>';
 
-  var demo = null, sample = 'plan', timers = [], lastSay = '', runId = 0;
-  var plan = { slots: [null, null, null], state: 'idle', result: null };
-  var wagon = { fixed: { nut: false, handle: false, nail: false }, sel: null, state: 'idle', lastFail: null };
+  var prog = Hooks.getPlayerProgress(P);
+  if (!prog.tier || !Pz.TIER_BY[prog.tier]) {
+    prog.tier = Pz.tierFromPlayer(P);
+    Hooks.savePlayerProgress();
+  }
 
-  function later(fn, ms) { var id = runId; var t = setTimeout(function () { if (id === runId) fn(); }, ms); timers.push(t); return t; }
-  function clearTimers() { timers.forEach(clearTimeout); timers = []; runId++; }
-  function sfx(n) { try { A.Audio.sfx(n); } catch (e) {} }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var demo = null, currentView = 'hub', timers = [], lastSay = '', runId = 0;
+  var winReturn = null, decorSpins = 0;
+
+  /* Active puzzle session state */
+  var S = {
+    mode: 'hub',
+    puzzle: null,
+    startedAt: 0,
+    hintsUsed: 0,
+    retries: 0,
+    hintActive: false,
+    demoActive: false,
+    solved: false,
+    animating: false,
+    selected: [],
+    swState: {},
+    slots: [],
+    activeTool: null,
+    /* Classic Bench Plan & Wagon Check states (preserved for backwards compat) */
+    plan: { slots: [null, null, null], state: 'idle', result: null, lit: -1 },
+    wagon: { fixed: { nut: false, handle: false, nail: false }, sel: null, state: 'idle', lastFail: null }
+  };
+
+  function reducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
+  }
+  function isSoundOn() {
+    try {
+      var g = A.Store && A.Store.get && A.Store.get();
+      if (g && g.sound === false) return false;
+      if (P && P.sound === false) return false;
+    } catch (e) {}
+    return true;
+  }
+  function sfx(name) {
+    if (!isSoundOn()) return;
+    try { A.Audio.sfx(name); } catch (e) {}
+  }
   function say(text, kind) {
     if (!text) return;
     lastSay = text;
+    if (!isSoundOn()) return;
     try { A.Voice.say([{ text: text }], { kind: kind || 'tap', bubble: false }); } catch (e) {}
+  }
+  function later(fn, ms) {
+    var id = runId;
+    var t = setTimeout(function () { if (id === runId) fn(); }, ms);
+    timers.push(t);
+    return t;
+  }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; runId++; }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
   }
   function toolImg(id) { return 'art/toolbox/' + id + '.webp'; }
   function word(id) { return TOOLS[id] ? TOOLS[id].word : id; }
+  function palImg(pose) { return MOCHI + (pose || 'front') + '_256.webp'; }
 
-  /* ======================= entry button ======================= */
+  function updateBackdrop() {
+    if (!demo) return;
+    demo.classList.remove('ws-bg-bridge', 'ws-bg-glow');
+    if (currentView === 'bridge') {
+      demo.classList.add('ws-bg-bridge');
+    } else if (prog.glowMode || prog.streak >= 3) {
+      demo.classList.add('ws-bg-glow');
+    }
+  }
+
+  /* ======================= Entry Button ======================= */
   function addEntry() {
-    if (tier !== 'big' || $('#wsEntry')) return;
+    if ($('#wsEntry')) return;
     var b = document.createElement('button');
-    b.type = 'button'; b.id = 'wsEntry'; b.textContent = 'Workshop Challenge';
-    b.setAttribute('aria-label', 'Workshop Challenge demo');
-    b.onclick = function () { sfx('tap'); open('plan'); };
+    b.type = 'button';
+    b.id = 'wsEntry';
+    b.textContent = 'Workshop 2.0';
+    b.setAttribute('aria-label', 'Open Fix-It Workshop 2.0');
+    b.onclick = function () {
+      sfx('tap');
+      Hooks.recordMechanical('open_workshop', { mode: 'hub' });
+      open('hub');
+    };
     root.appendChild(b);
   }
 
-  /* ======================= shell ======================= */
+  /* ======================= Shell Open / Close ======================= */
   function open(which) {
     if (!demo) {
       demo = document.createElement('div');
@@ -58,481 +121,1174 @@
       root.appendChild(demo);
     }
     demo.hidden = false;
-    var entry = $('#wsEntry'); if (entry) entry.hidden = true;
+    var entry = $('#wsEntry');
+    if (entry) entry.hidden = true;
     try { A.Voice.stop(); } catch (e) {}
-    show(which || 'plan');
+    show(which || 'hub');
   }
+
   function close() {
     var hadWin = !!(demo && demo.querySelector('.ws-win'));
     clearTimers();
     try { A.Voice.stop(); } catch (e) {}
     if (demo) demo.hidden = true;
-    var entry = $('#wsEntry'); if (entry) entry.hidden = false;
-    if (direct) { direct = false; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    var entry = $('#wsEntry');
+    if (entry) entry.hidden = false;
+    if (direct) {
+      direct = false;
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
     if (hadWin || winReturn) restoreWinFocus(true);
   }
 
-  function show(which) {
-    var hadWin = !!(demo && demo.querySelector('.ws-win'));
-    clearTimers();
-    sample = which;
-    demo.innerHTML =
-      '<div class="ws-top">' +
-        '<button type="button" class="ws-back" id="wsBack">Back</button>' +
-        '<div class="ws-tabs" role="tablist">' +
-          '<button type="button" class="ws-tab' + (which === 'plan' ? ' on' : '') + '" data-sample="plan" role="tab" aria-selected="' + (which === 'plan') + '">1 Bench Plan</button>' +
-          '<button type="button" class="ws-tab' + (which === 'wagon' ? ' on' : '') + '" data-sample="wagon" role="tab" aria-selected="' + (which === 'wagon') + '">2 Wagon Check</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="ws-prompt"><div class="ws-ptext" id="wsPrompt"></div><button type="button" class="ws-speak" id="wsSpeak" aria-label="Hear it">' + SPEAKER + '</button></div>' +
-      '<div class="ws-scene" id="wsScene"></div>' +
-      '<div class="ws-msg" id="wsMsg" aria-live="polite"></div>' +
-      '<div class="ws-controls" id="wsControls"></div>';
-    $('#wsBack').onclick = function () { sfx('tap'); close(); };
-    demo.querySelectorAll('.ws-tab').forEach(function (t) {
-      t.onclick = function () { sfx('tap'); if (t.getAttribute('data-sample') !== sample) show(t.getAttribute('data-sample')); };
-    });
-    $('#wsSpeak').onclick = function () { say($('#wsPrompt').textContent, 'tap'); };
-    if (which === 'plan') { plan = { slots: [null, null, null], state: 'idle', result: null }; renderPlan(); }
-    else { wagon = { fixed: { nut: false, handle: false, nail: false }, sel: null, state: 'idle', lastFail: null }; renderWagon(); }
-    if (hadWin || winReturn) restoreWinFocus(false);
-  }
-
-  function setPrompt(t) { var p = $('#wsPrompt'); if (p) p.textContent = t; }
-  function msg(t, cls) { var m = $('#wsMsg'); if (!m) return; m.textContent = t || ''; m.className = 'ws-msg' + (cls ? ' ' + cls : ''); }
-
-  /* ======================= Sample 1: Plan-then-Go ======================= */
-  var PLAN_PROMPT = 'This bench is missing a seat board. Plan the repair: put 3 tools in order, then press Go!';
-
-  function benchSvg(view) {
-    /* view: start | measured | cut | placed | done | short | long | glue | screw | paint */
-    view = view || 'start';
-    var S = 'stroke="#4a3424" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
-    var filled = view === 'placed' || view === 'done';
-    var s = '<svg class="ws-svg" id="wsBench" viewBox="0 0 600 340" role="img" aria-label="A picnic bench missing one seat board, with a long spare board and nails beside it">';
-    s += '<ellipse cx="300" cy="312" rx="285" ry="18" fill="#d9b98a" opacity=".5"/>';
-    /* legs */
-    s += '<g ' + S + ' fill="#a8703c"><path d="M118 214 L92 306 L124 306 L150 214 Z"/><path d="M482 214 L508 306 L476 306 L450 214 Z"/>' +
-      '<path d="M150 150 L150 214 L166 214 L166 150 Z"/><path d="M434 150 L434 214 L450 214 L450 150 Z"/></g>';
-    /* table top (back) */
-    s += '<g ' + S + '><rect x="196" y="118" width="208" height="24" rx="8" fill="#c98a4b"/><path d="M214 142 L214 196 M386 142 L386 196" stroke="#4a3424" stroke-width="10"/></g>';
-    /* seat boards: left, gap, right */
-    s += '<g ' + S + '><rect x="62" y="186" width="206" height="30" rx="8" fill="#e0a866"/><rect x="332" y="186" width="206" height="30" rx="8" fill="#e0a866"/></g>';
-    if (view === 'paint') s += '<g><rect x="66" y="189" width="198" height="24" rx="6" fill="#8fd0f0" opacity=".85"/><rect x="336" y="189" width="198" height="24" rx="6" fill="#8fd0f0" opacity=".85"/></g>';
-    if (!filled) {
-      s += '<g id="wsGap"><rect x="270" y="188" width="60" height="26" rx="4" fill="#8a5e36" opacity=".55" stroke="#6b4423" stroke-width="3" stroke-dasharray="7 5"/>' +
-        '<rect x="282" y="216" width="36" height="8" fill="#8a5e36" opacity=".35"/></g>';
-    } else {
-      s += '<g id="wsNewBoard"><rect x="268" y="186" width="64" height="30" rx="6" fill="#f6cf9a" ' + S + '/>';
-      if (view === 'done') s += '<circle cx="280" cy="201" r="4" fill="#6b6b6b"/><circle cx="320" cy="201" r="4" fill="#6b6b6b"/>';
-      else s += '<circle cx="280" cy="201" r="4.5" fill="#d0d0d0" stroke="#4a3424" stroke-width="2"/><circle cx="320" cy="201" r="4.5" fill="#d0d0d0" stroke="#4a3424" stroke-width="2"/>';
-      s += '</g>';
-    }
-    /* spare board lying in front of the bench */
-    var spareGone = filled || view === 'long';
-    if (!spareGone) {
-      var w = view === 'cut' ? 64 : view === 'short' ? 36 : 190;
-      var x = view === 'short' ? 300 - w / 2 : 150 - w / 2;
-      var y = view === 'short' ? 190 : 284;
-      s += '<g id="wsSpare">' + (view === 'short' ? '<g class="ws-anim-drop">' : '') + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="26" rx="6" fill="#f6cf9a" ' + S + '/>' +
-        '<path d="M' + (x + 10) + ' ' + (y + 13) + ' L' + (x + w - 10) + ' ' + (y + 13) + '" stroke="#d2a066" stroke-width="3" stroke-linecap="round"/>' + (view === 'short' ? '</g>' : '') + '</g>';
-      if (view === 'cut') s += '<rect x="' + (x + w + 8) + '" y="284" width="40" height="26" rx="6" fill="#f6cf9a" stroke="#4a3424" stroke-width="3" stroke-dasharray="5 4" opacity=".6"/>';
-      if (view === 'short') s += '<text x="300" y="160" text-anchor="middle" font-size="22" font-weight="800" fill="#b3402a">too short!</text>';
-    }
-    /* nails waiting on the ground */
-    if (view !== 'done') s += '<g stroke="#4a3424" stroke-width="2.5" fill="#c4c4c4"><path d="M520 262 L546 262 L546 267 L520 267 Z"/><path d="M544 257 L550 257 L550 272 L544 272 Z"/>' +
-      '<path d="M520 280 L546 280 L546 285 L520 285 Z"/><path d="M544 275 L550 275 L550 290 L544 290 Z"/></g>';
-    /* long board nailed on top, sticking out past both ends */
-    if (view === 'long') {
-      s += '<g id="wsLong" class="ws-anim-bonk"><rect x="8" y="156" width="584" height="28" rx="6" fill="#f6cf9a" ' + S + '/>' +
-        '<circle cx="280" cy="170" r="4" fill="#9a9a9a"/><circle cx="320" cy="170" r="4" fill="#9a9a9a"/>' +
-        '<text x="300" y="146" text-anchor="middle" font-size="22" font-weight="800" fill="#b3402a">too long!</text></g>';
-    }
-    if (view === 'measured') {
-      s += '<g id="wsTape"><rect x="262" y="222" width="76" height="18" rx="3" fill="#ffe066" stroke="#4a3424" stroke-width="3"/>' +
-        '<path d="M276 222 v8 M288 222 v12 M300 222 v8 M312 222 v12 M324 222 v8" stroke="#4a3424" stroke-width="2"/>' +
-        '<rect x="236" y="218" width="28" height="26" rx="6" fill="#f2b632" stroke="#4a3424" stroke-width="3"/></g>';
-    }
-    if (view === 'glue') s += '<g class="ws-anim-shake"><path d="M272 186 q8 20 16 0 q8 22 16 0 q8 18 16 0" fill="none" stroke="#fff6d8" stroke-width="7" stroke-linecap="round"/><path d="M272 186 q8 20 16 0 q8 22 16 0 q8 18 16 0" fill="none" stroke="#dccb8c" stroke-width="2.5"/></g>';
-    if (view === 'screw') s += '<g class="ws-anim-shake" stroke="#4a3424" stroke-width="3"><path d="M296 140 L304 140 L304 172 L300 180 L296 172 Z" fill="#b8b8b8"/><path d="M290 138 L310 138"/></g>';
-    if (view === 'done') {
-      s += '<image class="ws-mochi ws-anim-hop" href="' + MOCHI + 'cheering_256.webp" x="238" y="62" width="124" height="124"/>';
-      s += confetti();
-    }
-    s += '</svg>';
-    return s;
-  }
-  function confetti() {
+  /* ======================= SVG Helper Artwork ======================= */
+  function confettiSvg() {
     var cols = ['#ff8fab', '#ffd23c', '#7fd18f', '#8fd0f0', '#c9a0ff'], out = '<g class="ws-confetti">';
-    for (var i = 0; i < 18; i++) {
-      var x = 30 + (i * 31) % 540, d = (i % 5) * 0.12;
+    for (var i = 0; i < 16; i++) {
+      var x = 28 + (i * 35) % 540, d = (i % 5) * 0.1;
       out += '<rect x="' + x + '" y="0" width="10" height="14" rx="2" fill="' + cols[i % cols.length] + '" style="animation-delay:' + d + 's"/>';
     }
     return out + '</g>';
   }
 
-  function renderPlan() {
-    setPrompt(PLAN_PROMPT);
-    var view = 'start';
-    if (plan.state === 'won') view = 'done';
-    else if (plan.state === 'wrong' && plan.result) view = plan.result.view;
-    $('#wsScene').innerHTML = benchSvg(view);
+  function gearPath(cx, cy, outerR, innerR, teeth) {
+    var n = Math.max(6, teeth || 8);
+    var step = (Math.PI * 2) / n;
+    var d = '';
+    for (var i = 0; i < n; i++) {
+      var a0 = i * step;
+      var a1 = a0 + step * 0.22;
+      var a2 = a0 + step * 0.50;
+      var a3 = a0 + step * 0.72;
+      var p0x = cx + Math.cos(a0) * innerR, p0y = cy + Math.sin(a0) * innerR;
+      var p1x = cx + Math.cos(a1) * outerR, p1y = cy + Math.sin(a1) * outerR;
+      var p2x = cx + Math.cos(a2) * outerR, p2y = cy + Math.sin(a2) * outerR;
+      var p3x = cx + Math.cos(a3) * innerR, p3y = cy + Math.sin(a3) * innerR;
+      d += (i === 0 ? 'M' : 'L') + p0x.toFixed(1) + ' ' + p0y.toFixed(1) +
+        ' L' + p1x.toFixed(1) + ' ' + p1y.toFixed(1) +
+        ' L' + p2x.toFixed(1) + ' ' + p2y.toFixed(1) +
+        ' L' + p3x.toFixed(1) + ' ' + p3y.toFixed(1) + ' ';
+    }
+    return d + 'Z';
+  }
+
+  function modeIconSvg(id) {
+    if (id === 'bridge') {
+      return '<svg class="ws-mode-icon" viewBox="0 0 64 64" aria-hidden="true">' +
+        '<path d="M4 46 Q32 36 60 46 L60 58 L4 58 Z" fill="#7ec8e3"/>' +
+        '<rect x="6" y="28" width="16" height="12" rx="3" fill="#d89552" stroke="#4a3424" stroke-width="3"/>' +
+        '<rect x="42" y="28" width="16" height="12" rx="3" fill="#d89552" stroke="#4a3424" stroke-width="3"/>' +
+        '<rect x="23" y="24" width="18" height="12" rx="3" fill="#ffd978" stroke="#4a3424" stroke-width="3" stroke-dasharray="4 3"/>' +
+        '<rect x="16" y="10" width="32" height="9" rx="2" fill="#ffe066" stroke="#4a3424" stroke-width="2.5"/>' +
+        '</svg>';
+    }
+    if (id === 'gears') {
+      return '<svg class="ws-mode-icon" viewBox="0 0 64 64" aria-hidden="true">' +
+        '<path d="' + gearPath(24, 34, 18, 13, 8) + '" fill="#f6c343" stroke="#4a3424" stroke-width="3"/>' +
+        '<circle cx="24" cy="34" r="5" fill="#fffdf6" stroke="#4a3424" stroke-width="2.5"/>' +
+        '<path d="' + gearPath(46, 22, 13, 9, 6) + '" fill="#6cb8e6" stroke="#4a3424" stroke-width="3"/>' +
+        '<circle cx="46" cy="22" r="3.5" fill="#fffdf6" stroke="#4a3424" stroke-width="2.5"/>' +
+        '</svg>';
+    }
+    if (id === 'power') {
+      return '<svg class="ws-mode-icon" viewBox="0 0 64 64" aria-hidden="true">' +
+        '<circle cx="32" cy="24" r="15" fill="#ffe878" stroke="#4a3424" stroke-width="3"/>' +
+        '<rect x="25" y="38" width="14" height="10" rx="3" fill="#c4c4c4" stroke="#4a3424" stroke-width="3"/>' +
+        '<path d="M32 14 L27 25 L33 25 L30 34 L38 22 L32 22 Z" fill="#e67e22"/>' +
+        '<path d="M10 52 H54" stroke="#58b963" stroke-width="4" stroke-linecap="round"/>' +
+        '</svg>';
+    }
+    if (id === 'rescue') {
+      return '<svg class="ws-mode-icon" viewBox="0 0 64 64" aria-hidden="true">' +
+        '<rect x="14" y="22" width="38" height="18" rx="5" fill="#e25848" stroke="#4a3424" stroke-width="3"/>' +
+        '<circle cx="24" cy="44" r="8" fill="#5b4636" stroke="#4a3424" stroke-width="3"/>' +
+        '<circle cx="44" cy="44" r="8" fill="#5b4636" stroke="#4a3424" stroke-width="3"/>' +
+        '<path d="M14 28 L6 16" stroke="#4a3424" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="24" cy="44" r="3" fill="#ffd978"/><circle cx="44" cy="44" r="3" fill="#ffd978"/>' +
+        '</svg>';
+    }
+    if (id === 'plan') {
+      return '<svg class="ws-mode-icon" viewBox="0 0 64 64" aria-hidden="true">' +
+        '<rect x="10" y="26" width="44" height="12" rx="4" fill="#e0a866" stroke="#4a3424" stroke-width="3"/>' +
+        '<path d="M16 38 L12 52 M48 38 L52 52" stroke="#4a3424" stroke-width="5" stroke-linecap="round"/>' +
+        '<rect x="24" y="12" width="16" height="10" rx="3" fill="#ffd978" stroke="#4a3424" stroke-width="2.5"/>' +
+        '</svg>';
+    }
+    return '<svg class="ws-mode-icon" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<circle cx="30" cy="30" r="14" fill="#fffdf6" stroke="#4a3424" stroke-width="3.5"/>' +
+      '<path d="M40 40 L54 54" stroke="#4a3424" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M24 30 L29 35 L38 24" fill="none" stroke="#4f9e5e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
+  }
+
+  /* ======================= Solved Counter Helper ======================= */
+  function countSolved(modeId, tierId) {
+    if (modeId === 'plan' || modeId === 'wagon') {
+      return prog.solved[modeId + ':' + tierId] ? '1/1' : '0/1';
+    }
+    var pool = Pz.getPool(modeId, tierId);
+    var done = 0;
+    pool.forEach(function (p) { if (prog.solved[p.id]) done++; });
+    return done + '/' + pool.length;
+  }
+
+  /* ======================= Workshop 2.0 Hub ======================= */
+  function renderHub() {
+    currentView = 'hub';
+    S.mode = 'hub';
+    updateBackdrop();
+    var tierObj = Pz.TIER_BY[prog.tier] || Pz.TIERS[2];
+    var glowOn = !!(prog.glowMode || prog.streak >= 3);
+
+    demo.innerHTML =
+      '<div class="ws-top">' +
+        '<button type="button" class="ws-back" id="wsClose">Shop</button>' +
+        '<div class="ws-top-title">Treehouse Workshop 2.0</div>' +
+        '<button type="button" class="ws-streak-badge' + (glowOn ? ' glow-on' : '') + '" id="wsGlowToggle" aria-pressed="' + glowOn + '">' +
+          'Streak ' + prog.streak + (glowOn ? ' | Glow' : '') +
+        '</button>' +
+      '</div>' +
+      '<div class="ws-hub">' +
+        '<div class="ws-hub-banner">' +
+          '<img class="ws-hub-pal" src="' + palImg('happy') + '" alt="Workshop pal">' +
+          '<div class="ws-hub-copy">' +
+            '<h2>Pick a Repair Job!</h2>' +
+            '<p>' + esc(tierObj.label) + ': ' + esc(tierObj.focus) + '</p>' +
+          '</div>' +
+          '<button type="button" class="ws-decor-gear-btn" id="wsDecorGear" aria-label="Spin workshop gear">' +
+            '<svg viewBox="0 0 48 48" aria-hidden="true"><path class="' + (decorSpins > 0 ? 'ws-gear-pop' : 'ws-gear-cw') + '" d="' + gearPath(24, 24, 20, 14, 8) + '" fill="#f5b33d" stroke="#4a3424" stroke-width="3"/><circle cx="24" cy="24" r="6" fill="#fffdf6" stroke="#4a3424" stroke-width="2.5"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="ws-tier-bar" role="radiogroup" aria-label="Grade level">' +
+          Pz.TIERS.map(function (t) {
+            var on = t.id === prog.tier;
+            return '<button type="button" class="ws-tier-btn' + (on ? ' on' : '') + '" data-tier="' + t.id + '" role="radio" aria-checked="' + on + '">' + esc(t.shortLabel) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="ws-mode-grid">' +
+          Pz.MODES.map(function (m) {
+            return '<button type="button" class="ws-mode-card" data-mode="' + m.id + '">' +
+              (m.isNew ? '<span class="ws-mode-new">NEW</span>' : '') +
+              modeIconSvg(m.id) +
+              '<span class="ws-mode-name">' + esc(m.name) + '</span>' +
+              '<span class="ws-mode-tag">' + esc(m.tag) + '</span>' +
+              '<span class="ws-mode-prog">' + countSolved(m.id, prog.tier) + ' fixed</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+
+    $('#wsClose').onclick = function () { sfx('tap'); close(); };
+    $('#wsGlowToggle').onclick = function () {
+      sfx('tap');
+      prog.glowMode = !prog.glowMode;
+      Hooks.savePlayerProgress();
+      Hooks.recordMechanical('toggle_lantern_glow', { mode: 'hub' });
+      renderHub();
+    };
+    $('#wsDecorGear').onclick = function () {
+      sfx('tap');
+      decorSpins++;
+      Hooks.recordMechanical('spin_decor_gear', { mode: 'hub' });
+      var path = demo.querySelector('#wsDecorGear path');
+      if (path) {
+        path.classList.remove('ws-gear-pop');
+        void path.getBoundingClientRect();
+        path.classList.add('ws-gear-pop');
+      }
+    };
+    demo.querySelectorAll('.ws-tier-btn').forEach(function (btn) {
+      btn.onclick = function () {
+        sfx('tap');
+        prog.tier = btn.getAttribute('data-tier');
+        Hooks.savePlayerProgress();
+        Hooks.recordMechanical('select_tier', { mode: 'hub', tier: prog.tier });
+        renderHub();
+      };
+    });
+    demo.querySelectorAll('.ws-mode-card').forEach(function (card) {
+      card.onclick = function () {
+        sfx('tap');
+        show(card.getAttribute('data-mode'));
+      };
+    });
+  }
+
+  /* ======================= Mode Router ======================= */
+  function pickPuzzleForMode(modeId, explicitIndex) {
+    var pool = Pz.getPool(modeId, prog.tier);
+    if (!pool.length) pool = Pz.getPool(modeId, 'g1');
+    var key = modeId + ':' + prog.tier;
+    var idx = typeof explicitIndex === 'number' ? explicitIndex : (prog.modeCursor[key] || 0);
+    idx = ((idx % pool.length) + pool.length) % pool.length;
+    prog.modeCursor[key] = idx;
+    return { puzzle: pool[idx], index: idx, total: pool.length };
+  }
+
+  function advanceCursor(modeId) {
+    var pool = Pz.getPool(modeId, prog.tier);
+    var key = modeId + ':' + prog.tier;
+    prog.modeCursor[key] = ((prog.modeCursor[key] || 0) + 1) % Math.max(1, pool.length);
+    Hooks.savePlayerProgress();
+  }
+
+  function show(which, opts) {
+    var hadWin = !!(demo && demo.querySelector('.ws-win'));
+    clearTimers();
+    if (!which || which === 'hub') {
+      renderHub();
+      if (hadWin || winReturn) restoreWinFocus(false);
+      return;
+    }
+    currentView = which;
+    S.mode = which;
+    S.startedAt = Date.now();
+    S.hintsUsed = 0;
+    S.retries = 0;
+    S.hintActive = false;
+    S.solved = false;
+    S.animating = false;
+    S.selected = [];
+    S.slots = [];
+    S.swState = {};
+    S.activeTool = null;
+    S.demoActive = !prog.demosSeen[which] && !reducedMotion();
+    if (S.demoActive) {
+      prog.demosSeen[which] = true;
+      Hooks.savePlayerProgress();
+      later(function () {
+        if (S.demoActive) {
+          S.demoActive = false;
+          var db = $('#wsDemoBanner');
+          if (db) db.hidden = true;
+        }
+      }, 2600);
+    }
+    updateBackdrop();
+
+    var modeMeta = Pz.MODE_BY[which] || { name: 'Workshop' };
+    var tierObj = Pz.TIER_BY[prog.tier] || Pz.TIERS[2];
+    var subLabel = tierObj.shortLabel;
+
+    if (which === 'bridge' || which === 'gears' || which === 'power' || which === 'rescue') {
+      var pick = pickPuzzleForMode(which, opts && opts.index);
+      S.puzzle = pick.puzzle;
+      subLabel = tierObj.shortLabel + ' ' + (pick.index + 1) + '/' + pick.total;
+      if (which === 'power') {
+        S.puzzle.switches.forEach(function (sw) { S.swState[sw.id] = !!sw.start; });
+      }
+      if (which === 'rescue') {
+        S.slots = S.puzzle.solution.map(function () { return null; });
+      }
+    } else if (which === 'plan') {
+      S.puzzle = null;
+      S.plan = { slots: [null, null, null], state: 'idle', result: null, lit: -1 };
+    } else if (which === 'wagon') {
+      S.puzzle = null;
+      S.wagon = { fixed: { nut: false, handle: false, nail: false }, sel: null, state: 'idle', lastFail: null };
+    }
+
+    demo.innerHTML =
+      '<div class="ws-top">' +
+        '<button type="button" class="ws-back" id="wsBack">Hub</button>' +
+        '<div class="ws-top-title">' + esc(modeMeta.name) + '</div>' +
+        '<div class="ws-streak-badge">' + esc(subLabel) + '</div>' +
+      '</div>' +
+      '<div class="ws-body">' +
+        '<div class="ws-stage-col">' +
+          '<div class="ws-scene" id="wsScene"></div>' +
+        '</div>' +
+        '<div class="ws-panel-col">' +
+          '<div class="ws-prompt">' +
+            '<img class="ws-prompt-pal" id="wsPromptPal" src="' + palImg('front') + '" alt="Workshop pal">' +
+            '<div class="ws-ptext" id="wsPrompt"></div>' +
+            '<button type="button" class="ws-speak" id="wsSpeak" aria-label="Hear instructions">' + SPEAKER + '</button>' +
+          '</div>' +
+          '<div class="ws-msg" id="wsMsg" aria-live="polite"></div>' +
+          '<div class="ws-controls" id="wsControls"></div>' +
+        '</div>' +
+      '</div>';
+
+    $('#wsBack').onclick = function () { sfx('tap'); show('hub'); };
+    $('#wsSpeak').onclick = function () {
+      Hooks.recordMechanical('replay_voice', { mode: which });
+      say($('#wsPrompt').textContent, 'tap');
+    };
+
+    if (which === 'bridge') renderBridge();
+    else if (which === 'gears') renderGears();
+    else if (which === 'power') renderPower();
+    else if (which === 'rescue') renderRescue();
+    else if (which === 'plan') renderPlan();
+    else if (which === 'wagon') renderWagon();
+
+    if (hadWin || winReturn) restoreWinFocus(false);
+  }
+
+  function setPrompt(text) {
+    var el = $('#wsPrompt');
+    if (el) el.textContent = text;
+  }
+  function setPalPose(pose) {
+    var el = $('#wsPromptPal');
+    if (el) el.src = palImg(pose);
+  }
+  function setMsg(text, cls) {
+    var el = $('#wsMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'ws-msg' + (cls ? ' ' + cls : '');
+  }
+
+  function completePuzzle(skillId, puzzleId, difficulty, winText) {
+    S.solved = true;
+    S.animating = false;
+    prog.solved[puzzleId] = true;
+    prog.streak = (prog.streak || 0) + 1;
+    if (prog.streak > (prog.bestStreak || 0)) prog.bestStreak = prog.streak;
+    Hooks.savePlayerProgress();
+
+    var accuracy = S.retries === 0 ? 1 : (1 / (S.retries + 1));
+    Hooks.recordAttempt({
+      mode: S.mode,
+      puzzleId: puzzleId,
+      skillId: skillId,
+      difficulty: difficulty,
+      gradeTier: prog.tier,
+      independentAttempt: S.hintsUsed === 0 && S.retries === 0,
+      hintsUsed: S.hintsUsed,
+      retries: S.retries,
+      accuracy: accuracy,
+      responseTimeMs: Math.max(100, Date.now() - S.startedAt),
+      isAcademic: true
+    });
+
+    setPalPose('cheering');
+    setMsg(winText, 'good');
+    sfx('win');
+    say(winText, 'win');
+    later(function () {
+      showWinDialog(winText, S.mode);
+    }, reducedMotion() ? 250 : 950);
+  }
+
+  /* =========================================================================
+     MODE 1: REPAIR THE BRIDGE
+     ========================================================================= */
+  function bridgeSvg(view) {
+    var p = S.puzzle;
+    var filled = view === 'done' || view === 'nailing';
+    var glowRuler = S.hintActive || S.demoActive;
+    var maxUnits = Math.max(p.gapUnits, 5);
+    var gapX = 180, gapW = 240;
+    var s = '<svg class="ws-svg" viewBox="0 0 600 320" role="img" aria-label="Meadow brook bridge repair stage">';
+    /* Stream & banks */
+    s += '<rect x="0" y="210" width="600" height="110" fill="#7ec8e3" opacity=".82"/>';
+    s += '<path d="M0 245 Q120 232 240 248 T480 244 T600 248" fill="none" stroke="#c8f0ff" stroke-width="5" stroke-linecap="round"/>';
+    s += '<path d="M0 278 Q150 268 300 282 T600 276" fill="none" stroke="#c8f0ff" stroke-width="4" stroke-linecap="round"/>';
+    /* Left & right wooden bridge abutments */
+    s += '<g stroke="#4a3424" stroke-width="4" stroke-linejoin="round">';
+    s += '<rect x="0" y="156" width="180" height="36" rx="6" fill="#c9884a"/>';
+    s += '<rect x="420" y="156" width="180" height="36" rx="6" fill="#c9884a"/>';
+    s += '<rect x="130" y="192" width="24" height="90" fill="#8c5a2b"/>';
+    s += '<rect x="446" y="192" width="24" height="90" fill="#8c5a2b"/>';
+    s += '</g>';
+
+    /* Ruler across the gap */
+    var ticks = Math.min(p.gapUnits, 12);
+    s += '<g class="' + (glowRuler ? 'ws-anim-pulse' : '') + '">';
+    s += '<rect x="' + gapX + '" y="200" width="' + gapW + '" height="26" rx="5" fill="' + (glowRuler ? '#fde047' : '#ffe885') + '" stroke="#4a3424" stroke-width="3"/>';
+    for (var i = 0; i <= ticks; i++) {
+      var tx = gapX + (gapW * i / ticks);
+      s += '<line x1="' + tx.toFixed(1) + '" y1="200" x2="' + tx.toFixed(1) + '" y2="' + (i % 2 === 0 ? 214 : 210) + '" stroke="#4a3424" stroke-width="2.5"/>';
+    }
+    var targetText = p.displayTarget || (p.gapUnits + ' ' + p.unitLabel);
+    s += '<text x="300" y="248" text-anchor="middle" font-size="20" font-weight="900" fill="#3a1f08">Gap: ' + esc(targetText) + '</text>';
+    s += '</g>';
+
+    if (!filled) {
+      /* Dashed gap outline + preview of selected boards */
+      s += '<rect x="' + gapX + '" y="158" width="' + gapW + '" height="32" rx="6" fill="rgba(255,245,214,.45)" stroke="#6b4423" stroke-width="3.5" stroke-dasharray="9 6"/>';
+      if (S.selected.length) {
+        var curX = gapX + 4;
+        var sumLen = 0;
+        S.selected.forEach(function (bid) {
+          var b = p.boards.find(function (x) { return x.id === bid; });
+          if (!b) return;
+          sumLen += b.len;
+          var bw = Math.min(gapW - 8, Math.max(36, (b.len / p.gapUnits) * (gapW - 8)));
+          s += '<rect x="' + curX.toFixed(1) + '" y="160" width="' + bw.toFixed(1) + '" height="28" rx="5" fill="' + b.color + '" stroke="#4a3424" stroke-width="3"/>';
+          s += '<text x="' + (curX + bw / 2).toFixed(1) + '" y="179" text-anchor="middle" font-size="13" font-weight="900" fill="#3a1f08">' + esc(b.label) + '</text>';
+          curX += bw + 2;
+        });
+        if (view === 'wrong') {
+          var diffMsg = sumLen < p.gapUnits ? 'Too short!' : 'Too long!';
+          s += '<text x="300" y="138" text-anchor="middle" font-size="22" font-weight="900" fill="#b3402a">' + diffMsg + '</text>';
+        }
+      }
+      if (S.demoActive) {
+        s += '<g class="ws-demo-hand"><circle cx="300" cy="174" r="14" fill="#ffe066" stroke="#4a3424" stroke-width="3"/><text x="300" y="179" text-anchor="middle" font-size="13" font-weight="900" fill="#4a3424">1</text></g>';
+      }
+    } else {
+      /* Fixed bridge plank + animated mallet + cheering pal crossing */
+      s += '<rect x="' + gapX + '" y="156" width="' + gapW + '" height="36" rx="6" fill="#f3c684" stroke="#4a3424" stroke-width="4"/>';
+      s += '<circle cx="198" cy="174" r="4.5" fill="#555"/><circle cx="402" cy="174" r="4.5" fill="#555"/>';
+      if (view === 'nailing') {
+        s += '<g class="ws-anim-mallet"><rect x="330" y="96" width="16" height="58" rx="4" fill="#c98a4b" stroke="#4a3424" stroke-width="3"/><rect x="306" y="76" width="64" height="28" rx="6" fill="#8c5a2b" stroke="#4a3424" stroke-width="3"/></g>';
+      }
+      if (view === 'done') {
+        s += '<image class="ws-anim-hop" href="' + palImg('cheering') + '" x="242" y="48" width="116" height="116"/>';
+        s += confettiSvg();
+      }
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function renderBridge(view) {
+    var p = S.puzzle;
+    setPrompt(p.prompt);
+    var demoBanner = S.demoActive ? '<div class="ws-demo-banner" id="wsDemoBanner">Pick ' + p.pickCount + ' board' + (p.pickCount > 1 ? 's' : '') + ' to match the ruler!</div>' : '';
+    $('#wsScene').innerHTML = demoBanner + bridgeSvg(view || (S.solved ? 'done' : 'idle'));
+    if (!view && !S.solved) {
+      setMsg(S.hintActive ? p.hint : 'Select ' + p.pickCount + ' board' + (p.pickCount > 1 ? 's' : '') + ', then press Build!', S.hintActive ? 'hint' : '');
+    }
+
     var c = $('#wsControls');
-    var slots = plan.slots.map(function (id, i) {
-      var cls = 'ws-slot' + (id ? ' full' : '');
-      if (plan.lit === i) cls += ' lit';
-      if (plan.state === 'wrong' && plan.result && plan.result.at === i) cls += ' bad';
-      if (plan.state === 'won') cls += ' good';
-      return '<button type="button" class="' + cls + '" data-slot="' + i + '" aria-label="Step ' + (i + 1) + (id ? ': ' + word(id) : ': empty') + '">' +
-        '<span class="ws-num">' + (i + 1) + '</span>' + (id ? '<img src="' + toolImg(id) + '" alt=""><span class="ws-sword">' + esc(word(id)) + '</span>' : '') + '</button>';
-    }).join('');
-    var full = plan.slots.every(Boolean);
-    var locked = plan.state === 'running' || plan.state === 'won';
-    c.innerHTML = '<div class="ws-slots">' + slots + '</div>' +
-      '<div class="ws-tray" id="wsTray">' + PLAN_TRAY.map(function (id) {
-        return '<button type="button" class="ws-tool' + (plan.slots.indexOf(id) >= 0 ? ' used' : '') + '" data-tool="' + id + '" aria-label="' + esc(word(id)) + '"><img src="' + toolImg(id) + '" alt=""><span>' + esc(word(id)) + '</span></button>';
-      }).join('') + '</div>' +
-      '<div class="ws-actions"><button type="button" class="ws-btn ws-clear" id="wsClear"' + (locked ? ' disabled' : '') + '>Clear</button>' +
-      (plan.state === 'won' ? '<button type="button" class="ws-btn ws-go" id="wsAgain">Play Again</button>'
-        : '<button type="button" class="ws-btn ws-go" id="wsGo"' + (!full || locked ? ' disabled' : '') + '>Go!</button>') + '</div>';
+    c.innerHTML =
+      '<div class="ws-choices">' +
+        p.boards.map(function (b) {
+          var sel = S.selected.indexOf(b.id) >= 0;
+          var hintGlow = S.hintActive && p.solution.indexOf(b.id) >= 0 && !sel;
+          return '<button type="button" class="ws-choice' + (sel ? ' sel' : '') + (hintGlow ? ' hint-glow' : '') + '" data-bid="' + b.id + '">' +
+            '<span>' + esc(b.label) + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-actions">' +
+        '<button type="button" class="ws-btn ws-hint-btn" id="wsHintBtn">Hint</button>' +
+        '<button type="button" class="ws-btn ws-go" id="wsBridgeGo"' + (S.selected.length !== p.pickCount || S.solved || S.animating ? ' disabled' : '') + '>Build!</button>' +
+      '</div>';
+
+    c.querySelectorAll('.ws-choice').forEach(function (btn) {
+      btn.onclick = function () {
+        if (S.solved || S.animating) return;
+        S.demoActive = false;
+        sfx('tap');
+        var id = btn.getAttribute('data-bid');
+        var idx = S.selected.indexOf(id);
+        if (idx >= 0) S.selected.splice(idx, 1);
+        else {
+          if (S.selected.length >= p.pickCount) S.selected.shift();
+          S.selected.push(id);
+        }
+        Hooks.recordMechanical('select_board', { mode: 'bridge' });
+        renderBridge('idle');
+      };
+    });
+
+    $('#wsHintBtn').onclick = function () {
+      if (S.solved || S.animating) return;
+      sfx('tap');
+      S.hintsUsed++;
+      S.hintActive = true;
+      setMsg(p.hint, 'hint');
+      say(p.hint, 'hint');
+      renderBridge('idle');
+    };
+
+    $('#wsBridgeGo').onclick = function () {
+      if (S.solved || S.animating || S.selected.length !== p.pickCount) return;
+      var byId = {};
+      p.boards.forEach(function (b) { byId[b.id] = b; });
+      var sum = 0, shapeOk = true;
+      S.selected.forEach(function (bid) {
+        var b = byId[bid];
+        if (b) {
+          sum += b.len;
+          if (p.shape && b.shape && b.shape !== p.shape) shapeOk = false;
+        }
+      });
+      if (sum === p.gapUnits && shapeOk) {
+        S.animating = true;
+        sfx('tap');
+        renderBridge('nailing');
+        later(function () {
+          renderBridge('done');
+          completePuzzle(p.skillId, p.id, p.difficulty, 'Bridge repaired! Our Pal crosses safely!');
+        }, reducedMotion() ? 150 : 750);
+      } else {
+        S.retries++;
+        S.hintActive = true;
+        sfx('wrong');
+        setPalPose('front');
+        setMsg(p.hint, 'hint');
+        say(p.hint, 'hint');
+        renderBridge('wrong');
+      }
+    };
+  }
+
+  /* =========================================================================
+     MODE 2: GEAR TROUBLE
+     ========================================================================= */
+  function gearsSvg(view) {
+    var p = S.puzzle;
+    var spinning = view === 'done';
+    var n = p.train.length;
+    var spacing = Math.min(115, 480 / Math.max(2, n));
+    var startX = 300 - ((n - 1) * spacing) / 2;
+    var chosen = S.selected[0] ? p.choices.find(function (c) { return c.id === S.selected[0]; }) : null;
+
+    var s = '<svg class="ws-svg" viewBox="0 0 600 320" role="img" aria-label="Workshop gear train puzzle">';
+    /* Wooden gear board frame */
+    s += '<rect x="34" y="54" width="532" height="212" rx="22" fill="#e8c38e" stroke="#4a3424" stroke-width="5"/>';
+    s += '<rect x="52" y="72" width="496" height="176" rx="14" fill="#fff7e6" stroke="#b88a4a" stroke-width="3"/>';
+
+    for (var i = 0; i < n; i++) {
+      var g = p.train[i];
+      var cx = startX + i * spacing;
+      var cy = 160;
+      var sizeR = (g.size === 'lg' || g.expectSize === 'lg') ? 46 : (g.size === 'sm' || g.expectSize === 'sm') ? 32 : 40;
+      if (g.missing && !chosen) {
+        var pulseCls = (S.hintActive || S.demoActive) ? ' ws-anim-pulse' : '';
+        s += '<g class="' + pulseCls + '">';
+        s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="' + sizeR + '" fill="rgba(255,224,102,.32)" stroke="' + (g.expectColor || '#d97706') + '" stroke-width="5" stroke-dasharray="8 6"/>';
+        s += '<text x="' + cx.toFixed(1) + '" y="' + (cy + 7) + '" text-anchor="middle" font-size="22" font-weight="900" fill="#7c4a12">' + esc(g.expectLabel || '?') + '</text>';
+        s += '</g>';
+      } else {
+        var item = g.missing ? chosen : g;
+        var rOut = item.size === 'lg' ? 48 : item.size === 'sm' ? 32 : 40;
+        var spinCls = spinning ? (i % 2 === 0 ? 'ws-gear-cw' : 'ws-gear-ccw') : (view === 'wrong' && g.missing ? 'ws-anim-shake' : '');
+        s += '<g class="' + spinCls + '">';
+        s += '<path d="' + gearPath(cx, cy, rOut, rOut - 9, item.teeth || 8) + '" fill="' + item.color + '" stroke="#4a3424" stroke-width="3.5"/>';
+        s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="11" fill="#fffdf6" stroke="#4a3424" stroke-width="3"/>';
+        s += '</g>';
+        s += '<text x="' + cx.toFixed(1) + '" y="' + (cy + rOut + 22) + '" text-anchor="middle" font-size="14" font-weight="900" fill="#4a2a10">' + esc(item.label) + '</text>';
+      }
+    }
+
+    if (spinning) {
+      s += '<image class="ws-anim-hop" href="' + palImg('cheering') + '" x="470" y="18" width="96" height="96"/>';
+      s += confettiSvg();
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function renderGears(view) {
+    var p = S.puzzle;
+    setPrompt(p.prompt);
+    var demoBanner = S.demoActive ? '<div class="ws-demo-banner" id="wsDemoBanner">Pick the missing gear to spin the train!</div>' : '';
+    $('#wsScene').innerHTML = demoBanner + gearsSvg(view || (S.solved ? 'done' : 'idle'));
+    if (!view && !S.solved) {
+      setMsg(S.hintActive ? p.hint : 'Tap a gear below to slot it into the machine!', S.hintActive ? 'hint' : '');
+    }
+
+    var c = $('#wsControls');
+    c.innerHTML =
+      '<div class="ws-choices cols-3">' +
+        p.choices.map(function (ch) {
+          var sel = S.selected[0] === ch.id;
+          var hintGlow = S.hintActive && ch.id === p.solution;
+          return '<button type="button" class="ws-choice' + (sel ? ' sel' : '') + (hintGlow ? ' hint-glow' : '') + '" data-cid="' + ch.id + '">' +
+            '<svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="' + gearPath(24, 24, 20, 14, ch.teeth || 8) + '" fill="' + ch.color + '" stroke="#4a3424" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="#fffdf6" stroke="#4a3424" stroke-width="2.5"/></svg>' +
+            '<span>' + esc(ch.label) + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-actions">' +
+        '<button type="button" class="ws-btn ws-hint-btn" id="wsHintBtn">Hint</button>' +
+        '<button type="button" class="ws-btn ws-go" id="wsGearGo"' + (!S.selected.length || S.solved || S.animating ? ' disabled' : '') + '>Spin!</button>' +
+      '</div>';
+
+    c.querySelectorAll('.ws-choice').forEach(function (btn) {
+      btn.onclick = function () {
+        if (S.solved || S.animating) return;
+        S.demoActive = false;
+        sfx('tap');
+        S.selected = [btn.getAttribute('data-cid')];
+        Hooks.recordMechanical('preview_gear', { mode: 'gears' });
+        renderGears('idle');
+      };
+    });
+
+    $('#wsHintBtn').onclick = function () {
+      if (S.solved || S.animating) return;
+      sfx('tap');
+      S.hintsUsed++;
+      S.hintActive = true;
+      setMsg(p.hint, 'hint');
+      say(p.hint, 'hint');
+      renderGears('idle');
+    };
+
+    $('#wsGearGo').onclick = function () {
+      if (S.solved || S.animating || !S.selected.length) return;
+      if (S.selected[0] === p.solution) {
+        renderGears('done');
+        completePuzzle(p.skillId, p.id, p.difficulty, 'Click-whirrr! The whole gear train is spinning!');
+      } else {
+        S.retries++;
+        S.hintActive = true;
+        sfx('wrong');
+        setMsg(p.hint, 'hint');
+        say(p.hint, 'hint');
+        renderGears('wrong');
+      }
+    };
+  }
+
+  /* =========================================================================
+     MODE 3: PICNIC POWER
+     ========================================================================= */
+  function powerSvg(view) {
+    var p = S.puzzle;
+    var lit = view === 'done';
+    var hasVolts = typeof p.targetVolts === 'number';
+    var curVolts = hasVolts ? Pz.powerVolts(p, S.swState) : 0;
+
+    var s = '<svg class="ws-svg" viewBox="0 0 600 320" role="img" aria-label="Picnic Power circuit switchboard">';
+    /* Switchboard wood panel */
+    s += '<rect x="30" y="34" width="540" height="252" rx="22" fill="#5c4230" stroke="#362216" stroke-width="5"/>';
+    s += '<rect x="46" y="50" width="508" height="220" rx="14" fill="#3a2a20" stroke="#8c6239" stroke-width="3"/>';
+
+    /* Battery pack on left */
+    s += '<rect x="66" y="114" width="76" height="92" rx="10" fill="#f6c343" stroke="#261810" stroke-width="4"/>';
+    s += '<rect x="86" y="102" width="36" height="12" rx="3" fill="#c4c4c4" stroke="#261810" stroke-width="3"/>';
+    s += '<text x="104" y="156" text-anchor="middle" font-size="14" font-weight="900" fill="#3a1f08">POWER</text>';
+    s += '<text x="104" y="178" text-anchor="middle" font-size="13" font-weight="900" fill="#3a1f08">' + (hasVolts ? (curVolts + '/' + p.targetVolts + 'V') : 'CELL') + '</text>';
+
+    /* Wires + switch nodes */
+    var swCount = p.switches.length;
+    for (var i = 0; i < swCount; i++) {
+      var sw = p.switches[i];
+      var on = !!S.swState[sw.id];
+      var wy = swCount === 1 ? 148 : (swCount === 2 ? (108 + i * 80) : (86 + i * 54));
+      var wireColor = on ? '#ffe066' : '#736257';
+      s += '<path d="M142 160 L210 ' + wy + ' L370 ' + wy + ' L434 160" fill="none" stroke="' + wireColor + '" stroke-width="' + (on ? 7 : 4) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      s += '<rect x="234" y="' + (wy - 18) + '" width="112" height="36" rx="10" fill="' + (on ? sw.color : '#594a40') + '" stroke="#261810" stroke-width="3"/>';
+      s += '<text x="290" y="' + (wy + 5) + '" text-anchor="middle" font-size="14" font-weight="900" fill="' + (on ? '#2b1808' : '#e6d8c8') + '">' + esc(sw.id + ': ' + (on ? 'ON' : 'OFF')) + '</text>';
+    }
+
+    /* Logic / Target badge */
+    s += '<rect x="150" y="230" width="300" height="30" rx="10" fill="#fff3c4" stroke="#4a3424" stroke-width="2.5"/>';
+    s += '<text x="300" y="250" text-anchor="middle" font-size="13" font-weight="900" fill="#3a1f08">' + esc(p.logicLabel || p.targetDesc) + '</text>';
+
+    /* Fairy Lantern Bulb on right */
+    if (lit) {
+      s += '<circle cx="484" cy="154" r="54" fill="rgba(255, 224, 102, .38)"/>';
+    }
+    s += '<circle cx="484" cy="154" r="36" fill="' + (lit ? '#ffe875' : '#6e645c') + '" stroke="#261810" stroke-width="4"/>';
+    s += '<rect x="468" y="188" width="32" height="18" rx="4" fill="#c4c4c4" stroke="#261810" stroke-width="3"/>';
+    s += '<text x="484" y="160" text-anchor="middle" font-size="14" font-weight="900" fill="' + (lit ? '#4a2a10' : '#d6ccc2') + '">' + (lit ? 'LIT!' : 'OFF') + '</text>';
+
+    if (lit) {
+      s += '<image class="ws-anim-hop" href="' + palImg('cheering') + '" x="444" y="18" width="88" height="88"/>';
+      s += confettiSvg();
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function renderPower(view) {
+    var p = S.puzzle;
+    setPrompt(p.prompt);
+    var demoBanner = S.demoActive ? '<div class="ws-demo-banner" id="wsDemoBanner">Flip switches ON or OFF, then press Test!</div>' : '';
+    $('#wsScene').innerHTML = demoBanner + powerSvg(view || (S.solved ? 'done' : 'idle'));
+    if (!view && !S.solved) {
+      setMsg(S.hintActive ? p.hint : 'Flip the switches to match: ' + p.targetDesc, S.hintActive ? 'hint' : '');
+    }
+
+    var c = $('#wsControls');
+    c.innerHTML =
+      '<div class="ws-switches">' +
+        p.switches.map(function (sw) {
+          var on = !!S.swState[sw.id];
+          var needChange = S.hintActive && (!!p.solution[sw.id] !== on);
+          return '<button type="button" class="ws-sw' + (on ? ' on' : '') + (needChange ? ' hint-glow' : '') + '" data-sw="' + sw.id + '" aria-pressed="' + on + '">' +
+            '<span>' + esc(sw.label) + '</span>' +
+            '<span class="ws-sw-pill">' + (on ? 'ON' : 'OFF') + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-actions">' +
+        '<button type="button" class="ws-btn ws-hint-btn" id="wsHintBtn">Hint</button>' +
+        '<button type="button" class="ws-btn ws-go" id="wsPowerGo"' + (S.solved ? ' disabled' : '') + '>Test Power!</button>' +
+      '</div>';
+
+    c.querySelectorAll('.ws-sw').forEach(function (btn) {
+      btn.onclick = function () {
+        if (S.solved) return;
+        S.demoActive = false;
+        sfx('tap');
+        var id = btn.getAttribute('data-sw');
+        S.swState[id] = !S.swState[id];
+        Hooks.recordMechanical('toggle_switch', { mode: 'power', switchId: id });
+        renderPower('idle');
+      };
+    });
+
+    $('#wsHintBtn').onclick = function () {
+      if (S.solved) return;
+      sfx('tap');
+      S.hintsUsed++;
+      S.hintActive = true;
+      setMsg(p.hint, 'hint');
+      say(p.hint, 'hint');
+      renderPower('idle');
+    };
+
+    $('#wsPowerGo').onclick = function () {
+      if (S.solved) return;
+      if (Pz.evaluatePower(p, S.swState)) {
+        renderPower('done');
+        completePuzzle(p.skillId, p.id, p.difficulty, 'Circuit complete! The treehouse lanterns glow!');
+      } else {
+        S.retries++;
+        S.hintActive = true;
+        sfx('wrong');
+        setMsg(p.hint, 'hint');
+        say(p.hint, 'hint');
+        renderPower('wrong');
+      }
+    };
+  }
+
+  /* =========================================================================
+     MODE 4: WAGON RESCUE
+     ========================================================================= */
+  function rescueSvg(view) {
+    var p = S.puzzle;
+    var done = view === 'done';
+    var faults = done ? [] : (p.faults || []);
+
+    var s = '<svg class="ws-svg" viewBox="0 0 600 320" role="img" aria-label="Picnic wagon diagnosis and repair">';
+    s += '<ellipse cx="300" cy="284" rx="250" ry="18" fill="#d9b98a" opacity=".55"/>';
+    s += '<g class="' + (done ? 'ws-anim-roll' : (view === 'wrong' ? 'ws-anim-shake' : '')) + '">';
+    /* Handle */
+    s += '<path d="M166 196 L84 128" stroke="' + (faults.indexOf('handle') >= 0 ? '#b3402a' : '#4a3424') + '" stroke-width="10" stroke-linecap="round"/>';
+    s += '<circle cx="80" cy="124" r="14" fill="none" stroke="#4a3424" stroke-width="6"/>';
+    /* Wagon body */
+    var bodyFill = faults.indexOf('body') >= 0 ? '#d8b48a' : '#e05344';
+    s += '<rect x="166" y="138" width="276" height="88" rx="14" fill="' + bodyFill + '" stroke="#4a3424" stroke-width="5"/>';
+    s += '<rect x="176" y="128" width="256" height="18" rx="6" fill="#c98a4b" stroke="#4a3424" stroke-width="4"/>';
+    /* Badge */
+    if (faults.indexOf('badge') >= 0) {
+      s += '<circle cx="304" cy="184" r="18" fill="none" stroke="#ffe066" stroke-width="4" stroke-dasharray="6 4"/>';
+    } else {
+      s += '<circle cx="304" cy="184" r="18" fill="#ffe066" stroke="#4a3424" stroke-width="3.5"/>';
+    }
+    /* Rail nail fault */
+    if (faults.indexOf('rail') >= 0) {
+      s += '<g class="ws-anim-pulse"><path d="M370 100 L370 130" stroke="#4a3424" stroke-width="5"/><path d="M360 100 L380 100" stroke="#4a3424" stroke-width="5"/></g>';
+    }
+    /* Wheels */
+    s += '<circle cx="232" cy="242" r="34" fill="#594333" stroke="#4a3424" stroke-width="5"/>';
+    s += '<circle cx="232" cy="242" r="14" fill="' + (faults.indexOf('wheel') >= 0 ? '#ffcf56' : '#e2d4c2') + '" stroke="#4a3424" stroke-width="3"/>';
+    s += '<circle cx="386" cy="242" r="34" fill="#594333" stroke="#4a3424" stroke-width="5"/>';
+    s += '<circle cx="386" cy="242" r="14" fill="#e2d4c2" stroke="#4a3424" stroke-width="3"/>';
+
+    /* Clue tag */
+    if (!done) {
+      s += '<rect x="94" y="26" width="412" height="38" rx="14" fill="#fff3c4" stroke="#4a3424" stroke-width="3"/>';
+      s += '<text x="304" y="52" text-anchor="middle" font-size="15" font-weight="900" fill="#4a2a10">Clue: ' + esc(p.clue) + '</text>';
+    } else {
+      s += '<image class="ws-anim-hop" href="' + palImg('cheering') + '" x="246" y="28" width="110" height="110"/>';
+      s += confettiSvg();
+    }
+    s += '</g></svg>';
+    return s;
+  }
+
+  function renderRescue(view) {
+    var p = S.puzzle;
+    setPrompt(p.prompt);
+    var demoBanner = S.demoActive ? '<div class="ws-demo-banner" id="wsDemoBanner">Load ' + p.solution.length + ' tool' + (p.solution.length > 1 ? 's' : '') + ' in order, then press Fix!</div>' : '';
+    $('#wsScene').innerHTML = demoBanner + rescueSvg(view || (S.solved ? 'done' : 'idle'));
+    if (!view && !S.solved) {
+      setMsg(S.hintActive ? p.hint : 'Tap tools to load the repair sequence, then press Fix!', S.hintActive ? 'hint' : '');
+    }
+
+    var nextEmpty = S.slots.indexOf(null);
+    var expectedNext = (S.hintActive && nextEmpty >= 0) ? p.solution[nextEmpty] : null;
+    var full = S.slots.every(Boolean);
+
+    var c = $('#wsControls');
+    c.innerHTML =
+      '<div class="ws-slots">' +
+        S.slots.map(function (tid, i) {
+          var cls = 'ws-slot' + (tid ? ' full' : '') + (S.solved ? ' good' : '');
+          return '<button type="button" class="' + cls + '" data-rslot="' + i + '" aria-label="Step ' + (i + 1) + (tid ? ': ' + word(tid) : ': empty') + '">' +
+            '<span class="ws-num">' + (i + 1) + '</span>' +
+            (tid ? '<img src="' + toolImg(tid) + '" alt=""><span class="ws-sword">' + esc(word(tid)) + '</span>' : '') +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-tray">' +
+        p.tray.map(function (tid) {
+          var used = S.slots.indexOf(tid) >= 0;
+          var glow = expectedNext === tid;
+          return '<button type="button" class="ws-tool' + (used ? ' used' : '') + (glow ? ' hint-glow' : '') + '" data-rtool="' + tid + '">' +
+            '<img src="' + toolImg(tid) + '" alt=""><span>' + esc(word(tid)) + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-actions">' +
+        '<button type="button" class="ws-btn ws-clear" id="wsRescueClear"' + (S.solved ? ' disabled' : '') + '>Clear</button>' +
+        '<button type="button" class="ws-btn ws-hint-btn" id="wsHintBtn">Hint</button>' +
+        '<button type="button" class="ws-btn ws-go" id="wsRescueGo"' + (!full || S.solved ? ' disabled' : '') + '>Fix!</button>' +
+      '</div>';
+
     c.querySelectorAll('.ws-slot').forEach(function (b) {
       b.onclick = function () {
-        if (plan.state === 'running' || plan.state === 'won') return;
-        var i = +b.getAttribute('data-slot');
-        if (plan.slots[i]) { sfx('pop'); plan.slots[i] = null; plan.state = 'idle'; plan.result = null; plan.lit = -1; renderPlan(); msg('Pick a tool for step ' + (i + 1) + '.'); }
+        if (S.solved) return;
+        var idx = Number(b.getAttribute('data-rslot'));
+        if (S.slots[idx]) {
+          sfx('tap');
+          S.slots[idx] = null;
+          renderRescue('idle');
+        }
       };
     });
     c.querySelectorAll('.ws-tool').forEach(function (b) {
       b.onclick = function () {
-        if (plan.state === 'running' || plan.state === 'won') return;
-        var id = b.getAttribute('data-tool'), i = plan.slots.indexOf(null);
+        if (S.solved) return;
+        S.demoActive = false;
         sfx('tap');
-        if (i < 0) { msg('All 3 steps are full. Tap a step to change it, or press Go!', 'hint'); say('All three steps are full. Tap a step to change it, or press Go!'); return; }
-        plan.slots[i] = id; plan.state = 'idle'; plan.result = null; plan.lit = -1;
-        say(word(id), 'tap');
-        renderPlan();
-        var left = plan.slots.filter(function (x) { return !x; }).length;
-        msg(left ? 'Step ' + (i + 1) + ': ' + word(id) + '. Pick ' + left + ' more.' : 'Plan ready! Press Go! to try it.');
+        var tid = b.getAttribute('data-rtool');
+        var slot = S.slots.indexOf(null);
+        if (slot >= 0 && S.slots.indexOf(tid) < 0) {
+          S.slots[slot] = tid;
+          Hooks.recordMechanical('load_rescue_tool', { mode: 'rescue', tool: tid });
+          renderRescue('idle');
+        }
+      };
+    });
+    $('#wsRescueClear').onclick = function () {
+      if (S.solved) return;
+      sfx('tap');
+      S.slots = p.solution.map(function () { return null; });
+      renderRescue('idle');
+    };
+    $('#wsHintBtn').onclick = function () {
+      if (S.solved) return;
+      sfx('tap');
+      S.hintsUsed++;
+      S.hintActive = true;
+      setMsg(p.hint, 'hint');
+      say(p.hint, 'hint');
+      renderRescue('idle');
+    };
+    $('#wsRescueGo').onclick = function () {
+      if (S.solved || !S.slots.every(Boolean)) return;
+      var ok = S.slots.every(function (t, i) { return t === p.solution[i]; });
+      if (ok) {
+        renderRescue('done');
+        completePuzzle(p.skillId, p.id, p.difficulty, 'Wagon rescued! Smooth, sturdy, and ready to roll!');
+      } else {
+        S.retries++;
+        S.hintActive = true;
+        sfx('wrong');
+        setMsg(p.hint, 'hint');
+        say(p.hint, 'hint');
+        renderRescue('wrong');
+      }
+    };
+  }
+
+  /* =========================================================================
+     MODE 5: BENCH PLAN (Upgraded existing PR #80 mode)
+     ========================================================================= */
+  var PLAN_TRAY = ['tape', 'saw', 'hammer', 'screwdriver', 'glue', 'paintbrush'];
+  var PLAN_RIGHT = ['tape', 'saw', 'hammer'];
+  var PLAN_PROMPT = 'This bench is missing a seat board. Plan the repair: put 3 tools in order, then press Go!';
+
+  function judgePlan(slots) {
+    if (slots[0] === 'tape' && slots[1] === 'saw' && slots[2] === 'hammer') {
+      return { ok: true, msg: 'Measured, cut, and nailed tight! The picnic bench is ready!' };
+    }
+    if (slots.indexOf('paintbrush') >= 0) return { ok: false, at: slots.indexOf('paintbrush'), view: 'paint', msg: 'Paint looks pretty, but the bench still needs a wood board!' };
+    if (slots.indexOf('glue') >= 0) return { ok: false, at: slots.indexOf('glue'), view: 'glue', msg: 'Glue will not hold a heavy bench seat! Try nails and a hammer.' };
+    if (slots.indexOf('screwdriver') >= 0) return { ok: false, at: slots.indexOf('screwdriver'), view: 'screw', msg: 'We have nails here, not screws! Pick the hammer.' };
+    if (slots.indexOf('saw') < slots.indexOf('tape')) return { ok: false, at: slots.indexOf('saw'), view: 'short', msg: 'Oops! We sawed before measuring — the board is too short!' };
+    if (slots.indexOf('hammer') < slots.indexOf('saw')) return { ok: false, at: slots.indexOf('hammer'), view: 'long', msg: 'Whoa! We nailed the board before cutting it — way too long!' };
+    return { ok: false, at: 0, view: 'short', msg: 'Try this order: measure with tape, cut with saw, nail with hammer!' };
+  }
+
+  function benchSvg(view) {
+    view = view || 'start';
+    var filled = view === 'placed' || view === 'done';
+    var s = '<svg class="ws-svg" id="wsBench" viewBox="0 0 600 320" role="img" aria-label="Picnic bench repair scene">';
+    s += '<ellipse cx="300" cy="294" rx="260" ry="16" fill="#d9b98a" opacity=".5"/>';
+    s += '<g stroke="#4a3424" stroke-width="5" stroke-linejoin="round" fill="#a8703c">' +
+      '<path d="M118 204 L92 288 L124 288 L150 204 Z"/><path d="M482 204 L508 288 L476 288 L450 204 Z"/></g>';
+    s += '<g stroke="#4a3424" stroke-width="5"><rect x="62" y="176" width="206" height="30" rx="8" fill="#e0a866"/><rect x="332" y="176" width="206" height="30" rx="8" fill="#e0a866"/></g>';
+    if (!filled) {
+      s += '<rect x="270" y="178" width="60" height="26" rx="4" fill="#8a5e36" opacity=".5" stroke="#6b4423" stroke-width="3" stroke-dasharray="7 5"/>';
+    } else {
+      s += '<rect x="268" y="176" width="64" height="30" rx="6" fill="#f6cf9a" stroke="#4a3424" stroke-width="5"/>';
+      s += '<circle cx="280" cy="191" r="4" fill="#555"/><circle cx="320" cy="191" r="4" fill="#555"/>';
+    }
+    if (view === 'measured') {
+      s += '<rect x="262" y="212" width="76" height="18" rx="3" fill="#ffe066" stroke="#4a3424" stroke-width="3"/>';
+    }
+    if (view === 'cut') {
+      s += '<g class="ws-anim-saw"><rect x="240" y="246" width="120" height="24" rx="5" fill="#f6cf9a" stroke="#4a3424" stroke-width="4"/></g>';
+    }
+    if (view === 'done') {
+      s += '<image class="ws-anim-hop" href="' + palImg('cheering') + '" x="242" y="54" width="116" height="116"/>';
+      s += confettiSvg();
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function renderPlan() {
+    var plan = S.plan;
+    setPrompt(PLAN_PROMPT);
+    var view = plan.state === 'won' ? 'done' : (plan.state === 'wrong' && plan.result ? plan.result.view : (plan.stepView || 'start'));
+    $('#wsScene').innerHTML = benchSvg(view);
+    if (plan.state === 'idle') setMsg('Pick 3 tools in order: Measure, Cut, Nail!', '');
+
+    var nextEmpty = plan.slots.indexOf(null);
+    var expectedNext = (S.hintActive && nextEmpty >= 0) ? PLAN_RIGHT[nextEmpty] : null;
+    var full = plan.slots.every(Boolean);
+    var locked = plan.state === 'running' || plan.state === 'won';
+
+    var c = $('#wsControls');
+    c.innerHTML =
+      '<div class="ws-slots">' +
+        plan.slots.map(function (id, i) {
+          var cls = 'ws-slot' + (id ? ' full' : '') + (plan.lit === i ? ' lit' : '') + (plan.state === 'won' ? ' good' : '');
+          return '<button type="button" class="' + cls + '" data-slot="' + i + '" aria-label="Step ' + (i + 1) + (id ? ': ' + word(id) : ': empty') + '">' +
+            '<span class="ws-num">' + (i + 1) + '</span>' +
+            (id ? '<img src="' + toolImg(id) + '" alt=""><span class="ws-sword">' + esc(word(id)) + '</span>' : '') +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-tray">' +
+        PLAN_TRAY.map(function (id) {
+          return '<button type="button" class="ws-tool' + (plan.slots.indexOf(id) >= 0 ? ' used' : '') + (expectedNext === id ? ' hint-glow' : '') + '" data-tool="' + id + '">' +
+            '<img src="' + toolImg(id) + '" alt=""><span>' + esc(word(id)) + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-actions">' +
+        '<button type="button" class="ws-btn ws-clear" id="wsClear"' + (locked ? ' disabled' : '') + '>Clear</button>' +
+        '<button type="button" class="ws-btn ws-hint-btn" id="wsHintBtn">Hint</button>' +
+        '<button type="button" class="ws-btn ws-go" id="wsGo"' + (!full || locked ? ' disabled' : '') + '>Go!</button>' +
+      '</div>';
+
+    c.querySelectorAll('.ws-slot').forEach(function (b) {
+      b.onclick = function () {
+        if (locked) return;
+        var idx = Number(b.getAttribute('data-slot'));
+        if (plan.slots[idx]) { sfx('tap'); plan.slots[idx] = null; plan.state = 'idle'; renderPlan(); }
+      };
+    });
+    c.querySelectorAll('.ws-tool').forEach(function (b) {
+      b.onclick = function () {
+        if (locked) return;
+        sfx('tap');
+        var id = b.getAttribute('data-tool');
+        var slot = plan.slots.indexOf(null);
+        if (slot >= 0 && plan.slots.indexOf(id) < 0) {
+          plan.slots[slot] = id;
+          plan.state = 'idle';
+          Hooks.recordMechanical('load_plan_tool', { mode: 'plan', tool: id });
+          renderPlan();
+        }
       };
     });
     $('#wsClear').onclick = function () {
-      if (plan.state === 'running' || plan.state === 'won') return;
-      sfx('pop'); plan = { slots: [null, null, null], state: 'idle', result: null }; renderPlan(); msg('Plan cleared. Put 3 tools in order.');
-    };
-    var go = $('#wsGo'); if (go) go.onclick = runPlan;
-    var again = $('#wsAgain'); if (again) again.onclick = function () { sfx('tap'); plan = { slots: [null, null, null], state: 'idle', result: null }; renderPlan(); msg('Put 3 tools in order, then press Go!'); say(PLAN_PROMPT, 'prompt'); };
-    if (plan.state === 'idle' && !$('#wsMsg').textContent) { msg('Tap tools to fill steps 1, 2 and 3.'); say(PLAN_PROMPT, 'prompt'); }
-    if (plan.state === 'won') winCard('Nice plan! Measure, cut, nail!', 'plan');
-  }
-
-  /* Evaluate a full plan. Returns { ok, at, view, text } for the first problem, in play order. */
-  function judgePlan(slots) {
-    var seen = {};
-    for (var i = 0; i < 3; i++) {
-      var t = slots[i];
-      if (seen[t]) return { ok: false, at: i, view: 'start', text: 'You used the ' + word(t) + ' twice! Each step needs its own tool.' };
-      seen[t] = true;
-      if (t === 'glue') return { ok: false, at: i, view: 'glue', text: "Glue won't hold a whole bench seat! You need nails and a hammer." };
-      if (t === 'screwdriver') return { ok: false, at: i, view: 'screw', text: "These are nails, not screws. A screwdriver can't tap nails in!" };
-      if (t === 'paintbrush') return { ok: false, at: i, view: 'paint', text: "Pretty paint, but there's still a big hole in the bench!" };
-      if (t !== RIGHT[i]) {
-        if (t === 'saw') return { ok: false, at: i, view: 'short', text: 'Oops! Without measuring first, the board came out too short!' };
-        if (t === 'hammer' && slots.indexOf('tape') > i) return { ok: false, at: i, view: 'long', text: 'You need a measured, cut board before you can nail it in!' };
-        if (t === 'hammer') return { ok: false, at: i, view: 'long', text: 'Bonk! That board is way too long to nail on yet!' };
-        if (t === 'tape') return { ok: false, at: i, view: 'measured', text: 'Measuring again? The gap is already measured. What comes next?' };
-      }
-    }
-    return { ok: true };
-  }
-
-  var STEP_OK = [
-    { view: 'measured', text: 'Step 1: The tape measure zips across the gap. Now we know how long the board should be!' },
-    { view: 'cut', text: 'Step 2: Zzzzip! The saw cuts the spare board to just the right length.' },
-    { view: 'done', text: 'Step 3: The board fits in the gap, and the hammer taps the nails in.' }
-  ];
-
-  function runPlan() {
-    if (plan.state === 'running' || !plan.slots.every(Boolean)) return;
-    sfx('tap');
-    plan.state = 'running'; plan.result = null; plan.lit = -1;
-    var res = judgePlan(plan.slots);
-    var stopAt = res.ok ? 3 : res.at;
-    renderPlan();
-    msg('Here goes your plan...');
-    var i = 0;
-    (function next() {
-      if (i < stopAt) {
-        plan.lit = i; renderPlan();
-        $('#wsScene').innerHTML = benchSvg(STEP_OK[i].view === 'done' ? 'placed' : STEP_OK[i].view);
-        msg(STEP_OK[i].text); say(STEP_OK[i].text);
-        sfx('pop');
-        i++;
-        later(next, 1900);
-        return;
-      }
-      plan.lit = -1;
-      if (res.ok) {
-        plan.state = 'won'; sfx('yay');
-        renderPlan();
-        msg('Nice plan! Measure, cut, nail. The bench is strong as new!', 'yay');
-        say('Nice plan! Measure, cut, nail. The bench is strong as new!', 'chatter');
-        return;
-      }
-      plan.state = 'wrong'; plan.result = res;
-      sfx('boing');
+      if (locked) return;
+      sfx('tap');
+      plan.slots = [null, null, null];
+      plan.state = 'idle';
       renderPlan();
-      msg(res.text, 'oops');
-      say(res.text + ' Change your plan and press Go again!');
-      later(function () { if (plan.state === 'wrong') msg(res.text + ' Change your plan and press Go again!', 'oops'); }, 2600);
-    })();
+    };
+    $('#wsHintBtn').onclick = function () {
+      if (locked) return;
+      sfx('tap');
+      S.hintsUsed++;
+      S.hintActive = true;
+      setMsg('Order: Tape to measure, Saw to cut, Hammer to nail!', 'hint');
+      renderPlan();
+    };
+    $('#wsGo').onclick = function () {
+      if (locked || !plan.slots.every(Boolean)) return;
+      var res = judgePlan(plan.slots);
+      plan.result = res;
+      if (res.ok) {
+        plan.state = 'running';
+        plan.lit = 0; plan.stepView = 'measured'; renderPlan();
+        later(function () { plan.lit = 1; plan.stepView = 'cut'; renderPlan(); }, reducedMotion() ? 50 : 450);
+        later(function () {
+          plan.lit = -1; plan.state = 'won'; plan.stepView = 'done'; renderPlan();
+          completePuzzle('fixit:plan:tool_sequence', 'plan:' + prog.tier, (Pz.TIER_BY[prog.tier] || Pz.TIERS[2]).difficulty, res.msg);
+        }, reducedMotion() ? 100 : 950);
+      } else {
+        S.retries++;
+        S.hintActive = true;
+        plan.state = 'wrong';
+        sfx('wrong');
+        setMsg(res.msg, 'hint');
+        say(res.msg, 'hint');
+        renderPlan();
+      }
+    };
   }
 
-  /* ======================= Sample 2: Inspect-and-Test ======================= */
-  var WAGON_PROMPT = 'Mochi wants to ride this picnic wagon, but 3 things are broken. Find and fix all 3, then press Test!';
-  var SPOTS = {
-    nut: { name: 'wheel nut', tool: 'wrench' },
-    handle: { name: 'handle', tool: 'sandpaper' },
-    nail: { name: 'side rail nail', tool: 'hammer' }
-  };
-  var ORDER2 = ['nut', 'handle', 'nail'];
-  var WRONG2 = {
-    nut: {
-      screwdriver: "A screwdriver can't grab a hex nut! Try something that grips nuts and bolts.",
-      sandpaper: "Sanding won't tighten a loose nut. What turns nuts and bolts?",
-      saw: "A saw cuts wood. It can't tighten a nut!",
-      hammer: 'Bonk! Banging the nut only makes it looser. What turns nuts tight?',
-      glue: 'Glue would stick the wheel so it cannot spin! What tightens a nut?'
-    },
-    handle: {
-      wrench: "A wrench can't smooth rough wood. What rubs splinters smooth?",
-      screwdriver: "A screwdriver can't smooth rough wood. What rubs splinters smooth?",
-      saw: 'Sawing the handle would make it shorter, not smoother!',
-      hammer: 'Bonking the splinters does not make them smooth. What rubs rough wood smooth?',
-      glue: 'Sticky splinters! What rubs rough wood smooth?'
-    },
-    nail: {
-      wrench: "A wrench can't push a nail down. What taps nails in?",
-      screwdriver: "This is a nail, not a screw. A screwdriver can't tap it down!",
-      sandpaper: 'Sanding around a pokey nail still leaves it sticking up!',
-      saw: 'A saw would cut the rail, not fix the nail!',
-      glue: 'Glue on a pokey nail is still pokey! What taps nails in?'
-    }
-  };
-  var FIXED_SAY = { nut: 'Tight! The wheel nut is snug now.', handle: 'Smooth! No more splinters on the handle.', nail: 'Tap, tap! The nail is flat now.' };
-  var FAIL_TEST = {
-    nut: { text: 'Whoa! A wheel came loose!', view: 'nut' },
-    handle: { text: 'Ouch! The handle is still rough and splintery!', view: 'handle' },
-    nail: { text: 'Clank! Something on the side is still sticking out!', view: 'nail' }
-  };
+  /* =========================================================================
+     MODE 6: WAGON CHECK (Upgraded existing PR #80 mode)
+     ========================================================================= */
+  var WAGON_TRAY = ['wrench', 'screwdriver', 'sandpaper', 'saw', 'hammer', 'glue'];
+  var WAGON_NEEDS = { nut: 'wrench', handle: 'sandpaper', nail: 'hammer' };
 
-  function fixedCount() { return ORDER2.filter(function (k) { return wagon.fixed[k]; }).length; }
-
-  function wagonSvg(opt) {
-    opt = opt || {};
-    var f = wagon.fixed, fail = opt.fail;
-    var s = '<svg class="ws-svg" id="wsWagonSvg" viewBox="0 0 600 340" role="img" aria-label="A red picnic wagon on the workbench">';
-    s += '<rect x="20" y="286" width="560" height="22" rx="6" fill="#b9854f" stroke="#4a3424" stroke-width="4"/>';
-    s += '<rect x="60" y="308" width="22" height="26" fill="#9a6a3c" stroke="#4a3424" stroke-width="4"/><rect x="518" y="308" width="22" height="26" fill="#9a6a3c" stroke="#4a3424" stroke-width="4"/>';
-    s += '<g id="wsWagon" class="ws-wagon-move"' + (opt.dx ? ' transform="translate(' + opt.dx + ' 0)"' : '') + '>';
-    if (opt.mochi) s += '<image class="ws-mochi" href="' + MOCHI + (opt.mochiPose || 'happy') + '_256.webp" x="262" y="62" width="120" height="120"/>';
-    /* handle: from front of wagon down-left */
-    s += '<g id="wsHandle"><path d="M170 190 L70 236" stroke="#4a3424" stroke-width="16" stroke-linecap="round"/><path d="M170 190 L70 236" stroke="#d9a066" stroke-width="9" stroke-linecap="round"/>';
-    s += '<rect x="44" y="226" width="34" height="18" rx="8" transform="rotate(-24 61 235)" fill="#c98a4b" stroke="#4a3424" stroke-width="4"/>';
-    if (!f.handle) s += '<g id="wsSplinters" stroke="#5a3216" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="#f3cf9c"><path d="M90 226 l-6 -16 l8 12 l4 -10 l2 12 Z"/><path d="M108 218 l-2 -18 l7 13 l5 -9 l0 12 Z"/><path d="M126 210 l1 -17 l6 14 l6 -8 l-2 12 Z"/><path d="M98 232 l-14 10 l12 -4 l-4 8"/><path d="M120 222 l-14 12 l12 -5"/><path d="M138 212 l-12 12"/></g>';
-    s += '</g>';
-    /* body */
-    s += '<rect x="160" y="150" width="300" height="90" rx="12" fill="#e2554b" stroke="#4a3424" stroke-width="5"/>';
-    s += '<rect x="172" y="162" width="276" height="20" rx="6" fill="#ef7a6d"/>';
-    /* side rail on top */
-    s += '<g id="wsRail"><rect x="176" y="128" width="270" height="16" rx="6" fill="#e0a866" stroke="#4a3424" stroke-width="4"/>' +
-      '<rect x="190" y="142" width="10" height="12" fill="#c98a4b" stroke="#4a3424" stroke-width="3"/><rect x="420" y="142" width="10" height="12" fill="#c98a4b" stroke="#4a3424" stroke-width="3"/></g>';
-    if (!f.nail) s += '<g id="wsNail" class="' + (fail === 'nail' ? 'ws-anim-shake' : '') + '"><rect x="328" y="84" width="10" height="46" fill="#cfcfcf" stroke="#4a3424" stroke-width="3"/><path d="M328 130 L338 130 L333 136 Z" fill="#cfcfcf" stroke="#4a3424" stroke-width="2"/><rect x="316" y="78" width="34" height="9" rx="3" fill="#e2e2e2" stroke="#4a3424" stroke-width="3"/></g>';
-    else s += '<rect x="318" y="123" width="30" height="6" rx="2" fill="#9a9a9a" stroke="#4a3424" stroke-width="2"/>';
-    /* wheels */
-    function wheel(cx, cls, gone) {
-      return '<g class="' + cls + '"' + (gone ? ' transform="translate(' + (cx + 40) + ' 300) rotate(70) translate(' + (-cx) + ' -262)"' : '') + ' transform-origin="' + cx + ' 262">' +
-        '<circle cx="' + cx + '" cy="262" r="36" fill="#3d3d3d" stroke="#4a3424" stroke-width="5"/><circle cx="' + cx + '" cy="262" r="22" fill="#f3e3c3" stroke="#4a3424" stroke-width="3"/>' +
-        '<path d="M' + cx + ' 242 V282 M' + (cx - 20) + ' 262 H' + (cx + 20) + '" stroke="#4a3424" stroke-width="3"/></g>';
+  function wagonCheckSvg() {
+    var w = S.wagon;
+    var done = w.state === 'won';
+    var s = '<svg class="ws-svg" id="wsWagon" viewBox="0 0 600 320" role="img" aria-label="Picnic wagon inspection scene">';
+    s += '<ellipse cx="300" cy="286" rx="250" ry="16" fill="#d9b98a" opacity=".5"/>';
+    s += '<g class="' + (done ? 'ws-anim-roll' : '') + '">';
+    /* Handle hotspot */
+    s += '<g class="ws-hot" data-part="handle" style="cursor:pointer">' +
+      '<path d="M168 196 L86 126" stroke="' + (w.fixed.handle ? '#4a3424' : '#b3402a') + '" stroke-width="11" stroke-linecap="round"/>' +
+      '<circle cx="80" cy="122" r="14" fill="none" stroke="#4a3424" stroke-width="6"/>' +
+      (!w.fixed.handle ? '<circle cx="128" cy="162" r="16" fill="rgba(255,224,102,.55)" stroke="#d97706" stroke-width="3" class="ws-anim-pulse"/>' : '') +
+      '</g>';
+    /* Body */
+    s += '<rect x="168" y="138" width="276" height="88" rx="14" fill="#e05344" stroke="#4a3424" stroke-width="5"/>';
+    s += '<rect x="178" y="128" width="256" height="18" rx="6" fill="#c98a4b" stroke="#4a3424" stroke-width="4"/>';
+    /* Rail nail hotspot */
+    s += '<g class="ws-hot" data-part="nail" style="cursor:pointer">' +
+      (!w.fixed.nail
+        ? '<path d="M366 96 L366 130 M356 96 L376 96" stroke="#4a3424" stroke-width="5"/><circle cx="366" cy="112" r="18" fill="rgba(255,224,102,.5)" stroke="#d97706" stroke-width="3" class="ws-anim-pulse"/>'
+        : '<circle cx="366" cy="136" r="4.5" fill="#555"/>') +
+      '</g>';
+    /* Wheel nut hotspot */
+    s += '<g class="ws-hot" data-part="nut" style="cursor:pointer">' +
+      '<circle cx="234" cy="242" r="34" fill="#594333" stroke="#4a3424" stroke-width="5"/>' +
+      '<circle cx="234" cy="242" r="15" fill="' + (w.fixed.nut ? '#e2d4c2' : '#ffe066') + '" stroke="#4a3424" stroke-width="3.5"' + (!w.fixed.nut ? ' class="ws-anim-pulse"' : '') + '/>' +
+      '</g>';
+    s += '<circle cx="388" cy="242" r="34" fill="#594333" stroke="#4a3424" stroke-width="5"/><circle cx="388" cy="242" r="14" fill="#e2d4c2" stroke="#4a3424" stroke-width="3"/>';
+    if (done) {
+      s += '<image class="ws-anim-hop" href="' + palImg('cheering') + '" x="248" y="28" width="108" height="108"/>';
+      s += confettiSvg();
     }
-    s += wheel(225, 'ws-backwheel' + (opt.roll ? ' ws-wheel-roll' : ''), false);
-    var loose = !f.nut;
-    s += '<g id="wsFrontWheel"' + (fail === 'nut' ? ' class="ws-wheel-off"' : '') + '>' + wheel(400, (opt.roll && !loose ? 'ws-wheel-roll' : '') + (loose && (opt.roll || fail === 'nut') ? ' ws-wheel-wobble' : ''), false) + '</g>';
-    /* wheel nut on the front wheel hub */
-    if (fail !== 'nut') {
-      if (!f.nut) s += '<g id="wsNut" transform="translate(400 262) rotate(18)"><polygon points="0,-17 14.5,-8.5 14.5,8.5 0,17 -14.5,8.5 -14.5,-8.5" fill="#c8c8c8" stroke="#4a3424" stroke-width="3.5"/><circle r="5" fill="#8a8a8a"/></g>' +
-        '<g stroke="#b3402a" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M421 240 q6 -8 12 -4"/><path d="M427 252 q9 -3 12 -9"/></g>';
-      else s += '<g id="wsNut" transform="translate(400 262)"><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="#d0d0d0" stroke="#4a3424" stroke-width="3"/><circle r="3.5" fill="#8a8a8a"/></g>';
-    }
-    s += '</g>';
-    /* tap targets (invisible, generous) */
-    if (!opt.testing) {
-      s += '<circle class="ws-spot" data-spot="handle" cx="105" cy="222" r="52" fill="#fff" fill-opacity="0"/>';
-      s += '<circle class="ws-spot" data-spot="nut" cx="400" cy="262" r="46" fill="#fff" fill-opacity="0"/>';
-      s += '<circle class="ws-spot" data-spot="nail" cx="333" cy="116" r="40" fill="#fff" fill-opacity="0"/>';
-      s += '<rect class="ws-spot" data-spot="" x="0" y="0" width="600" height="340" fill="#fff" fill-opacity="0"/>';
-      /* put background first so spots win */
-    }
-    if (wagon.sel && !opt.testing) {
-      var c = { nut: [400, 262, 50], handle: [105, 222, 56], nail: [333, 116, 40] }[wagon.sel];
-      s += '<circle class="ws-spot-focus" cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" pointer-events="none"/>';
-    }
-    if (opt.win) s += confetti();
-    s += '</svg>';
-    /* reorder: background rect should be first in paint order for hit testing */
-    return s.replace(/(<rect class="ws-spot" data-spot=""[^>]*\/>)/, '');
+    s += '</g></svg>';
+    return s;
   }
 
-  function renderWagon(opt) {
-    opt = opt || {};
-    setPrompt(WAGON_PROMPT);
-    var html = wagonSvg(opt);
-    $('#wsScene').innerHTML = html;
-    /* background tap area goes behind the spots */
-    var svg = $('#wsWagonSvg');
-    if (svg && !opt.testing) {
-      var bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      bg.setAttribute('class', 'ws-spot'); bg.setAttribute('data-spot', '');
-      bg.setAttribute('x', '0'); bg.setAttribute('y', '0'); bg.setAttribute('width', '600'); bg.setAttribute('height', '340');
-      bg.setAttribute('fill', '#fff'); bg.setAttribute('fill-opacity', '0');
-      svg.insertBefore(bg, svg.firstChild.nextSibling.nextSibling);
+  function renderWagon() {
+    var w = S.wagon;
+    setPrompt('Inspect the picnic wagon! Pick a tool, tap each glowing problem (wheel nut, handle, rail nail), then press Test!');
+    $('#wsScene').innerHTML = wagonCheckSvg();
+    var left = Object.keys(w.fixed).filter(function (k) { return !w.fixed[k]; }).length;
+    if (w.state !== 'won') {
+      setMsg(left === 0 ? 'All 3 problems fixed! Press Test Wagon!' : (left + ' wagon problem' + (left > 1 ? 's' : '') + ' left to fix.'), left === 0 ? 'good' : '');
     }
-    var n = fixedCount();
-    var dots = ''; for (var i = 0; i < 3; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
-    var busy = wagon.state === 'testing' || wagon.state === 'fixing';
+
     var c = $('#wsControls');
-    c.innerHTML = '<div class="ws-status"><span class="ws-pill" id="wsCount">' + n + ' of 3 fixed' + dots + '</span></div>' +
-      '<div class="ws-tray' + (wagon.sel ? '' : ' dim') + '" id="wsTray">' + WAGON_TRAY.map(function (id) {
-        return '<button type="button" class="ws-tool" data-tool="' + id + '" aria-label="' + esc(word(id)) + '"><img src="' + toolImg(id) + '" alt=""><span>' + esc(word(id)) + '</span></button>';
-      }).join('') + '</div>' +
-      '<div class="ws-actions">' + (wagon.state === 'won' ? '<button type="button" class="ws-btn ws-test" id="wsAgain">Play Again</button>'
-        : '<button type="button" class="ws-btn ws-test" id="wsTest"' + (busy ? ' disabled' : '') + '>Test!</button>') + '</div>';
-    if (svg) svg.addEventListener('click', onWagonTap);
-    c.querySelectorAll('.ws-tool').forEach(function (b) { b.onclick = function () { onWagonTool(b.getAttribute('data-tool'), b); }; });
-    var t = $('#wsTest'); if (t) t.onclick = testWagon;
-    var again = $('#wsAgain'); if (again) again.onclick = function () { sfx('tap'); wagon = { fixed: { nut: false, handle: false, nail: false }, sel: null, state: 'idle', lastFail: null }; renderWagon(); msg('Find the 3 broken parts.'); say(WAGON_PROMPT, 'prompt'); };
-    if (wagon.state === 'won') winCard('All fixed! Smooth ride!', 'wagon');
-  }
+    c.innerHTML =
+      '<div class="ws-tray">' +
+        WAGON_TRAY.map(function (id) {
+          var sel = w.sel === id;
+          return '<button type="button" class="ws-tool' + (sel ? ' sel' : '') + '" data-wtool="' + id + '">' +
+            '<img src="' + toolImg(id) + '" alt=""><span>' + esc(word(id)) + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="ws-actions">' +
+        '<button type="button" class="ws-btn ws-hint-btn" id="wsHintBtn">Hint</button>' +
+        '<button type="button" class="ws-btn ws-go" id="wsWagonTest"' + (w.state === 'won' ? ' disabled' : '') + '>Test Wagon!</button>' +
+      '</div>';
 
-  function onWagonTap(e) {
-    if (wagon.state === 'testing' || wagon.state === 'fixing' || wagon.state === 'won') return;
-    var el = e.target.closest('.ws-spot');
-    var spot = el ? el.getAttribute('data-spot') : '';
-    if (!spot) { sfx('soft'); msg('Look closer. Check the wheel, the handle, and the side!', 'hint'); say('Look closer. Check the wheel, the handle, and the side!'); return; }
-    if (wagon.fixed[spot]) { sfx('soft'); wagon.sel = null; renderWagon(); msg('That part looks sturdy!', 'yay'); say('That part looks sturdy!'); return; }
-    sfx('tap');
-    wagon.sel = spot;
-    renderWagon();
-    var look = { nut: 'The wheel nut looks loose and crooked.', handle: 'The handle looks rough and splintery.', nail: 'A nail is sticking up on the side rail.' }[spot];
-    msg(look + ' Pick a tool to fix it.'); say(look + ' Pick a tool to fix it.');
-  }
-
-  function onWagonTool(id, btn) {
-    if (wagon.state === 'testing' || wagon.state === 'fixing' || wagon.state === 'won') return;
-    if (!wagon.sel) { sfx('soft'); say(word(id), 'tap'); msg('First, tap a part of the wagon that looks broken.', 'hint'); return; }
-    var spot = wagon.sel;
-    if (id === SPOTS[spot].tool) {
-      wagon.state = 'fixing';
-      sfx('sparkle');
-      later(function () {
-        wagon.fixed[spot] = true; wagon.sel = null; wagon.state = 'idle';
-        sfx('yay');
+    c.querySelectorAll('.ws-tool').forEach(function (b) {
+      b.onclick = function () {
+        if (w.state === 'won') return;
+        sfx('tap');
+        w.sel = b.getAttribute('data-wtool');
+        Hooks.recordMechanical('select_wagon_tool', { mode: 'wagon', tool: w.sel });
         renderWagon();
-        var left = 3 - fixedCount();
-        msg(FIXED_SAY[spot] + (left ? ' ' + left + ' more to find.' : ' All 3 fixed! Press Test!'), 'yay');
-        say(FIXED_SAY[spot] + (left ? '' : ' All 3 fixed! Press Test!'));
-      }, 500);
-      return;
-    }
-    sfx('boing');
-    if (btn) { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
-    var text = WRONG2[spot][id] || 'That tool does not fit this job.';
-    msg(text, 'oops'); say(text);
-  }
-
-  function testWagon() {
-    if (wagon.state === 'testing' || wagon.state === 'fixing' || wagon.state === 'won') return;
-    sfx('tap');
-    wagon.state = 'testing'; wagon.sel = null;
-    var bad = ORDER2.filter(function (k) { return !wagon.fixed[k]; })[0];
-    renderWagon({ testing: true, mochi: true, roll: true, dx: 0 });
-    msg('Mochi hops in for a test ride...');
-    var w = $('#wsWagon');
-    later(function () { if (w) w.style.transform = 'translate(' + (bad ? 70 : 0) + 'px, 0)'; }, 60);
-    if (bad) {
-      later(function () {
-        sfx('boing');
-        renderWagon({ testing: true, mochi: true, fail: bad, mochiPose: 'oops', dx: 70 });
-        msg(FAIL_TEST[bad].text, 'oops'); say(FAIL_TEST[bad].text);
-      }, 1500);
-      later(function () {
-        wagon.state = 'idle'; wagon.lastFail = bad;
-        renderWagon();
-        msg(FAIL_TEST[bad].text + ' Back to the workbench. Keep fixing!', 'oops');
-      }, 4200);
-      return;
-    }
-    later(function () { var ww = $('#wsWagon'); if (ww) ww.style.transform = 'translate(120px, 0)'; }, 60);
-    later(function () {
-      wagon.state = 'won'; sfx('yay');
-      renderWagon({ testing: true, mochi: true, roll: true, win: true, mochiPose: 'cheering', dx: 60 });
-      msg('All fixed! Smooth ride!', 'yay'); say('All fixed! Smooth ride!', 'chatter');
-    }, 2400);
-  }
-
-  /* ======================= win card ======================= */
-  var winReturn = null;
-
-  function winFocusables(card) {
-    return Array.prototype.filter.call(card.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'), function (el) {
-      return !el.hidden && el.getClientRects().length > 0;
+      };
     });
+
+    demo.querySelectorAll('.ws-hot').forEach(function (hot) {
+      hot.onclick = function () {
+        if (w.state === 'won') return;
+        var part = hot.getAttribute('data-part');
+        if (w.fixed[part]) return;
+        if (!w.sel) {
+          setMsg('Pick a tool from the tray first, then tap that spot!', 'hint');
+          return;
+        }
+        if (WAGON_NEEDS[part] === w.sel) {
+          sfx('tap');
+          w.fixed[part] = true;
+          renderWagon();
+        } else {
+          S.retries++;
+          sfx('wrong');
+          setMsg('Not that tool! Try ' + word(WAGON_NEEDS[part]) + ' on the ' + part + '.', 'hint');
+        }
+      };
+    });
+
+    $('#wsHintBtn').onclick = function () {
+      if (w.state === 'won') return;
+      sfx('tap');
+      S.hintsUsed++;
+      S.hintActive = true;
+      setMsg('Wrench -> wheel nut, Sandpaper -> handle, Hammer -> rail nail!', 'hint');
+    };
+
+    $('#wsWagonTest').onclick = function () {
+      if (w.state === 'won') return;
+      if (w.fixed.nut && w.fixed.handle && w.fixed.nail) {
+        w.state = 'won';
+        renderWagon();
+        completePuzzle('fixit:wagon:inspect_repair', 'wagon:' + prog.tier, (Pz.TIER_BY[prog.tier] || Pz.TIERS[2]).difficulty, 'The wagon rolls smoothly! Great inspection!');
+      } else {
+        S.retries++;
+        sfx('wrong');
+        setMsg('Fix every glowing spot on the wagon before testing!', 'hint');
+      }
+    };
   }
 
+  /* ======================= Accessible Win Dialog (Focus Trapped) ======================= */
+  function winFocusables(card) {
+    return Array.prototype.slice.call(card.querySelectorAll('button:not([disabled])'));
+  }
   function setWinBehindInert(card, on) {
     if (!demo) return;
     Array.prototype.forEach.call(demo.children, function (node) {
       if (node !== card) node.inert = !!on;
     });
   }
-
   function restoreWinFocus(leaving) {
     var prev = winReturn;
     winReturn = null;
-    var target = null;
-    if (!leaving && prev && prev.isConnected && !prev.disabled && typeof prev.focus === 'function') target = prev;
-    if (!target && leaving) {
-      var entry = document.getElementById('wsEntry');
-      if (entry && !entry.hidden) target = entry;
-      else target = document.getElementById('fxHome');
-    }
-    if (!target && demo && !demo.hidden) target = document.getElementById('wsBack');
+    setWinBehindInert(null, false);
+    var target = (!leaving && prev && prev.isConnected && !prev.disabled) ? prev : (leaving ? ($('#wsEntry') || $('#fxHome')) : $('#wsBack'));
     if (target && typeof target.focus === 'function') {
       try { target.focus(); } catch (e) {}
     }
   }
-
-  function trapWinFocus(card, e) {
-    if (e.key !== 'Tab') return;
-    var items = winFocusables(card);
-    if (!items.length) { e.preventDefault(); card.focus(); return; }
-    var i = items.indexOf(document.activeElement);
-    if (e.shiftKey) {
-      if (i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
-    } else if (i === items.length - 1 || i < 0) {
-      e.preventDefault();
-      items[0].focus();
-    }
-  }
-
-  function winCard(text, which) {
+  function showWinDialog(text, modeId) {
+    if (!demo) return;
     var old = demo.querySelector('.ws-win');
-    if (old) {
-      setWinBehindInert(old, false);
-      old.remove();
-    } else {
-      var active = document.activeElement;
-      winReturn = (active && active !== document.body && active !== document.documentElement) ? active : null;
-    }
+    if (old) old.remove();
+    var oldBack = demo.querySelector('.ws-win-back');
+    if (oldBack) oldBack.remove();
+    winReturn = document.activeElement;
+
+    var back = document.createElement('div');
+    back.className = 'ws-win-back';
+    demo.appendChild(back);
+
     var card = document.createElement('div');
     card.className = 'ws-win';
     card.id = 'wsWin';
@@ -540,27 +1296,60 @@
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', 'wsWinTitle');
     card.setAttribute('tabindex', '-1');
-    var other = which === 'plan' ? 'wagon' : 'plan';
-    card.innerHTML = '<img src="' + MOCHI + 'cheering_256.webp" alt="Mochi cheering"><p id="wsWinTitle">' + esc(text) + '</p>' +
-      '<button type="button" class="ws-btn ws-go" id="wsWinNext">' + (which === 'plan' ? 'Try the Wagon Check' : 'Try the Bench Plan') + '</button>' +
-      '<button type="button" class="ws-btn" id="wsWinAgain" style="margin-top:8px;width:100%">Play Again</button>';
+    var hasNext = (modeId === 'bridge' || modeId === 'gears' || modeId === 'power' || modeId === 'rescue');
+    card.innerHTML =
+      '<img src="' + palImg('cheering') + '" alt="Workshop pal cheering">' +
+      '<h3 id="wsWinTitle">Awesome Repair!</h3>' +
+      '<p>' + esc(text) + '</p>' +
+      '<div class="ws-win-btns">' +
+        (hasNext ? '<button type="button" class="ws-btn ws-go" id="wsWinNext">Next Puzzle</button>' : '') +
+        '<button type="button" class="ws-btn" id="wsWinAgain">Play Again</button>' +
+        '<button type="button" class="ws-btn ws-clear" id="wsWinHub">Back to Workshop Hub</button>' +
+      '</div>';
     demo.appendChild(card);
     setWinBehindInert(card, true);
-    card.addEventListener('keydown', function (e) { trapWinFocus(card, e); });
-    $('#wsWinNext').onclick = function () { sfx('tap'); show(other); };
-    $('#wsWinAgain').onclick = function () { sfx('tap'); show(which); };
-    var primary = document.getElementById('wsWinNext');
-    if (primary) primary.focus();
-    else card.focus();
+
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { sfx('tap'); show('hub'); return; }
+      if (e.key !== 'Tab') return;
+      var items = winFocusables(card);
+      if (!items.length) { e.preventDefault(); return; }
+      var i = items.indexOf(document.activeElement);
+      if (e.shiftKey) {
+        if (i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+      } else if (i === items.length - 1 || i < 0) {
+        e.preventDefault(); items[0].focus();
+      }
+    });
+
+    var nextBtn = $('#wsWinNext');
+    if (nextBtn) {
+      nextBtn.onclick = function () { sfx('tap'); advanceCursor(modeId); show(modeId); };
+    }
+    $('#wsWinAgain').onclick = function () { sfx('tap'); show(modeId); };
+    $('#wsWinHub').onclick = function () { sfx('tap'); show('hub'); };
+    (nextBtn || $('#wsWinAgain')).focus();
   }
 
-  /* ======================= boot ======================= */
+  /* ======================= Boot & Public Debug/Test API ======================= */
   addEntry();
-  if (direct) open(params.get('sample') === 'wagon' ? 'wagon' : 'plan');
+  if (direct) {
+    var startMode = params.get('mode') || (params.get('sample') === 'wagon' ? 'wagon' : (params.get('sample') === 'plan' ? 'plan' : 'hub'));
+    open(startMode);
+  }
 
   window.__workshop = {
-    open: open, close: close, show: show, tier: tier,
-    plan: function () { return plan; }, wagon: function () { return wagon; },
-    judgePlan: judgePlan, lastSay: function () { return lastSay; }, sample: function () { return sample; }
+    open: open,
+    close: close,
+    show: show,
+    tier: function () { return prog.tier; },
+    setTier: function (t) { if (Pz.TIER_BY[t]) { prog.tier = t; Hooks.savePlayerProgress(); } },
+    plan: function () { return S.plan; },
+    wagon: function () { return S.wagon; },
+    state: function () { return S; },
+    progress: function () { return prog; },
+    judgePlan: judgePlan,
+    lastSay: function () { return lastSay; },
+    sample: function () { return currentView; }
   };
 })(window.Arcade = window.Arcade || {});
