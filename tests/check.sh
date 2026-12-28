@@ -12,13 +12,21 @@ for attempt in {1..50}; do
 done
 kill -0 "$server"
 curl -fsS "$TEST_URL" >/dev/null
+node tests/foodfight-start.cjs
+node tests/foodfight-2.cjs
+node tests/hoops-2.cjs
 node tests/learning.cjs
 node tests/learning-scenarios.cjs
 node tests/story-pace.cjs
 node tests/domains.cjs
+node tests/transfer-audit.cjs
 node tests/secret-round.cjs
+node tests/secret-worlds.cjs
+node tests/starlight.cjs
 node tests/variety.cjs
 node tests/teaching.cjs
+node tests/continuity.cjs
+node tests/clue-coach.cjs
 node tests/spaced-practice.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs
@@ -31,6 +39,10 @@ node tests/family.cjs
 node tests/retention.cjs
 node tests/story-review.cjs
 node tests/third.cjs
+node tests/meadow-coach.cjs
+node tests/word-trails.cjs
+node tests/boss-build.cjs
+node tests/reason-coach.cjs
 node tests/meadow.cjs
 node tests/meadow-cinematic.cjs
 node tests/world-faceoffs.cjs

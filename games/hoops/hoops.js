@@ -16,11 +16,39 @@
     return;
   }
   var FAST = qs.fast === '1';
-  var ART = A.ROOT + 'art/hoops/', ICONS = A.ROOT, BAN = ART + 'banana/';
+  var starlight = !qs.secret && qs.starlight === 'hoops';
+  var ART = A.ROOT + 'art/hoops/', ICONS = A.ROOT, BAN = ART + 'banana/', SL_CAKE = A.ROOT + 'art/worlds/starlight/prop_cake.png';
   var app = document.getElementById('sb'), NS = 'http://www.w3.org/2000/svg';
+  if (starlight) {
+    document.body.classList.add('sb-starlight');
+    app.classList.add('sb-starlight');
+  }
   if (A.Orient && A.Orient.want) A.Orient.want('any');
   var G = { R: null, W: null, view: '', shotS: 'aim', step: 'v', sp: null, lock: {}, letters: [], box: [], used: [], sel: 0, busy: false, gold: false,
-    raf: 0, t0: 0, tLock: 0, start: [0, 0], tst: Date.now(), geo: null, endInfo: null, flying: false, moodTimer: 0 };
+    raf: 0, t0: 0, tLock: 0, start: [0, 0], tst: Date.now(), geo: null, endInfo: null, flying: false, moodTimer: 0,
+    shotStreak: 0, bestStreak: 0, arenaScore: 0, moneyball: false, finalShot: false, slIntroShown: false, slIntroEl: null };
+  function isStarlightDone() {
+    try { return !!(starlight && window.__starlightRound && window.__starlightRound.done && window.__starlightRound.done()); } catch (e) { return false; }
+  }
+  function starlightLeft() {
+    if (!starlight || !window.__starlightRound) return null;
+    try {
+      var g = window.__starlightRound.goal || 3;
+      var p = window.__starlightRound.progress ? window.__starlightRound.progress() : 0;
+      return Math.max(0, g - p);
+    } catch (e) { return null; }
+  }
+  if (starlight && typeof MutationObserver !== 'undefined') {
+    var slObs = new MutationObserver(function () {
+      var card = document.querySelector('.sl-game-end .sl-game-card');
+      if (!card || card.querySelector('.sb-sl-cake-wrap')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'sb-sl-cake-wrap';
+      wrap.innerHTML = '<div class="sb-sl-cake-glow"></div><img class="sb-sl-cake-img" src="' + SL_CAKE + '" alt="Giant Cake" draggable="false">';
+      card.insertBefore(wrap, card.firstChild);
+    });
+    slObs.observe(document.body, { childList: true, subtree: true });
+  }
   var FORCE = { shot: null, roll: null };
   function wait(ms) { return new Promise(function (r) { setTimeout(r, FAST ? Math.min(ms, 60) : ms); }); }
   function say(parts, kind) { try { return V.say(parts, { kind: kind || 'prompt', bubble: false }); } catch (e) { return Promise.resolve(); } }
@@ -69,6 +97,8 @@
   var CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var XX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>';
   var ARW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h11M12 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var FLAME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5C13.8 6.4 17.8 8.3 17.8 13.4a5.8 5.8 0 0 1-11.6 0c0-2.5 1.1-4.8 2.8-6.4.1 1.7.9 2.9 2.1 3.3-.6-2.8.1-5.6 1.4-7.8Z" fill="#ff7b1c" stroke="#7c2800" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 10.6c1.2 1.6 2.5 2.8 2.5 4.9a2.5 2.5 0 0 1-5 0c0-1.4.8-2.8 2.5-4.9Z" fill="#fff2a6"/></svg>';
+  var STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.7 5.7 6.3.8-4.6 4.4 1.2 6.2L12 16.5l-5.6 3 1.2-6.2L3 8.9l6.3-.8Z" fill="#ffe066" stroke="#7c4c00" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   function spark(x, y, r, c) { return E('fx', 'sb-spark', x - r, y - r, 2 * r, 2 * r, '<svg viewBox="-10 -10 20 20" width="100%" height="100%" aria-hidden="true"><path d="M0-10Q0 0 10 0Q0 0 0 10Q0 0-10 0Q0 0 0-10Z" fill="' + (c || '#fff') + '" stroke="#3b2d55" stroke-width=".8"/></svg>'); }
 
   function stageIn() {
@@ -95,7 +125,7 @@
         sv.className.baseVal = sv.className.baseVal.replace(/\bx-[a-z]+\b/g, '').trim() + ' x-' + playerExpr;
       }
       if (anim) {
-        pl.classList.remove('hop', 'cheer', 'nod', 'wobble');
+        pl.classList.remove('hop', 'cheer', 'nod', 'wobble', 'dribble', 'jump', 'rally');
         void pl.offsetWidth;
         pl.classList.add(anim);
       }
@@ -120,14 +150,65 @@
 
   /* ---------- shared: background + top bar ---------- */
   var IW = 768, IH = 1024;
+  function addCourtAtmosphere() {
+    if (!starlight) {
+      E('fx', 'sb-day-sun', 0, 0, W, H);
+      return;
+    }
+    E('fx', 'sb-night-sky', 0, 0, W, H);
+    var ns = document.createElementNS(NS, 'svg');
+    ns.setAttribute('class', 'sb-night-lights');
+    ns.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    ns.setAttribute('aria-hidden', 'true');
+    var sy = Math.round(H * (isLand ? 0.16 : 0.12));
+    var dip = Math.round(H * (isLand ? 0.05 : 0.038));
+    var bulbs = '';
+    var bCount = isLand ? 11 : 8;
+    for (var bi = 1; bi < bCount; bi++) {
+      var bt = bi / bCount;
+      var bx = Math.round(W * bt);
+      var by = Math.round(sy + 4 * dip * bt * (1 - bt));
+      var col = bi % 3 === 0 ? '#ffe88a' : bi % 3 === 1 ? '#ffd06b' : '#fff6cf';
+      bulbs += '<circle class="sb-bulb-glow" style="animation-delay:' + ((bi % 5) * 0.35).toFixed(2) + 's" cx="' + bx + '" cy="' + by + '" r="10" fill="' + col + '" opacity="0.28"/>' +
+        '<circle cx="' + bx + '" cy="' + by + '" r="4.2" fill="' + col + '" stroke="#7d5616" stroke-width="1"/>';
+    }
+    var stars = '';
+    var starPts = [[0.09,0.08,3.2],[0.21,0.05,2.4],[0.34,0.11,2.8],[0.67,0.09,3.0],[0.79,0.05,2.6],[0.91,0.10,3.2],[0.14,0.20,2.2],[0.86,0.19,2.4]];
+    starPts.forEach(function (pt, si) {
+      var sx = Math.round(W * pt[0]), sy2 = Math.round(H * pt[1]), sr = pt[2];
+      stars += '<circle class="sb-star-twinkle" style="animation-delay:' + ((si % 4) * 0.5).toFixed(2) + 's" cx="' + sx + '" cy="' + sy2 + '" r="' + sr + '" fill="#fff6cc"/>';
+    });
+    var spot = '<polygon points="' + Math.round(W * 0.16) + ',0 ' + Math.round(W * 0.58) + ',' + Math.round(H * 0.72) + ' ' + Math.round(W * 0.04) + ',' + Math.round(H * 0.72) + '" fill="url(#sbSpotL)" opacity="0.24"/>' +
+      '<polygon points="' + Math.round(W * 0.84) + ',0 ' + Math.round(W * 0.96) + ',' + Math.round(H * 0.72) + ' ' + Math.round(W * 0.42) + ',' + Math.round(H * 0.72) + '" fill="url(#sbSpotR)" opacity="0.24"/>';
+    ns.innerHTML = '<defs>' +
+      '<linearGradient id="sbSpotL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe799"/><stop offset="100%" stop-color="#ffe799" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="sbSpotR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d8c8ff"/><stop offset="100%" stop-color="#d8c8ff" stop-opacity="0"/></linearGradient>' +
+      '</defs>' + spot + stars +
+      '<path d="M0 ' + sy + ' Q' + Math.round(W / 2) + ' ' + (sy + dip * 2) + ' ' + W + ' ' + sy + '" fill="none" stroke="#46377a" stroke-width="2.4" opacity="0.78"/>' +
+      bulbs;
+    app.appendChild(ns);
+  }
+  function renderStreakPill(B) {
+    if (G.shotStreak < 2 || !B) return;
+    var fire = G.shotStreak >= 3;
+    var label = (fire ? 'ON FIRE ' : 'HOT HAND ') + G.shotStreak + 'x';
+    var fs = isLand ? clamp(Math.round(H * 0.036), 12, 16) : clamp(Math.round(v(13, 16)), 12, 16);
+    var el = E('streak', 'sb-streak-pill' + (fire ? ' fire' : ''), 0, 0, null, null, FLAME_SVG + '<span>' + label + '</span>');
+    el.style.fontSize = fs + 'px';
+    el.style.left = Math.round(clamp(W - B.mx - el.offsetWidth, B.mx, W - el.offsetWidth - 8)) + 'px';
+    el.style.top = Math.round(B.shy + B.sh + 6) + 'px';
+    return el;
+  }
   function base(o) {
     app.innerHTML = '';
     var s = Math.max(W / IW, H / IH), bw = IW * s, bh = IH * s, ox = (W - bw) / 2, oy = (H - bh) / 2;
     I('bg', ART + 'court_port.webp', 'sb-bg', ox, oy, bw, bh);
+    addCourtAtmosphere();
     if (o.gold) E('fx', 'sb-tint', 0, 0, W, H);
     if (o.soft) E('fx', 'sb-soft', 0, 0, W, H);
     var hb = isLand ? clamp(Math.round(H * 0.115), 42, 72) : Math.max(52, v(58, 82));
-    var top = isLand ? clamp(Math.round(H * 0.018), 6, 16) : v(8, 18);
+    var slOffset = starlight ? ((isLand && ph) ? 32 : 40) : 0;
+    var top = (isLand ? clamp(Math.round(H * 0.018), 6, 16) : v(8, 18)) + slOffset;
     var mx = isLand ? clamp(Math.round(W * 0.016), 10, 24) : v(10, 24);
     var home = E('home', 'sb-rbtn sb-home', mx, top, hb, hb, '<img src="' + A.ROOT + 'art/ui/home-128.webp" alt="" draggable="false">', null, 'button');
     UI.bindHome(home, goHome); if (meadow) home.setAttribute('aria-label', 'Back to Berry Meadow');
@@ -169,7 +250,7 @@
         contentTop = inlinePips ? top + hb + (isLand ? 8 : 18) : py0 + ph2 + v(8);
       }
     } else contentTop = top + hb + (isLand ? 8 : v(10, 20));
-    return { contentTop: contentTop, top: top, hb: hb, mx: mx, shx: shx, slot: slot, gap: gap, backY: oy + bh * (635 / 1024) };
+    return { contentTop: contentTop, top: top, hb: hb, mx: mx, shx: shx, shy: shy, sh: sh, slot: slot, gap: gap, backY: oy + bh * (635 / 1024) };
   }
   function fillShotPill(sp, o, slot, gap) {
     sp.innerHTML = '';
@@ -392,6 +473,7 @@
         bindTile(t, ti); G.tileEls.push(t);
       });
     }
+    renderStreakPill(B);
     updateSpell();
   }
 
@@ -563,14 +645,11 @@
     setMood('wink', 'oops', 'wobble');
     var later = !W0.hint && !W0.bonus && R.idx < R.goal - 1, res2 = K.wordDone(P, R, W0, false); A.Store.save();
     refreshTopPills({});
+    const cue=K.spellingCue(W0.w,got,W0.stage || W0.o.stage);
     if (later) {
-      // Model only the changed tiles after the attempt has been recorded.
       const diff=Array.from(got, (letter,i)=>letter===W0.w[i] ? -1 : i).filter(i=>i>=0);
-      const [a,b]=diff;
-      const swapped=diff.length===2 && got[a]===W0.w[b] && got[b]===W0.w[a];
-      const cue=swapped ? 'Switch these two' : diff.length===1 ?
-        'Try '+W0.w[a].toUpperCase()+' here' : 'Look at these letters';
       const note=cardBanner(cue);
+      note.classList.add('sb-note-coach');
       note.setAttribute('role','status');
       return wait(600).then(function(){
         if(G.W!==W0 || G.view!=='spell')return;
@@ -587,7 +666,7 @@
     }
     return wait(650).then(function () {
       G.boxEls.forEach(function (b, i) { b.classList.remove('bad'); b.classList.add('show'); b.textContent = W0.w[i]; });
-      cardBanner('Good try!'); return say(['bonus_wrong', K.wordPart(W0.w)], 'prompt');
+      var cn2 = cardBanner(cue); cn2.classList.add('sb-note-coach'); cn2.setAttribute('role','status'); return say(['bonus_wrong', K.wordPart(W0.w)], 'prompt');
     }).then(function () { return wait(1550); }).then(function () { return W0.bonus ? endRound() : nextWord(); });
   }
 
@@ -612,7 +691,7 @@
   // S: aim | make | near | miss. o: { pending, popIdx, banner, sub, gold }
   function renderShot(S, o) {
     o = o || {}; G.view = 'shot'; G.shotS = S;
-    var gold = G.gold, sp = G.sp;
+    var gold = G.gold, money = !!(gold || G.moneyball), hot = G.shotStreak >= 2, sp = G.sp;
     var B = base({ gold: gold, noPips: gold, pending: o.pending, popIdx: o.popIdx }), contentTop = B.contentTop, backY = B.backY;
     // Anchor the painted baseline under the hoop instead of cropping it off on wide screens.
     if (isLand) {
@@ -620,7 +699,7 @@
       court.style.top = Math.round(H * .65 - court.offsetHeight * .623) + 'px';
     }
     G.barMeta = B;
-    var hoopImg = gold ? 'hoop_gold.webp' : 'hoop.webp', HR = gold ? 857 / 482 : 851 / 481;
+    var hoopImg = (gold || money) ? 'hoop_gold.webp' : 'hoop.webp', HR = (gold || money) ? 857 / 482 : 851 / 481;
     var isAim = S === 'aim';
     var L = G.lock, zv = L.v != null ? K.zoneOf(L.v, sp) : null, za = L.a != null ? K.zoneOf(L.a, sp) : null;
     var vActive = isAim && L.v == null, aActive = isAim && L.v != null && L.a == null;
@@ -637,7 +716,7 @@
       bd = clamp(Math.round(barW * .56), 21, 34);
       hcx = W / 2;
       hBase = Math.round(H * .665);
-      hy = contentTop + (gold ? bnH + 4 : 0);
+      hy = contentTop + (gold ? bnH + 4 : (G.moneyball || G.finalShot ? 34 : 0));
       hh = hBase - hy; hw = hh / HR; hx = hcx - hw / 2;
       D = clamp(Math.round(H * .247), 74, 192);
       ballX = hcx - D / 2; ballY = H - D - Math.round(H * .045);
@@ -658,7 +737,7 @@
       barW = Math.max(48, v(52, 64)); mk = barW * 1.34; sd = v(34, 44); bd = v(28, 38);
       var gapBar = v(8, 14); hcx = W / 2;
       bnH = v(46, 72);
-      var hTop = contentTop + (gold ? bnH + v(6, 10) : 0);
+      var hTop = contentTop + (gold ? bnH + v(6, 10) : (G.moneyball || G.finalShot ? v(30, 38) : 0));
       hBase = backY + v(8, 10);
       var wl = 2 * (W - hcx - gapBar - barW - (mk - barW) / 2 - bd * 0.45 - v(6, 8));
       hh = Math.min(hBase - hTop, ph ? 9999 : 570 * W / 768, wl * HR);
@@ -684,9 +763,13 @@
     // Chosen player + Peel with reactions
     var pExpr = { aim: L.v != null && zv === 'green' ? 'happy' : 'idle', make: 'cheer', near: 'wow', miss: 'wink' }[S] || 'idle';
     var pose = { aim: L.v != null && zv === 'green' ? 'happy' : 'front', make: 'cheering', near: 'oops', miss: 'oops' }[S] || 'front';
-    var animCls = S === 'make' ? 'cheer' : S === 'miss' ? 'wobble' : '';
+    var animCls = S === 'make' ? 'cheer' : S === 'miss' ? 'rally' : (S === 'aim' ? 'dribble' : '');
     E('fx', 'sb-shadow', plX + plS * 0.18, plY + plS * 0.86, plS * 0.64, plS * 0.10);
     addPlayer(plX, plY, plS, pExpr, animCls);
+    if (S === 'aim') {
+      var mbS = Math.round(plS * 0.28);
+      I('miniball', ART + (money ? 'ball_gold_plain.webp' : 'ball.webp'), 'sb-mini-ball', plX + plS * 0.78, plY + plS * 0.64, mbS, mbS);
+    }
     if (isLand) {
       E('fx', 'sb-shadow', fxx + fs * 0.2, fyy + fs * 0.86, fs * 0.6, fs * 0.1);
       var fi = I('friend', BAN + pose + '_512.webp', 'sb-friend' + (animCls ? ' ' + animCls : ''), fxx, fyy, fs, fs);
@@ -701,7 +784,7 @@
     addSweetSpot(vb, true, barW);
     addSweetSpot(ab, false, barW);
 
-    var ballSrc = ART + (gold ? 'ball_gold_plain.webp' : 'ball.webp');
+    var ballSrc = ART + ((gold || money) ? 'ball_gold_plain.webp' : 'ball.webp');
     G.geo = { vx: vx, vy: vy, vh: vh, ax: ax, ay: ay, aw: aw, barW: barW, mk: mk, bd: bd, hcx: hcx, hx: hx, hy: hy, hw: hw, hh: hh, rimY: rimY, rimW: rimW, D: D, ballX: ballX, ballY: ballY, sb: rimW * 0.62 };
     function marker(k2, good, moving) {
       var r = E(k2 + 'ring', 'sb-ring', 0, 0, mk, mk);
@@ -740,7 +823,7 @@
       var ring = E('tapring', 'sb-tapring', ballX - rp2, ballY - rp2, D + 2 * rp2, D + 2 * rp2);
       ring.style.boxShadow = gold ? '0 0 0 6px rgba(255,255,255,.9),0 0 30px 10px rgba(255,214,80,.8)' : '0 0 0 6px rgba(255,255,255,.85),0 0 24px 6px rgba(255,170,90,.65)';
       E('fx', 'sb-shadow', ballX + D * 0.1, ballY + D * 0.9, D * 0.8, D * 0.14);
-      var tb = E('tapball', 'sb-tapball', ballX, ballY, D, D, '<img src="' + ballSrc + '" alt="" draggable="false">', null, 'button');
+      var tb = E('tapball', 'sb-tapball' + (hot ? ' sb-ball-hot' : ''), ballX, ballY, D, D, '<img src="' + ballSrc + '" alt="" draggable="false">', null, 'button');
       tb.setAttribute('aria-label', L.v == null ? 'Tap to stop Power bar 1' : 'Tap to stop Aim bar 2');
       var stepTxt = L.v == null ? '1 · Power — Tap!' : '2 · Aim — Tap!';
       var tl = E('label', 'sb-banner step', 0, 0, null, lh, stepTxt);
@@ -752,12 +835,20 @@
         bn3.style.fontSize = (isLand ? clamp(Math.round(bnH * 0.54), 18, 30) : v(30, 44)) + 'px';
         bn3.style.left = Math.round((isLand ? hcx : W / 2) - bn3.offsetWidth / 2) + 'px';
         bn3.style.top = contentTop + 'px';
+      } else if (G.moneyball || G.finalShot) {
+        var bTxt = G.finalShot ? (starlight ? 'GAME POINT!' : 'FINAL SHOT!') : 'MONEYBALL +3';
+        var bCls = G.finalShot && !G.moneyball ? 'final' : 'moneyball';
+        var sb2 = E('shotbadge', 'sb-shot-badge ' + bCls, 0, 0, null, null, STAR_SVG + '<span>' + bTxt + '</span>');
+        sb2.style.fontSize = (isLand ? clamp(Math.round(H * 0.038), 12, 18) : clamp(Math.round(v(14, 18)), 13, 19)) + 'px';
+        sb2.style.left = Math.round(hcx - sb2.offsetWidth / 2) + 'px';
+        sb2.style.top = (contentTop + 2) + 'px';
       }
+      renderStreakPill(B);
       return;
     }
 
     // result moments
-    var sb = rimW * 0.62, gb = gold;
+    var sb = rimW * 0.62, gb = gold || money;
     if (S === 'make') {
       I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', hcx - sb / 2, rimY + hh * 0.04, sb, sb);
       I('fx', ART + (gb ? 'hoop_gold_front.webp' : 'hoop_front.webp'), 'sb-hoopf', hx, hy, hw, hh);
@@ -814,6 +905,7 @@
       bn4.style.left = Math.round((isLand ? hcx : W / 2) - bn4.offsetWidth / 2) + 'px';
       bn4.style.top = contentTop + 'px';
     }
+    renderStreakPill(B);
   }
 
   function tick() {
@@ -828,7 +920,11 @@
       var ghost = { ring: { style: {} }, img: im }; place(ghost, pos); });
   }
   function startShot(gold) {
-    G.gold = !!gold; G.sp = K.shotParams(P, G.gold, G.R); G.lock = {}; G.step = 'v'; G.flying = false;
+    G.gold = !!gold;
+    var sLeft = starlightLeft();
+    G.finalShot = !G.gold && (sLeft === 1 || (G.R && G.R.shots.length === shotCount(G.R) - 1));
+    G.moneyball = G.gold || (G.R && G.R.shots.length === 2) || G.finalShot;
+    G.sp = K.shotParams(P, G.gold, G.R); G.lock = {}; G.step = 'v'; G.flying = false;
     G.start = [Math.random() * 0.5, Math.random() * 0.5]; G.t0 = performance.now(); G.tLock = G.t0;
     G.log.push({ ev: 'shot', gold: G.gold, T: G.sp.T, g: G.sp.g, ramp: G.sp.ramp, level: G.sp.level });
     renderShot('aim', { pending: true });
@@ -890,32 +986,48 @@
       G.flying = false;
       var idx = R.shots.length;
       if (out === 'make') {
+        G.shotStreak++;
+        if (G.shotStreak > G.bestStreak) G.bestStreak = G.shotStreak;
+        var pts1 = (gold || G.moneyball ? 3 : 2) + (G.shotStreak >= 2 ? 1 : 0);
+        G.arenaScore += pts1;
         finishShot(made);
-        renderShot('make', { popIdx: gold ? null : idx });
-        rippleNet(gold); burstCelebrate(gold);
+        var mkBanner = gold ? 'Golden swish!' : (G.moneyball ? 'Moneyball swish!' : (G.shotStreak >= 3 ? 'On fire swish!' : 'Swish!'));
+        renderShot('make', { popIdx: gold ? null : idx, banner: mkBanner });
+        rippleNet(gold || G.moneyball); wobbleHoop('swish'); burstCelebrate(gold || G.moneyball || G.shotStreak >= 2);
+        scorePop(pts1, G.shotStreak);
+        if (isStarlightDone()) showStarlightFinale();
         sfx('win');
         say([gold ? { text: 'Golden swish!' } : pickOne(['fb_wow', 'fb_hooray', 'fb_great_job'])], 'chatter');
         return wait(1650);
       }
       if (out === 'near') {
         renderShot('near', { pending: true, banner: whyText(G.missWhy) });
-        flashRim(); bounceResultBall(G.missWhy);
+        flashRim(); wobbleHoop('clank'); bounceResultBall(G.missWhy);
         sfx('boing'); say(['fb_so_close'], 'chatter');
         return wait(950).then(function () {
-          finishShot(made);
           if (made) {
+            G.shotStreak++;
+            if (G.shotStreak > G.bestStreak) G.bestStreak = G.shotStreak;
+            var pts2 = (gold || G.moneyball ? 3 : 2) + (G.shotStreak >= 2 ? 1 : 0);
+            G.arenaScore += pts2;
+            finishShot(made);
             renderShot('make', { popIdx: gold ? null : idx, banner: gold ? 'Golden swish!' : 'In it goes!' });
-            rippleNet(gold); burstCelebrate(gold);
+            rippleNet(gold || G.moneyball); wobbleHoop('swish'); burstCelebrate(gold || G.moneyball || G.shotStreak >= 2);
+            scorePop(pts2, G.shotStreak);
+            if (isStarlightDone()) showStarlightFinale();
             sfx('win'); return wait(1450);
           }
+          G.shotStreak = 0;
+          finishShot(false);
           renderShot('near', { popIdx: gold ? null : idx, banner: whyText(G.missWhy), sub: 'Your words still count!' });
-          bounceResultBall(G.missWhy);
+          wobbleHoop('clank'); bounceResultBall(G.missWhy);
           return wait(1350);
         });
       }
+      G.shotStreak = 0;
       finishShot(false);
       renderShot('miss', { popIdx: gold ? null : idx, banner: whyText(G.missWhy), sub: 'Your words still count!' });
-      flashRim(); bounceResultBall(G.missWhy);
+      flashRim(); wobbleHoop('clank'); bounceResultBall(G.missWhy);
       sfx('oops'); say(['fb_oops'], 'chatter'); return wait(1650);
     }).then(function () { G.busy = false; if (gold) return endRound(); return nextWord(); });
   }
@@ -957,7 +1069,13 @@
   }
   function flight(out) {
     var g = G.geo, b = app.querySelector('[data-k=tapball]');
-    app.querySelectorAll('.sb-tapring,[data-k=label]').forEach(function (e) { e.remove(); });
+    app.querySelectorAll('.sb-tapring,[data-k=label],[data-k=miniball]').forEach(function (e) { e.remove(); });
+    var pl = app.querySelector('[data-k=player]');
+    if (pl && !reducedMotion()) {
+      pl.classList.remove('dribble', 'hop', 'cheer', 'nod', 'wobble', 'rally', 'jump');
+      void pl.offsetWidth;
+      pl.classList.add('jump');
+    }
     if (!g || !b || FAST || reducedMotion()) return wait(FAST ? 30 : 40);
     var why = G.missWhy || 'short', tgt = flightTarget(out, why), sb = g.sb;
     // The animation scales about the center. Keep that center on the rim trajectory.
@@ -969,7 +1087,8 @@
     var img = b.querySelector('img') || b;
     b.style.transformOrigin = '50% 50%';
     b.style.zIndex = 12;
-    var dur = 760, t0 = performance.now(), spin = out === 'make' ? 420 : 520;
+    var dur = 760, t0 = performance.now(), lastTrail = 0, spin = out === 'make' ? 420 : 520;
+    var trailCol = G.shotStreak >= 2 ? '#ff962e' : (G.gold || G.moneyball || starlight ? '#ffd859' : '#ffb86b');
     return new Promise(function (resolve) {
       function step(now) {
         var t = Math.min(1, (now - t0) / dur);
@@ -983,6 +1102,13 @@
         b.style.top = y + 'px';
         b.style.transform = 'scale(' + (sc * depth).toFixed(3) + ')';
         img.style.transform = 'rotate(' + (spin * t).toFixed(1) + 'deg)';
+        if (now - lastTrail > 44 && t > 0.06 && t < 0.94) {
+          lastTrail = now;
+          var ds = Math.max(8, Math.round(g.D * sc * 0.24));
+          var dot = E('fx', 'sb-trail-dot', x + (g.D - ds) / 2, y + (g.D - ds) / 2, ds, ds);
+          dot.style.background = 'radial-gradient(circle, #fff8d6, ' + trailCol + ' 65%, transparent)';
+          setTimeout(function () { if (dot.parentNode) dot.remove(); }, 460);
+        }
         if (t < 1) requestAnimationFrame(step);
         else resolve();
       }
@@ -1022,6 +1148,56 @@
     var g = G.geo; if (!g) return;
     var f = E('fx', 'sb-rimflash', g.hcx - g.rimW * 0.55, g.rimY - g.rimW * 0.18, g.rimW * 1.1, g.rimW * 0.42);
     setTimeout(function () { if (f.parentNode) f.remove(); }, 700);
+  }
+  function wobbleHoop(kind) {
+    if (reducedMotion()) return;
+    var hp = app.querySelector('[data-k=hoop]');
+    if (!hp) return;
+    hp.classList.remove('sb-hoop-swish', 'sb-hoop-clank');
+    void hp.offsetWidth;
+    hp.classList.add(kind === 'clank' ? 'sb-hoop-clank' : 'sb-hoop-swish');
+  }
+  function scorePop(pts, streak) {
+    var g = G.geo; if (!g) return;
+    var txt = '+' + pts + (streak >= 3 ? ' ON FIRE!' : streak >= 2 ? ' HOT HAND!' : '');
+    var el = E('scorepop', 'sb-score-pop' + (streak >= 2 ? ' fire' : ''), 0, 0, null, null, txt);
+    el.style.fontSize = (isLand ? clamp(Math.round(H * 0.044), 14, 22) : clamp(Math.round(v(16, 22)), 14, 22)) + 'px';
+    el.style.left = Math.round(clamp(g.hcx - el.offsetWidth / 2, 10, W - el.offsetWidth - 10)) + 'px';
+    el.style.top = Math.round(Math.max(G.barMeta.contentTop + 6, g.rimY - 32)) + 'px';
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 1120);
+  }
+  function showStarlightFinale() {
+    if (app.querySelector('[data-k=sl-finale]')) return;
+    var fin = E('sl-finale', 'sb-sl-finale', 0, 0, W, H,
+      '<img class="sb-sl-finale-cake" src="' + SL_CAKE + '" alt="Giant Cake" draggable="false">' +
+      '<div class="sb-sl-finale-tag">Giant Cake Unlocked!</div>');
+    return fin;
+  }
+  function dismissStarlightIntro() {
+    if (!G.slIntroEl) return;
+    var el = G.slIntroEl; G.slIntroEl = null;
+    if (el.parentNode) el.remove();
+  }
+  function showStarlightIntro() {
+    if (!starlight || G.slIntroShown || FAST || reducedMotion()) return;
+    G.slIntroShown = true;
+    var goal = (window.__starlightRound && window.__starlightRound.goal) || 3;
+    var palHtml = A.Blobs && A.Blobs.forProfile ? A.Blobs.forProfile(P, { expr: 'cheer' }) : '';
+    var ov = E('sl-intro', 'sb-sl-intro', 0, 0, W, H,
+      '<div class="sb-sl-intro-card" role="dialog" aria-label="Starlight Shootout">' +
+        '<div class="sb-sl-intro-row">' +
+          '<div class="sb-sl-intro-pal">' + palHtml + '</div>' +
+          '<img class="sb-sl-intro-ball" src="' + ART + 'ball_gold_plain.webp" alt="" draggable="false">' +
+        '</div>' +
+        '<h2 class="sb-sl-intro-title">Starlight Shootout!</h2>' +
+        '<p class="sb-sl-intro-sub">Sink ' + goal + ' shots under the stars for the Giant Cake!</p>' +
+        '<button type="button" class="sb-sl-go" data-k="sl-go">Let&#39;s Shoot!</button>' +
+      '</div>');
+    G.slIntroEl = ov;
+    ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); dismissStarlightIntro(); });
+    var btn = ov.querySelector('[data-k=sl-go]');
+    if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); dismissStarlightIntro(); });
+    setTimeout(dismissStarlightIntro, 1850);
   }
 
   /* ================= END: the sticker screen ================= */
@@ -1172,13 +1348,15 @@
   }
   function start() {
     G.R = K.newRound(P,meadow); G.R.prevHad = !!(P.stickers && P.stickers.hoops_1); G.tst = Date.now(); G.log = G.log || []; G.endInfo = null;
+    G.shotStreak = 0; G.bestStreak = 0; G.arenaScore = 0; G.moneyball = false; G.finalShot = false;
     G.log.push({ ev: 'round' }); nextWord();
+    showStarlightIntro();
   }
   function playAgain() {
     var go = function () { start(); };
     if (A.PlayTime && A.PlayTime.checkpoint) A.PlayTime.checkpoint().then(function (ok) { if (ok !== false) go(); }); else go();
   }
-  function leave(url) { V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
+  function leave(url) { if (A.returnFromSecret) return A.returnFromSecret(); V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
   function goHome() { if (meadow) return leave('../munch/index.html?mode=story&from=' + stop + '&to=' + A.Story2.current(P, 0)); leave(A.ROOT + 'index.html?from=game#games'); }
   function render() {
     frame();
@@ -1198,6 +1376,9 @@
   app.addEventListener('pointercancel', shotRelease);
   document.addEventListener('keydown', function (e) {
     if (UI.cardOpen || (A.Parent && A.Parent.isOpen && A.Parent.isOpen())) return;
+    if (G.slIntroEl && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault(); dismissStarlightIntro(); return;
+    }
     if (e.key === 'Escape') return goHome();
     if (G.view === 'shot' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (e.repeat) return; return shotTap(e); }
     if (G.view === 'end' && (e.key === ' ' || e.key === 'Enter')) {
@@ -1216,7 +1397,7 @@
   });
   var rT = 0; window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(render, 120); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(render, 120); });
-  window.__hoops = { G: G, K: K, FORCE: FORCE, P: function () { return P; }, render: render, startShot: startShot, endRound: endRound,
+  window.__hoops = { G: G, K: K, FORCE: FORCE, P: function () { return P; }, render: render, startShot: startShot, endRound: endRound, dismissStarlightIntro: dismissStarlightIntro,
     measure: function () { var o = []; app.querySelectorAll('[data-k]').forEach(function (e) { var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return; var r = e.getBoundingClientRect();
       o.push({ k: e.getAttribute('data-k'), tag: e.tagName, t: (e.textContent || '').trim().slice(0, 14), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), cls: e.className && e.className.baseVal != null ? e.className.baseVal : e.className }); }); return o; } };
   G.log = [];

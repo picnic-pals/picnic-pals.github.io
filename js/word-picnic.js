@@ -174,6 +174,7 @@
     const parts=d.querySelector('section'), controls=d.querySelector('footer');
     const note=d.querySelector('small'), message=d.querySelector('p');
     let index=start, solved=0, generation=0, source, delay;
+    let followUp=false;
     const clips=new Map();
     (trail ? trail.mount || document.getElementById('s2map') : document.getElementById('games')).appendChild(d);
     d.querySelector('button').onclick=()=>d.close();
@@ -327,6 +328,7 @@
           A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,clock,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
           if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
+          const firstTry=!retry;
           retry=true;
 
           if(trail)trail.answer(answer===target);
@@ -369,6 +371,23 @@
                 const p=A.Store.active();
                 const fresh=trail.pace && A.StoryPace.finish(p,'word',trail.pace,solved) && A.TrailPractice.plan(p);
                 if(fresh?.read){trail.plan=fresh;return passage();}
+                // One fresh transfer check, then resume mixed practice.
+                // Swap unused clues so no extra turns or repeats are added.
+                const check=!followUp && (!firstTry || supported);
+                followUp=false;
+                if(check){
+                  const next=order.findIndex((n,k)=>{
+                    if(k<solved)return false;
+                    const [base,,goal]=rounds[n];
+                    return goal!==target && base!==word && base[i]!==goal[i] &&
+                      !seen.has(E.wordFingerprint(goal)) &&
+                      !order.slice(0,solved).some(prev=>rounds[prev][2]===goal);
+                  });
+                  if(next>=0){
+                    [order[solved],order[next]]=[order[next],order[solved]];
+                    followUp=true;
+                  }
+                }
                 index=order[solved];
                 const recent=A.PracticeEvidence.trailHistory(p).filter(x=>x.game==='word').slice(-2);
                 challenge(recent.length===2 && recent.every(x=>!x.ok));
@@ -416,16 +435,44 @@
       const level=trail.plan.level, key='word:story'+level;
       const id=bank.nextStory(p,level);
       const row=bank.RC[level][id], [story,question,answer]=row;
-      let help=false,retry=false;
+      let help=false,retry=false,narrated=false,scaffold=false;
       reset(story);
       parts.className='passage';
       const q=document.createElement('strong');
       q.textContent=question;
       parts.appendChild(q);
+      const sentences=story.match(/[^.]+\.?/g).map(line=>line.trim());
+      const at=bank.clueSentence[level][id]-1;
+      const skill=bank.readingSkill(level,id);
+      const cue={
+        place:'Where did it happen? Look for a place.',
+        character:'Who did it? Look for a name or a character.',
+        quantity:'What are you counting? Find how many.',
+        action:'Look for words that tell what someone did.',
+        time:'Look for words that tell when it happened.',
+        order:'Which event came first? What came next?',
+        object:'Look for the thing the question asks about.',
+        attribute:'Find a word that describes it.',
+        outcome:'What changed at the end?',
+        statedCause:'Find the reason. Look for “because” or “so”.',
+        compare:'Check both details before you choose.',
+        prediction:'What might happen next? Look for a hint in the last action.',
+        feeling:'What did the character do or say that shows a feeling?',
+        trait:'Which action shows what this character is like?',
+        lesson:'What did the character learn from what happened?',
+        inferPlace:'Look for objects or sounds that tell you where they are.',
+        inferCharacter:'Which detail points to one character?',
+        inferObject:'What could someone use to do that?',
+        cause:'Look for the reason something changed.',
+        solution:'What did someone do to fix the problem?',
+        inferComparison:'Compare both details. What is different?',
+        evidence:'Which detail supports your idea?'
+      }[skill];
       function hint(){
         help=true;
-        const sentences=story.match(/[^.]+\.?/g).map(line=>line.trim());
-        const at=bank.clueSentence[level][id]-1;
+        scaffold=true;
+        message.classList.remove('findClue');
+        if(seek)seek.hidden=true;
         if(sentences[at] && !message.querySelector('mark')){
           const mark=document.createElement('mark');
           mark.textContent=sentences[at];
@@ -437,12 +484,12 @@
         }
         const cues={who:'Look for a name.',where:'Look for a place.',when:'Look for a time or the order of events.',
           why:'What happened just before? Look for a reason.',how:'Find the part that explains what happened.'};
-        note.textContent=row[5]||(row[4]==='inf' && 'Use the highlighted clue. What does it tell you?')||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
+        note.textContent=row[5]||cue||(row[4]==='inf' && 'Use the highlighted clue. What does it tell you?')||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
       }
       for(const value of A.shuffle([answer,...A.shuffle(bank.rcWrong(row)).slice(0,2)])){
         button(parts,value,()=>{
           const ok=value===answer;
-          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,clock,sequence:id,level});
+          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,clock,sequence:id,level,listened:narrated&&!scaffold});
           A.Store.save();
           signal(ok?'correct':'miss');
           trail.answer(ok);
@@ -450,12 +497,14 @@
           stop();
           parts.querySelectorAll('button').forEach(b=>b.disabled=true);
           controls.replaceChildren();
+          if(message.classList.contains('findClue'))hint();
           note.textContent='You got it! '+answer;
           solved++;
           A.afterStoryAnswer(d,null,()=>solved===trail.count?d.close():passage(),controls);
         });
       }
       function readStory(){
+        narrated=true;
         help=true;
         signal('help-used');
         A.Voice.say(['rc_'+level+'_'+id],{kind:'tap',bubble:false});
@@ -463,6 +512,27 @@
       if(A.Store.settings.voice&&A.Store.settings.ttsClips){
         button(controls,'Read aloud',readStory);
         if(A.ReadAloud.on(A.Store.active()))readStory();
+      }
+      let seek;
+      if(cue && sentences[at] && sentences.length>1){
+        seek=button(controls,'Find a clue',()=>{
+          help=scaffold=true;
+          signal('help-used');
+          seek.hidden=true;
+          note.textContent='Tap a sentence. '+cue;
+          message.classList.add('findClue');
+          message.replaceChildren();
+          sentences.forEach((text,i)=>{
+            if(i)message.append(' ');
+            button(message,text,()=>{
+              if(i===at){
+                hint();
+                parts.querySelector('button').focus({preventScroll:true});
+              }else note.textContent='Look for another clue. '+cue;
+            });
+          });
+          message.querySelector('button').focus({preventScroll:true});
+        });
       }
       button(controls,'Help me',()=>{signal('help-used');hint();});
       note.textContent='Story '+(solved+1)+' of '+trail.count;

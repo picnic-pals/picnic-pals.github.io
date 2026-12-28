@@ -1,19 +1,26 @@
 /* Picnic Pals — Story secret levels (optional, cosmetic). One hidden spot per world map, away from the trail.
-   Berry Meadow is the first: a blue picnic basket behind two strawberry bushes in the bottom-right corner. It appears once the
-   kid has beaten stop 3 (stop 1 in the toddler / age 3-and-under simple version). A small moving clue and a spoken hint give it
-   away. Tapping it plays a short reveal, a picnic friend pops out and invites the kid, then a short round of the secret game
-   (Fix-It Shop for Berry Meadow) opens. Coming back after finishing the round puts a picnic charm on the map, once.
+   Berry Meadow: a blue picnic basket behind two strawberry bushes in the bottom-right corner.
+   Lemonade Lagoon: a three-turret sugar sandcastle in the lower-right lemonade water (opens Picnic Packer).
+   Muffin Hills: a tiny bakery door with a striped awning at the foot of the big muffin on the right (opens Picnic Pass).
+   Pretzel Grove: an upright mossy stump door on the mid-left mossy bank (opens Moon Picnic).
+   Pancake Peaks: a pancake-stack sled with butter and syrup on the grassy bank right of the yellow tent (opens Snack Racers).
+   Melon Bay: a blue rowboat with oars in the water beside Popsicle Pier (opens Pancake Stack Race).
+   Cookie Caves: a diagonal crystal crack on the back cave wall above Brownie Ledge (opens Food Fight).
+   A spot appears once the kid has beaten stop 3 of that world (stop 1 in the toddler / age 3-and-under simple version).
+   A small moving clue and a spoken hint give it away. Tapping it plays a short reveal, the world's picnic friend pops out
+   beside it and invites the kid, then a short round of the secret game opens. Coming back after finishing the round puts a
+   picnic charm on the map, once.
    Secret state lives in p.storySecrets[placeId] = { found, completed, charm, plays, hinted }, apart from Story stops.
    It never unlocks stops, bosses or worlds and never touches mastery or scoring.
    Other worlds reuse this by adding an entry to SPOTS (spot art position, friend, game page, texts).
-   Art: Berry Meadow uses the locked secret-spot art (locked by owner) in art/worlds/meadow/secret/. */
+   Art: each world uses its locked secret-spot art (locked by owner) in art/worlds/<place>/secret/. */
 (function (A) {
   'use strict';
   var S2 = A.Story2, ST = A.Story;
   if (!S2 || !ST) return;
   var ROOT = A.ROOT || '../../';
 
-  /* ---------- per-world setup (only Berry Meadow is built) ---------- */
+  /* ---------- per-world setup ---------- */
   /* Locked placement, in 1600x1000 map pixels: every sprite is anchored by its bottom-center at the ground point.
      w/h are the drawn sizes from the locked sheet; the top-left of each sprite is (gx - w/2, gy - h) rounded.
      The charm floats above the open basket: its bottom sits 18 px below the top of the drawn open basket. */
@@ -36,7 +43,141 @@
       hint: 'Psst! Look at the bushes in the corner. A picnic basket is hiding there!',
       invite: 'Hi! You found my secret picnic basket! Come and help me in the Fix-It Shop!',
       charmText: 'You earned the Berry Meadow picnic charm!',
-      charmName: 'Berry Meadow picnic charm'
+      charmName: 'Berry Meadow picnic charm',
+      // reveal scene on the map (x, y, w, h) and where the friend pops out (x, y, w, h), in map pixels
+      scene: [1010, 560, 440, 380], friendPos: [1018, 712, 180, 180]
+    },
+    /* Locked placement: ground point (1090, 882); spot sprites at 0.60, charm at 0.42, charm bottom 94 px below the open top. */
+    lagoon: {
+      gx: 1090, gy: 882,
+      tap: [984, 700, 212, 196],
+      art: {
+        dir: 'art/worlds/lagoon/secret/',
+        hidden: { file: 'hidden.png', w: 145, h: 160 },
+        clue: { file: 'clue.png', w: 144, h: 169 },
+        parting: { file: 'reveal2_parting.png', w: 143, h: 160 },
+        open: { file: 'reveal3_open.png', w: 182, h: 163 },
+        charm: { file: 'charm.png', w: 79, h: 92, lift: 94 }
+      },
+      friend: 'banana', friendName: 'Banana',
+      game: 'packer', gameURL: '../packer/index.html?secret=lagoon', gameName: 'Picnic Packer',
+      label: 'Secret sugar sandcastle in the lemonade',
+      hint: 'Psst! Look in the lemonade at the bottom. A little sandcastle is hiding there!',
+      invite: 'Hi! You found my secret sugar sandcastle! Come and pack a picnic basket with me in Picnic Packer!',
+      charmText: 'You earned the Lemonade Lagoon picnic charm!',
+      charmName: 'Lemonade Lagoon picnic charm',
+      // Banana pops out in the lemonade above and to the left of the sandcastle, clear of the Ice-Cube Pier
+      scene: [780, 540, 430, 360], friendPos: [800, 560, 180, 180]
+    },
+    /* Locked placement: ground point (1410, 678); spot sprites at 0.76, charm at 0.62, charm bottom 18 px below the open top. */
+    hills: {
+      gx: 1410, gy: 678,
+      tap: [1314, 334, 190, 360],
+      art: {
+        dir: 'art/worlds/hills/secret/',
+        hidden: { file: 'hidden.png', w: 147, h: 195 },
+        clue: { file: 'clue.png', w: 163, h: 201 },
+        parting: { file: 'reveal2_parting.png', w: 156, h: 197 },
+        open: { file: 'reveal3_open.png', w: 157, h: 197 },
+        charm: { file: 'charm.png', w: 129, h: 150, lift: 18 }
+      },
+      friend: 'cupcake', friendName: 'Cupcake',
+      game: 'football', gameURL: '../football/index.html?secret=hills', gameName: 'Picnic Pass',
+      label: 'Secret bakery door by the big muffin',
+      hint: 'Psst! Look by the big muffin on the right. A tiny bakery door is hiding there!',
+      invite: 'Hi! You found my secret bakery door! Come and play Picnic Pass with me!',
+      charmText: 'You earned the Muffin Hills picnic charm!',
+      charmName: 'Muffin Hills picnic charm',
+      // Cupcake pops out on the grass below and to the left of the bakery door, clear of the bridge
+      scene: [1110, 330, 410, 500], friendPos: [1140, 640, 180, 180]
+    },
+    /* Locked placement: ground point (230, 610); spot sprites at 0.95, charm at 0.72, charm bottom 18 px below the open top. */
+    woods: {
+      gx: 230, gy: 610,
+      tap: [86, 230, 290, 394],
+      art: {
+        dir: 'art/worlds/woods/secret/',
+        hidden: { file: 'hidden.png', w: 227, h: 230 },
+        clue: { file: 'clue.png', w: 261, h: 232 },
+        parting: { file: 'reveal2_parting.png', w: 234, h: 236 },
+        open: { file: 'reveal3_open.png', w: 235, h: 235 },
+        charm: { file: 'charm.png', w: 92, h: 149, lift: 18 }
+      },
+      friend: 'pretzel', friendName: 'Pretzel',
+      game: 'moon', gameURL: '../moon/index.html?secret=woods', gameName: 'Moon Picnic',
+      label: 'Secret mossy stump door on the mossy bank',
+      hint: 'Psst! Look at the mossy bank on the left. A little stump door is hiding there!',
+      invite: 'Hi! You found my secret stump door! Come on a Moon Picnic with me!',
+      charmText: 'You earned the Pretzel Grove picnic charm!',
+      charmName: 'Pretzel Grove picnic charm',
+      // the stump is on the left side of the map, so Pretzel pops out to its RIGHT, in the open space above the honey pot
+      scene: [80, 180, 490, 470], friendPos: [370, 200, 180, 180]
+    },
+    /* Locked placement: ground point (1405, 678); spot sprites at 0.74, charm at 0.62, charm bottom 18 px below the open top. */
+    peaks: {
+      gx: 1405, gy: 678,
+      tap: [1300, 321, 210, 367],
+      art: {
+        dir: 'art/worlds/peaks/secret/',
+        hidden: { file: 'hidden.png', w: 188, h: 151 },
+        clue: { file: 'clue.png', w: 187, h: 179 },
+        parting: { file: 'reveal2_parting.png', w: 185, h: 166 },
+        open: { file: 'reveal3_open.png', w: 190, h: 210 },
+        charm: { file: 'charm.png', w: 101, h: 155, lift: 18 }
+      },
+      friend: 'pancake', friendName: 'Pancake',
+      game: 'racers', gameURL: '../racers/index.html?secret=peaks', gameName: 'Snack Racers',
+      label: 'Secret pancake sled by the yellow tent',
+      hint: 'Psst! Look by the yellow tent on the right. A little pancake sled is hiding there!',
+      invite: 'Hi! You found my secret pancake sled! Come and race with me in Snack Racers!',
+      charmText: 'You earned the Pancake Peaks picnic charm!',
+      charmName: 'Pancake Peaks picnic charm',
+      // the sled is on the right side of the map, so Pancake pops out to its LEFT, in front of the yellow tent
+      scene: [1100, 310, 500, 380], friendPos: [1112, 490, 180, 180]
+    },
+    /* Locked placement: ground point (575, 500); spot sprites at 0.60, charm at 0.42, charm bottom 40 px below the open top. */
+    bay: {
+      gx: 575, gy: 500,
+      tap: [479, 253, 192, 257],
+      art: {
+        dir: 'art/worlds/bay/secret/',
+        hidden: { file: 'hidden.png', w: 172, h: 125 },
+        clue: { file: 'clue.png', w: 159, h: 165 },
+        parting: { file: 'reveal2_parting.png', w: 145, h: 122 },
+        open: { file: 'reveal3_open.png', w: 152, h: 155 },
+        charm: { file: 'charm.png', w: 77, h: 122, lift: 40 }
+      },
+      friend: 'watermelon', friendName: 'Watermelon',
+      game: 'pancake', gameURL: '../pancake/index.html?secret=bay', gameName: 'Pancake Stack Race',
+      label: 'Secret rowboat in the water by Popsicle Pier',
+      hint: 'Psst! Look in the water by Popsicle Pier. A little rowboat is floating there!',
+      invite: 'Hi! You found my secret rowboat! Come and stack pancakes with me in Pancake Stack Race!',
+      charmText: 'You earned the Melon Bay picnic charm!',
+      charmName: 'Melon Bay picnic charm',
+      // Watermelon pops out in the open water to the LEFT of the rowboat, clear of Popsicle Pier
+      scene: [280, 240, 400, 300], friendPos: [296, 330, 180, 180]
+    },
+    /* Locked placement: ground point (505, 368); spot sprites at 0.74, charm at 0.46, charm bottom 96 px below the open top. */
+    caves: {
+      gx: 505, gy: 368,
+      tap: [400, 178, 210, 200],
+      art: {
+        dir: 'art/worlds/caves/secret/',
+        hidden: { file: 'hidden.png', w: 166, h: 167 },
+        clue: { file: 'clue.png', w: 164, h: 166 },
+        parting: { file: 'reveal2_parting.png', w: 178, h: 172 },
+        open: { file: 'reveal3_open.png', w: 190, h: 173 },
+        charm: { file: 'charm.png', w: 76, h: 103, lift: 96 }
+      },
+      friend: 'cookie', friendName: 'Cookie',
+      game: 'foodfight', gameURL: '../foodfight/index.html?secret=caves', gameName: 'Food Fight',
+      label: 'Secret crystal crack on the back cave wall',
+      hint: 'Psst! Look at the back cave wall above the brownies. A little crystal crack is hiding there!',
+      invite: 'Hi! You found my secret crystal crack! Come and play Food Fight with me!',
+      charmText: 'You earned the Cookie Caves picnic charm!',
+      charmName: 'Cookie Caves picnic charm',
+      // the crack is on the left cave wall, so Cookie pops out to its RIGHT, on the cave floor in front of the oven
+      scene: [390, 170, 420, 330], friendPos: [612, 300, 180, 180]
     }
   };
 
@@ -140,7 +281,7 @@
   }
 
   /* ---------- reveal ---------- */
-  // the reveal plays on the map itself, at the spot: hidden, bushes shake open, basket opens; then Mochi pops out beside it
+  // the reveal plays on the map itself, at the spot: hidden, opening, open; then the world's friend pops out beside it
   function reveal(board, ctx, spot, el, W, H) {
     var pl = ctx.pl, p = ctx.P, root = ctx.root;
     busyReveal = true;
@@ -148,15 +289,16 @@
     sfxRustle();
     el.classList.add('sl-opening');
     var still = reduceMotion();
-    // scene rect on the map: room to the left of the spot for Mochi
-    var sx = 1010, sy = 560, sw = 440, sh = 380;
+    // scene rect on the map: room beside the spot for the friend (per spot; Pretzel Grove's friend stands to the right)
+    var sc0 = spot.scene || [1010, 560, 440, 380], fp = spot.friendPos || [1018, 712, 180, 180];
+    var sx = sc0[0], sy = sc0[1], sw = sc0[2], sh = sc0[3];
     var scene = '<div class="sl-rv-map' + (still ? ' sl-still' : '') + '" aria-hidden="true" style="left:' + pct(sx, W) + ';top:' + pct(sy, H) +
       ';width:' + pct(sw, W) + ';height:' + pct(sh, H) + '">' +
       sprite(spot, 'hidden', 'sl-rvf sl-rvf-1', sx, sy, sw, sh) +
       sprite(spot, 'parting', 'sl-rvf sl-rvf-2', sx, sy, sw, sh) +
       sprite(spot, 'open', 'sl-rvf sl-rvf-3', sx, sy, sw, sh) +
-      '<img class="sl-rv-friend" alt="" draggable="false" src="' + friendImg(spot.friend, 'cheering') + '" style="left:' + pct(1018 - sx, sw) +
-        ';top:' + pct(712 - sy, sh) + ';width:' + pct(180, sw) + ';height:' + pct(180, sh) + '">' +
+      '<img class="sl-rv-friend" alt="" draggable="false" src="' + friendImg(spot.friend, 'cheering') + '" style="left:' + pct(fp[0] - sx, sw) +
+        ';top:' + pct(fp[1] - sy, sh) + ';width:' + pct(fp[2], sw) + ';height:' + pct(fp[3], sh) + '">' +
       '</div>';
     board.insertAdjacentHTML('beforeend', scene);
     var sc = board.querySelector('.sl-rv-map');
@@ -169,7 +311,7 @@
         else if (r > stage.scrollLeft + stage.clientWidth) stage.scrollLeft = r - stage.clientWidth + 8;
       } catch (e) {}
     });
-    var ov = A.el('<div class="overlay on sl-reveal' + (still ? ' sl-still' : '') + '" role="dialog" aria-modal="true" aria-label="Secret picnic basket" data-secret="' + pl.id + '">' +
+    var ov = A.el('<div class="overlay on sl-reveal' + (still ? ' sl-still' : '') + '" role="dialog" aria-modal="true" aria-label="' + A.esc(spot.label) + '" data-secret="' + pl.id + '">' +
       '<div class="sl-rv-card">' +
         '<p class="sl-rv-text">' + A.esc(spot.invite) + '</p>' +
         '<div class="sl-rv-btns"><button type="button" class="sl-btn sl-btn-back" data-sl-back>Back to map</button>' +

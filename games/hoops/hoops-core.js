@@ -561,6 +561,46 @@
     ["kitten", null, "A baby cat."],
     ["garden", null, "A place to grow flowers."]
   );
+  // Append to keep existing rotations and saved word identities intact.
+  STAGES[1].words.push(
+    ['sad',null,'How you might feel when a friend moves away.'],
+    ['mad',null,'Another word for angry.'],
+    ['sum',null,'The answer when you add numbers.'],
+    ['sit',null,'Rest on a chair.'],
+    ['sat',null,'Yesterday I ___ on a chair to rest.'],
+    ['vet',null,'A doctor for animals.'],
+    ['wet',null,'How a towel feels after a swim.'],
+    ['gum',null,'A chewy treat you can blow bubbles with.'],
+    ['tin',null,'A soft metal used to coat cans.'],
+    ['pit',null,'The hard center of a peach.'],
+    ['big',null,'The opposite of little.'],
+    ['top',null,'The highest part of a hill.']);
+  STAGES[2].words.push(
+    ['pant',null,'Breathe quickly after a run.'],
+    ['strut',null,'Walk with proud, high steps.'],
+    ['bolt',null,'A metal fastener that fits a nut.']);
+  STAGES[3].words.push(
+    ['stretch',null,'Reach your arms out as far as you can.'],
+    ['what',null,'A question word for asking about a thing.']);
+  STAGES[4].words.push(
+    ['made',null,'Yesterday we built a fort. We ___ it ourselves.'],
+    ['rode',null,'Yesterday I traveled on my bike. I ___ it to school.'],
+    ['pane',null,'One sheet of glass in a window.'],
+    ['cope',null,'Manage a difficult situation.']);
+  STAGES[5].words.push(
+    ['pie',null,'A dessert with a crust and filling.'],
+    ['leaves',null,'Green parts of a tree that may fall in autumn.']);
+  STAGES[6].words.push(['stars',null,'Bright points of light in the night sky.']);
+  STAGES[7].words.push(
+    ['slow',null,'The opposite of fast.'],
+    ['throw',null,'Send a ball through the air with your hand.'],
+    ['out',null,'The opposite of in.']);
+  STAGES[8].words.push(
+    ['castle',null,'A large stone home with towers and walls.'],
+    ['mittens',null,'Warm hand coverings with a separate thumb.'],
+    ['quiet',null,'Making very little noise.'],
+    ['raccoon',null,'A masked animal with a striped tail.'],
+    ['empty',null,'With nothing inside.']);
   var MAXST = 8, BY = {};
   STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; BY[o.w] = o; return o; }); });
   function clipFiles() { var M = window.ARCADE_TTS_MANIFEST; return (M && M.files) || {}; }
@@ -675,6 +715,23 @@
     const re=[null,null,/^(?:bl|cl|fl|pl|sl|gr|dr|cr|st|sp|sw|sn|tr)|(?:nd|nt|mp|sk|st)$/,
       /sh|ch|th|ck|ng|wh|nk/,null,/ee|ea|ai|ay|oa|ie|ey/,/air|ear|ar|or|ir|ur|er/,/oo|ou|ow|oi|oy/][stage];
     return re ? (w.match(re)||[])[0] : '';
+  }
+  // Coach only the part the child actually missed, after scoring.
+  function spellingCue(word, got, stage) {
+    const diff=Array.from(word,(_,i)=>i).filter(i=>word[i]!==got[i]);
+    const [a,b]=diff;
+    if(diff.length===2 && got[a]===word[b] && got[b]===word[a])return 'Switch these two';
+    if(!diff.length)return '';
+    const chunk=spellingPattern(word,stage);
+    if(chunk){
+      const start=word.lastIndexOf(chunk);
+      if(diff.every(i=>i>=start && i<start+chunk.length)){
+        if(stage===1 && a===1 && diff.length===1)return 'Middle vowel: '+word[1].toUpperCase();
+        if(stage===4 && a===word.length-1)return 'End with E';
+        return (word.endsWith(chunk)?'Ends in ':start===0?'Starts with ':'Look for ')+chunk.toUpperCase();
+      }
+    }
+    return diff.length===1 ? 'Try '+word[a].toUpperCase()+' here' : 'Look at these letters';
   }
   function draw(d, stage, R, plan) {
     var seen = d.seen[stage] || (d.seen[stage] = []);
@@ -830,7 +887,7 @@
   }
 
   A.Hoops = { LEVELS: LEVELS, levelOf: levelOf, ADAPT_MIN: ADAPT_MIN, ADAPT_MAX: ADAPT_MAX, STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
-    data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
+    spellingCue: spellingCue, data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
     bonusEarned: bonusEarned, tiles: tiles, tileCount: tileCount, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
     wordPart: wordPart, letterPart: letterPart, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
     _rng: function (f) { RNG = f || Math.random; } };

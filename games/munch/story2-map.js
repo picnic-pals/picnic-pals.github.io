@@ -12,6 +12,7 @@
   var zoomTimer = 0, zooming = false;
   var ZOOM_MS = 350, SWITCH_PAN_MS = 520, SWITCH_ZOOM_MS = 400, REVEAL_MS = 900;
   var lastOrient = null;
+  var starlightRet = null, focusPortal = false;   // Starlight Picnic (hidden World 8)
   // world map slots (percent of the stage), a winding trail; only reached ones are drawn
   var WXY = [[12, 72], [30, 50], [50, 70], [66, 44], [84, 62], [72, 22], [46, 22]];
   var LXY = [[12, 70], [28, 46], [44, 68], [60, 42], [76, 64], [90, 36]];
@@ -181,8 +182,17 @@
   function render() {
     if (A.MeadowCinematic) A.MeadowCinematic.teardownMap();
     var note = root.querySelector('.s2-pan-note'); if (note) note.remove();
+    root.querySelector('#meadowPaths')?.remove();
     heroChip(); var stg = root.querySelector('#s2Stage'); stg.innerHTML = ''; stg.classList.remove('s2-art-stage'); root.dataset.view = view;
-    if (view === 'world') return renderWorld(stg);
+    if (view === 'starlight' && A.Starlight && A.Starlight.unlocked(P)) return A.Starlight.renderMap(stg, { P: P, root: root, ret: starlightRet });
+    view = view === 'starlight' ? 'world' : view; root.dataset.view = view;
+    if (view === 'world') {
+      renderWorld(stg);
+      // Starlight Picnic: 7-charm tracker and portal (hidden World 8, per player, cosmetic)
+      if (A.Starlight) A.Starlight.mountSelect(stg, stg.querySelector('.s2-overview-board'), { P: P, root: root, focusPortal: focusPortal, goStarlight: function () { starlightRet = null; view = 'starlight'; render(); } });
+      focusPortal = false;
+      return;
+    }
     renderPlace(stg);
   }
   function fitOverview(stg, board, orient) {
@@ -334,6 +344,7 @@
   }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {
+    mountPaths(pl);
     const mission=pl.id==='meadow' && !S2.simple(P) && [
       '', 'The wind scattered the letters! Spell two words per shot.',
       'Read the clues to follow the trail.', 'Help pack the picnic.',
@@ -391,6 +402,45 @@
     var old = root.querySelector('.s2-lock-note'); if (old) old.remove();
     var n = A.el('<div class="s2-lock-note" role="status">Play the bouncing level first!</div>'); root.appendChild(n); setTimeout(function () { n.remove(); }, 2200);
   }
+  function mountPaths(pl){
+    const paths=A.TrailPractice.paths(P,pl.ix);
+    if(!paths.length)return;
+    const entry=A.el('<button type="button" id="meadowPaths">Side trails</button>');
+    root.querySelector('#s2Book').before(entry);
+    entry.onclick=()=>{
+      if(busy)return;
+      busy=true;
+      V.stop();
+      const card=A.el('<dialog class="berryPaths" aria-labelledby="pathsTitle"><h2 id="pathsTitle">'+A.esc(pl.name)+' side trails</h2></dialog>');
+      root.append(card);
+      let chosen;
+      for(const path of paths){
+        const btn=A.el('<button type="button"><img alt="" src="'+img(['vocab','context'].includes(path.puzzle.topic)?'strawberry':'blueberry','happy')+'"><span><b>'+path.name+'</b>'+path.task+'</span><strong>'+(path.done?'Replay':'Play')+'</strong></button>');
+        btn.onclick=()=>{chosen=path;card.close();};
+        card.append(btn);
+      }
+      const exit=A.el('<button type="button">Back to map</button>');
+      exit.onclick=()=>card.close();
+      card.append(exit);
+      function leave(){
+        busy=false;
+        entry.focus({preventScroll:true});
+      }
+      card.onclose=()=>{
+        card.remove();
+        if(!chosen)return leave();
+        A.storyMath({puzzle:chosen.puzzle,count:4,answer(){},close(done){
+          if(done){
+            (P.meadowPaths ||= {})[chosen.id]=true;
+            A.Store.save();
+            sound('win');
+          }
+          leave();
+        }});
+      };
+      card.showModal();
+    };
+  }
   function trailActivity(i) {
     if (S2.simple(P)) return '';
     const world=S2.placeOfStop(i);
@@ -447,6 +497,7 @@
     if (busy) return; sound('pop'); V.stop();
     // quality1 (C4): Back from a place goes to the world map, toddlers too once they have reached a 2nd place (so an earlier
     // place can always be replayed); a toddler with one place goes straight home
+    if (view === 'starlight') { view = 'world'; focusPortal = true; render(); return; }
     if (view === 'place' && (!TOD() || S2.reachedList(P).length > 1)) { view = 'world'; render(); return; }
     close(); var f = resolveFn; resolveFn = null; if (f) f('back');
   }
@@ -470,6 +521,11 @@
   }
   function onKey(e) {
     if (e.target?.closest?.('dialog[open]')) return;
+    if (e.target?.id==='meadowPaths' && (e.key==='Enter'||e.key===' ')){
+      e.preventDefault(); e.stopPropagation();
+      if(!e.repeat)e.target.click();
+      return;
+    }
     if (!isOpen() || busy || A.StoryWelcome?.active() || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }
@@ -487,6 +543,14 @@
     o = o || {}; P = p; S2.migrate(p); if (!root) build(); busy = false; root.classList.toggle('s2-tod', TOD());
     var sd = ST.data(p); sd.seen = sd.seen || {}; sd.seen.prologue = sd.seen.prologue || Date.now();   // the picture book is the prologue in v2
     root.classList.add('on'); var to = o.to != null ? +o.to : null, k = to != null ? S2.placeOfStop(to) : -1;
+    if (A.Starlight) {
+      var slr = A.Starlight.takeReturn(p);
+      if (slr.back) {
+        starlightRet = slr;
+        if (A.Starlight.unlocked(p)) { view = 'starlight'; render(); return new Promise(function (res) { resolveFn = res; }); }
+        view = 'world'; render(); return new Promise(function (res) { resolveFn = res; });
+      }
+    }
     const welcome=A.StoryWelcome?.takeEntry() && !TOD() && o.from==null && to==null;
     let arrival=Promise.resolve();
     if (k >= 0 && S2.reached(p, k)) {

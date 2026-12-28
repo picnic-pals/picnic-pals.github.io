@@ -1187,7 +1187,7 @@
       var chain = Promise.resolve();
       res.forEach(function (r, k) { chain = chain.then(function () { return A.Rewards.celebrate(r.pl.P, rewards[k], TWO ? r.pl.name : null); }); });
       return chain;
-    }).then(function () { return A.PlayTime ? A.PlayTime.checkpoint().then(function (ok) { if (!ok) return new Promise(function () {}); }) : null; }).then(function () { location.reload(); });   // play-time limit: only after the game's end card
+    }).then(function () { return A.PlayTime ? A.PlayTime.checkpoint().then(function (ok) { if (!ok) return new Promise(function () {}); }) : null; }).then(function () { if (A.returnFromSecret && A.secretRoundComplete && A.secretRoundComplete()) return A.returnFromSecret(); location.reload(); });   // play-time limit: only after the game's end card
   }
 
   /* ---------- story stop: result -> Story.record (same as a Munch stop) -> back to the map ---------- */
@@ -1234,7 +1234,7 @@
     var k = e.key;
     if (k === 'm' || k === 'M') { M.toggle(); musicBtn(); return; }
     if (k === 'r' || k === 'R') { G.practiceClock=null; G.repeatedPrompt=true; if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); } return; }
-    if (k === 'Escape') { e.preventDefault(); UI.confirm({ title: 'Stop this game?', sub: 'You can play again any time.', yes: 'Stop', no: 'Keep playing' }).then(function (y) { if (y) { V.stop(); M.stop(); location.href = STORYB ? MAPURL : 'index.html'; } }); return; }
+    if (k === 'Escape') { e.preventDefault(); UI.confirm({ title: 'Stop this game?', sub: 'You can play again any time.', yes: 'Stop', no: 'Keep playing' }).then(function (y) { if (y) { V.stop(); M.stop(); if (A.returnFromSecret) return A.returnFromSecret(); location.href = STORYB ? MAPURL : 'index.html'; } }); return; }
     if (!G.q || !G.accept) { if (k === ' ' || k === 'Enter') e.preventDefault(); return; }
     var n = G.q.choices.length;
     if (/^[1-4]$/.test(k) && +k <= n) { e.preventDefault(); G.sel = +k - 1; markSel(); answer(G.sel, 'key'); return; }
@@ -1248,7 +1248,7 @@
   // instant-start-1209: solo opens straight on the field; 2 Players is one tap away here
   var twoBtn = $('#twoBtn');
   if (twoBtn) { if (TWO || STORYB) twoBtn.hidden = true; else twoBtn.addEventListener('click', function () { V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = 'index.html?menu=partner'; }); }
-  $('#homeBtn').addEventListener('click', function () { V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = STORYB ? MAPURL : A.ROOT + 'index.html#games'; });
+  $('#homeBtn').addEventListener('click', function () { if (A.returnFromSecret) return A.returnFromSecret(); V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = STORYB ? MAPURL : A.ROOT + 'index.html#games'; });
   UI.gear({ onClose: function () { musicBtn(); M.apply(); } });
   musicBtn();
 

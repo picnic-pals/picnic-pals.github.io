@@ -49,6 +49,10 @@
   // All parts, totals and differences have matching spoken sentences.
   const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4],
     [4,5],[6,4],[6,7],[7,5],[7,6],[8,4],[8,7],[9,3],[9,5],[12,3],[13,4]];
+  // Only a missing total can use these sums. The other two formats
+  // read the total aloud, and need a recorded sentence for that number.
+  const sums=amounts.concat([[4,3],[4,7],[5,3],[5,6],[6,5],[7,4],[8,3],
+    [9,7],[12,4],[12,6],[12,7],[13,3],[13,5],[13,6]]);
   // A response suggests what to show next, never a permanent learner label.
   function comparisonHint(q,pattern,value){
     if(pattern==='near')return 'Check the last pair. Is there one too many or one too few?';
@@ -64,11 +68,13 @@
     return q.hint;
   }
   function comparisonCard({sequence,missing,fewer,easier,harder}){
-    const pool=amounts.filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
-    const cycle=Math.floor(sequence/(pool.length*pairs.length));
+    const pool=(missing==='large'?sums:amounts).filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
+    // Rotate the object pair on each pass through the numbers, even
+    // when a small practice pool shares a factor with the seven pairs.
+    const cycle=Math.floor(sequence/pool.length);
     // Shift the numbers each cycle so the same unknown isn't tied to the same quantities.
-    const [small,extra]=pool[(sequence+cycle)%pool.length];
-    return A.Curriculum.compareStory(small+extra,small,extra,...pairs[sequence%pairs.length],missing,fewer);
+    const [small,extra]=pool[sequence%pool.length];
+    return A.Curriculum.compareStory(small+extra,small,extra,...pairs[(sequence%pool.length+cycle)%pairs.length],missing,fewer);
   }
   // Signed changes let the second event either add to or take from the first result.
   const tasks=[['pick',8,4,-5],['1',14,-6,-3],['2',7,6,-4],
@@ -153,19 +159,32 @@
   function openLesson(retry,trail) {
     let solved=0;
     let basket;
-    function trailNext(next,voice){
+    const jam=trail?.world==='meadow';
+    function trailNext(next,voice,groupPractice=false){
       solved++;
-      basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
-      basket.style.setProperty('--packed',solved);
-      basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
-      dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      if(jam){
+        basket.querySelector('.jamBlob')?.remove();
+        basket.setAttribute('aria-label',solved+' of '+trail.count+' spills cleared');
+        dialog.querySelector('h2').textContent=solved===trail.count?'Path clear!':'Jam cleared · '+solved+'/'+trail.count;
+      }else{
+        basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
+        basket.style.setProperty('--packed',solved);
+        basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
+        dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      }
       A.Audio.sfx('pop');
       A.afterStoryAnswer(dialog,voice,()=>{
         if(solved===trail.count) dialog.close();
         else {
           const p=A.Store.active();
           const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved);
-          const fresh=transfer && A.TrailPractice.plan(p);
+          // Only a clean run earns the final two-step application. A model
+          // or correction gets a fresh problem in the same format first.
+          if(groupPractice && transfer && solved===trail.count-1 && A.TrailCards?.reason3){
+            trail.puzzle={topic:'reason',level:3};
+            return puzzle();
+          }
+          const fresh=!groupPractice && transfer && A.TrailPractice.plan(p);
           if(fresh && fresh.topic!==trail.plan.topic && !fresh.guide){
             trail.changed=true;
             startTopic(fresh);
@@ -197,6 +216,11 @@
     else {
       dialog.classList.add('trailPack');
       basket=A.el('<div class="trailBasket" role="img" aria-label="Empty picnic basket"></div>');
+      if(jam){
+        dialog.classList.add('jamRescue');
+        basket.setAttribute('aria-label',trail.count+' jam spills');
+        basket.innerHTML='<i class="jamBlob"></i>'.repeat(trail.count);
+      }
       dialog.querySelector('header').prepend(basket);
     }
     dialog.showModal();
@@ -348,11 +372,35 @@
         dialog.querySelector('p').textContent=text;
         A.Voice.say([{id,text}],{kind:'tap',bubble:false});
       }
-      function guide(){
-        help=true;signal('help-used');showBars(false);prompt(q.hint);
+      function coach(pattern,value){
+        showBars(false);
+        const bars=model.querySelector('.pairedBars');
+        // Model an operation mix-up with the matched objects first.
+        // Leave answer buttons available to children who already see it.
+        if(pattern==='operation' && missing==='large'){
+          bars.classList.add('buildSum');
+          const extras=[...bars.querySelector('.pairLine').querySelectorAll('img')].slice(small);
+          extras.forEach((image,i)=>{
+            image.classList.add('covered');
+            image.style.setProperty('--beat',i*230+'ms');
+          });
+          explore.textContent='Add '+extra+' extras';
+          explore.onclick=()=>{
+            extras.forEach(image=>image.classList.remove('covered'));
+            bars.classList.remove('buildSum');
+            updateControl();
+            prompt(q.hint);
+          };
+        }else if(pattern==='operation'||pattern==='near'){
+          bars.classList.add(missing==='small'?'traceMatched':'traceExtras');
+        }
+        prompt(comparisonHint(q,pattern,value));
       }
-      if(plan.model || (solved===0 && trail?.pace?.support))guide();
-      else {
+      function guide(){
+        help=true;signal('help-used');coach(plan.model?plan.pattern:null);
+      }
+      const startGuided=plan.model || (solved===0 && trail?.pace?.support);
+      if(!startGuided){
         dialog.querySelector('p').textContent='';
         const start=A.PracticeEvidence.interruptCount;
         Promise.resolve(read('prompt')).then(()=>{
@@ -375,9 +423,8 @@
         A.Store.save();signal(ok?'correct':'miss');
         if(trail)trail.answer(ok);
         if(!ok){
-          retry=true;showBars(false);
+          retry=true;coach(pattern,value);
           if(pattern==='near'||pattern==='operation')equation(q.equation+' = ?');
-          prompt(comparisonHint(q,pattern,value));
           return;
         }
         actions.replaceChildren();showBars(true);
@@ -388,12 +435,13 @@
       },'choice'));
       button('Help me',guide);
       explore=actions.lastElementChild;
-      if(help)updateControl();
+      if(startGuided)guide();
     }
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.
-    function baskets(mode, round, solo) {
+    function baskets(mode, round, solo, retrying=false) {
       const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6],[2,3],[3,5],[4,2],[3,3],[2,5],[4,6]];
+      round%=examples.length;
       const [groups,size]=examples[round];
       const total=groups*size;
       const sharing=mode===1, packing=mode===2;
@@ -455,9 +503,17 @@
       function finish() {
         actions.replaceChildren();
         equation(expression+' = '+target);
-        prompt([groups+' groups of '+size+' make '+total+' apples in all.',
+        const feedback=prompt([groups+' groups of '+size+' make '+total+' apples in all.',
           total+' apples shared across '+groups+' baskets gives '+size+' apples in each basket.',
           total+' apples packed in groups of '+size+' fill '+groups+' baskets.'][mode]);
+        if(trail){
+          // Count one academic response per snack. Keep the Free Play
+          // follow-up about units outside the Story turn budget.
+          return trailNext(()=>{
+            const next=neededHint || !solo ? mode : (mode+1)%3;
+            baskets(next,round+1,true);
+          },feedback,true);
+        }
         if(sharing){
           prompt('Jammy says, “Everyone gets '+size+' apples!” '+total+' ÷ '+groups+' = '+size+'.');
           dialog.querySelector('p').insertAdjacentHTML('afterbegin','<span class="host cheering" aria-hidden="true">'+A.Blobs.svg({blob:'strawberry',expr:'cheer'})+'</span>');
@@ -484,19 +540,20 @@
         });
       }
       function ask() {
-        const note=observe(title,expression,!solo);
+        const note=observe(title,expression,!solo,retrying);
         actions.replaceChildren();
         prompt(question);
         const distractor=mode===0?groups+size:sharing?groups:size;
         const options=[target,target+1,distractor===target || distractor===target+1?target-1:distractor];
         A.shuffle(options).forEach(value=>button(value,()=>{
           note(value===target);
+          if(trail)trail.answer(value===target);
           if(value!==target) neededHint=true;
           signal(value===target?'correct':'miss');
-          if(value===target) meaning();
-          else prompt(clue[mode]);
+          if(value===target) return trail ? finish() : meaning();
+          prompt(clue[mode]);
         },'choice'));
-        if(solo) helpButton('Help me',()=>baskets(mode,round,false));
+        if(solo) helpButton('Help me',()=>baskets(mode,round,false,neededHint));
       }
       function step() {
         served.clear();
@@ -637,29 +694,153 @@
     else if(trail)startTopic(trail.plan);
     else menu();
     function startTopic({topic,offset,guide}){
+      const mode=['Multiply','Share equally','Make groups'].indexOf(topic);
+      if(mode>=0)return baskets(mode,offset||0,!(guide || (solved===0 && trail.pace?.support)));
       const lesson=lessons.find(l=>l.name===topic);
       if(lesson)practice(lesson,opening(lesson,offset),guide || (solved===0 && trail.pace?.support));
       else if(topic==='Two steps')twoSteps();
       else compare();
+    }
+    // Edits are exploration. Only Check goes through the normal evidence path.
+    function buildAnswer(strip,submit){
+      const bridge=strip && trail.world==='lagoon';
+      const cookies=trail.world==='caves';
+      const box=A.el('<div class="bossBuild"></div>');
+      const instruction=document.createElement('strong');
+      instruction.textContent=cookies?'Pack the answer in tens and ones.':
+        bridge?'Build a bridge the same length.':strip?'Build a strip of the same length.':'Enter your answer.';
+      const value=document.createElement('output');
+      const keys=A.el('<div class="buildKeys"></div>');
+      const units=A.el('<div class="inchStrip" aria-hidden="true"></div>');
+      box.append(instruction,value);
+      if(bridge)units.classList.add('lemonBridge');
+      if(cookies)units.classList.add('cookieTray');
+      if(strip || cookies)box.append(units);
+      box.append(keys);
+      actions.append(box);
+      let entry='',last=null;
+      function paint(){
+        value.textContent=strip?(entry||'0')+(entry==='1'?' inch':' inches'):entry||'—';
+        if(strip)units.innerHTML='<i></i>'.repeat(Number(entry));
+        if(cookies){
+          units.innerHTML='<b>10</b>'.repeat(Math.floor(Number(entry)/10))+
+            '<i></i>'.repeat(Number(entry)%10);
+        }
+        check.disabled=!entry || entry===last;
+      }
+      function key(text,label,edit){
+        const b=document.createElement('button');
+        b.textContent=text;
+        b.setAttribute('aria-label',label);
+        b.onclick=()=>{entry=edit(entry);paint();};
+        keys.append(b);
+      }
+      if(cookies){
+        for(const change of [10,1,-1,-10]){
+          const n=Math.abs(change);
+          key((change>0?'+':'−')+n,(change>0?'Add ':'Remove ')+n+(n===1?' cookie':' cookies'),s=>{
+            const total=Number(s)+change;
+            return total<0 || total>49?s:total?String(total):'';
+          });
+        }
+      }else if(strip){
+        if(bridge)key('+ 5','Add five inches',s=>Number(s)>5?s:String(Number(s)+5));
+        key('+ 1','Add one inch',s=>String(Math.min(10,Number(s)+1)));
+        key('− 1','Remove one inch',s=>Number(s)>1?String(Number(s)-1):'');
+      }else{
+        for(const digit of '1234567890')
+          key(digit,digit,s=>s.length<2?String(Number(s+digit)):s);
+        key('⌫','Delete last digit',s=>s.slice(0,-1));
+      }
+      button(cookies?'Seal tray':'Check',()=>{
+        last=entry;
+        submit(Number(entry));
+        if(box.isConnected){
+          paint();
+          keys.firstElementChild.focus({preventScroll:true});
+        }
+      },'primary');
+      const check=actions.lastElementChild;
+      paint();
+    }
+    function shapeGame(q,submit){
+      const tower=trail.world==='hills';
+      const options=A.shuffle([q.answer,...q.wrong]);
+      const panel=A.el('<div class="shapeGame"></div>');
+      const title=document.createElement('strong');
+      title.textContent=tower?'Choose a block to stack.':'Pick a pancake to serve.';
+      const tray=A.el('<div class="shapeTray"></div>');
+      panel.append(title,tray);
+      actions.append(panel);
+      function face(value){
+        const label=document.createElement('span');
+        label.textContent=value;
+        const shapes={
+          Circle:'<circle cx="18" cy="18" r="15"/>',
+          Square:'<rect x="4" y="4" width="28" height="28"/>',
+          Rectangle:'<rect x="1" y="9" width="34" height="18"/>',
+          Triangle:'<path d="M18 2L35 33H1Z"/>',
+          Pentagon:'<path d="M18 1L35 14L28 33H8L1 14Z"/>',
+          Hexagon:'<path d="M9 3H27L36 18L27 33H9L0 18Z"/>'
+        };
+        if(shapes[value])label.insertAdjacentHTML('afterbegin',
+          '<svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">'+shapes[value]+'</svg>');
+        return label;
+      }
+      function control(text,fn){
+        const b=document.createElement('button');
+        b.textContent=text;
+        b.onclick=fn;
+        tray.append(b);
+        return b;
+      }
+      let selected=-1;
+      if(tower){
+        const block=A.el('<output class="shapeBlock"></output>');
+        function move(by){
+          selected=(selected+by+options.length)%options.length;
+          block.replaceChildren(face(options[selected]));
+        }
+        control('‹',()=>move(-1)).setAttribute('aria-label','Previous block');
+        tray.append(block);
+        control('›',()=>move(1)).setAttribute('aria-label','Next block');
+        move(1);
+      }else{
+        options.forEach((value,i)=>{
+          const cake=control('',()=>{
+            selected=i;
+            for(const other of tray.children)other.setAttribute('aria-pressed',String(other===cake));
+            check.disabled=false;
+          });
+          cake.className='shapeCake';
+          cake.append(face(value));
+          cake.setAttribute('aria-pressed','false');
+        });
+      }
+      button(tower?'Stack':'Serve',()=>submit(options[selected]),'primary');
+      const check=actions.lastElementChild;
+      check.disabled=!tower;
     }
     function puzzle(){
       const p=A.Store.active(),E=A.PracticeEvidence;
       const review=solved===0 && trail.puzzle.review;
       const {topic,level,guide}=review || trail.puzzle;
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
-      const prev=E.trailHistory(p).filter(x=>x.skill===key&&x.level===level).at(-1);
-      const index=((prev?.sequence??-1)+1)%deck.length, q=deck[index];
+      const context=topic==='context';
+      const q=context?A.WordTrails.next(p,level):A.TrailCoach.nextCard(deck,
+        E.trailHistory(p).filter(x=>x.skill===key&&x.level===level));
+      const index=q.index;
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');
       dialog.querySelector('h2').textContent=review ? 'Review · 1/'+trail.count :
         A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
       const story=A.el('<div class="compareStory"></div>');
       const replay=A.el('<button class="compareListen">Listen</button>');
-      const say=()=>A.Voice.say([{id:q.id,text:q.text}],{kind:'tap',bubble:false});
+      const say=()=>A.Voice.say(q.lessonVoice?A.Voice.lessonParts(q.text):[{id:q.id,text:q.text}],{kind:'tap',bubble:false});
       const note=dialog.querySelector('p');
       let help=false,retry=false;
       note.textContent='';
-      if(A.Store.settings.voice && A.Store.settings.ttsClips){
+      if(!context && A.Store.settings.voice && A.Store.settings.ttsClips){
         replay.onclick=say;
         story.append(replay);
         if(A.ReadAloud.on(p))say();
@@ -674,7 +855,9 @@
         grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
         for(let i=0;i<rows*cols;i++){
           const tile=document.createElement('span');
-
+          const group=rows>1?Math.floor(i/cols):i;
+          tile.style.setProperty('--count-order',group);
+          if(rows>1 && group%2===0)tile.classList.add('countRow');
           grid.append(tile);
         }
         if(from!=null){
@@ -688,22 +871,33 @@
         }
         model.append(grid);
       }
-      function hint(){
+      function hint(value){
         help=true;
-        note.textContent=q.hint;
+        note.textContent=value==null?q.hint:A.TrailCoach.feedback(q,value);
+        if(q.model){
+          const grid=model.querySelector('.tileGrid');
+          grid.classList.add(q.model[1]>1?'countRows':'countSpaces');
+        }
       }
-      A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>{
+      function submit(value){
         const ok=value===q.answer;
-        E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index});
+        E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index,link:context?E.word(q.answer):null});
         A.Store.save();
         trail.answer(ok);
         signal(ok?'correct':'miss');
-        if(!ok){retry=true;hint();return;}
+        if(!ok){retry=true;hint(value);return;}
         A.Voice.stop();
         actions.replaceChildren();
         note.textContent='You did it! '+q.answer+'. '+q.hint;
-        trailNext(puzzle);
-      },'choice'));
+        const voice=context && A.Store.settings.voice && A.Store.settings.ttsClips ?
+          A.Voice.say([A.Hoops.wordPart(q.answer)],{kind:'prompt',bubble:false}):null;
+        trailNext(puzzle,voice);
+      }
+      if(trail.boss && topic==='geometry' && ['hills','peaks'].includes(trail.world)){
+        shapeGame(q,submit);
+      }else if(trail.boss && (solved || trail.count===1) && ['measure','reason'].includes(topic)){
+        buildAnswer(topic==='measure' && level<3,submit);
+      }else A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>submit(value),'choice'));
       helpButton('Help me',hint);
       if(guide && !solved)hint();
       actions.querySelector('button').focus({preventScroll:true});
@@ -711,7 +905,7 @@
     function twoSteps(){
       const index=nextTwoStep(A.Store.active());
       clearLesson('Two steps');
-      const {id,a,c,first,answer,sum,last,cue}=twoStepCard(index);
+      const {id,a,b,c,first,answer,sum,last,cue}=twoStepCard(index);
       const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
       const line=id=>Object.keys(lines).find(text=>lines[text]==='lagoon_'+id);
       const text=line(id);
@@ -734,7 +928,23 @@
       dialog.querySelector('p').textContent='';
       function hint(reason=cue){
         help=true;
-        equation(sum+' = '+first+' → '+last+' = ?');
+        const display=dialog.querySelector('.sum');
+        function step(second){
+          const start=second?first:a, change=second?c:b;
+          const title=second?last+' = ?':sum+' = '+first;
+          const dots=A.el('<span class="stepDots" aria-hidden="true"></span>');
+          for(let i=0;i<start+Math.max(0,change);i++){
+            const dot=document.createElement('i');
+            if(i>=start)dot.className='joined';
+            else if(i>=start+change)dot.className='taken';
+            dots.append(dot);
+          }
+          display.replaceChildren((second?'2. ':'1. ')+title,dots);
+          toggle.textContent=second?'See step 1':'See step 2';
+          toggle.onclick=()=>step(!second);
+        }
+        const toggle=actions.lastElementChild;
+        step(reason==='step_one');
         prompt(line(reason));
       }
       A.shuffle([answer,first,a+c]).forEach(value=>button(value,()=>{
@@ -773,8 +983,8 @@
       el.onclick = fn;
       if (trail && cls==='choice') {
         // A tap or a drop submits once. Dropping elsewhere never scores.
-        el.title='Tap or drag to the basket';
-        el.setAttribute('aria-description','Tap to pack this answer or drag it to the basket.');
+        el.title=jam?'Tap or drag to the jam':'Tap or drag to the basket';
+        el.setAttribute('aria-description',el.title);
         let start,dragged=false;
         const reset=()=>{
           el.style.transform='';

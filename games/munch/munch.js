@@ -167,7 +167,8 @@
   }
   function equationBoard(round,rule){
     return !rule.lib && rule.bd==null && !rule.wp &&
-      ['add10','sub10','make10','add20','sub20'].includes(round.skill?.id) &&
+      (['add10','sub10','make10','add20','sub20'].includes(round.skill?.id) ||
+        (rule.step===round.skill?.id && !!round.skill?.facts && rule.step!=='s_think')) &&
       (!rule.deckKind || rule.deckKind===round.skill.id);
   }
   function buildLevel(cont) {
@@ -202,9 +203,10 @@
       const transfer=pickable && !hard && !pl.round.review && !pl.round.guided &&
         !pl.round.tier && !pl.round.hint && equationBoard(pl.round,R) && E?.planner(pl.P,'munch','math');
       var seen = {}, ck = function (c) { return String((c.k || c.label || '') + (R && R.rhymes ? '' : '|' + (c.html || ''))); };
-      var fresh = function (fn) { var c, t = 0; do { c = fn(); } while (seen[ck(c)] && ++t < 12); seen[ck(c)] = 1; return c; };
+      var fresh = function (fn, defer) { var c, t = 0; do { c = fn(); } while (seen[ck(c)] && ++t < 12); if(!defer)seen[ck(c)] = 1; return c; };
       for (i = 0; i < nOk; i++) {
-        var g = fresh(R.good);
+        // Only reserve the snack the coach actually puts on the board.
+        var g = fresh(R.good,pickable);
         if (pickable) {
           let cands = [g, R.good(), R.good()].filter((c,k)=>!k || !seen[ck(c)])
             .map(c=>({key:c.label,cell:c}));
@@ -1796,16 +1798,15 @@
     });
   }
   // play story stop i. retry: "Try again" straight back in (no story cards, no map)
-  async function jamQuest() {
-    const rounds=[];
-    if(P1.levels?.reading!=='off')rounds.push(A.storyWords);
-    if(P1.levels?.math!=='off')rounds.push(A.storyMath);
-    for(const [index,lesson] of rounds.entries()){
+  async function jamQuest(place) {
+    const rounds=A.TrailPractice.rescue(P1,place.ix);
+    for(const [index,{game,count,puzzle}] of rounds.entries()){
+      const lesson=game==='word'?A.storyWords:A.storyMath;
       const done=await new Promise(resolve=>{
-        lesson({mount:$('#game'),plan:A.TrailPractice.plan(P1),count:2,
+        lesson({mount:$('#game'),plan:A.TrailPractice.plan(P1),count,puzzle,boss:true,world:place.id,
           answer(){},close:resolve});
         const dialog=$('#game dialog[open]');
-        const badge=A.el('<strong class="jamStep">Bramble · '+(index+1)+' of '+(rounds.length+1)+'</strong>');
+        const badge=A.el('<strong class="jamStep">'+A.esc(place.boss)+' · '+(index+1)+' of '+(rounds.length+1)+'</strong>');
         dialog.prepend(badge);
       });
       if(!done)return false;
@@ -1867,7 +1868,7 @@
         if (stop.side) return cutscene({ title: where + '!', sub: (C.byId[cfg.skill] ? C.byId[cfg.skill].name : 'Next stop') + (cfg.helper ? ' · a little easier' : ''), voice: parts, world: imWorldId, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
         return cutscene({ title: where + '!', sub: (slug ? A.TITLES.baseball + ' · ' : stand ? A.TITLES.stand + ' · ' : bub ? A.TITLES.bubble + ' · ' : '') + ((ST.placeLevelLabel && ST.placeLevelLabel(stop)) || ('Stop ' + stop.n)) + (cfg.helper ? ' · a little easier' : practice ? ' · practice' : ''), voice: parts, world: imWorldId, heroes: [P1], friends: met([stop.area.friend, 'mochi', 'strawberry', 'carrot', 'grapes']) });
       }).then(async function () {
-        if(quest && !await jamQuest()){ SR=null; return storyMap(i,i); }
+        if((quest || (artBoss && place.ix>0 && !practice && !A.Story2.bossBeaten(P1,place.ix) && !A.Story2.simple(P1))) && !await jamQuest(place)){ SR=null; return storyMap(i,i); }
         if (bub) return goBubble(i); if (stand) return goStand(i); if (slug) return goSlugger(i); M.play('game'); startLevel(); });
     }
   }

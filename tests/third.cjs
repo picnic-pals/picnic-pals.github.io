@@ -27,6 +27,11 @@ const assert=require('node:assert/strict');
        if(prompts.has(key))throw Error('Repeat '+key);
        prompts.add(key);
        if(!q.why || q.choices.length<3 || new Set(q.choices).size!==q.choices.length || !q.choices.includes(q.answer))throw Error(u.id+i);
+       if(u.id==='steps'){
+         const [a,b,c]=q.text.match(/\d+/g).map(Number);
+         const result=i<24?a*b-c:i<48?(b-a)/c:a*(b+c);
+         if(result!==Number(q.answer))throw Error(q.text);
+       }
        if(u.id==='facts'){
          const [a,b]=q.text.match(/\d+/g).map(Number);
          if(+q.answer!==[a*b,a/b,b/a][i%3])throw Error(q.text);
@@ -43,6 +48,8 @@ const assert=require('node:assert/strict');
      Third.score(child,u,3,'right');
      if(s.due!==L.dayN()+1)throw Error('pending');
      now+=86400000;
+     Third.score(child,u,1,'right');
+     if(s.checks)throw Error('replayed item');
      Third.score(child,u,4,'miss');
      Third.score(child,u,5,'right');
      if(s.checks)throw Error('retry');
@@ -56,10 +63,28 @@ const assert=require('node:assert/strict');
      s.support=true;s.streak=0;
      if(ribbon())throw Error('stale review ribbon');
      Store.active().third=saved;
+     const tiny=ThirdUnits.find(x=>x.id==='compareStories'),reader={};
+     for(let i=0;i<tiny.count;i++)Third.score(reader,tiny,i,'right');
+     now+=86400000;
+     Third.score(reader,tiny,0,'right');
+     if(reader.third.units.compareStories.checks!==1)throw Error('small deck stalled');
+     const steps=ThirdUnits.find(x=>x.id==='steps'),order=new Set();
+     for(let i=0;i<steps.count;i++){
+       const p={};
+       Third.score(p,steps,i,'miss');
+       const follow=JSON.parse(JSON.stringify(p)).third.units.steps.next;
+       if(Math.floor(i/24)!==Math.floor(follow/24) || steps.generate(i).answer===steps.generate(follow).answer)throw Error('bad follow-up '+i);
+       Third.score(p,steps,follow,'right');
+       if(p.third.units.steps.next!==steps.nextIndex(i))throw Error('rotation lost');
+     }
+     if(!steps.coach(0,12).includes('all the pears') || !steps.coach(48,6).includes('one basket'))throw Error('miss coaching');
+     let pos=0;
+     for(let i=0;i<72;i++){order.add(pos);pos=steps.nextIndex(pos);}
+     if(order.size!==72 || pos!==0)throw Error('two-step rotation');
      Coach.now=original;
      return [items,Arcade.Levels.startFor('math','3').id,Store.active().third===undefined];
    });
-   assert.deepEqual(test,[769,'arrays',true]);
+   assert.deepEqual(test,[817,'arrays',true]);
    await tap(/1 · Equal groups/);
    await tap('Start practice');
    await tap('Help me');

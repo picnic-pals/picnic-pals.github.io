@@ -380,7 +380,7 @@
     cheerT = setTimeout(function () {
       busy = false;
       if (G.done || G.phase === 'win') renderWin();
-      else startOrder();
+      else if (!A.secretRoundComplete?.()) startOrder();
     }, delay);
   }
 
@@ -474,6 +474,7 @@
   }
 
   function home() {
+    if (A.returnFromSecret) return A.returnFromSecret();
     A.Voice.stop();
     K.saveState(P, G); A.Store.save();
     location.href = A.ROOT + 'index.html?from=game#games';

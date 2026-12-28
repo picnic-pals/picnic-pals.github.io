@@ -43,8 +43,8 @@
       x.skill+'|'+String(x.level??0).split('/')[0];
     const key=group(row);
     const past=p.learn.trailPast ||= [];
-    const {skill,game,item,ok,help,comparison,sequence,day,level,topic,link}=row;
-    past.push({skill,game,item,ok,help,comparison,sequence,day,level,topic,link});
+    const {skill,game,item,ok,help,comparison,sequence,day,level,topic,link,listened}=row;
+    past.push({skill,game,item,ok,help,comparison,sequence,day,level,topic,link,listened});
     const max=key==='comparison'?20:12;
     let n=0;
     for(let i=past.length-1;i>=0;i--){
@@ -67,6 +67,9 @@
     const q=String(text).replace(/^What[’']s /i,'').replace(/\s/g,'').replace('−','-');
     const bond=/^([1-9])\+\?=10$/.exec(q);
     if(bond)return {topic:'Number bonds',key:'bond:'+bond[1]};
+    const gap=/^([1-9])\+\?=(\d{1,2})$/.exec(q);
+    if(gap && +gap[2]>+gap[1] && +gap[2]<=20)
+      return {topic:'Missing addend',key:'gap:'+gap[1]+':'+gap[2]};
     const m=/^(\d{1,2})([+-])(\d{1,2})=?\??$/.exec(q);
     if(!m)return null;
     const a=+m[1], b=+m[3];
@@ -108,7 +111,10 @@
   // discharge a spelling need, or count an assisted correction as a solve.
   function planner(p,game,subject){
     const rows=linked(p,subject);
-    if(!rows.some(r=>r.game!==game))return null;
+    // Arcade rounds lose their local lists on reload. Keep rotating the
+    // child's recent facts even if this is the only game they play.
+    const arcade=['munch','baseball','football','bubble'].includes(game);
+    if(!rows.length || (!arcade && !rows.some(r=>r.game!==game)))return null;
     const today=A.today(), recent=new Set(), latest=new Map();
     rows.forEach((r,i)=>{
       if(r.day===today && i>=rows.length-3)recent.add(r.link);
@@ -133,6 +139,8 @@
       const fluent=days>=2 && report(p,r.skill,r.game,r.level,rows).next==='stretch';
       if(elapsed>=gap+(fluent?1:0))review.add(id);
     }
+    const local=new Set(arcade ? rows.filter(r=>r.game===game && r.day===today)
+      .slice(-10).map(r=>r.link) : []);
     const due=new Map();
     for(const i of latest.values()){
       const r=rows[i];
@@ -150,6 +158,8 @@
         const id=item.topic+':'+key;
         if(i!=null && !(latest.get(id)>i))return rows[i].day===today?1:2;
         if(frequent.has(id))return -1;
+        // Preserve delayed review and the game's own teaching overrides.
+        if(local.has(key) && !review.has(id))return -.25;
         return review.has(id)?0.5:0;
       },
       // Keep the game's preferred order and random tie breaking.
@@ -177,12 +187,13 @@
     const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
     return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null,link=null}={}){
+  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null,link=null,listened=null}={}){
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
     list.push({game,skill,item:fingerprint(item),level,ok,help:!!help,retry:!!retry,ms,day:A.today()});
     const row=list[list.length-1];
+    if(listened!=null && help && game==='word' && skill.startsWith('word:story'))row.listened=!!listened;
     if(!link && game==='hoops' && skill==='spelling')link=word(item,true);
     if(!link && game==='word' && /^word:(first|middle|last)$/.test(skill))link=word(item);
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
@@ -301,7 +312,9 @@
       !windowRows.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
     const readyForTwoSteps=!revisit && !overdue && !needsSupport &&
       new Set(solo.map(x=>x.item)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
-    return {sequence,missing,model,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
+    // Use the specific cue again only after two matching independent errors.
+    const pattern=model && last.pattern && last.pattern===related.at(-2)?.pattern ? last.pattern : null;
+    return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
   A.PracticeEvidence={spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};

@@ -106,13 +106,20 @@
     a_mk10: function () { var o = []; range(2, 9).forEach(function (a) { range(2, 9).forEach(function (b) { if (a !== b && a + b > 10) o.push(F(a, '+', b)); }); }); return o; },
     s_split: function () { var o = []; range(11, 18).forEach(function (a) { range(2, 9).forEach(function (b) { if (a - b < 10 && a - b > 0) o.push(F(a, '-', b)); }); }); return o; },
     s_think: function () { return FAM.s_split(); },
-    a_mix: function () { var o = []; range(1, 10).forEach(function (a) { range(1, 10).forEach(function (b) { o.push(F(a, '+', b)); }); }); return o; },
-    s_mix: function () { var o = []; range(2, 20).forEach(function (a) { range(1, 10).forEach(function (b) { if (b <= a && a - b <= 10) o.push(F(a, '-', b)); }); }); return o; }
+    a_mix: function () {
+      // Include teen + ones in both orders, along with the original facts.
+      var o=[];
+      range(1,19).forEach(function(a){
+        range(1,20-a).forEach(function(b){o.push(F(a,'+',b));});
+      });
+      return o;
+    },
+    s_mix: function () { var o = []; range(2, 20).forEach(function (a) { range(1, 10).forEach(function (b) { if (b <= a) o.push(F(a, '-', b)); }); }); return o; }
   };
   // which strategy a fact's hint shows
   function modeOf(f, sid) {
     if (sid === 's_think') return 'think';
-    if (f.op === '+') { if (f.a === f.b) return 'dbl'; if (Math.abs(f.a - f.b) === 1 && f.v > 4) return 'ndbl'; if (f.a === 10 || f.b === 10) return 'ten'; if (f.v > 10) return 'mk10'; return 'count'; }
+    if (f.op === '+') { if (Math.max(f.a,f.b)>10) return 'teenPlus'; if (f.a === f.b) return 'dbl'; if (Math.abs(f.a - f.b) === 1 && f.v > 4) return 'ndbl'; if (f.a === 10 || f.b === 10) return 'ten'; if (f.v > 10) return 'mk10'; return 'count'; }
     if (f.a > 10 && f.b === f.a - 10) return 'teen1'; if (f.b === 10 && f.a > 10) return 'teen10'; if (f.a === 10) return 'tenminus';
     if (f.a > 10 && f.v >= 10) return 'noX'; if (f.a > 10) return 'split'; return 'cback';
   }
@@ -122,7 +129,7 @@
     if (mf && mf.v === T) return mf;
     var mm = mf ? modeOf(mf, sid) : null, same = goods.filter(function (g) { return modeOf(g, sid) === mm; });
     if (same.length) return same[0];
-    var ORD = ['dbl', 'ten', 'mk10', 'ndbl', 'teen10', 'teen1', 'tenminus', 'noX', 'split', 'think', 'count', 'cback'];
+    var ORD = ['dbl', 'ten', 'mk10', 'ndbl', 'teen10', 'teen1', 'tenminus', 'teenPlus', 'noX', 'split', 'think', 'count', 'cback'];
     if (goods.length) return goods.slice().sort(function (a, b) { return ORD.indexOf(modeOf(a, sid)) - ORD.indexOf(modeOf(b, sid)); })[0];   // the step's own strategy (its facts share it)
     var op = (mf || {}).op || '+';
     return op === '+' && sid !== 's_think' && T > 10 && T <= 20 ? F(10, '+', T - 10) : mf;
@@ -134,6 +141,12 @@
       case 'dbl': return box('<span class="st-rows">' + tf({ on: f.a }) + tf({ on: 0, b: f.a }) + '</span>', A2 ? f.a + ' and ' + f.a + ' make <b>' + v + '</b>.' : 'Two rows of ' + f.a + '. Count both rows!');
       case 'ndbl': { var s = Math.min(f.a, f.b); return box('<span class="st-rows">' + tf({ on: s }) + tf({ on: 0, b: s + 1 }) + '</span>', s + ' + ' + s + ' is ' + (2 * s) + '. One more is ' + (A2 ? '<b>' + v + '</b>.' : '…?')); }
       case 'ten': { var n = f.a === 10 ? f.b : f.a; return box(tf({ on: 10 }) + ' ' + tf({ on: 0, b: n }), 'Ten and ' + n + ' is ' + (A2 ? '<b>' + v + '</b>.' : '…?')); }
+      case 'teenPlus': {
+        const ones=Math.max(f.a,f.b)-10, extra=Math.min(f.a,f.b);
+        return box(tf({on:10})+' '+tf({on:ones,b:extra}),
+          A2 ? '10 + '+(ones+extra)+' = <b>'+v+'</b>.' :
+          'Keep the ten. Add the ones: '+ones+' + '+extra+'.');
+      }
       case 'mk10': { var big = Math.max(f.a, f.b), sm = Math.min(f.a, f.b), need = 10 - big;
         return box(A2 ? tf({ on: big, b: need }) + ' ' + tf({ on: 0, b: sm - need }) : tf({ on: big, g: need }) + ' ' + tf({ on: 0, b: sm }),
           A2 ? 'Watch: ' + big + ' and ' + need + ' make 10, and ' + (sm - need) + ' more is <b>' + v + '</b>.' : 'Move ' + need + ' dot' + (need > 1 ? 's' : '') + ' to fill the 10. How many are left over?'); }
@@ -307,10 +320,14 @@
     if (sid === 's_think') return { label: f.b + ' + ? = ' + f.a, html: f.b + '&nbsp;+&nbsp;' + BOX + '&nbsp;=&nbsp;' + f.a, long: true, fact: [f.b, 'w_plus', f.v, 'w_makes', f.a, 'w_so_box_is', f.v], f: f };
     return { label: f.label, fact: [f.a, f.op === '+' ? 'w_plus' : 'w_minus', f.b, 'w_is', f.v], f: f };
   }
-  function nearFact(f) { var g = 0, o; do { var d = pick([-2, -1, 1, 2]); o = Math.random() < .5 ? F(f.a, f.op, Math.max(0, f.b + d)) : F(Math.max(1, f.a + d), f.op, f.b); } while ((o.v === f.v || o.v < 0 || o.a > 20) && g++ < 30); return o; }
+  function nearFact(f) { var g = 0, o; do { var d = pick([-2, -1, 1, 2]); o = Math.random() < .5 ? F(f.a, f.op, Math.max(0, f.b + d)) : F(Math.max(1, f.a + d), f.op, f.b); } while ((o.v === f.v || o.v < 0 || o.v > 20 || o.a > 20 || o.b > 20) && g++ < 30); return o; }
   function weighted(p, fam) {   // missed facts more often (a_mix / s_mix "weighted toward missed facts")
     var miss = p ? missedList(p).map(function (m) { return m.k; }) : [], hot = fam.filter(function (f) { return miss.indexOf(f.label) >= 0; });
-    return hot.length && Math.random() < .5 ? pick(hot) : pick(fam);
+    if(hot.length && Math.random()<.5)return pick(hot);
+    // Keep the expanded set from crowding out crossing-ten practice.
+    const teen=f=>f.op==='+' ? Math.max(f.a,f.b)>10 : f.v>10;
+    const useTeen=Math.random()<.25;
+    return pick(fam.filter(f=>teen(f)===useTeen));
   }
   // batch-1107c / munch-tiles1124: a step with few facts for T still gets different-looking targets
   // on one board, same fact, same band: look 0 = a + b, 1 = b + a (adding). Per-tile ten-frames were

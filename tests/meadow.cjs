@@ -252,6 +252,8 @@ const assert=require('node:assert/strict');
   // The rescue requires a reading and math review before the final board.
   await passage();
   await passage();
+  await page.waitForSelector(".jamBlob");
+  assert.equal(await page.locator(".jamBlob").count(),2);
   await math(0,2);
   await page.waitForFunction(()=>window.__munch.G.active);
   assert.deepEqual(await page.evaluate(()=>{
