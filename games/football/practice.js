@@ -100,11 +100,14 @@
       q.clock=null;
       if(q.kind==='reading')q.assisted=true;
     },
-    record(p,q,ok,retry){
+    record(p,q,ok,retry,index){
       if(!q.skill||p.guest)return;
       const help=q.assisted||retry;
       const ms=help?null:q.clock?.()??null;
-      E.record(p,'football',q.skill,q.item,ok,{help,retry,link:q.link,level:q.level,clock:()=>ms});
+      const choice=q.choices[index]?.label;
+      const cue=!ok && E.arithmeticCue(q.link,choice);
+      if(cue)q.hint=cue.text;
+      E.record(p,'football',q.skill,q.item,ok,{help,retry,choice,link:q.link,level:q.level,clock:()=>ms});
       if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,level:q.level,ms,hint:help,guided:q.guided,
         review:q.review,choices:q.choices.length});
     }
