@@ -65,6 +65,19 @@ const assert=require('node:assert/strict');
     const saved=JSON.parse(JSON.stringify(p));
     return [saved.learn.practice.at(-1).listened,A.TrailPractice.plan(saved).read];
   }),[true,true]);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#wordPicnic',{state:'detached'});
+  await page.evaluate(()=>Arcade.storyWords({...lesson,plan:{sounds:[]}}));
+  await press('mat');
+  await tap('#wordPicnic .trailNext');
+  await press('fin');
+  await press('man');
+  await tap('#wordPicnic .trailNext');
+  // A fresh initial consonant instead of switching to a final consonant.
+  await press('net');
+  assert.deepEqual(await page.evaluate(()=>Arcade.Store.active().learn.practice.slice(-3)
+    .map(x=>[x.skill,x.ok,x.help,x.retry])),[
+    ['word:first',false,false,false],['word:first',true,true,true],['word:first',true,false,false]]);
   assert.deepEqual(errors,[]);
   console.log('Clue coach checks passed');
  }finally{await browser.close();}

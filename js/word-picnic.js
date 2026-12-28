@@ -174,6 +174,7 @@
     const parts=d.querySelector('section'), controls=d.querySelector('footer');
     const note=d.querySelector('small'), message=d.querySelector('p');
     let index=start, solved=0, generation=0, source, delay;
+    let followUp=false;
     const clips=new Map();
     (trail ? trail.mount || document.getElementById('s2map') : document.getElementById('games')).appendChild(d);
     d.querySelector('button').onclick=()=>d.close();
@@ -327,6 +328,7 @@
           A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,clock,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
           if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
+          const firstTry=!retry;
           retry=true;
 
           if(trail)trail.answer(answer===target);
@@ -369,6 +371,23 @@
                 const p=A.Store.active();
                 const fresh=trail.pace && A.StoryPace.finish(p,'word',trail.pace,solved) && A.TrailPractice.plan(p);
                 if(fresh?.read){trail.plan=fresh;return passage();}
+                // One fresh transfer check, then resume mixed practice.
+                // Swap unused clues so no extra turns or repeats are added.
+                const check=!followUp && (!firstTry || supported);
+                followUp=false;
+                if(check){
+                  const next=order.findIndex((n,k)=>{
+                    if(k<solved)return false;
+                    const [base,,goal]=rounds[n];
+                    return goal!==target && base!==word && base[i]!==goal[i] &&
+                      !seen.has(E.wordFingerprint(goal)) &&
+                      !order.slice(0,solved).some(prev=>rounds[prev][2]===goal);
+                  });
+                  if(next>=0){
+                    [order[solved],order[next]]=[order[next],order[solved]];
+                    followUp=true;
+                  }
+                }
                 index=order[solved];
                 const recent=A.PracticeEvidence.trailHistory(p).filter(x=>x.game==='word').slice(-2);
                 challenge(recent.length===2 && recent.every(x=>!x.ok));
@@ -426,6 +445,17 @@
       const at=bank.clueSentence[level][id]-1;
       const skill=bank.readingSkill(level,id);
       const cue={
+        place:'Where did it happen? Look for a place.',
+        character:'Who did it? Look for a name or a character.',
+        quantity:'What are you counting? Find how many.',
+        action:'Look for words that tell what someone did.',
+        time:'Look for words that tell when it happened.',
+        order:'Which event came first? What came next?',
+        object:'Look for the thing the question asks about.',
+        attribute:'Find a word that describes it.',
+        outcome:'What changed at the end?',
+        statedCause:'Find the reason. Look for “because” or “so”.',
+        compare:'Check both details before you choose.',
         prediction:'What might happen next? Look for a hint in the last action.',
         feeling:'What did the character do or say that shows a feeling?',
         trait:'Which action shows what this character is like?',
@@ -442,6 +472,7 @@
         help=true;
         scaffold=true;
         message.classList.remove('findClue');
+        if(seek)seek.hidden=true;
         if(sentences[at] && !message.querySelector('mark')){
           const mark=document.createElement('mark');
           mark.textContent=sentences[at];
@@ -482,8 +513,9 @@
         button(controls,'Read aloud',readStory);
         if(A.ReadAloud.on(A.Store.active()))readStory();
       }
+      let seek;
       if(cue && sentences[at] && sentences.length>1){
-        const seek=button(controls,'Find a clue',()=>{
+        seek=button(controls,'Find a clue',()=>{
           help=scaffold=true;
           signal('help-used');
           seek.hidden=true;

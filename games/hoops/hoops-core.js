@@ -716,6 +716,23 @@
       /sh|ch|th|ck|ng|wh|nk/,null,/ee|ea|ai|ay|oa|ie|ey/,/air|ear|ar|or|ir|ur|er/,/oo|ou|ow|oi|oy/][stage];
     return re ? (w.match(re)||[])[0] : '';
   }
+  // Coach only the part the child actually missed, after scoring.
+  function spellingCue(word, got, stage) {
+    const diff=Array.from(word,(_,i)=>i).filter(i=>word[i]!==got[i]);
+    const [a,b]=diff;
+    if(diff.length===2 && got[a]===word[b] && got[b]===word[a])return 'Switch these two';
+    if(!diff.length)return '';
+    const chunk=spellingPattern(word,stage);
+    if(chunk){
+      const start=word.lastIndexOf(chunk);
+      if(diff.every(i=>i>=start && i<start+chunk.length)){
+        if(stage===1 && a===1 && diff.length===1)return 'Middle vowel: '+word[1].toUpperCase();
+        if(stage===4 && a===word.length-1)return 'End with E';
+        return (word.endsWith(chunk)?'Ends in ':start===0?'Starts with ':'Look for ')+chunk.toUpperCase();
+      }
+    }
+    return diff.length===1 ? 'Try '+word[a].toUpperCase()+' here' : 'Look at these letters';
+  }
   function draw(d, stage, R, plan) {
     var seen = d.seen[stage] || (d.seen[stage] = []);
     var available = STAGES[stage].words.filter(function (o) { return !R.used[o.w]; });
@@ -870,7 +887,7 @@
   }
 
   A.Hoops = { LEVELS: LEVELS, levelOf: levelOf, ADAPT_MIN: ADAPT_MIN, ADAPT_MAX: ADAPT_MAX, STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
-    data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
+    spellingCue: spellingCue, data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
     bonusEarned: bonusEarned, tiles: tiles, tileCount: tileCount, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
     wordPart: wordPart, letterPart: letterPart, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
     _rng: function (f) { RNG = f || Math.random; } };
