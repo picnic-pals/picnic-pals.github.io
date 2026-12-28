@@ -191,6 +191,12 @@
   function nextG3Topic(g) {
     if (!g.g3Bag || !g.g3Bag.length) {
       g.g3Bag = shuffle(g, G3_TOPICS);
+      // Keep the first flip and showdown as comparisons without losing a skill.
+      var blocked = g.flips === 1 ? 4 : 0;
+      if (g.g3Bag[blocked] === 'g3_missing') {
+        g.g3Bag[blocked] = g.g3Bag[2];
+        g.g3Bag[2] = 'g3_missing';
+      }
     }
     return g.g3Bag.pop();
   }
@@ -509,8 +515,9 @@
 
     var built, key;
     if (g.band.id === 'g3') {
+      var topic = opts.topic || nextG3Topic(g);
       for (var i = 0; i < 10; i++) {
-        built = buildG3Round(g, !g.showdown, opts.topic);
+        built = buildG3Round(g, !g.showdown, topic);
         key = built.questionType === 'missing'
           ? ('missing:' + built.missingQ.prompt)
           : (g.rule + ':' + built.cards.map(function (c) { return c.label; }).join(':'));
@@ -576,6 +583,11 @@
     if (!g.band.toddler && !(g.rule === 'more' ? n > g.cards[0].value : n < g.cards[0].value)) return false;
     g.gameplayEvents = (g.gameplayEvents || 0) + 1;
     g.cards[1] = card(n, 'strawberry');
+    // The player already built a winning pair with guidance.
+    g.hintUsed = true;
+    g.hintText = 'You picked ' + n + '. Which card has ' + g.rule + '?';
+    g._explainFn = null;
+    refreshComparison(g);
     g.phase = 'choose';
     return true;
   }
@@ -594,11 +606,16 @@
     return g.hintText || 'Take a close look at both cards!';
   }
 
+  function refreshComparison(g) {
+    g.itemKey = g.rule + ':' + g.cards.map(function (c) { return c.label; }).join(':');
+    g.recent[g.recent.length - 1] = g.itemKey;
+  }
+
   function tieNext(g) {
     if (g.phase !== 'tie') return false;
     g.gameplayEvents = (g.gameplayEvents || 0) + 1;
     if (g.band.id === 'g3') {
-      var built = buildG3Round(g, false, 'g3_muldiv');
+      var built = buildG3Round(g, false, g.cards[0].topic);
       g.cards = built.cards;
       g._explainFn = built.explainFn;
       g.skillId = built.skillId;
@@ -610,6 +627,7 @@
       g._explainFn = k2.explainFn;
       g.hintText = k2.hintText;
     }
+    refreshComparison(g);
     g.giant = true;
     g.showdown = true;
     g.pot = 2;

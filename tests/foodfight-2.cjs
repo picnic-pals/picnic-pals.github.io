@@ -2,6 +2,38 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const BASE = process.env.TEST_URL || 'http://127.0.0.1:8000/';
 const WORLDS = ['meadow', 'lagoon', 'hills', 'woods', 'peaks', 'bay', 'caves'];
+// Exercise unforced topic selection, including replacement cards and guided play.
+function checkDeals() {
+  const A = {};
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../games/foodfight/foodfight-core.js'), 'utf8'), {window:{Arcade:A}});
+  const F = A.FoodFight;
+  let seed = 96, ties = 0, wilds = 0;
+  const rng = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
+  for (const math of ['1','2','3']) for (let i=0; i<200; i++) {
+    const g = F.newMatch({levels:{math}}, rng), counts = {};
+    for (let j=0; j<10; j++) {
+      assert.ok(F.deal(g));
+      if (g.phase === 'tie') { ties++; assert.ok(F.tieNext(g)); }
+      const wild = g.phase === 'wild';
+      if (wild) {
+        wilds++;
+        assert.ok(F.wildPick(g, g.cards[0].value + (g.rule === 'more' ? 1 : -1)));
+        assert.ok(g.hintUsed);
+      }
+      counts[g.skillId] = (counts[g.skillId] || 0) + 1;
+      if (g.questionType === 'missing') F.chooseMissing(g, g.missingQ.answer);
+      else {
+        assert.equal(g.itemKey, [g.rule,...g.cards.map(c=>c.label)].join(':'));
+        const result = F.choose(g,F.winner(g));
+        assert.ok(result.correct);
+        if (wild) assert.equal(result.explain, g.cards[1].label+' is '+g.rule+' than '+g.cards[0].label+'.');
+      }
+    }
+    if (math === '3') for (const topic of F.G3_TOPICS) assert.equal(counts['ff:'+topic.replace('_',':')],2);
+  }
+  assert.ok(ties && wilds);
+}
+checkDeals();
 
 async function playCompleteMatch(page, { useKeyboard = false } = {}) {
   for (let step = 0; step < 30; step++) {
