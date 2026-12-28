@@ -200,6 +200,17 @@ html[data-stage="landscape"] #wsEntry:active { transform: translateY(2px); }
   overflow: hidden; display: flex; align-items: center; justify-content: center;
 }
 .ws-svg { width: 100%; height: 100%; display: block; }
+/* Repair the Bridge: sunlit Berry Meadow brook shows through behind the SVG bridge */
+.ws-scene.ws-scene-bridge {
+  background: #bfe3f2 url(art/workshop-bridge-bg.jpg) center / cover no-repeat;
+}
+.ws-board-choice { gap: 4px; }
+.ws-plank-icon {
+  width: 100%; max-width: 170px; height: 30px; flex: none; display: block;
+  filter: drop-shadow(0 2px 0 rgba(122, 82, 42, .35));
+  pointer-events: none;
+}
+html[data-stage="landscape"] .ws-plank-icon { height: 36px; max-width: 210px; }
 
 /* Ghost-hand first-time demo pill */
 .ws-demo-banner {

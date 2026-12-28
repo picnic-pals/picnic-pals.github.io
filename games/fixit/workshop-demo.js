@@ -396,7 +396,7 @@
       '</div>' +
       '<div class="ws-body">' +
         '<div class="ws-stage-col">' +
-          '<div class="ws-scene" id="wsScene"></div>' +
+          '<div class="ws-scene' + (which === 'bridge' ? ' ws-scene-bridge' : '') + '" id="wsScene"></div>' +
         '</div>' +
         '<div class="ws-panel-col">' +
           '<div class="ws-prompt">' +
@@ -483,7 +483,7 @@
     var gapX = 180, gapW = 240;
     var s = '<svg class="ws-svg" viewBox="0 0 600 320" role="img" aria-label="Meadow brook bridge repair stage">';
     /* Stream & banks */
-    s += '<rect x="0" y="210" width="600" height="110" fill="#7ec8e3" opacity=".82"/>';
+    s += '<rect x="0" y="210" width="600" height="110" fill="#7ec8e3" opacity=".28"/>';
     s += '<path d="M0 245 Q120 232 240 248 T480 244 T600 248" fill="none" stroke="#c8f0ff" stroke-width="5" stroke-linecap="round"/>';
     s += '<path d="M0 278 Q150 268 300 282 T600 276" fill="none" stroke="#c8f0ff" stroke-width="4" stroke-linecap="round"/>';
     /* Left & right wooden bridge abutments */
@@ -503,7 +503,10 @@
       s += '<line x1="' + tx.toFixed(1) + '" y1="200" x2="' + tx.toFixed(1) + '" y2="' + (i % 2 === 0 ? 214 : 210) + '" stroke="#4a3424" stroke-width="2.5"/>';
     }
     var targetText = p.displayTarget || (p.gapUnits + ' ' + p.unitLabel);
-    s += '<text x="300" y="248" text-anchor="middle" font-size="20" font-weight="900" fill="#3a1f08">Gap: ' + esc(targetText) + '</text>';
+    var gapLabel = 'Gap: ' + targetText;
+    var pillW = Math.max(110, Math.round(gapLabel.length * 11.5) + 30);
+    s += '<rect class="ws-gap-pill" x="' + (300 - pillW / 2) + '" y="230" width="' + pillW + '" height="30" rx="15" fill="rgba(255,251,240,.88)" stroke="#8c5a2b" stroke-width="2.5"/>';
+    s += '<text x="300" y="251" text-anchor="middle" font-size="20" font-weight="900" fill="#3a1f08">' + esc(gapLabel) + '</text>';
     s += '</g>';
 
     if (!filled) {
@@ -545,6 +548,37 @@
     return s;
   }
 
+  /* Mini wooden plank icon, width proportional to the board length (shared scale per puzzle). */
+  function plankIcon(b, maxLen) {
+    var len = Math.max(0.5, Number(b.len) || 1);
+    var w = Math.round(26 + (len / Math.max(maxLen, len)) * 104);
+    var x0 = (140 - w) / 2, x1 = x0 + w, y = 5, h = 26, yb = y + h, ym = y + h / 2;
+    var color = b.color || '#d89552';
+    var shape = b.shape || 'square';
+    var body;
+    if (shape === 'round') {
+      body = '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (h / 2) + '"';
+    } else if (shape === 'point') {
+      var tip = Math.min(13, w / 3);
+      body = '<path d="M' + (x0 + 4) + ' ' + y + ' H' + (x1 - tip).toFixed(1) + ' L' + x1 + ' ' + ym + ' L' + (x1 - tip).toFixed(1) + ' ' + yb + ' H' + (x0 + 4) + ' Q' + x0 + ' ' + yb + ' ' + x0 + ' ' + (yb - 4) + ' V' + (y + 4) + ' Q' + x0 + ' ' + y + ' ' + (x0 + 4) + ' ' + y + ' Z"';
+    } else if (shape === 'arch') {
+      body = '<path d="M' + x0 + ' ' + yb + ' V' + (ym + 2) + ' Q' + x0 + ' ' + y + ' ' + (x0 + 12) + ' ' + y + ' H' + (x1 - 12) + ' Q' + x1 + ' ' + y + ' ' + x1 + ' ' + (ym + 2) + ' V' + yb + ' Z"';
+    } else {
+      body = '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4"';
+    }
+    body += ' fill="' + color + '" stroke="#4a3424" stroke-width="3" stroke-linejoin="round"/>';
+    var grainL = x0 + (shape === 'round' ? 12 : 8), grainR = x1 - (shape === 'round' || shape === 'point' ? 14 : 8);
+    var grain = '';
+    if (grainR - grainL > 10) {
+      grain = '<path d="M' + grainL.toFixed(1) + ' ' + (y + 9) + ' Q' + ((grainL + grainR) / 2).toFixed(1) + ' ' + (y + 6) + ' ' + grainR.toFixed(1) + ' ' + (y + 9) + '" fill="none" stroke="rgba(74,52,36,.35)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M' + (grainL + 3).toFixed(1) + ' ' + (yb - 7) + ' Q' + ((grainL + grainR) / 2).toFixed(1) + ' ' + (yb - 10) + ' ' + (grainR - 2).toFixed(1) + ' ' + (yb - 7) + '" fill="none" stroke="rgba(74,52,36,.28)" stroke-width="2" stroke-linecap="round"/>';
+    }
+    var nailX1 = x0 + (shape === 'round' ? h / 2 : 7), nailX2 = x1 - (shape === 'round' ? h / 2 : (shape === 'point' ? 15 : 7));
+    var nails = '<circle cx="' + nailX1.toFixed(1) + '" cy="' + ym + '" r="2.6" fill="#5b4636"/>';
+    if (nailX2 - nailX1 > 14) nails += '<circle cx="' + nailX2.toFixed(1) + '" cy="' + ym + '" r="2.6" fill="#5b4636"/>';
+    return '<svg class="ws-plank-icon" viewBox="0 0 140 36" aria-hidden="true" focusable="false">' + body + grain + nails + '</svg>';
+  }
+
   function renderBridge(view) {
     var p = S.puzzle;
     setPrompt(p.prompt);
@@ -557,13 +591,17 @@
     var c = $('#wsControls');
     c.innerHTML =
       '<div class="ws-choices">' +
-        p.boards.map(function (b) {
+        (function () {
+          var maxLen = p.boards.reduce(function (m, b) { return Math.max(m, Number(b.len) || 1); }, 1);
+          return p.boards.map(function (b) {
           var sel = S.selected.indexOf(b.id) >= 0;
           var hintGlow = S.hintActive && p.solution.indexOf(b.id) >= 0 && !sel;
-          return '<button type="button" class="ws-choice' + (sel ? ' sel' : '') + (hintGlow ? ' hint-glow' : '') + '" data-bid="' + b.id + '">' +
+          return '<button type="button" class="ws-choice ws-board-choice' + (sel ? ' sel' : '') + (hintGlow ? ' hint-glow' : '') + '" data-bid="' + b.id + '" aria-label="' + esc(b.label) + '">' +
+            plankIcon(b, maxLen) +
             '<span>' + esc(b.label) + '</span>' +
           '</button>';
-        }).join('') +
+          }).join('');
+        })() +
       '</div>' +
       '<div class="ws-actions">' +
         '<button type="button" class="ws-btn ws-hint-btn" id="wsHintBtn">Hint</button>' +
@@ -797,7 +835,7 @@
     var demoBanner = S.demoActive ? '<div class="ws-demo-banner" id="wsDemoBanner">Flip switches ON or OFF, then press Test!</div>' : '';
     $('#wsScene').innerHTML = demoBanner + powerSvg(view || (S.solved ? 'done' : 'idle'));
     if (!view && !S.solved) {
-      setMsg(S.hintActive ? p.hint : 'Flip the switches to match: ' + p.targetDesc, S.hintActive ? 'hint' : '');
+      setMsg(S.hintActive ? p.hint : 'Flip the switches to solve the circuit rule, then press Test Power!', S.hintActive ? 'hint' : '');
     }
 
     var c = $('#wsControls');
