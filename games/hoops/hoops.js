@@ -563,13 +563,9 @@
     setMood('wink', 'oops', 'wobble');
     var later = !W0.hint && !W0.bonus && R.idx < R.goal - 1, res2 = K.wordDone(P, R, W0, false); A.Store.save();
     refreshTopPills({});
+    const cue=K.spellingCue(W0.w,got,W0.stage || W0.o.stage);
     if (later) {
-      // Model only the changed tiles after the attempt has been recorded.
       const diff=Array.from(got, (letter,i)=>letter===W0.w[i] ? -1 : i).filter(i=>i>=0);
-      const [a,b]=diff;
-      const swapped=diff.length===2 && got[a]===W0.w[b] && got[b]===W0.w[a];
-      const cue=swapped ? 'Switch these two' : diff.length===1 ?
-        'Try '+W0.w[a].toUpperCase()+' here' : 'Look at these letters';
       const note=cardBanner(cue);
       note.setAttribute('role','status');
       return wait(600).then(function(){
@@ -587,7 +583,7 @@
     }
     return wait(650).then(function () {
       G.boxEls.forEach(function (b, i) { b.classList.remove('bad'); b.classList.add('show'); b.textContent = W0.w[i]; });
-      cardBanner('Good try!'); return say(['bonus_wrong', K.wordPart(W0.w)], 'prompt');
+      cardBanner(cue).setAttribute('role','status'); return say(['bonus_wrong', K.wordPart(W0.w)], 'prompt');
     }).then(function () { return wait(1550); }).then(function () { return W0.bonus ? endRound() : nextWord(); });
   }
 
