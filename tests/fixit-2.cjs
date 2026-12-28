@@ -17,6 +17,9 @@ function auditPuzzles() {
   const Pz = ctx.window.FixItPuzzles || ctx.FixItPuzzles;
   assert.ok(Pz, 'FixItPuzzles loaded');
   const audit = Pz.auditAll();
+  for(const [math,tier] of [['pk','preschool'],['k','k'],['1','g1'],['2','g2'],['3','g3']]){
+    assert.equal(Pz.tierFromPlayer({age:8,levels:{math}}),tier);
+  }
   const tiers = ['preschool', 'k', 'g1', 'g2', 'g3'];
   for (const mode of ['bridge', 'gears', 'power', 'rescue']) {
     const r = audit[mode];
@@ -190,6 +193,7 @@ async function assertNoOverflow(page, label) {
   /* 8. Solve Wagon Check */
   await page.click('.ws-mode-card[data-mode="wagon"]');
   await page.waitForSelector('#wsWagonTest');
+  await page.click('#wsWagonTest'); // Checking an unfinished wagon is mechanical.
   const pairs = [['wrench', 'nut'], ['sandpaper', 'handle'], ['hammer', 'nail']];
   for (const [tool, part] of pairs) {
     await page.click('.ws-tool[data-wtool="' + tool + '"]');
@@ -231,9 +235,39 @@ async function assertNoOverflow(page, label) {
   assert.equal(p1Persisted.streak, 6, 'Player 1 streak must persist across reload');
   assert.equal(p1Persisted.solvedCount, 6, 'Player 1 solved puzzles must persist across reload');
 
+  const evidence=()=>page.evaluate(()=>Arcade.PracticeEvidence.history(Arcade.Store.active())
+    .filter(r=>r.game==='fixit').map(r=>[r.ok,r.help,r.retry,r.ms,r.level]));
+  const rows=await evidence();
+  assert.equal(rows.length,6);
+  assert.deepEqual(rows.slice(-2),[[true,false,false,null,0],[true,false,false,null,0]]);
+  assert.deepEqual(rows.slice(0,2),[[true,true,false,null,4],[true,false,false,null,4]]);
+  await page.click('[data-mode="gears"]');
+  const gear=await page.evaluate(()=>window.__workshop.state().puzzle);
+  assert.notEqual(gear.id, evAudit.list[1].puzzleId);
+  const submit=async id=>{
+    await page.click('[data-cid="'+id+'"]');
+    await page.click('#wsGearGo');
+  };
+  await submit(gear.choices.find(c=>c.id!==gear.solution).id);
+  assert.deepEqual((await evidence()).at(-1),[false,false,false,null,4]);
+  await page.reload({waitUntil:'networkidle'});
+  await page.click('#wsEntry');
+  await page.click('[data-mode="gears"]');
+  assert.equal(await page.evaluate(()=>window.__workshop.state().puzzle.id),gear.id);
+  await submit(gear.solution);
+  await page.click('#wsWinAgain');
+  await submit(gear.solution);
+  await page.waitForSelector('#wsWin');
+  assert.deepEqual((await evidence()).slice(6),[
+    [false,false,false,null,4],[true,true,true,null,4],[true,true,true,null,4]
+  ]);
+  assert.deepEqual(await page.evaluate(()=>FixItWorkshopHooks.getRecentEvidence().map(x=>x.independentAttempt)),[false,false]);
+
   /* Switch to Player 2 (Preschool age 4, Sound Off, Reduced Motion) */
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const p2Id = await seedPlayer(page, { id: 'test-p2', name: 'KidTwo', age: 4, sound: false });
+  assert.deepEqual(await evidence(),[]);
+  assert.equal(await page.evaluate(()=>FixItWorkshopHooks.getRecentEvidence().length),0);
   await page.goto(BASE + 'games/fixit/index.html?demo=workshop', { waitUntil: 'networkidle' });
   await page.waitForSelector('#wsDemo:not([hidden])');
   const p2Check = await page.evaluate(() => ({
@@ -271,6 +305,9 @@ async function assertNoOverflow(page, label) {
     hasSecret: !!window.__fixitSecret,
     hasWsEntry: !!document.getElementById('wsEntry')
   }));
+  await page.evaluate(()=>FixItWorkshopHooks.recordAttempt({mode:'gears',puzzleId:'g',skillId:'fixit:gears'}));
+  assert.deepEqual(await evidence(),[]);
+  assert.equal(await page.evaluate(()=>FixItWorkshopHooks.getRecentEvidence().length),0);
   assert.equal(secretCheck.hasSecret, true, 'Berry Meadow secret round must stay active');
   assert.equal(secretCheck.hasWsEntry, false, 'Workshop 2.0 entry must stay hidden during secret rounds');
 

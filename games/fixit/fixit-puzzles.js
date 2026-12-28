@@ -38,11 +38,13 @@
     var age = Number(player.age || 0);
     var band = String(player.band || player.ageBand || '').toLowerCase();
     var math = String((player.levels && player.levels.math) || '');
-    if (math === '3' || age >= 8) return 'g3';
-    if (math === '2' || age === 7) return 'g2';
+    var assigned = {pk:'preschool', k:'k', 1:'g1', 2:'g2', 3:'g3', 4:'g3', 5:'g3'};
+    if (Object.prototype.hasOwnProperty.call(assigned, math)) return assigned[math];
+    if (age >= 8) return 'g3';
+    if (age === 7) return 'g2';
     if (age > 0 && age <= 4) return 'preschool';
     if (age === 5 || band === 'k') return 'k';
-    if (age === 6 || math === '1') return 'g1';
+    if (age === 6) return 'g1';
     if (band === 'tiny' || band === 'young') return 'preschool';
     if (band === 'mid') return 'k';
     if (band === 'big') return 'g1';

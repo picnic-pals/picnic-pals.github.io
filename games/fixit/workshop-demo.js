@@ -21,6 +21,7 @@
   var SPEAKER = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 15 H13 L22 7 V33 L13 25 H6 Z" fill="#4a3424"/><path d="M27 13 Q32 20 27 27 M31 9 Q39 20 31 31" fill="none" stroke="#4a3424" stroke-width="3.5" stroke-linecap="round"/></svg>';
 
   var prog = Hooks.getPlayerProgress(P);
+  if (!prog.pending || typeof prog.pending !== 'object') prog.pending = {};
   if (!prog.tier || !Pz.TIER_BY[prog.tier]) {
     prog.tier = Pz.tierFromPlayer(P);
     Hooks.savePlayerProgress();
@@ -321,15 +322,14 @@
     var key = modeId + ':' + prog.tier;
     var idx = typeof explicitIndex === 'number' ? explicitIndex : (prog.modeCursor[key] || 0);
     idx = ((idx % pool.length) + pool.length) % pool.length;
-    prog.modeCursor[key] = idx;
+    S.index = idx;
     return { puzzle: pool[idx], index: idx, total: pool.length };
   }
 
   function advanceCursor(modeId) {
     var pool = Pz.getPool(modeId, prog.tier);
     var key = modeId + ':' + prog.tier;
-    prog.modeCursor[key] = ((prog.modeCursor[key] || 0) + 1) % Math.max(1, pool.length);
-    Hooks.savePlayerProgress();
+    prog.modeCursor[key] = (S.index + 1) % Math.max(1, pool.length);
   }
 
   function show(which, opts) {
@@ -343,8 +343,7 @@
     currentView = which;
     S.mode = which;
     S.startedAt = Date.now();
-    S.hintsUsed = 0;
-    S.retries = 0;
+
     S.hintActive = false;
     S.solved = false;
     S.animating = false;
@@ -387,6 +386,17 @@
       S.puzzle = null;
       S.wagon = { fixed: { nut: false, handle: false, nail: false }, sel: null, state: 'idle', lastFail: null };
     }
+
+    S.item = S.puzzle ? S.puzzle.id : which;
+    // Immediate replays are practice. Allow independent recall on a later day.
+    S.replay = A.PracticeEvidence.history(P).some(function (row) {
+      return row.game === 'fixit' && row.ok && row.day === A.today() &&
+        row.item === A.PracticeEvidence.fingerprint(S.item);
+    });
+    var pending = prog.pending[S.item] || {};
+    S.hintsUsed = pending.hintsUsed || 0;
+    S.retries = pending.retries || 0;
+    S.hintActive = !!(S.hintsUsed || S.retries);
 
     demo.innerHTML =
       '<div class="ws-top">' +
@@ -440,16 +450,36 @@
     el.className = 'ws-msg' + (cls ? ' ' + cls : '');
   }
 
+  // Exiting after a hint or wrong submission must not restore first-try credit.
+  function support(hint) {
+    if (P !== A.Store.active() || S.solved) return;
+    if (hint) S.hintsUsed++;
+    else {
+      if (!S.retries) Hooks.firstMiss({
+        playerId: String(P.id), puzzleId: S.item, mode: S.mode, replay: S.replay,
+        skillId: S.puzzle ? S.puzzle.skillId : S.mode === 'plan' ? 'fixit:plan:tool_sequence' : 'fixit:wagon:inspect_repair',
+        difficulty: S.puzzle ? S.puzzle.difficulty : Pz.TIER_BY[prog.tier].difficulty,
+        hintsUsed: S.hintsUsed, retries: 0
+      });
+      S.retries++;
+    }
+    prog.pending[S.item] = { hintsUsed: S.hintsUsed, retries: S.retries };
+    Hooks.savePlayerProgress();
+  }
+
   function completePuzzle(skillId, puzzleId, difficulty, winText) {
+    if (P !== A.Store.active() || S.solved) return;
+    delete prog.pending[S.item];
     S.solved = true;
     S.animating = false;
     prog.solved[puzzleId] = true;
+    if (S.puzzle) advanceCursor(S.mode);
     prog.streak = (prog.streak || 0) + 1;
     if (prog.streak > (prog.bestStreak || 0)) prog.bestStreak = prog.streak;
-    Hooks.savePlayerProgress();
 
     var accuracy = S.retries === 0 ? 1 : (1 / (S.retries + 1));
     Hooks.recordAttempt({
+      playerId: String(P.id), replay: S.replay,
       mode: S.mode,
       puzzleId: puzzleId,
       skillId: skillId,
@@ -628,7 +658,7 @@
     $('#wsHintBtn').onclick = function () {
       if (S.solved || S.animating) return;
       sfx('tap');
-      S.hintsUsed++;
+      support(true);
       S.hintActive = true;
       setMsg(p.hint, 'hint');
       say(p.hint, 'hint');
@@ -656,7 +686,7 @@
           completePuzzle(p.skillId, p.id, p.difficulty, 'Bridge repaired! Our Pal crosses safely!');
         }, reducedMotion() ? 150 : 750);
       } else {
-        S.retries++;
+        support(false);
         S.hintActive = true;
         sfx('wrong');
         setPalPose('front');
@@ -754,7 +784,7 @@
     $('#wsHintBtn').onclick = function () {
       if (S.solved || S.animating) return;
       sfx('tap');
-      S.hintsUsed++;
+      support(true);
       S.hintActive = true;
       setMsg(p.hint, 'hint');
       say(p.hint, 'hint');
@@ -767,7 +797,7 @@
         renderGears('done');
         completePuzzle(p.skillId, p.id, p.difficulty, 'Click-whirrr! The whole gear train is spinning!');
       } else {
-        S.retries++;
+        support(false);
         S.hintActive = true;
         sfx('wrong');
         setMsg(p.hint, 'hint');
@@ -870,7 +900,7 @@
     $('#wsHintBtn').onclick = function () {
       if (S.solved) return;
       sfx('tap');
-      S.hintsUsed++;
+      support(true);
       S.hintActive = true;
       setMsg(p.hint, 'hint');
       say(p.hint, 'hint');
@@ -883,7 +913,7 @@
         renderPower('done');
         completePuzzle(p.skillId, p.id, p.difficulty, 'Circuit complete! The treehouse lanterns glow!');
       } else {
-        S.retries++;
+        support(false);
         S.hintActive = true;
         sfx('wrong');
         setMsg(p.hint, 'hint');
@@ -1012,7 +1042,7 @@
     $('#wsHintBtn').onclick = function () {
       if (S.solved) return;
       sfx('tap');
-      S.hintsUsed++;
+      support(true);
       S.hintActive = true;
       setMsg(p.hint, 'hint');
       say(p.hint, 'hint');
@@ -1025,7 +1055,7 @@
         renderRescue('done');
         completePuzzle(p.skillId, p.id, p.difficulty, 'Wagon rescued! Smooth, sturdy, and ready to roll!');
       } else {
-        S.retries++;
+        support(false);
         S.hintActive = true;
         sfx('wrong');
         setMsg(p.hint, 'hint');
@@ -1149,7 +1179,7 @@
     $('#wsHintBtn').onclick = function () {
       if (locked) return;
       sfx('tap');
-      S.hintsUsed++;
+      support(true);
       S.hintActive = true;
       setMsg('Order: Tape to measure, Saw to cut, Hammer to nail!', 'hint');
       renderPlan();
@@ -1167,7 +1197,7 @@
           completePuzzle('fixit:plan:tool_sequence', 'plan:' + prog.tier, (Pz.TIER_BY[prog.tier] || Pz.TIERS[2]).difficulty, res.msg);
         }, reducedMotion() ? 100 : 950);
       } else {
-        S.retries++;
+        support(false);
         S.hintActive = true;
         plan.state = 'wrong';
         sfx('wrong');
@@ -1267,7 +1297,7 @@
           w.fixed[part] = true;
           renderWagon();
         } else {
-          S.retries++;
+          support(false);
           sfx('wrong');
           setMsg('Not that tool! Try ' + word(WAGON_NEEDS[part]) + ' on the ' + part + '.', 'hint');
         }
@@ -1277,7 +1307,7 @@
     $('#wsHintBtn').onclick = function () {
       if (w.state === 'won') return;
       sfx('tap');
-      S.hintsUsed++;
+      support(true);
       S.hintActive = true;
       setMsg('Wrench -> wheel nut, Sandpaper -> handle, Hammer -> rail nail!', 'hint');
     };
@@ -1289,7 +1319,7 @@
         renderWagon();
         completePuzzle('fixit:wagon:inspect_repair', 'wagon:' + prog.tier, (Pz.TIER_BY[prog.tier] || Pz.TIERS[2]).difficulty, 'The wagon rolls smoothly! Great inspection!');
       } else {
-        S.retries++;
+        Hooks.recordMechanical('test_incomplete', {mode: 'wagon'});
         sfx('wrong');
         setMsg('Fix every glowing spot on the wagon before testing!', 'hint');
       }
@@ -1362,9 +1392,9 @@
 
     var nextBtn = $('#wsWinNext');
     if (nextBtn) {
-      nextBtn.onclick = function () { sfx('tap'); advanceCursor(modeId); show(modeId); };
+      nextBtn.onclick = function () { sfx('tap'); show(modeId); };
     }
-    $('#wsWinAgain').onclick = function () { sfx('tap'); show(modeId); };
+    $('#wsWinAgain').onclick = function () { sfx('tap'); show(modeId, {index:S.index}); };
     $('#wsWinHub').onclick = function () { sfx('tap'); show('hub'); };
     (nextBtn || $('#wsWinAgain')).focus();
   }

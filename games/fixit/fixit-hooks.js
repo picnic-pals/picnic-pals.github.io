@@ -3,7 +3,7 @@
    - Academic attempts emit full evidence payloads (skillId, difficulty, gradeTier, mode,
      independentAttempt, hintsUsed, retries, accuracy, responseTimeMs, isAcademic: true)
      via window.FixItWorkshopHooks.onAttempt, CustomEvent('fixit:evidence'), and optional
-     read-only forwarding to Arcade.PracticeEvidence when available.
+     practice reporting to Arcade.PracticeEvidence when available.
    - Mechanical-only interactions (tool taps, decorative gear spins, demo replays) are
      strictly tagged isAcademic: false and NEVER award academic mastery. */
 (function (root) {
@@ -28,7 +28,7 @@
   }
 
   function isSecretRound() {
-    try { return /[?&]secret=/.test(location.search || ''); } catch (e) { return false; }
+    try { return new URLSearchParams(location.search).has('secret'); } catch (e) { return false; }
   }
 
   function onAttempt(fn) {
@@ -40,6 +40,21 @@
     };
   }
 
+  // Motion, narration and construction time are mixed into responseTimeMs.
+  // Keep that duration in the event only, outside adaptive speed scoring.
+  function practice(detail, ok, replay) {
+    var p = A.Store && A.Store.active();
+    if (!p || p.guest || isSecretRound() || detail.playerId !== activePlayerId() ||
+        !detail.puzzleId || !detail.skillId || !A.PracticeEvidence) return;
+    // Plan and Wagon currently have a single task across all grade tabs.
+    var fixed = detail.mode === 'plan' || detail.mode === 'wagon';
+    A.PracticeEvidence.record(p, 'fixit', detail.skillId, fixed ? detail.mode : detail.puzzleId, ok, {
+      level: fixed ? 0 : detail.difficulty,
+      retry: !!replay || detail.retries > 0,
+      help: !!replay || detail.hintsUsed > 0 || detail.retries > 0 || (ok && !detail.independentAttempt)
+    });
+  }
+
   function recordAttempt(raw) {
     if (!raw || raw.isAcademic === false) {
       return recordMechanical(raw && raw.action ? raw.action : 'non_academic', raw || {});
@@ -48,9 +63,8 @@
     var retries = Math.max(0, Math.round(Number(raw.retries || 0)));
     var accuracy = clamp(raw.accuracy !== undefined ? raw.accuracy : (retries === 0 ? 1 : 1 / (retries + 1)), 0, 1);
     var responseTimeMs = Math.max(0, Math.round(Number(raw.responseTimeMs || 0)));
-    var independentAttempt = raw.independentAttempt !== undefined
-      ? !!raw.independentAttempt
-      : (hintsUsed === 0 && retries === 0 && accuracy >= 1);
+    var independentAttempt = !isSecretRound() && raw.independentAttempt !== false &&
+      !raw.replay && hintsUsed === 0 && retries === 0 && accuracy === 1;
 
     var detail = {
       game: 'fixit',
@@ -71,7 +85,11 @@
       timestamp: Date.now()
     };
 
-    /* Never forward secret rounds to shared mastery/evidence */
+    // Save before notifying listeners. A listener may switch the active player.
+    if (detail.secretRound || detail.playerId !== activePlayerId()) return detail;
+    practice(detail, true, raw.replay);
+    savePlayerProgress();
+    Object.freeze(detail);
     academicEvidence.push(detail);
     if (academicEvidence.length > MAX_LOG) academicEvidence.shift();
 
@@ -85,29 +103,13 @@
       }
     } catch (e) {}
 
-    /* Optional read-only forward to shared PracticeEvidence if loaded and not a secret round */
-    if (!detail.secretRound) {
-      try {
-        var P = A.Store && A.Store.active && A.Store.active();
-        if (P && A.PracticeEvidence && typeof A.PracticeEvidence.note === 'function') {
-          A.PracticeEvidence.note(P, {
-            skill: detail.skillId,
-            item: detail.puzzleId || detail.skillId,
-            ok: detail.accuracy >= 1,
-            independent: detail.independentAttempt,
-            ms: detail.responseTimeMs,
-            game: 'fixit'
-          });
-        }
-      } catch (e) {}
-    }
-
     return detail;
   }
 
   function recordMechanical(action, meta) {
     var entry = {
       game: 'fixit',
+      playerId: activePlayerId(),
       action: String(action || 'tap'),
       mode: meta && meta.mode ? String(meta.mode) : 'hub',
       isAcademic: false,
@@ -125,12 +127,14 @@
 
   function getRecentEvidence(limit) {
     var n = limit ? Math.max(1, Math.min(MAX_LOG, Number(limit))) : academicEvidence.length;
-    return academicEvidence.slice(-n);
+    var id = activePlayerId();
+    return academicEvidence.filter(function (r) { return r.playerId === id; }).slice(-n);
   }
 
   function getMechanicalLog(limit) {
     var n = limit ? Math.max(1, Math.min(MAX_LOG, Number(limit))) : mechanicalLog.length;
-    return mechanicalLog.slice(-n);
+    var id = activePlayerId();
+    return mechanicalLog.filter(function (r) { return r.playerId === id; }).slice(-n);
   }
 
   function getModes() {
@@ -180,6 +184,7 @@
     version: '2.0.0',
     onAttempt: onAttempt,
     recordAttempt: recordAttempt,
+    firstMiss: function (detail) { practice(detail, false, detail.replay); },
     recordMechanical: recordMechanical,
     getRecentEvidence: getRecentEvidence,
     getMechanicalLog: getMechanicalLog,
