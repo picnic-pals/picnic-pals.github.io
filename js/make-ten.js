@@ -808,10 +808,10 @@
       const review=solved===0 && trail.puzzle.review;
       const {topic,level,guide}=review || trail.puzzle;
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
-      const prev=E.trailHistory(p).filter(x=>x.skill===key&&x.level===level).at(-1);
       const context=topic==='context';
-      const q=context?A.WordTrails.next(p,level):deck[deck[prev?.sequence]?.nextIndex ?? ((prev?.sequence??-1)+1)%deck.length];
-      const index=context?q.index:deck.indexOf(q);
+      const q=context?A.WordTrails.next(p,level):A.TrailCoach.nextCard(deck,
+        E.trailHistory(p).filter(x=>x.skill===key&&x.level===level));
+      const index=q.index;
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');
       dialog.querySelector('h2').textContent=review ? 'Review · 1/'+trail.count :
@@ -837,7 +837,9 @@
         grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
         for(let i=0;i<rows*cols;i++){
           const tile=document.createElement('span');
-
+          const group=rows>1?Math.floor(i/cols):i;
+          tile.style.setProperty('--count-order',group);
+          if(rows>1 && group%2===0)tile.classList.add('countRow');
           grid.append(tile);
         }
         if(from!=null){
@@ -851,9 +853,13 @@
         }
         model.append(grid);
       }
-      function hint(){
+      function hint(value){
         help=true;
-        note.textContent=q.hint;
+        note.textContent=value==null?q.hint:A.TrailCoach.feedback(q,value);
+        if(q.model){
+          const grid=model.querySelector('.tileGrid');
+          grid.classList.add(q.model[1]>1?'countRows':'countSpaces');
+        }
       }
       function submit(value){
         const ok=value===q.answer;
@@ -861,7 +867,7 @@
         A.Store.save();
         trail.answer(ok);
         signal(ok?'correct':'miss');
-        if(!ok){retry=true;hint();return;}
+        if(!ok){retry=true;hint(value);return;}
         A.Voice.stop();
         actions.replaceChildren();
         note.textContent='You did it! '+q.answer+'. '+q.hint;

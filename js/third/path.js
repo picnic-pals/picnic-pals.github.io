@@ -26,6 +26,15 @@
     const span=Math.min(3,u.count-1);
     const replay=(s.lastItems||[]).includes(index);
     s.lastItems=[...(s.lastItems||[]),index].slice(-span);
+    if(u.followUp){
+      if(Number.isInteger(s.resume)){
+        s.next=s.resume;
+        delete s.resume;
+      }else if(outcome!=='right'){
+        const follow=u.followUp(index,s.lastItems);
+        if(follow!=null){s.resume=s.next;s.next=follow;}
+      }
+    }
     s.support=outcome!=='right';
     if(s.support){
       if(s.due!=null) s.due=today+1;
@@ -172,7 +181,7 @@
       let help=false,done=false;
       const grid=el('div','','trailGrid');
       const feedback=el('p','','explain');feedback.setAttribute('aria-live','polite');
-      const hint=btn('Help me',()=>{signal('help-used');help=true;feedback.textContent=u.teach;});
+      const hint=btn('Help me',()=>{signal('help-used');help=true;feedback.textContent=u.coach?u.coach(i):u.teach;});
       if(u.subject==='Reading')btn('Read aloud with help',()=>{
         signal('help-used');help=true;feedback.textContent='Listening practice · this answer will count as helped.';
         A.Voice.say([{text:(q.model||'')+' '+q.text}]);
@@ -188,7 +197,9 @@
         body.querySelectorAll(':scope > button').forEach(b=>b.hidden=true);
         feedback.textContent=(ok?'You got it. ':'Let’s work it out. ')+q.answer+' · '+q.why;
         const s=record(p,u.id);
-        if(!ok)el('p',u.teach);
+        if(!ok && u.coach){
+          feedback.textContent=u.coach(i,Number(v))+' '+q.why;
+        }else if(!ok)el('p',u.teach);
         btn('Next problem',()=>question(u,s.next),body,'main').focus();
         btn('Choose a lesson',map);
         signal(ok?'correct':'miss');
