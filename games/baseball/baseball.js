@@ -794,6 +794,7 @@
     var fact = q.retry && A.picnicFact && A.picnicFact(q);
     if (fact && A.picnicRetry && !$('#makeTen')) {
       G.accept = false; G.busy = true; clearInterval(G.timer);
+      fact.cue=q.choiceCue;
       return A.picnicRetry(fact, function () {
         if (!G.over && G.q === q) showPitch(q);
       });
@@ -837,12 +838,14 @@
     const assisted=!!(q.retry || q.ladderHint || q.tierShow || q.guided);
     const measured=assisted || A.Age.little(pl.P) ? null : G.practiceClock?.() ?? null;
     A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
-      link:A.PracticeEvidence.question(q), level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
+      choice:q.choices[i]?.label,link:A.PracticeEvidence.question(q), level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
       sequence:q.rc ? Number(q.rc.split('_')[2]) : null,
       help:assisted || (q.rc && A.ReadAloud?.on(pl.P)), retry:q.retry, clock:()=>measured, comparison:q.comparison
     });
     pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), level:q.level, retry:!!q.retry, ms: measured, hint: assisted, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
+    if(!ok && !q.retry && A.PracticeEvidence)
+      q.choiceCue=A.PracticeEvidence.arithmeticCue(A.PracticeEvidence.question(q),q.choices[i]?.label)?.text;
     if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if ((A.picnicFact && A.picnicFact(q)) || q.hint && (q.skill==='wordprob' || q.story || q.meta?.id?.startsWith('g2_bb_') || q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
     if (ok && !q.retry) G.missRun = 0;
     if (q.atLevel && !assisted) { if (ok) pl.hr++; else pl.hw++; }

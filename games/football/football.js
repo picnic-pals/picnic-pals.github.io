@@ -487,7 +487,7 @@
     if (G.phase !== 'question' || !G.q) return;
     var ok = (idx === G.q.answer);
     var firstTry = Object.keys(G.missedChoices).length === 0;
-    A.PassPractice.record(P, G.q, ok, !firstTry);
+    A.PassPractice.record(P, G.q, ok, !firstTry, idx);
     if (!firstTry) save();
     if (firstTry) {
       F.recordAnswer(P, ok);

@@ -96,6 +96,41 @@
     if(q.pic || q.passage || q.listen || !/^\d+$/.test(String(answer)))return null;
     return fact(text);
   }
+  // A choice suggests a useful check. It cannot establish why a child missed.
+  function arithmeticCue(link,value){
+    if(!link || link.topic==='Match' || !/^\d+$/.test(String(value)))return null;
+    const m=/^(\d+)([+-])(\d+)$/.exec(link.key);
+    const bond=/^bond:([1-9])$/.exec(link.key);
+    if(!m&&!bond)return null;
+    const x=Number((m||bond)[1]), minus=m?.[2]==='-';
+    const y=bond?10:+m[3], total=bond?10-x:minus?x-y:x+y, n=+value;
+    if(n===total || total>20 || x>20 || y>20)return null;
+    if(bond && n===x)return {pattern:'start',text:'Those dots were there first. Count the empty spaces.'};
+    if(minus && n===y)return {pattern:'removed',text:'That many went away. Count what is left.'};
+    if(link.topic==='Doubles' && n===x)return {pattern:'row',text:'That is one group. Add another group of '+x+'.'};
+    if(total>=10 && n===total-10)return {pattern:'ones',text:'You counted the ones. Include the full ten too.'};
+    if(!minus && !bond && n===10 && total>10)return {pattern:'ten',text:'You reached ten. Count on with the extra ones.'};
+    if(Math.abs(n-total)===1)return n<total ?
+      {pattern:'short',text:'One more to count. What comes just after '+n+'?'} :
+      {pattern:'over',text:'One too many. What comes just before '+n+'?'};
+    return null;
+  }
+  // Require two independent, distinct problems. A corrected retry or a
+  // memorized replay cannot resolve the need for a fresh transfer check.
+  function focusFor(rows,topic){
+    const seen=new Set(), modeled=new Set();
+    let pattern=null;
+    for(const r of rows.slice(-12)){
+      if(r.topic!==topic || r.retry)continue;
+      if(r.help){modeled.add(r.link);continue;}
+      if(r.ok && (seen.has(r.link)||modeled.has(r.link)))continue;
+      if(r.ok || !r.pattern || pattern!==r.pattern)seen.clear();
+      pattern=r.ok ? null : r.pattern;
+      if(pattern)seen.add(r.link);
+    }
+    return seen.size>=2 ? {pattern,seen} : null;
+  }
+  function mathFocus(p,topic){return focusFor(linked(p,'math'),topic)?.pattern;}
   function enabled(p){
     return !!p && !p.guest && !!A.Ladder?.on(p);
   }
@@ -114,7 +149,14 @@
     // Arcade rounds lose their local lists on reload. Keep rotating the
     // child's recent facts even if this is the only game they play.
     const arcade=['munch','baseball','football','bubble'].includes(game);
-    if(!rows.length || (!arcade && !rows.some(r=>r.game!==game)))return null;
+    const focus=new Map();
+    if(subject==='math'){
+      for(const topic of new Set(rows.slice(-12).filter(r=>r.pattern).map(r=>r.topic))){
+        const match=focusFor(rows,topic);
+        if(match)focus.set(topic,match);
+      }
+    }
+    if(!rows.length || (!focus.size && !arcade && !rows.some(r=>r.game!==game)))return null;
     const today=A.today(), recent=new Set(), latest=new Map();
     rows.forEach((r,i)=>{
       if(r.day===today && i>=rows.length-3)recent.add(r.link);
@@ -148,11 +190,13 @@
       due.set(r.link,Math.max(i,due.get(r.link)??-1));
     }
     return {
-      due:due.size>0 || review.size>0,
+      due:focus.size>0 || due.size>0 || review.size>0,
       rank(item){
         if(!item || channel(item.topic)!==subject)return 0;
         const key=fingerprint(item.key);
         if(recent.has(key))return -1;
+        const check=focus.get(item.topic);
+        if(check?.seen.has(key))return -1;
         const i=due.get(key);
         // A later independent success in this format clears its own prompt.
         const id=item.topic+':'+key;
@@ -160,6 +204,7 @@
         if(frequent.has(id))return -1;
         // Preserve delayed review and the game's own teaching overrides.
         if(local.has(key) && !review.has(id))return -.25;
+        if(check && !rows.some(r=>r.link===key))return .75;
         return review.has(id)?0.5:0;
       },
       // Keep the game's preferred order and random tie breaking.
@@ -179,7 +224,9 @@
   function lessonSupport(p,topic){
     const rows=linked(p,'math').filter(r=>r.topic===topic);
     const last=rows.at(-1);
-    if(!last || last.game==='math' || last.help)return false;
+    if(!last || last.help)return false;
+    if(!last.ok && focusFor(linked(p,'math'),topic))return true;
+    if(last.game==='math')return false;
     const tries=rows.filter(r=>!r.help).slice(-2);
     return tries.length===2 && tries.every(r=>!r.ok) && tries[0].link!==tries[1].link;
   }
@@ -187,7 +234,7 @@
     const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
     return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,sequence=null,link=null,listened=null}={}){
+  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,choice=null,sequence=null,link=null,listened=null}={}){
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
@@ -199,6 +246,10 @@
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
       row.link=fingerprint(link.key);
       row.topic=link.topic;
+      if(!ok && !help && !retry){
+        const cue=arithmeticCue(link,choice);
+        if(cue)row.pattern=cue.pattern;
+      }
     }
     if(['large','small','difference'].includes(comparison)) row.comparison=comparison;
     if(['given','operation','near'].includes(pattern)) row.pattern=pattern;
@@ -317,5 +368,5 @@
     return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

@@ -43,6 +43,7 @@ const assert=require('node:assert/strict');
     B.G.qShown=0;
     B.answer(0);
   });
+  assert.match(await p.innerText('#makeTen p'),/after 11/);
   await click('Show me');
   assert.equal(await p.evaluate(()=>__bb.ready()),false);
   for(let i=0;i<3;i++) await click('Move one');

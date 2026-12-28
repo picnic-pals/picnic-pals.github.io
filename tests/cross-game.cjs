@@ -24,6 +24,32 @@ const assert=require('node:assert/strict');
         Store.startByAge(p);
         return p;
       }
+      {
+        const kid=learner(), topic='Place value';
+        const attempt=(game,sum,n,ok=false,extra={})=>E.record(kid,game,'a_ten',sum,ok,
+          {choice:n,link:E.fact(sum),...extra});
+        attempt('baseball','10+4',4);
+        attempt('football','4+10',4);
+        attempt('math','10+5',5,false,{help:true});
+        attempt('football','10+6',6,false,{retry:true});
+        checks.distinct=!E.mathFocus(kid,topic);
+        attempt('football','10+6',6);
+        attempt('math','10+5',15,true,{help:true});
+        attempt('math','10+6',16,true);
+        attempt('math','10+5',15,true);
+        const restored=JSON.parse(JSON.stringify(kid));
+        checks.pattern=E.mathFocus(restored,topic)==='ones' && !E.mathFocus(learner(),topic) &&
+          !E.history(restored).some(r=>'choice' in r);
+        const course=E.planner(restored,'math','math');
+        checks.fresh=course.rank(E.fact('10+7'))>course.rank(E.fact('10+4'));
+        E.history(restored).forEach(r=>r.day='2000-01-01');
+        checks.expired=!E.mathFocus(restored,topic);
+        attempt('math','10+7',17,true);
+        checks.transferClears=!E.mathFocus(kid,topic);
+        checks.cues=[['7+?=10',7,'start'],['8-3',3,'removed'],['6+6',6,'row'],['8+5',10,'ten'],
+          ['7+4',12,'over'],['8-2',5,'short']].every(([sum,n,key])=>E.arithmeticCue(E.fact(sum),n)?.pattern===key)
+          && !E.arithmeticCue(E.match('7+5'),11) && !E.arithmeticCue(E.fact('8-4'),4);
+      }
       const practice=learner();
       const compare=(game,key,ok,extra={})=>E.record(practice,game,'wordprob',key,ok,{comparison:key,...extra});
       compare('math','small',false);
@@ -218,6 +244,10 @@ const assert=require('node:assert/strict');
       const row=E.history(vendor)[0];
       if(!row)throw Error('No evidence for '+order.step);
       checks.money=row?.game==='stand' && !row.ok && row.link===E.fingerprint(E.fact(order.prices.join('+')).key);
+      const passKid=learner();
+      const play={skill:'add20',item:'10+6',link:E.fact('10+6'),choices:[{label:'6'},{label:'16'}]};
+      A.PassPractice.record(passKid,play,false,false,0);
+      checks.passHint=play.hint.includes('full ten') && E.history(passKid).at(-1).pattern==='ones';
       const p=learner(Store.active());
       p.talk='tap';
       const miss=n=>{

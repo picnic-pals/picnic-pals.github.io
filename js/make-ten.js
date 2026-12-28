@@ -231,8 +231,8 @@
 
 
     function observe(name,item,guided,retry=false,link=null,getClock=null) {
-      return ok=>{
-        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link,clock:getClock?.()});
+      return (ok,choice)=>{
+        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link,choice,clock:getClock?.()});
         A.Store.save();
         retry=true;
       };
@@ -587,6 +587,8 @@
           hint:'Start at '+l.values[index]+'. Count back '+take+' steps.',
           explain:n=>'Check by adding back. '+(n-take)+' + '+take+' = '+n+'.'};
       }
+      const focus=()=>A.PracticeEvidence?.mathFocus(A.Store.active(),l.name);
+      const following=()=>focus()?opening(l,index+1):(index+1)%l.values.length;
       let clock=null;
       const note=observe(l.name,index,guided,retrying,factFor(l,index),()=>clock);
       const n=l.values[index], answer=l.answer(n);
@@ -613,17 +615,21 @@
         const other={'Number bonds':n,Subtraction:l.steps(n),Doubles:n,'Place value':n}[l.name];
         const distractor=other==null || other===answer || other===answer-1 ? answer+1 : other;
         A.shuffle([answer-1,answer,distractor]).forEach(value=>button(value,function () {
-          note(value===answer);
+          note(value===answer,value);
           retrying=true;
           if(trail)trail.answer(value===answer);
           signal(value!==answer?'miss':'correct');
           if (value!==answer) {
             if(!guided){ k=l.steps(n); draw(); }
-            const specific={'Number bonds':'Those dots were there first. Count the orange dots you added.',
-              Subtraction:'That many went away. Count the dots still here.',
-              Doubles:'That is one row. Count both rows together.',
-              'Place value':'Those are the extra ones. Count the full ten first.'};
-            prompt(value===other?specific[l.name]:l.name==='Number bonds'?'Count just the orange dots.':l.hint);
+            const cue=A.PracticeEvidence?.arithmeticCue(factFor(l,index),value);
+            // Use recorded, picture-specific cues when the model is visible.
+            const visual={
+              start:'Those dots were there first. Count the orange dots you added.',
+              removed:'That many went away. Count the dots still here.',
+              row:'That is one row. Count both rows together.',
+              ones:'Those are the extra ones. Count the full ten first.'
+            };
+            prompt(visual[cue?.pattern] || cue?.text || (l.name==='Number bonds'?'Count just the orange dots.':l.hint));
             return;
           }
           equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
@@ -631,12 +637,12 @@
           actions.replaceChildren();
           if(trail)return trailNext(()=>{
             const next=A.TrailPractice.plan(A.Store.active());
-            practice(l,(index+1)%l.values.length,!guided && next.topic===l.name && next.guide);
+            practice(l,following(),!guided && next.topic===l.name && next.guide);
           },feedback);
           button(guided?'Try on my own':'Play again',()=>{
             const next=A.PracticeEvidence.recommendation(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
-            practice(l,(index+1)%l.values.length,demonstrate);
+            practice(l,following(),demonstrate);
           },'primary');
         },'choice'));
         if (!guided) helpButton('Help me',()=>practice(l,index,true,retrying));
@@ -649,7 +655,14 @@
       }
       if (!guided) return ask();
       draw();
-      prompt(l.intro);
+      const check={
+        start:l.hint, row:l.hint, ones:l.hint,
+        removed:l.intro+' Count the dots that stay.',
+        ten:'Start at ten and count on once for each extra one.',
+        short:l.intro+' Count each dot once.',
+        over:l.intro+' Count each dot once.'
+      }[focus()];
+      prompt(check || l.intro);
       button(l.verb,step,'primary');
       helpButton('Show me',function () {
         actions.replaceChildren();
@@ -662,7 +675,7 @@
       clearLesson('Math Picnic');
       back.hidden=true;
       equation(expression+' = ?');
-      prompt('Want to see '+x+(plus?' plus ':' minus ')+y+' with dots?');
+      prompt(retry.fact.cue || 'Want to see '+x+(plus?' plus ':' minus ')+y+' with dots?');
       helpButton('Show me',demonstrate,'primary');
       button('Try again',()=>dialog.close());
       function demonstrate() {
@@ -1021,15 +1034,23 @@
       if (actions.firstChild === el) el.focus();
     }
     function equation(text) { dialog.querySelector('.sum').textContent = text; }
+    const shown=new Set();
+    const pairKey=([x,y])=>Math.min(x,y)+'+'+Math.max(x,y);
+    let makeRetry=false;
     function start() {
+      makeRetry=false;
+      shown.clear();
       a = pairs[round][0]; b = pairs[round][1];
       guide();
     }
     function guide() {
+      shown.add(pairKey([a,b]));
       moved = 0;
       actions.replaceChildren();
       draw();
-      prompt(a+' plus '+b+'. Move orange dots to fill the empty spaces.');
+      const focus=A.PracticeEvidence?.mathFocus(A.Store.active(),'Make Ten');
+      const tip=focus==='ten'||focus==='ones'?' Count on from ten using the dots below.':'';
+      prompt(a+' plus '+b+'. Move orange dots to fill the empty spaces.'+tip);
       button('Move one', advance, 'primary');
       helpButton('Show me', function () {
         actions.replaceChildren();
@@ -1055,15 +1076,17 @@
       choices(true);
     }
     function choices(guided) {
-      const note=observe('Make Ten',a+'+'+b,guided,false,A.PracticeEvidence?.fact(a+'+'+b));
+      const link=A.PracticeEvidence?.fact(a+'+'+b);
+      const note=observe('Make Ten',a+'+'+b,guided,makeRetry,link);
       var total = a+b;
-      A.shuffle([total-1,total,total+1]).forEach(function (n) {
+      A.shuffle([total-1,total,!guided && total>11?10:total+1]).forEach(function (n) {
         button(n,function () {
-          note(n===total);
+          note(n===total,n);
           signal(n !== total?'miss':'correct');
           if (n !== total) {
             if(!guided){moved=10-a;draw();}
-            prompt('We moved '+(10-a)+' to make ten. Count on from ten using the dots below.');
+            makeRetry=true;
+            prompt(A.PracticeEvidence?.arithmeticCue(link,n)?.text || 'We moved '+(10-a)+' to make ten. Count on from ten using the dots below.');
             return;
           }
           actions.replaceChildren();
@@ -1075,7 +1098,14 @@
       });
     }
     function solo() {
-      b = b === pairs[round][1] ? b-1 : pairs[round][1];
+      // A model and its reversed sum are the same example.
+      const [x,y]=pairs[round];
+      const nearby=[[x+1,y-1],[x-1,y+1]].filter(([u,v])=>u<=9 && v<=9);
+      const options=[[x,y-1],...nearby,...pairs].filter(([u,v])=>u+v>10 && u+v!==a+b);
+      const next=options.find(pair=>!shown.has(pairKey(pair)));
+      if(!next)shown.clear();
+      [a,b]=next || options[0];
+      makeRetry=false;
       model.replaceChildren();
       model.removeAttribute('role');
       model.removeAttribute('aria-label');
