@@ -335,12 +335,16 @@
       }
     }
     for (var pass = 0; pass < 4; pass++) { clearFace(items, face, W); relax(items, face, W); }
-    clearFace(items, face, W); relax(items, face, W);
+    clearFace(items, face, W);
     items.forEach(function (it) {
       var o = it.o, b = it.b;
       var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - b.d - 2, nx)); o.tx = nx - it.x;
       var k = reduced() ? 1 : .45;
-      o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
+      var lx = o.x + (o.tx - o.x) * k, ly = o.y + (o.ty - o.y) * k;
+      if (face && (it.x + lx) < face.r && (it.x + lx + b.d) > face.l && (it.y + ly) < face.b && (it.y + ly + b.d) > face.t) {
+        lx = o.tx; ly = o.ty;
+      }
+      o.x = lx; o.y = ly;
       if (Math.abs(o.x) < .3 && Math.abs(o.tx) < .3) o.x = 0;
       if (Math.abs(o.y) < .3 && Math.abs(o.ty) < .3) o.y = 0;
       var v = o.x || o.y ? o.x.toFixed(1) + 'px ' + o.y.toFixed(1) + 'px' : '';

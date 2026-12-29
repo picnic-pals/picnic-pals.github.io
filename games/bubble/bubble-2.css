@@ -67,10 +67,10 @@ html.stage-on body.b2-on #bubble .stormbar b { display: flex; align-items: cente
 .daysum .b2-ico { width: 24px; height: 24px; }
 .rushart .b2-ico { width: 76px; height: 76px; margin: 0 4px; }
 
-/* ---------- friend and wand: keep the wand inside the portrait stage ---------- */
-html.stage-on body.b2-on #bubble .blower { left: 70px; bottom: 14px; }
-html.stage-on body.b2-on #bubble .friend { width: 160px; }
-html.stage-on body.b2-on #bubble .wand { left: 146px; top: 10px; width: 92px; height: 97px; }
+/* ---------- friend and wand: sit cleanly in lower-left so bubbles rise clear of both ---------- */
+html.stage-on body.b2-on #bubble .blower { left: 18px; bottom: 12px; }
+html.stage-on body.b2-on #bubble .friend { width: 138px; }
+html.stage-on body.b2-on #bubble .wand { left: 124px; top: 12px; width: 80px; height: 84px; }
 html.stage-on[data-stage="landscape"] body.b2-on #bubble .blower { left: 60px; bottom: 10px; }
 html.stage-on[data-stage="landscape"] body.b2-on #bubble .friend { width: 220px; }
 html.stage-on[data-stage="landscape"] body.b2-on #bubble .wand { left: 206px; top: 12px; width: 112px; height: 118px; }
