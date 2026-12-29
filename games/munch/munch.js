@@ -66,7 +66,7 @@
   var B = { cell: -1, shown: false, plannedAt: 0, open: false, q: null, sel: 0, el: null, used: false };
   var board = $('#board'), wrap = $('#boardWrap'), cellEls = [], grumEl, starEl, CS = 100, CW = 100, GAP = 8;
   // Presentation-only hooks; Story rounds keep their original appearance.
-  if (window.Munch2 && !STORY && (qs.mode === 'free' || TWO) && !qs.secret) window.Munch2.init({ two: TWO, layout: function () { layout(); } });
+  if (window.Munch2 && !STORY && (qs.mode === 'free' || TWO) && !('secret' in qs)) window.Munch2.init({ two: TWO, layout: function () { layout(); } });
   function present(type, detail) { if (window.Munch2 && window.Munch2.active()) window.Munch2.on(type, detail); }
   document.body.classList.toggle('two', TWO); document.body.classList.toggle('notimer', !T.on); document.body.classList.toggle('gentle', GENTLE && !TWO);
 

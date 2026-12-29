@@ -714,6 +714,6 @@ html body.munch2 #game#game #board .actor .ntag {
   z-index: 4;
 }
 html.munch2 body.munch2.two #game#game #board .actor.p1 .holder, html.munch2 body.munch2.two #game#game #board .actor.p2 .holder {
-  top: 32% !important; height: 52% !important;
+  top: 40% !important; height: 44% !important;
 }
 html.munch2 body.munch2.two #game#game #hearts .sc { margin: 0 5px; }
