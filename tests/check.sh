@@ -31,6 +31,7 @@ node tests/clue-coach.cjs
 node tests/spaced-practice.cjs
 node tests/make-ten.cjs
 node tests/slugger.cjs
+node tests/slugger-2.cjs
 node tests/placement.cjs
 node tests/new-player.cjs
 node tests/natural-placement.cjs
