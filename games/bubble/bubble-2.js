@@ -307,6 +307,18 @@
             else if (cPin && !aPin) { a.o.tx -= ux * push * 2; a.o.ty -= uy * push * 2; }
             else { a.o.tx -= ux * push; a.o.ty -= uy * push; c.o.tx += ux * push; c.o.ty += uy * push; }
             clampBox(a, face, W); clampBox(c, face, W);
+            var ax2 = a.x + a.o.tx, ay2 = a.y + a.o.ty, cx2 = c.x + c.o.tx, cy2 = c.y + c.o.ty;
+            var dx2 = (cx2 + c.r) - (ax2 + a.r), dy2 = (cy2 + c.r) - (ay2 + a.r), d2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+            if (d2 < min - .5) {
+              var vneed = Math.sqrt(Math.max(0, min * min - dx2 * dx2)) - Math.abs(dy2);
+              if (vneed > 0) {
+                var dir = dy2 >= 0 ? 1 : -1;
+                if (aPin && !cPin) c.o.ty += dir * vneed;
+                else if (cPin && !aPin) a.o.ty -= dir * vneed;
+                else { a.o.ty -= dir * vneed * .5; c.o.ty += dir * vneed * .5; }
+                clampBox(a, face, W); clampBox(c, face, W);
+              }
+            }
             ax = a.x + a.o.tx; ay = a.y + a.o.ty;
           }
         }
