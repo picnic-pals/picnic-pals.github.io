@@ -295,6 +295,7 @@ async function waitReady(page) {
               bubble: pick('#friendBubble'), derby: pick('.sl-game-banner.sl-slugger'),
               callout: vis(bannerEl) && bannerEl.classList.contains('on') ? box(bannerSpan || bannerEl) : null,
               calloutText: bannerEl ? bannerEl.textContent : '',
+              stadium: pick('#stadiumBtn'), tally: pick('#game .top .tally'),
               board: pick('#sboard'), batter: pick('#batterG'), cards: pick('#cards'),
               scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), innerW: window.innerWidth
             };
@@ -305,7 +306,10 @@ async function waitReady(page) {
           if (star !== 'day') assert.ok(m.derby, 'Starlight Derby banner must be visible at ' + label);
           for (const [name, b] of [['speech bubble', m.bubble], ['Derby banner', m.derby], ['inning call-out', m.callout]])
             assert.ok(!hits(b, m.sign), name + ' overlaps the question card at ' + label);
-          assert.ok(!hits(m.board, m.batter), 'Scoreboard overlaps the batter at ' + label);
+          assert.ok(m.stadium && m.tally && Math.abs(m.stadium.top - m.tally.top) < 3,
+            'Portrait controls wrapped above the question at ' + label);
+          assert.ok(!hits(m.board, m.batter), 'Scoreboard overlaps the batter at ' + label +
+            JSON.stringify({ board:m.board, batter:m.batter }));
           assert.ok(!hits(m.board, m.cards), 'Scoreboard overlaps the answer buttons at ' + label);
           assert.ok(!hits(m.sign, m.cards), 'Question card overlaps the answer buttons at ' + label);
           for (const g of m.glyphs) assert.ok(!hits(g, m.speak), 'Question title runs under the speaker button at ' + label);

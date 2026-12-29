@@ -1572,10 +1572,12 @@
         if (derby && !readP) { var dr = derby.getBoundingClientRect(); if (dr.height > 0 && getComputedStyle(derby).display !== 'none') derbyH = derby.offsetHeight + 12; }
         document.documentElement.style.setProperty('--bbp-derby', derbyH + 'px');
         var y0P = barBP + 4 + derbyH, y1P = HP - (readP ? 0 : cardsH + 22);
-        var kP = Math.min(WP / 780, Math.max(140, y1P - y0P) / 450); if (!(kP > 0)) return;
+        // Leave room for the batter's feet even with tall picture clues.
+        var kP = Math.min(WP / 780, Math.max(1, y1P - y0P) / 474); if (!(kP > 0)) return;
         var cyP = (y0P + y1P) / 2, sP = park.style;
         sP.width = (1360 * kP) + 'px'; sP.height = (765 * kP) + 'px';
-        sP.left = (WP / 2 - (800 - 120) * kP) + 'px'; sP.top = (cyP - (515 - 66) * kP) + 'px';
+        // Keep the plate slightly left of centre, clear of the right-hand score.
+        sP.left = (WP * .455 - (800 - 120) * kP) + 'px'; sP.top = (cyP - (515 - 66) * kP) + 'px';
         portraitBanner(game, park, sP, y0P);
         return;
       }
@@ -1603,7 +1605,12 @@
   wideFit(); setTimeout(wideFit, 300);
   // portrait-stack: the question card grows when the hit / bonus tag or a visual appears, and the Starlight
   // Derby banner arrives after load; refit so the banner row and the field follow the card's bottom edge.
-  if (window.ResizeObserver) { var pTop = $('#game .top'); if (pTop) new ResizeObserver(function () { if (portraitOn()) wideFit(); }).observe(pTop); }
+  if (window.ResizeObserver) {
+    var pTop = $('#game .top');
+    var fieldObserver = new ResizeObserver(function () { if (portraitOn()) wideFit(); });
+    if (pTop) fieldObserver.observe(pTop);
+    if ($('#cards')) fieldObserver.observe($('#cards'));
+  }
   if (window.MutationObserver) new MutationObserver(function () { if (portraitOn()) wideFit(); }).observe(document.body, { childList: true });
   // design1: keep the friend's speech bubble above the answer cards in landscape (baseball.css uses --bbCardsTop)
   (function () { var cs = document.getElementById('cards'); if (!cs) return;
