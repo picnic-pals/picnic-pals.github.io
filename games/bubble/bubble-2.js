@@ -28,7 +28,7 @@
   ['art/sky-islands-day.webp', 'art/sky-islands-day-portrait.webp'].forEach(function (src) { var im = new Image(); im.src = src; if (im.decode) im.decode().catch(function () {}); });
 
   /* ---------- drifting decorations ---------- */
-  var CLOUD = '<svg viewBox="0 0 120 60" aria-hidden="true"><g fill="#fff8fc" stroke="#e6d3ee" stroke-width="2"><ellipse cx="38" cy="40" rx="30" ry="16"/><ellipse cx="66" cy="30" rx="26" ry="20"/><ellipse cx="90" cy="42" rx="24" ry="14"/><rect x="14" y="38" width="98" height="16" rx="8" stroke="none"/></g></svg>';
+  var CLOUD = '<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M26 48 C13 48 6 41 6 33 C6 25 14 19 24 20 C27 11 38 6 50 9 C58 5 72 6 79 15 C88 12 100 17 103 26 C111 27 115 33 114 39 C113 46 106 49 96 49 Z" fill="#fff9fd" stroke="#e8d6f0" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   function balloon(a, b, c) {
     return '<svg viewBox="0 0 60 90" aria-hidden="true"><path d="M30 4 C48 4 56 20 54 34 C52 48 40 58 30 62 C20 58 8 48 6 34 C4 20 12 4 30 4 Z" fill="' + a + '" stroke="#6b557f" stroke-width="2.5"/>' +
       '<path d="M30 4 C36 16 36 48 30 62 C24 48 24 16 30 4 Z" fill="' + b + '"/><path d="M30 4 C42 14 46 46 30 62" fill="none" stroke="' + c + '" stroke-width="5" opacity=".9"/>' +
