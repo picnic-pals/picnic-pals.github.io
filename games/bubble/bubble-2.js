@@ -295,6 +295,8 @@
             if (aPin && !cPin) { c.o.tx += ux * push * 2; c.o.ty += uy * push * 2; }
             else if (cPin && !aPin) { a.o.tx -= ux * push * 2; a.o.ty -= uy * push * 2; }
             else { a.o.tx -= ux * push; a.o.ty -= uy * push; c.o.tx += ux * push; c.o.ty += uy * push; }
+            var anx = Math.max(2, Math.min(W - a.b.d - 2, a.x + a.o.tx)); a.o.tx = anx - a.x;
+            var cnx = Math.max(2, Math.min(W - c.b.d - 2, c.x + c.o.tx)); c.o.tx = cnx - c.x;
             ax = a.x + a.o.tx; ay = a.y + a.o.ty;
           }
         }
@@ -339,12 +341,22 @@
     items.forEach(function (it) {
       var o = it.o, b = it.b;
       var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - b.d - 2, nx)); o.tx = nx - it.x;
-      var k = reduced() ? 1 : .45;
+      var k = reduced() ? 1 : .55;
       var lx = o.x + (o.tx - o.x) * k, ly = o.y + (o.ty - o.y) * k;
       if (face && (it.x + lx) < face.r && (it.x + lx + b.d) > face.l && (it.y + ly) < face.b && (it.y + ly + b.d) > face.t) {
         lx = o.tx; ly = o.ty;
       }
       o.x = lx; o.y = ly;
+    });
+    for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) {
+      var a = items[i], c = items[j];
+      var dx = (c.x + c.o.x + c.r) - (a.x + a.o.x + a.r), dy = (c.y + c.o.y + c.r) - (a.y + a.o.y + a.r);
+      if (Math.sqrt(dx * dx + dy * dy) < a.r + c.r + 2) {
+        a.o.x = a.o.tx; a.o.y = a.o.ty; c.o.x = c.o.tx; c.o.y = c.o.ty;
+      }
+    }
+    items.forEach(function (it) {
+      var o = it.o, b = it.b;
       if (Math.abs(o.x) < .3 && Math.abs(o.tx) < .3) o.x = 0;
       if (Math.abs(o.y) < .3 && Math.abs(o.ty) < .3) o.y = 0;
       var v = o.x || o.y ? o.x.toFixed(1) + 'px ' + o.y.toFixed(1) + 'px' : '';
