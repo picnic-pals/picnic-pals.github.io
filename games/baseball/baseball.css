@@ -1442,11 +1442,22 @@ html.stage-on[data-stage-wide][data-stage="portrait"] #friendBubble { display: n
   }
 }
 
+/* Keep the five controls and star count on one row above picture clues. */
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top > button {
+  min-width: var(--t) !important; min-height: var(--t) !important;
+  width: var(--t) !important; height: var(--t) !important;
+  padding: 0;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #game .top .tally {
+  margin-right: calc(var(--t) + 4px);
+  padding-inline: 6px;
+}
+
 /* Scoreboard: bottom-right corner of the field, just above the answer cards (the batter stands centre-left). */
 html.stage-on[data-stage-wide][data-stage="portrait"] #game > .sboard {
   left: auto; right: 8px;
-  bottom: calc(var(--bbw-cardsH, 180px) + 12px); top: auto;
-  max-width: 46%;
+  bottom: calc(var(--bbw-cardsH, 180px) + 20px); top: auto;
+  max-width: 45%; box-sizing: border-box;
 }
 
 /* Inning call-out and hit / home-run banners: centred on the visible field, in the grass band
