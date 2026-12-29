@@ -292,8 +292,11 @@
     return tries.length===2 && tries.every(r=>!r.ok) && tries[0].link!==tries[1].link;
   }
   function familiar(p,topic){
-    const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
-    return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
+    // Reopen an existing lesson independently only after new evidence.
+    // Count local wins too, so returning to the lesson preserves the streak.
+    const rows=linked(p,'math').filter(r=>r.topic===topic).slice(-3);
+    return rows.every(r=>r.ok && A.Evidence.classify(r).independent)
+      && new Set(rows.map(r=>r.link)).size===3;
   }
   // An observation is not a mastery award. Compare only the same topic
   // and response format. An exact replay is not evidence of generalization.
@@ -387,7 +390,9 @@
       else next='practice';
     }
     const listening=first.filter(x=>x.listened);
-    return {listening:listening.length,listeningCorrect:listening.filter(x=>x.ok).length,correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
+    const laterDay=solo.some(x=>x.ok && x.retention);
+    const otherGame=solo.some(x=>x.ok && x.transfer);
+    return {laterDay,otherGame,listening:listening.length,listeningCorrect:listening.filter(x=>x.ok).length,correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
   }
   // Reconstruct reviews from dated first attempts, including older saves.
   // Calendar gaps of 1, 2 and 4 days give checks on days 1, 3 and 7.

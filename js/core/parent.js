@@ -180,7 +180,15 @@
       else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
       const stats=evidence.report(p,x.skill,x.game,x.level);
       const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
-      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+(stats.helped-stats.listening)+' with support'+(stats.listening?' · With narration: '+stats.listeningCorrect+' of '+stats.listening+' correct':'')+'</p>');
+      const notes=[];
+      if(stats.laterDay)notes.push('Solved a different problem on a later day without help.');
+      if(stats.otherGame)notes.push('Also solved a different problem on this topic in another game without help.');
+      if(['hint','model','check prerequisite'].includes(stats.next))
+        notes.push('Try one together, then let your child try a similar one alone.');
+      else if(stats.next==='try unaided')
+        notes.push('Let your child try one before offering a hint.');
+      const detail=notes.length?'<br><small>'+notes.join(' ')+'</small>':'';
+      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+(stats.helped-stats.listening)+' with support'+(stats.listening?' · With narration: '+stats.listeningCorrect+' of '+stats.listening+' correct':'')+detail+'</p>');
       if(lines.length===5) break;
     }
     return '<details class="mixbox practiceEvidence"><summary>Recent practice by game</summary><small>Up to 20 first tries per activity at the most recent difficulty. Guided answers are separate. Retries and arcade scores are excluded.</small>'+lines.join('')+'</details>';

@@ -109,6 +109,13 @@ const assert=require('node:assert/strict');
       const strong=learner();
       for(const n of [2,3,4])record(strong,'baseball',n+'+'+n,true);
       checks.independence=!!E.familiar(strong,'Doubles')&&!E.familiar(strong,'Subtraction');
+      for(const [tag,opts] of [['guided',{help:true}],['miss',{}],['repeat',{}]]){
+        const copy=JSON.parse(JSON.stringify(strong));
+        record(copy,'football',tag==='repeat'?'4+4':'5+5',tag!=='miss',opts);
+        checks['block_'+tag]=!E.familiar(copy,'Doubles');
+      }
+      record(strong,'math','5+5',true);
+      checks.continueIndependent=E.familiar(strong,'Doubles');
       checks.controls=[{guest:true},{age:3},{age:6,engine:'classic'},{age:6,levels:{math:'off'}}].every(p=>
         !E.planner({...strong,...p},'football','math'));
       const reader=learner(), rs=L.state(reader,'reading'),start=rs.side||0;
