@@ -3,6 +3,8 @@
    mastery, practice evidence, pace, or bubble positions, and it never plays sound. */
 (function (A) {
   'use strict';
+  var _seed = 0x5eeda11;
+  function b2Rand() { _seed = (_seed + 0x6D2B79F5) | 0; var t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   if (!A || !window.__bubble) return;
   var G = window.__bubble.G, B = window.__bubble.B;
   var root = document.getElementById('bubble'), field = document.getElementById('field');
@@ -111,7 +113,7 @@
     inner.className = 'b2-inner';
     while (el.firstChild) inner.appendChild(el.firstChild);
     el.appendChild(inner);
-    inner.style.setProperty('--b2-delay', (-Math.random() * 3.6).toFixed(2) + 's');
+    inner.style.setProperty('--b2-delay', (-b2Rand() * 3.6).toFixed(2) + 's');
   }
   function fadeBubbles() {
     var rr = root.getBoundingClientRect(), sc = scale();
@@ -132,8 +134,8 @@
       var h = bottom - top;
       // fully gone once the bubble has slid under the card; fades over the last stretch before that
       // hidden once fully under the card line, fading over the stretch before that
-      var below = (bottom - (cardBottom + 2)) / Math.max(1, h);
-      var a = Math.max(0, Math.min(1, below));
+      // fade out on the way up to the card, and be fully gone before the bubble touches it
+      var a = Math.max(0, Math.min(1, (top - (cardBottom + 4)) / 70));
       // entering from the bottom edge, or crossing the side edges (iPad letterbox sides)
       var enter = Math.max(0, Math.min(1, (H + edge - top) / edge));
       // a bubble still crossing the bottom edge is fully hidden, then fades in once it is wholly inside
@@ -161,12 +163,12 @@
     fx.appendChild(ring);
     var n = reduced() ? 6 : (combo > 1 ? 14 : 10);
     for (var i = 0; i < n; i++) {
-      var ang = (i / n) * Math.PI * 2 + Math.random() * .3;
-      var dist = d * (.55 + Math.random() * .35) * (combo > 1 ? 1.2 : 1);
+      var ang = (i / n) * Math.PI * 2 + b2Rand() * .3;
+      var dist = d * (.55 + b2Rand() * .35) * (combo > 1 ? 1.2 : 1);
       var p = document.createElement('i');
       var star = combo > 1 && i % 3 === 0;
       if (star) { p.className = 'star'; p.innerHTML = STAR; }
-      var s = star ? 22 : Math.round(d * (.09 + Math.random() * .07));
+      var s = star ? 22 : Math.round(d * (.09 + b2Rand() * .07));
       p.style.setProperty('--s', s + 'px');
       p.style.setProperty('--c', i % 2 ? tint : '#fffaf0');
       p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
@@ -325,7 +327,7 @@
     items.forEach(function (it) {
       var o = it.o, b = it.b;
       var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - b.d - 2, nx)); o.tx = nx - it.x;
-      var k = reduced() ? 1 : .18;
+      var k = reduced() ? 1 : .45;
       o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
       if (Math.abs(o.x) < .3 && Math.abs(o.tx) < .3) o.x = 0;
       if (Math.abs(o.y) < .3 && Math.abs(o.ty) < .3) o.y = 0;

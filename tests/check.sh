@@ -54,6 +54,7 @@ node tests/evidence.cjs
 node tests/cross-game.cjs
 node tests/football.cjs
 node tests/bubble-pace.cjs
+node tests/bubble-2.cjs
 node tests/friend-storybook.cjs
 node tests/navigation.cjs
 node tests/story-welcome.cjs
