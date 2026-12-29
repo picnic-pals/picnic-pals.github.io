@@ -490,7 +490,7 @@
     A.PassPractice.record(P, G.q, ok, !firstTry, idx);
     if (!firstTry) save();
     if (firstTry) {
-      F.recordAnswer(P, ok);
+      F.recordAnswer(P, ok, G.q);
       save();
     }
 

@@ -86,6 +86,25 @@ const assert=require('node:assert/strict');
     await tap('.trailNext');
     await page.waitForSelector('#makeTen',{state:'detached'});
   }
+  // Resume after a prior card in the original save format and build
+  // lengths in the requested unit, including irregular plurals.
+  await page.setViewportSize({width:390,height:844});
+  for(const [index,unit,plural] of [[9,'foot','feet'],[10,'centimeter','centimeters'],[11,'hand span','hand spans']]){
+    const answer=await page.evaluate(i=>{
+      const A=Arcade,kid=A.Store.active(),deck=A.TrailCards.measure1;
+      A.PracticeEvidence.record(kid,'puzzle','trail:measure',deck[i-1].id,true,{level:1,sequence:i-1});
+      A.storyMath({boss:true,world:'lagoon',puzzle:{topic:'measure',level:1},count:1,answer(){},close(){}});
+      return deck[i].answer;
+    },index);
+    const add=page.getByRole('button',{name:'Add one '+unit,exact:true});
+    await add.tap();
+    assert.ok((await page.innerText('.bossBuild')).includes('1 '+unit));
+    for(let n=1;n<answer;n++)await add.tap();
+    assert.ok((await page.innerText('.bossBuild')).includes(answer+' '+plural));
+    await page.getByRole('button',{name:'Check',exact:true}).tap();
+    await tap('.trailNext');
+    await page.waitForSelector('#makeTen',{state:'detached'});
+  }
   assert.deepEqual(errors,[]);
   console.log('Grade 1–3 boss builders passed');
  }finally{await browser.close()}
