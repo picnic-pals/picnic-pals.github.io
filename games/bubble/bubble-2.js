@@ -278,8 +278,17 @@
       }
     }
   }
+  function clampX(it, face, W) {
+    var d = it.b.d, x = it.x + it.o.tx, y = it.y + it.o.ty;
+    var minX = 2;
+    if (face && y < face.b && y + d > face.t && x + it.r >= face.cx && face.r + 4 + d <= W - 2) {
+      minX = face.r + 4;
+    }
+    var nx = Math.max(minX, Math.min(W - d - 2, x));
+    it.o.tx = nx - it.x;
+  }
   function relax(items, face, W) {
-    for (var iter = 0; iter < 5; iter++) {
+    for (var iter = 0; iter < 6; iter++) {
       for (var i = 0; i < items.length; i++) {
         var a = items[i], ax = a.x + a.o.tx, ay = a.y + a.o.ty;
         for (var j = i + 1; j < items.length; j++) {
@@ -287,7 +296,7 @@
           var dx = (cx + c.r) - (ax + a.r), dy = (cy + c.r) - (ay + a.r);
           var dist = Math.sqrt(dx * dx + dy * dy), min = a.r + c.r + 6;
           if (dist < min) {
-            if (dist < .01) { dx = 1; dy = 0; dist = 1; }
+            if (dist < .01) { dx = 0; dy = -1; dist = 1; }
             var push = (min - dist) / 2, ux = dx / dist, uy = dy / dist;
             var aEdge = ax <= 2.5 || ax + a.b.d >= W - 2.5, cEdge = cx <= 2.5 || cx + c.b.d >= W - 2.5;
             var aPin = aEdge || (face && ax < face.r && ax + a.b.d > face.l && ay + a.b.d >= face.t - 8 && uy < 0);
@@ -295,8 +304,7 @@
             if (aPin && !cPin) { c.o.tx += ux * push * 2; c.o.ty += uy * push * 2; }
             else if (cPin && !aPin) { a.o.tx -= ux * push * 2; a.o.ty -= uy * push * 2; }
             else { a.o.tx -= ux * push; a.o.ty -= uy * push; c.o.tx += ux * push; c.o.ty += uy * push; }
-            var anx = Math.max(2, Math.min(W - a.b.d - 2, a.x + a.o.tx)); a.o.tx = anx - a.x;
-            var cnx = Math.max(2, Math.min(W - c.b.d - 2, c.x + c.o.tx)); c.o.tx = cnx - c.x;
+            clampX(a, face, W); clampX(c, face, W);
             ax = a.x + a.o.tx; ay = a.y + a.o.ty;
           }
         }
@@ -337,7 +345,7 @@
       }
     }
     for (var pass = 0; pass < 4; pass++) { clearFace(items, face, W); relax(items, face, W); }
-    clearFace(items, face, W);
+    clearFace(items, face, W); relax(items, face, W); clearFace(items, face, W);
     items.forEach(function (it) {
       var o = it.o, b = it.b;
       var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - b.d - 2, nx)); o.tx = nx - it.x;
