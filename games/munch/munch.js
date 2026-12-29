@@ -1271,12 +1271,17 @@
   // auto: what is said by itself at the start of a round (a story question only, when "Read stories aloud" is off);
   // the speaker button / R key always say the whole rule (story + question)
   function ruleSay(pl, auto) {
-    if ((pl.rule.rc || pl.rule.passage) && A.Store.settings.voice && A.Talk.mode()!=='off')
+    return auto && A.ReadAloud ? A.ReadAloud.auto(pl.P, pl.rule) : pl.rule.say;
+  }
+  function narratedParts(pl, parts) {
+    // sayAuto reads just the question. Only the passage supports reading.
+    if ((pl.rule.rc || pl.rule.passage) && parts?.length && parts!==pl.rule.sayAuto && voiceOn() && !S.muteAll)
       pl.rule.listeningSupport=true;
-    return auto && A.ReadAloud ? A.ReadAloud.auto(pl.P, pl.rule) : pl.rule.say; }
+    return parts;
+  }
   function ruleParts(auto) {
-    if (!TWO) return ruleSay(PL[0], auto);
-    return PL.reduce(function (a, pl) { return a.concat([nameParts(pl.P)]).concat(ruleSay(pl, auto)); }, []);
+    if (!TWO) return narratedParts(PL[0], ruleSay(PL[0], auto));
+    return PL.reduce(function (a, pl) { return a.concat([nameParts(pl.P)]).concat(narratedParts(pl, ruleSay(pl, auto))); }, []);
   }
   function voiceOn() { return !!(S.voice && A.Talk.mode() !== 'off'); }
   function ruleKind() { return PL.some(function (pl) { return pl.rule && pl.rule.listen; }) ? 'listen' : 'prompt'; }
@@ -1393,7 +1398,10 @@
       placeBoardHint(el);
       if (window.requestAnimationFrame) requestAnimationFrame(function () { if (!done) placeBoardHint(el); });
       try {
-        if (o.voice && o.voice.length && voiceOn()) V.say(o.voice, { kind: o.kind || 'chatter' });
+        if (o.voice && o.voice.length && voiceOn()) {
+          if (o.reader && A.Talk.allows(o.kind)) narratedParts(o.reader, o.voice);
+          V.say(o.voice, { kind: o.kind || 'chatter' });
+        }
       } catch (e1) {}
       try {
         if (o.cell && cellEls && G.cells) {
@@ -1497,7 +1505,7 @@
               html: demoHtml(pl, good),
               btn: 'Your turn',
               cls: 'demo',
-              voice: voice,
+              voice: voice, reader: pl,
               kind: pl.rule && pl.rule.listen ? 'listen' : 'prompt',
               cell: good,
               swallow: true,

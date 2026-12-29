@@ -78,13 +78,38 @@ function part(start,end){
 }
 const code=part('function noteNarration','function enterPassageRead')+
   part('function answer(i, how)','    if(!ok && !q.retry && A.PracticeEvidence')+'\n}';
-for(const spoken of [false,true]){
-  const q={skill:'story',answer:0,choices:[{label:'A'}],rc:'rc_1_2',say:['text']};
-  const P={},S={voice:spoken},G={q,accept:true};
+for(const [voice,muteAll,questionOnly,spoken] of [
+  [false,false,false,false],[true,false,false,true],[true,true,false,false],[true,false,true,false]
+]){
+  const q={skill:'story',answer:0,choices:[{label:'A'}],rc:'rc_1_2',say:['text'],sayAuto:['question']};
+  const P={},S={voice,muteAll},G={q,accept:true,questionOnly};
   const ctx={S,G,A:{...A,Talk:{allows:()=>true},Pace:{CFG:{FRESH_Q:0},scale:1},Age:{little:()=>false}},
     UI:{},clearInterval(){},bat:()=>({P,pitches:0}),elapsed:()=>0,itemKey:()=>q.rc,C:A.Curriculum};
-  vm.runInNewContext(code+";noteNarration(G.q,'prompt'); S.voice=false;answer(0)",ctx);
+  vm.runInNewContext(code+";noteNarration(G.q,'prompt',G.questionOnly?G.q.sayAuto:G.q.say); S.voice=false;answer(0)",ctx);
   assert.equal(E.history(P)[0].help,spoken);
   assert.equal(calls.at(-1).hint,spoken);
+}
+const munch=fs.readFileSync('games/munch/munch.js','utf8');
+const speech=munch.slice(munch.indexOf('function ruleSay('),munch.indexOf('function ruleKind('));
+for(const auto of [true,false]){
+  const rule={rc:'passage',say:['text'],sayAuto:['question']};
+  vm.runInNewContext(speech+';ruleParts(auto)',{auto,PL:[{rule}],TWO:false,S:{voice:true},
+    A:{Talk:{mode:()=>'on'},ReadAloud:{auto:(p,r)=>r.sayAuto}}});
+  assert.equal(!!rule.listeningSupport,!auto);
+}
+A.Ladder={on:()=>true};
+const learner={};
+for(const [game,skill,topic] of [['hoops','spelling','Spell'],['word','word:first','Read']]){
+  E.record(learner,game,skill,'mat',true,{level:1});
+  const first=E.history(learner).at(-1);
+  assert.equal(first.topic,topic);
+  first.day=prior.day;
+  E.record(learner,game,skill,'cat',true,{level:1});
+  assert.equal(E.history(learner).at(-1).retention,true);
+  const fresh={...first,link:123,day:next.day};
+  for(const diff of [{skill:'word:last'},{level:2},{chunks:['sh']}]){
+    assert.equal(E.followUp([{...first,...diff}],fresh),null);
+  }
+  assert.equal(E.followUp([first,{...fresh,retry:true}],fresh),null);
 }
 console.log('Mastery integrity checks passed');

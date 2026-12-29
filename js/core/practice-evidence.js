@@ -300,11 +300,20 @@
   function followUp(prior,row){
     if(!row.ok || !A.Evidence.classify(row).independent)return null;
     const linked=row.topic && row.link!=null;
-    const same=prior.filter(x=>x.isAcademic!==false && !x.retry).filter(x=>linked ? x.topic===row.topic && x.link!=null :
+    const same=prior.filter(x=>x.isAcademic!==false).filter(x=>linked ? x.topic===row.topic && x.link!=null :
       x.game===row.game && x.skill===row.skill && x.level===row.level);
     const repeated=x=>linked ? x.link===row.link : x.item===row.item;
     if(same.some(repeated))return null;
-    const wins=same.filter(x=>x.ok && A.Evidence.classify(x).independent);
+    const wins=same.filter(x=>{
+      if(!x.ok || !A.Evidence.classify(x).independent)return false;
+      // Reading an initial sound and changing a vowel are distinct tasks.
+      if(row.topic==='Read' || row.topic==='Spell'){
+        if(x.skill!==row.skill || x.level!==row.level)return false;
+        if(row.chunks?.length || x.chunks?.length)
+          return !!row.chunks?.some(k=>x.chunks?.includes(k));
+      }
+      return true;
+    });
     const retention=wins.some(x=>x.day<row.day);
     const transfer=!!linked && wins.some(x=>x.game!==row.game);
     return retention || transfer ? {retention,transfer} : null;
@@ -312,7 +321,8 @@
   function record(p,game,skill,item,ok,options={}){
     const {academic,help,retry,listened}=A.Evidence.classify(options);
     if(!academic)return;
-    const {level=0,clock=null,comparison=null,pattern=null,choice=null,contrast=null,sequence=null,link=null}=options;
+    const {level=0,clock=null,comparison=null,pattern=null,choice=null,contrast=null,sequence=null}=options;
+    let link=options.link ?? null;
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);

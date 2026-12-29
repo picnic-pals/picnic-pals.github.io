@@ -865,8 +865,8 @@
   }
   // Latch support at dispatch. Muting the voice after a question was
   // spoken cannot turn that attempt back into independent reading.
-  function noteNarration(q,kind){
-    if((q.rc || q.passage) && S.voice && A.Talk.allows(kind))q.listened=true;
+  function noteNarration(q,kind,parts){
+    if((q.rc || q.passage) && parts?.length && parts!==q.sayAuto && S.voice && !S.muteAll && A.Talk.allows(kind))q.listened=true;
   }
   function enterPassageRead(q, fromAsk) {
     ensurePassUI();
@@ -881,8 +881,8 @@
     $('#passReady').hidden = false;
     $('#passAgain').hidden = true;
     $('#sign').classList.remove('done');
-    noteNarration(q,'tap');
     var say = q.sayPass || q.say;
+    noteNarration(q,'tap',say);
     V.stop();
     Promise.race([V.say(say, { kind: 'tap', bubble: false }), wait(8000)]).then(function () {});
     if (window.__bbPassRead) window.__bbPassRead(q);
@@ -902,8 +902,8 @@
     $('#passAgain').hidden = false;
     G.accept = true; G.busy = false; G.voiceDone = false; G.qT0 = G.qShown = Date.now();
     var my = G.pitchN;
-    noteNarration(q,q.listen?'listen':'prompt');
     var say = A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.sayAuto || q.say;
+    noteNarration(q,q.listen?'listen':'prompt',say);
     V.stop();
     Promise.race([V.say(say, { kind: q.listen ? 'listen' : 'prompt', bubble: false }), wait(6000)]).then(function () {
       if (G.pitchN === my && !G.voiceDone) { G.voiceDone = true; G.qT0 = Date.now(); }
@@ -967,8 +967,9 @@
     renderQuestion(q);
     G.accept = true; G.busy = false; G.voiceDone = false; G.qT0 = G.qShown = Date.now(); $('#shot').innerHTML = S.bbClock > 0 ? ((A.Icons ? A.Icons.html('⏱', { size: 28, decorative: true, cls: 'pp-pic', slot: 'bb:shot' }) : '⏱') + ' ' + S.bbClock) : '';
     var my = G.pitchN;
-    noteNarration(q,q.listen?'listen':'prompt');
-    const spoken=V.say(A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.say, { kind: q.listen ? 'listen' : 'prompt' });
+    const parts=A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.say;
+    noteNarration(q,q.listen?'listen':'prompt',parts);
+    const spoken=V.say(parts, { kind: q.listen ? 'listen' : 'prompt' });
     Promise.resolve(spoken).then(()=>{
       if(G.pitchN===my && G.accept && !q.listen && !q.passage && !G.repeatedPrompt)
         G.practiceClock=A.PracticeEvidence?.clock();
@@ -1422,7 +1423,7 @@
     if (UI.cardOpen || A.Parent.isOpen() || A.$('#gate') || A.$('.overlay.on')) return;
     var k = e.key;
     if (k === 'm' || k === 'M') { M.toggle(); musicBtn(); return; }
-    if (k === 'r' || k === 'R') { G.practiceClock=null; G.repeatedPrompt=true; if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); noteNarration(G.q,'tap'); V.say(parts, { kind: 'tap', bubble: false }); } return; }
+    if (k === 'r' || k === 'R') { G.practiceClock=null; G.repeatedPrompt=true; if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); noteNarration(G.q,'tap',parts); V.say(parts, { kind: 'tap', bubble: false }); } return; }
     if (k === 'n' || k === 'N') { e.preventDefault(); SFX.tap(); setStadiumMode(isStarlightMode() ? 'day' : 'starlight'); return; }
     if ((k === ' ' || k === 'Enter' || k === 'Escape') && _cineSkip) { e.preventDefault(); skipCinematic(); return; }
     if (k === 'Escape') { e.preventDefault(); UI.confirm({ title: 'Stop this game?', sub: 'You can play again any time.', yes: 'Stop', no: 'Keep playing' }).then(function (y) { if (y) { V.stop(); M.stop(); if (A.returnFromSecret) return A.returnFromSecret(); location.href = STORYB ? MAPURL : 'index.html'; } }); return; }
@@ -1437,7 +1438,7 @@
   $('#musicBtn').addEventListener('click', function () { M.toggle(); musicBtn(); });
   var stadiumBtn = $('#stadiumBtn');
   if (stadiumBtn) stadiumBtn.addEventListener('click', function () { SFX.tap(); setStadiumMode(isStarlightMode() ? 'day' : 'starlight'); });
-  $('#speakBtn').addEventListener('click', function () { G.practiceClock=null; G.repeatedPrompt=true; if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); noteNarration(G.q,'tap'); V.say(parts, { kind: 'tap', bubble: false }); });
+  $('#speakBtn').addEventListener('click', function () { G.practiceClock=null; G.repeatedPrompt=true; if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); noteNarration(G.q,'tap',parts); V.say(parts, { kind: 'tap', bubble: false }); });
   // instant-start-1209: solo opens straight on the field; 2 Players is one tap away here
   var twoBtn = $('#twoBtn');
   if (twoBtn) { if (TWO || STORYB) twoBtn.hidden = true; else twoBtn.addEventListener('click', function () { V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = 'index.html?menu=partner'; }); }
