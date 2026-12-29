@@ -265,7 +265,7 @@
   function clearFace(items, face, W) {
     if (!face) return;
     for (var i = 0; i < items.length; i++) {
-      var a = items[i], d = a.b.d;
+      var a = items[i], d = a.d;
       var ax = a.x + a.o.tx, ay = a.y + a.o.ty;
       if (ax < face.r && ax + d > face.l && ay < face.b && ay + d > face.t) {
         var toRight = face.r + 4, toLeft = face.l - d - 4;
@@ -279,7 +279,7 @@
     }
   }
   function clampBox(it, face, W) {
-    var d = it.b.d, x = it.x + it.o.tx, y = it.y + it.o.ty;
+    var d = it.d, x = it.x + it.o.tx, y = it.y + it.o.ty;
     if (face && x < face.r && x + d > face.l && y < face.b && y + d > face.t) {
       if (face.r + 4 + d <= W - 2 && (x + it.r >= face.cx || face.l - d - 4 < 2)) x = face.r + 4;
       else if (face.l - d - 4 >= 2) x = face.l - d - 4;
@@ -300,9 +300,9 @@
           if (dist < min) {
             if (dist < .01) { dx = 0; dy = -1; dist = 1; }
             var push = (min - dist) / 2, ux = dx / dist, uy = dy / dist;
-            var aEdge = ax <= 2.5 || ax + a.b.d >= W - 2.5, cEdge = cx <= 2.5 || cx + c.b.d >= W - 2.5;
-            var aPin = aEdge || (face && ax < face.r && ax + a.b.d > face.l && ay + a.b.d >= face.t - 8 && uy < 0);
-            var cPin = cEdge || (face && cx < face.r && cx + c.b.d > face.l && cy + c.b.d >= face.t - 8 && uy > 0);
+            var aEdge = ax <= 2.5 || ax + a.d >= W - 2.5, cEdge = cx <= 2.5 || cx + c.d >= W - 2.5;
+            var aPin = aEdge || (face && ax < face.r && ax + a.d > face.l && ay + a.d >= face.t - 8 && uy < 0);
+            var cPin = cEdge || (face && cx < face.r && cx + c.d > face.l && cy + c.d >= face.t - 8 && uy > 0);
             if (aPin && !cPin) { c.o.tx += ux * push * 2; c.o.ty += uy * push * 2; }
             else if (cPin && !aPin) { a.o.tx -= ux * push * 2; a.o.ty -= uy * push * 2; }
             else { a.o.tx -= ux * push; a.o.ty -= uy * push; c.o.tx += ux * push; c.o.ty += uy * push; }
@@ -333,7 +333,8 @@
       var o = b.el.__b2off || (b.el.__b2off = { x: 0, y: 0, tx: 0, ty: 0 });
       var q = b.el.getBoundingClientRect();
       // drawn position in design px (includes the game's sway), minus our own current offset
-      return { b: b, o: o, x: (q.left - rr.left) / sc - o.x, y: (q.top - rr.top) / sc - o.y, r: b.d / 2 };
+      var wd = (q.width / sc) || b.d;
+      return { b: b, o: o, d: wd, x: (q.left - rr.left) / sc - o.x, y: (q.top - rr.top) / sc - o.y, r: wd / 2 };
     });
     items.forEach(function (it) { it.o.tx = 0; it.o.ty = 0; });
     var face = faceBox(sc, rr);
@@ -361,10 +362,10 @@
     for (var pass = 0; pass < 4; pass++) { clearFace(items, face, W); relax(items, face, W); }
     items.forEach(function (it) {
       var o = it.o, b = it.b;
-      var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - b.d - 2, nx)); o.tx = nx - it.x;
+      var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - it.d - 2, nx)); o.tx = nx - it.x;
       var k = reduced() ? 1 : .55;
       var lx = o.x + (o.tx - o.x) * k, ly = o.y + (o.ty - o.y) * k;
-      if (face && (it.x + lx) < face.r && (it.x + lx + b.d) > face.l && (it.y + ly) < face.b && (it.y + ly + b.d) > face.t) {
+      if (face && (it.x + lx) < face.r && (it.x + lx + it.d) > face.l && (it.y + ly) < face.b && (it.y + ly + it.d) > face.t) {
         lx = o.tx; ly = o.ty;
       }
       o.x = lx; o.y = ly;
