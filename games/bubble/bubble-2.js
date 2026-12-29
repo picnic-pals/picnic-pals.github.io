@@ -134,16 +134,14 @@
       var h = bottom - top;
       // fully gone once the bubble has slid under the card; fades over the last stretch before that
       // hidden once fully under the card line, fading over the stretch before that
-      // fade out on the way up to the card, and be fully gone before the bubble touches it
-      var a = Math.max(0, Math.min(1, (top - (cardBottom + 4)) / 70));
-      // entering from the bottom edge, or crossing the side edges (iPad letterbox sides)
-      var enter = Math.max(0, Math.min(1, (H + edge - top) / edge));
-      // a bubble still crossing the bottom edge is fully hidden, then fades in once it is wholly inside
+      // short, crisp fade right before the card so poppable bubbles stay solid and readable
+      var a = Math.max(0, Math.min(1, (top - (cardBottom + 4)) / 20));
+      // a bubble still crossing the bottom edge is hidden, then pops to full opacity quickly once inside
       if (bottom > H - 2) a = 0;
-      else a *= Math.max(0, Math.min(1, (H - 2 - bottom) / 46));
-      // iPad portrait letterboxes the sides: hide a bubble while it crosses a side edge, fade it in once inside
+      else a *= Math.max(0, Math.min(1, (H - 2 - bottom) / 16));
+      // iPad portrait letterboxes the sides: hide a bubble while crossing a side edge, fade in quickly once inside
       if (left < 1 || right > W - 1) a = 0;
-      else a *= Math.max(0, Math.min(1, Math.min(left - 1, W - 1 - right) / 30));
+      else a *= Math.max(0, Math.min(1, Math.min(left - 1, W - 1 - right) / 10));
       var v = a.toFixed(3);
       if (el.__b2op !== v) { el.__b2op = v; el.style.setProperty('--b2-op', v); }
     }

@@ -179,12 +179,12 @@ body.b2-reduced .b2-cloud, body.b2-reduced .b2-balloon, body.b2-reduced .b2-inne
 body.b2-reduced .b2-combo.bump, body.b2-reduced .friend.b2-cheer img, body.b2-reduced .friend.b2-oops img { animation: none !important; }
 body.b2-reduced .b2-burst i, body.b2-reduced .b2-burst b.ring { animation-duration: .25s !important; }
 
-/* soft edges where the scaled stage ends inside the screen (letterbox), so bubbles never clip abruptly */
+/* narrow soft edges where the scaled stage ends inside the screen (letterbox), without dimming bubbles in play */
 html.stage-on body.b2-on #bubble .field {
-  --b2-mask: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 40px), transparent 100%), linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 40px), transparent 100%), linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  --b2-mask: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%), linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%), linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 40px), transparent 100%), linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%), linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
   mask-composite: intersect;
 }
 
