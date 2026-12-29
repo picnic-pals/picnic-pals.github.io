@@ -42,8 +42,10 @@
   /* ---------- drawn icons replace emoji ---------- */
   var BUBBLE_ICON = '<svg class="b2-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#bfe3ff" stroke="#49365f" stroke-width="2.4"/><ellipse cx="11.5" cy="11" rx="3.4" ry="2" fill="#fff" transform="rotate(-35 11.5 11)"/><circle cx="26" cy="6" r="3" fill="#ffd1e6" stroke="#49365f" stroke-width="1.6"/></svg>';
   var WIND_ICON = '<svg class="b2-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11h15a4 4 0 1 0-4-4" fill="none" stroke="#5b8fd6" stroke-width="3" stroke-linecap="round"/><path d="M4 17h21a4 4 0 1 1-4 4" fill="none" stroke="#8f7ad6" stroke-width="3" stroke-linecap="round"/><path d="M4 23h9" fill="none" stroke="#5b8fd6" stroke-width="3" stroke-linecap="round"/></svg>';
+  var HOME_ICON = '<svg class="b2-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15L16 5l12 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 14v12h16V14" fill="#fffaf0" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><rect x="13" y="18" width="6" height="8" rx="1.5" fill="#f2a3c0"/></svg>';
   var STAR_ICON = '<svg class="b2-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.6 9.2.9-7 6.2 2.1 9.1L16 23l-8.1 4.8 2.1-9.1-7-6.2 9.2-.9z" fill="#ffd95a" stroke="#8a5a1c" stroke-width="2" stroke-linejoin="round"/></svg>';
   var EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{FE0F}\u{2190}-\u{21FF}]/u;
+  var LEAD = /^[\s\u2600-\u27BF\uFE0F]*(?:[\uD800-\uDBFF][\uDC00-\uDFFF])?[\s\uFE0F]*/;
   function swapEmojiText(el, icon) {
     if (!el || !EMOJI.test(el.textContent)) return;
     var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, nodes = [];
@@ -66,12 +68,14 @@
         var span = document.createElement('span'); span.innerHTML = BUBBLE_ICON;
         p.insertBefore(span.firstChild, tn);
       }
+      // the leading bubble is already drawn above; drop its leftover glyph so it is not redrawn as wind
+      if (tn && tn.nodeType === 3 && tn.parentNode === p && p.querySelector(':scope > .b2-ico')) tn.nodeValue = tn.nodeValue.replace(LEAD, '')
       swapEmojiText(p, WIND_ICON);
     });
     scope.querySelectorAll('.rushart').forEach(function (r) {
       if (EMOJI.test(r.textContent)) r.innerHTML = WIND_ICON + BUBBLE_ICON;
     });
-    scope.querySelectorAll('.rushask button, .rushask .bigbtn, .bubbledone button, .bubbledone .bigbtn, .card .tag, .tag').forEach(function (b) { swapEmojiText(b, BUBBLE_ICON); });
+    scope.querySelectorAll('.rushask button, .rushask .bigbtn, .bubbledone button, .bubbledone .bigbtn, .card .tag, .tag').forEach(function (b) { swapEmojiText(b, b.textContent.indexOf('\uD83C\uDFE0') >= 0 ? HOME_ICON : BUBBLE_ICON); });
     scope.querySelectorAll('.toast').forEach(function (b) { swapEmojiText(b, STAR_ICON); });
     // peek / sound pop-outs and any icon that fell back to an emoji glyph
     scope.querySelectorAll('.popout, .bub .pp-emoji, .target .pp-emoji').forEach(function (e) {
@@ -90,6 +94,7 @@
     var pic = target.querySelector(':scope > .emo, :scope > .sw, :scope > .shp');
     var word = target.querySelector(':scope > b:not(.sent)');
     target.classList.toggle('b2-pair', !!(pic && word));
+    target.classList.toggle('b2-storm', !!(G.storm && G.storm.on));
     var bar = document.getElementById('stormBar');
     if (bar) {
       var rr = root.getBoundingClientRect(), sc = scale();

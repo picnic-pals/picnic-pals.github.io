@@ -187,3 +187,10 @@ html.stage-on body.b2-on #bubble .field {
   mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 40px), transparent 100%), linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
   mask-composite: intersect;
 }
+
+/* storm sets need to 99 dots, which stretched the card and pushed the question off both sides */
+html.stage-on body.b2-on #bubble .target.b2-storm > .need { display: none !important; }
+html.stage-on body.b2-on #bubble .target.b2-storm .ask { white-space: normal; max-width: 100%; }
+/* storm offer art: keep both drawn icons inside the art box on small screens */
+.rushart { display: flex; align-items: center; justify-content: center; }
+.rushart .b2-ico { width: 44%; height: auto; max-width: 76px; margin: 0 2%; }
