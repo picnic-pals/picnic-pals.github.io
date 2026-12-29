@@ -321,6 +321,9 @@
     var g = document.createElementNS(NS, 'g'), inner = document.createElementNS(NS, 'g'); inner.setAttribute('class', 'aw ' + (opts.cls || ''));
     inner.innerHTML = html; var sv = inner.querySelector('svg'), h = w * 128 / 120;
     sv.setAttribute('x', -w / 2); sv.setAttribute('y', -h + w * .1); sv.setAttribute('width', w); sv.setAttribute('height', h);
+    // Older Chromium lets the shared .blob 100% rule override nested SVG
+    // dimensions, scaling the batter and fielders to the whole park.
+    sv.style.width = w + 'px'; sv.style.height = h + 'px';
     g.appendChild(inner); parent.appendChild(g); g._w = w; return g;
   }
   function place(g, x, y, s) { g._x = x; g._y = y; g.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' + (s && s !== 1 ? ' scale(' + s.toFixed(3) + ')' : '')); }
