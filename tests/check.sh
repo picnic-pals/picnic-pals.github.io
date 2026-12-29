@@ -57,3 +57,4 @@ node tests/bubble-pace.cjs
 node tests/friend-storybook.cjs
 node tests/navigation.cjs
 node tests/story-welcome.cjs
+node tests/stand-2.cjs
