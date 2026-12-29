@@ -1,0 +1,179 @@
+/* Bubble Pop 2.0 — Sky Islands presentation layer. Loaded after bubble.css.
+   Only looks and decoration change here: bubble positions stay the game's own, so taps, pace and scoring are unchanged. */
+
+/* ---------- scene ---------- */
+html.stage-on body.b2-on {
+  background-color: #a9d4fb;
+  background-image: url("art/sky-islands-day-portrait.webp") !important;
+  background-size: cover !important;
+  background-position: center 62% !important;
+  background-repeat: no-repeat !important;
+}
+html.stage-on[data-stage="landscape"] body.b2-on {
+  background-image: url("art/sky-islands-day.webp") !important;
+  background-position: center bottom !important;
+}
+html.stage-on body.b2-on .stage-frame,
+html.stage-on body.b2-on .stage-scale,
+html.stage-on body.b2-on #bubble { background: transparent !important; }
+html.stage-on body.b2-on #bubble::after { display: none !important; }
+
+.b2-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.b2-deco > span { position: absolute; display: block; will-change: transform; }
+.b2-deco svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.b2-cloud { opacity: .92; animation: b2-drift 46s ease-in-out infinite alternate; }
+.b2-cloud.c2 { animation-duration: 58s; animation-delay: -20s; }
+.b2-cloud.c3 { animation-duration: 40s; animation-delay: -9s; }
+.b2-balloon { animation: b2-bob 9s ease-in-out infinite alternate; }
+.b2-balloon.p2 { animation-duration: 11s; animation-delay: -4s; }
+@keyframes b2-drift { from { transform: translate3d(-26px, 0, 0); } to { transform: translate3d(34px, -8px, 0); } }
+@keyframes b2-bob { from { transform: translate3d(-6px, 8px, 0) rotate(-2deg); } to { transform: translate3d(10px, -14px, 0) rotate(2deg); } }
+
+/* portrait: drifting bits sit in the open sky beside and below the card */
+html[data-stage="portrait"] .b2-cloud.c1 { left: -30px; top: 250px; width: 120px; height: 60px; }
+html[data-stage="portrait"] .b2-cloud.c2 { right: -24px; top: 470px; width: 110px; height: 56px; }
+html[data-stage="portrait"] .b2-cloud.c3 { left: 150px; top: 640px; width: 90px; height: 46px; opacity: .7; }
+html[data-stage="portrait"] .b2-balloon.p1 { display: none; }
+html[data-stage="portrait"] .b2-balloon.p2 { display: none; }
+/* landscape */
+html[data-stage="landscape"] .b2-cloud.c1 { left: 40px; top: 150px; width: 150px; height: 72px; }
+html[data-stage="landscape"] .b2-cloud.c2 { right: 30px; top: 330px; width: 130px; height: 64px; }
+html[data-stage="landscape"] .b2-cloud.c3 { left: 470px; top: 560px; width: 110px; height: 54px; opacity: .7; }
+html[data-stage="landscape"] .b2-balloon { display: none; }
+
+/* ---------- question card: picture and word side by side (rhyme cards) ---------- */
+html.stage-on body.b2-on #bubble .target.b2-pair {
+  grid-template-columns: auto auto;
+  grid-template-areas: "ask ask" "pic word" "need need";
+  justify-content: center;
+  justify-items: center;
+  column-gap: 14px;
+  row-gap: 4px;
+}
+html.stage-on body.b2-on #bubble .target.b2-pair > .ask { grid-area: ask !important; text-align: center; justify-self: center; }
+html.stage-on body.b2-on #bubble .target.b2-pair > .emo, html.stage-on body.b2-on #bubble .target.b2-pair > .sw, html.stage-on body.b2-on #bubble .target.b2-pair > .shp { grid-area: pic !important; align-self: center; }
+html.stage-on body.b2-on #bubble .target.b2-pair > b { grid-area: word !important; align-self: center; }
+html.stage-on body.b2-on #bubble .target.b2-pair > .need { grid-area: need !important; justify-self: center; align-self: center; padding-top: 0; }
+html.stage-on body.b2-on #bubble .target .emo .pp-pic,
+html.stage-on body.b2-on #bubble .target .emo .pp-icon { width: 64px; height: 64px; }
+html[data-stage="landscape"] body.b2-on #bubble .target.b2-pair { width: max-content; min-width: 380px; max-width: 620px; padding-left: 28px; padding-right: 28px; }
+
+/* ---------- storm bar sits under the card, however tall the card is ---------- */
+html.stage-on body.b2-on #bubble .stormbar { top: var(--b2-storm-top, 238px); box-sizing: content-box; }
+html.stage-on body.b2-on #bubble .stormbar.on { border: 3px solid #6c4d93; }
+html.stage-on body.b2-on #bubble .stormbar b { display: flex; align-items: center; justify-content: center; gap: 6px; color: #3b2d55; font-weight: 800; }
+.b2-ico { width: 22px; height: 22px; display: inline-block; vertical-align: -5px; }
+.daysum .b2-ico { width: 24px; height: 24px; }
+.rushart .b2-ico { width: 76px; height: 76px; margin: 0 4px; }
+
+/* ---------- friend and wand: keep the wand inside the portrait stage ---------- */
+html.stage-on body.b2-on #bubble .blower { left: 70px; bottom: 14px; }
+html.stage-on body.b2-on #bubble .friend { width: 160px; }
+html.stage-on body.b2-on #bubble .wand { left: 146px; top: 10px; width: 92px; height: 97px; }
+html.stage-on[data-stage="landscape"] body.b2-on #bubble .blower { left: 60px; bottom: 10px; }
+html.stage-on[data-stage="landscape"] body.b2-on #bubble .friend { width: 220px; }
+html.stage-on[data-stage="landscape"] body.b2-on #bubble .wand { left: 206px; top: 12px; width: 112px; height: 118px; }
+
+/* soft cloud under the friend so it reads against the islands */
+html.stage-on body.b2-on #bubble .blower::before {
+  content: ''; position: absolute; left: -34px; right: -60px; bottom: -26px; height: 70px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255, 246, 252, .92) 0 45%, rgba(255, 246, 252, .55) 62%, rgba(255, 246, 252, 0) 78%);
+}
+
+/* ---------- bubbles: solid enough to read over the painted sky ---------- */
+html.stage-on body.b2-on #bubble .bub:not(.k-color):not(.golden) {
+  --t: var(--tint, #8ccaff);
+  background:
+    radial-gradient(ellipse 15% 7% at 73% 82%, rgba(255, 255, 255, .85), transparent 100%),
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--t) 12%, #fffdf6) 0 36%, color-mix(in srgb, var(--t) 40%, #fffdf6) 70%, color-mix(in srgb, var(--t) 85%, #fffdf6) 100%);
+  border: 3px solid #49365f;
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .75), 0 0 0 2px rgba(255, 250, 235, .75), 0 6px 12px rgba(59, 45, 85, .24);
+}
+html.stage-on body.b2-on #bubble .bub.k-color {
+  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--t) 35%, white) 0 5%, color-mix(in srgb, var(--t) 80%, white) 55%, var(--t) 100%);
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .75), 0 0 0 2px #fffaf0, 0 6px 12px #3b2d5540;
+}
+html.stage-on body.b2-on #bubble .bub .tx,
+html.stage-on body.b2-on #bubble .bub .snd { color: #33264f; }
+
+/* wobble and float: an inner wrapper carries the motion so the game's own transform (position) is untouched */
+.b2-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; pointer-events: none; }
+.b2-inner > * { pointer-events: none; }
+html.stage-on body.b2-on #bubble .bub > .b2-inner { animation: b2-wobble 3.6s ease-in-out infinite; animation-delay: var(--b2-delay, 0s); }
+html.stage-on body.b2-on #bubble .bub > .shine { display: none; }
+.b2-inner > .shine { position: absolute; left: 15%; top: 11%; width: 31%; height: 17%; border-radius: 50%; transform: rotate(-38deg);
+  background: linear-gradient(180deg, #fff, rgba(255, 255, 255, .72)); box-shadow: 0 0 6px rgba(255, 255, 255, .8); z-index: 3; }
+@keyframes b2-wobble {
+  0%, 100% { transform: translateY(0) rotate(-1.6deg) scale(1, 1); }
+  25% { transform: translateY(-3px) rotate(.6deg) scale(1.025, .975); }
+  50% { transform: translateY(-5px) rotate(1.6deg) scale(1, 1); }
+  75% { transform: translateY(-2px) rotate(-.4deg) scale(.978, 1.022); }
+}
+
+/* fade bubbles out before they slide behind the question card / header, and in from the bottom edge */
+html.stage-on body.b2-on #bubble .bub { opacity: var(--b2-op, 1); }
+html.stage-on body.b2-on #bubble .bub.escape { opacity: calc(var(--b2-op, 1) * .55); }
+
+/* ---------- burst: droplets splash out of the popped bubble ---------- */
+.b2-burst { position: absolute; z-index: 5; pointer-events: none; width: 0; height: 0; }
+.b2-burst i { position: absolute; left: 0; top: 0; width: var(--s, 14px); height: var(--s, 14px); margin: calc(var(--s, 14px) / -2) 0 0 calc(var(--s, 14px) / -2);
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 25%, var(--c, #bfe3ff) 60%, color-mix(in srgb, var(--c, #bfe3ff) 70%, #49365f) 100%);
+  border: 2px solid rgba(73, 54, 95, .75); box-sizing: border-box;
+  animation: b2-drop .62s cubic-bezier(.2, .7, .3, 1) forwards; }
+.b2-burst i.star { border: 0; background: none; animation-name: b2-star; }
+.b2-burst i.star svg { width: 100%; height: 100%; display: block; }
+.b2-burst b.ring { position: absolute; left: 0; top: 0; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 2px rgba(73, 54, 95, .35);
+  animation: b2-ring .45s ease-out forwards; }
+@keyframes b2-drop {
+  0% { transform: translate(0, 0) scale(.4); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.7); opacity: 0; }
+}
+@keyframes b2-star {
+  0% { transform: translate(0, 0) scale(.3) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(40deg); opacity: 0; }
+}
+@keyframes b2-ring { 0% { transform: translate(-50%, -50%) scale(.5); opacity: .95; } 100% { transform: translate(-50%, -50%) scale(1.45); opacity: 0; } }
+html.stage-on body.b2-on #bubble .bub.popped, html.stage-on body.b2-on #bubble .bub.peekpop { animation: b2-pop .28s ease-out forwards; }
+@keyframes b2-pop { 0% { scale: 1; opacity: 1; } 40% { scale: 1.14; opacity: .85; } 100% { scale: 1.3; opacity: 0; } }
+html.stage-on body.b2-on #bubble .bub.popped::after { animation: none; opacity: 0; }
+
+/* combo: bigger sparkle burst plus a floating label */
+.b2-combo-pop { position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, -50%); white-space: nowrap;
+  font: 800 26px/1 "Baloo 2", sans-serif; color: #fff; -webkit-text-stroke: 0; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #6c4d93, 2px 0 0 #6c4d93, -2px 0 0 #6c4d93, 0 -2px 0 #6c4d93, 0 3px 6px rgba(59, 45, 85, .35);
+  animation: b2-combo-label 1s ease-out forwards; }
+@keyframes b2-combo-label { 0% { opacity: 0; translate: 0 8px; scale: .6; } 20% { opacity: 1; scale: 1.12; } 35% { scale: 1; } 100% { opacity: 0; translate: 0 -46px; scale: 1; } }
+
+/* streak badge: cosmetic only */
+.b2-combo { position: absolute; z-index: 4; pointer-events: none; display: flex; align-items: center; gap: 5px;
+  background: #fffaf0; border: 2.5px solid #6c4d93; border-radius: 30px; box-shadow: 0 3px 0 rgba(108, 77, 147, .33); color: #3b2d55;
+  font: 800 18px/1 "Baloo 2", sans-serif; white-space: nowrap; padding: 2px 11px 2px 7px; height: 36px; box-sizing: border-box;
+  opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.b2-combo.show { opacity: 1; transform: scale(1); }
+.b2-combo.bump { animation: b2-bump .35s ease; }
+@keyframes b2-bump { 40% { transform: scale(1.14); } }
+.b2-combo svg { width: 24px; height: 24px; display: block; }
+html[data-stage="portrait"] body.b2-on .b2-combo { top: 78px; right: 12px; }
+html[data-stage="portrait"] body.b2-on #bubble .dots { left: 12px; transform: none; top: 78px; gap: 4px; padding: 5px 9px; height: 36px; box-sizing: border-box; align-items: center; }
+html[data-stage="portrait"] body.b2-on #bubble .dots i { width: 16px; height: 16px; flex: 0 0 16px; }
+html[data-stage="portrait"] body.b2-on #bubble .target { top: 126px; }
+html[data-stage="landscape"] body.b2-on .b2-combo { top: 11px; left: 565px; height: 45px; font-size: 22px; padding: 2px 15px 2px 10px; border-width: 3px; }
+html[data-stage="landscape"] body.b2-on .b2-combo svg { width: 30px; height: 30px; }
+html[data-stage="landscape"] body.b2-on #bubble .dots { left: 420px; top: 14px; transform: translateX(-50%); }
+
+/* ---------- character reactions ---------- */
+html.stage-on body.b2-on #bubble .friend.b2-cheer img { animation: b2-cheer .8s ease; }
+@keyframes b2-cheer { 30% { transform: translateY(-14px) rotate(-4deg) scale(1.04); } 60% { transform: translateY(0) rotate(3deg); } }
+html.stage-on body.b2-on #bubble .friend.b2-oops img { animation: b2-oops .7s ease; }
+@keyframes b2-oops { 25% { transform: rotate(-5deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } }
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .b2-cloud, .b2-balloon, .b2-inner, .b2-combo.bump, .friend.b2-cheer img, .friend.b2-oops img { animation: none !important; }
+  .b2-burst i, .b2-burst b.ring { animation-duration: .25s !important; }
+  .b2-combo-pop { animation-duration: .4s !important; }
+}
+body.b2-reduced .b2-cloud, body.b2-reduced .b2-balloon, body.b2-reduced .b2-inner,
+body.b2-reduced .b2-combo.bump, body.b2-reduced .friend.b2-cheer img, body.b2-reduced .friend.b2-oops img { animation: none !important; }
+body.b2-reduced .b2-burst i, body.b2-reduced .b2-burst b.ring { animation-duration: .25s !important; }

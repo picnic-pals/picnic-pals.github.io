@@ -1,0 +1,249 @@
+/* Bubble Pop 2.0 — Sky Islands presentation layer.
+   Reads window.__bubble.G and decorates the existing DOM. It never writes game state, scores, saves,
+   mastery, practice evidence, pace, or bubble positions, and it never plays sound. */
+(function (A) {
+  'use strict';
+  if (!A || !window.__bubble) return;
+  var G = window.__bubble.G, B = window.__bubble.B;
+  var root = document.getElementById('bubble'), field = document.getElementById('field');
+  if (!root || !field) return;
+  var body = document.body, html = document.documentElement;
+  body.classList.add('b2-on');
+
+  var motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduced() {
+    var s = (A.Store && A.Store.settings) || {};
+    return !!((motion && motion.matches) || s.reducedMotion || s.reduceMotion || html.classList.contains('reduce-motion') || body.classList.contains('reduce-motion'));
+  }
+  function syncMotion() { body.classList.toggle('b2-reduced', reduced()); }
+  syncMotion();
+  if (motion && motion.addEventListener) motion.addEventListener('change', syncMotion);
+
+  function portrait() { return html.getAttribute('data-stage') !== 'landscape'; }
+  function scale() { var r = root.getBoundingClientRect(); var w = portrait() ? 400 : 1024; return r.width / w || 1; }
+
+  /* ---------- preload both scenes so orientation changes never flash ---------- */
+  ['art/sky-islands-day.webp', 'art/sky-islands-day-portrait.webp'].forEach(function (src) { var im = new Image(); im.src = src; if (im.decode) im.decode().catch(function () {}); });
+
+  /* ---------- drifting decorations ---------- */
+  var CLOUD = '<svg viewBox="0 0 120 60" aria-hidden="true"><g fill="#fff8fc" stroke="#e6d3ee" stroke-width="2"><ellipse cx="38" cy="40" rx="30" ry="16"/><ellipse cx="66" cy="30" rx="26" ry="20"/><ellipse cx="90" cy="42" rx="24" ry="14"/><rect x="14" y="38" width="98" height="16" rx="8" stroke="none"/></g></svg>';
+  function balloon(a, b, c) {
+    return '<svg viewBox="0 0 60 90" aria-hidden="true"><path d="M30 4 C48 4 56 20 54 34 C52 48 40 58 30 62 C20 58 8 48 6 34 C4 20 12 4 30 4 Z" fill="' + a + '" stroke="#6b557f" stroke-width="2.5"/>' +
+      '<path d="M30 4 C36 16 36 48 30 62 C24 48 24 16 30 4 Z" fill="' + b + '"/><path d="M30 4 C42 14 46 46 30 62" fill="none" stroke="' + c + '" stroke-width="5" opacity=".9"/>' +
+      '<path d="M24 62 L36 62 L34 68 L26 68 Z" fill="#c99a62" stroke="#6b557f" stroke-width="2"/><path d="M27 68 L25 76 L35 76 L33 68" fill="none" stroke="#6b557f" stroke-width="1.6"/>' +
+      '<rect x="24" y="76" width="12" height="9" rx="2" fill="#d9a56c" stroke="#6b557f" stroke-width="2"/><ellipse cx="20" cy="20" rx="4" ry="7" fill="#fff" opacity=".7" transform="rotate(20 20 20)"/></svg>';
+  }
+  var deco = document.createElement('div');
+  deco.className = 'b2-deco'; deco.setAttribute('aria-hidden', 'true');
+  deco.innerHTML = '<span class="b2-cloud c1">' + CLOUD + '</span><span class="b2-cloud c2">' + CLOUD + '</span><span class="b2-cloud c3">' + CLOUD + '</span>' +
+    '<span class="b2-balloon p1">' + balloon('#ffd1e6', '#fff4b8', '#bfe6ff') + '</span><span class="b2-balloon p2">' + balloon('#c9f0e4', '#ffe0a8', '#f7c6e0') + '</span>';
+  root.insertBefore(deco, root.firstChild);
+
+  /* ---------- drawn icons replace emoji ---------- */
+  var BUBBLE_ICON = '<svg class="b2-ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#bfe3ff" stroke="#49365f" stroke-width="2.4"/><ellipse cx="11.5" cy="11" rx="3.4" ry="2" fill="#fff" transform="rotate(-35 11.5 11)"/><circle cx="26" cy="6" r="3" fill="#ffd1e6" stroke="#49365f" stroke-width="1.6"/></svg>';
+  var WIND_ICON = '<svg class="b2-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11h15a4 4 0 1 0-4-4" fill="none" stroke="#5b8fd6" stroke-width="3" stroke-linecap="round"/><path d="M4 17h21a4 4 0 1 1-4 4" fill="none" stroke="#8f7ad6" stroke-width="3" stroke-linecap="round"/><path d="M4 23h9" fill="none" stroke="#5b8fd6" stroke-width="3" stroke-linecap="round"/></svg>';
+  var STAR_ICON = '<svg class="b2-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.6 9.2.9-7 6.2 2.1 9.1L16 23l-8.1 4.8 2.1-9.1-7-6.2 9.2-.9z" fill="#ffd95a" stroke="#8a5a1c" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{FE0F}\u{2190}-\u{21FF}]/u;
+  function swapEmojiText(el, icon) {
+    if (!el || !EMOJI.test(el.textContent)) return;
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, nodes = [];
+    while ((n = walker.nextNode())) if (EMOJI.test(n.nodeValue)) nodes.push(n);
+    nodes.forEach(function (t) {
+      var txt = t.nodeValue.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{FE0F}\u{2190}-\u{21FF}]/gu, '').replace(/\s+/g, ' ');
+      var span = document.createElement('span');
+      span.innerHTML = icon;
+      t.parentNode.insertBefore(span.firstChild, t);
+      t.nodeValue = txt;
+    });
+  }
+  function tidyEmoji(scope) {
+    scope = scope || document;
+    var bar = document.querySelector('#stormBar b'); if (bar) swapEmojiText(bar, WIND_ICON);
+    scope.querySelectorAll('.daysum').forEach(function (p) {
+      // leading bubble, storm bonus
+      var tn = p.firstChild;
+      if (tn && tn.nodeType === 3 && EMOJI.test(tn.nodeValue)) {
+        var span = document.createElement('span'); span.innerHTML = BUBBLE_ICON;
+        p.insertBefore(span.firstChild, tn);
+      }
+      swapEmojiText(p, WIND_ICON);
+    });
+    scope.querySelectorAll('.rushart').forEach(function (r) {
+      if (EMOJI.test(r.textContent)) r.innerHTML = WIND_ICON + BUBBLE_ICON;
+    });
+    scope.querySelectorAll('.rushask button, .rushask .bigbtn, .bubbledone button, .bubbledone .bigbtn, .card .tag, .tag').forEach(function (b) { swapEmojiText(b, BUBBLE_ICON); });
+    scope.querySelectorAll('.toast').forEach(function (b) { swapEmojiText(b, STAR_ICON); });
+    // peek / sound pop-outs and any icon that fell back to an emoji glyph
+    scope.querySelectorAll('.popout, .bub .pp-emoji, .target .pp-emoji').forEach(function (e) {
+      if (e.classList.contains('popout') && e.children.length === 0 && EMOJI.test(e.textContent)) {
+        var key = e.textContent.trim();
+        if (A.Icons && A.Icons.html) { var h = A.Icons.html(key, { size: 64, decorative: true, cls: 'pp-pic' }); if (h.indexOf('pp-emoji') < 0) { e.innerHTML = h; return; } }
+        e.innerHTML = BUBBLE_ICON;
+      }
+    });
+  }
+
+  /* ---------- question card: mark cards that show a picture and a word ---------- */
+  var target = document.getElementById('target');
+  function markCard() {
+    if (!target) return;
+    var pic = target.querySelector(':scope > .emo, :scope > .sw, :scope > .shp');
+    var word = target.querySelector(':scope > b:not(.sent)');
+    target.classList.toggle('b2-pair', !!(pic && word));
+    var bar = document.getElementById('stormBar');
+    if (bar) {
+      var rr = root.getBoundingClientRect(), sc = scale();
+      var bottom = (target.getBoundingClientRect().bottom - rr.top) / sc;
+      root.style.setProperty('--b2-storm-top', Math.round(bottom + 10) + 'px');
+    }
+  }
+
+  /* ---------- bubbles: inner wrapper for wobble, fade near the card and the edges ---------- */
+  function wrapBubble(el) {
+    if (el.__b2) return;
+    el.__b2 = true;
+    var inner = document.createElement('span');
+    inner.className = 'b2-inner';
+    while (el.firstChild) inner.appendChild(el.firstChild);
+    el.appendChild(inner);
+    inner.style.setProperty('--b2-delay', (-Math.random() * 3.6).toFixed(2) + 's');
+  }
+  function fadeBubbles() {
+    var rr = root.getBoundingClientRect(), sc = scale();
+    var cardBottom = target ? (target.getBoundingClientRect().bottom - rr.top) / sc : 0;
+    var bar = document.getElementById('stormBar');
+    if (bar && bar.classList.contains('on')) cardBottom = Math.max(cardBottom, (bar.getBoundingClientRect().bottom - rr.top) / sc);
+    var dots = document.getElementById('dots');
+    if (dots) cardBottom = Math.max(cardBottom, (dots.getBoundingClientRect().bottom - rr.top) / sc);
+    var H = rr.height / sc, W = rr.width / sc;
+    var fade = 46, edge = 34;
+    var list = field.querySelectorAll('.bub');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      wrapBubble(el);
+      if (el.classList.contains('popped') || el.classList.contains('peekpop') || el.classList.contains('fade')) continue;
+      var r = el.getBoundingClientRect();
+      var top = (r.top - rr.top) / sc, bottom = (r.bottom - rr.top) / sc, left = (r.left - rr.left) / sc, right = (r.right - rr.left) / sc;
+      var h = bottom - top;
+      // fully gone once the bubble has slid under the card; fades over the last stretch before that
+      // hidden once fully under the card line, fading over the stretch before that
+      var below = (bottom - (cardBottom + 2)) / Math.max(1, h);
+      var a = Math.max(0, Math.min(1, below));
+      // entering from the bottom edge, or crossing the side edges (iPad letterbox sides)
+      var enter = Math.max(0, Math.min(1, (H + edge - top) / edge));
+      if (top > H - edge) a *= Math.max(0, (H + edge * .25 - top) / (edge * 1.25));
+      var sideIn = Math.min(1, Math.max(0, right / edge), Math.max(0, (W - left) / edge));
+      a *= sideIn;
+      var v = a.toFixed(3);
+      if (el.__b2op !== v) { el.__b2op = v; el.style.setProperty('--b2-op', v); }
+    }
+  }
+
+  /* ---------- bursts ---------- */
+  var STAR = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.6 9.2.9-7 6.2 2.1 9.1L16 23l-8.1 4.8 2.1-9.1-7-6.2 9.2-.9z" fill="#ffe27a" stroke="#8a5a1c" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+  function burstAt(el, combo) {
+    var rr = root.getBoundingClientRect(), sc = scale(), r = el.getBoundingClientRect();
+    var cx = (r.left + r.width / 2 - rr.left) / sc, cy = (r.top + r.height / 2 - rr.top) / sc, d = r.width / sc;
+    var fx = document.createElement('div');
+    fx.className = 'b2-burst' + (combo > 1 ? ' combo' : '');
+    fx.style.left = cx + 'px'; fx.style.top = cy + 'px';
+    var tint = getComputedStyle(el).getPropertyValue('--tint').trim() || '#bfe3ff';
+    if (el.classList.contains('golden')) tint = '#ffd95a';
+    var ring = document.createElement('b'); ring.className = 'ring'; ring.style.width = d + 'px'; ring.style.height = d + 'px';
+    fx.appendChild(ring);
+    var n = reduced() ? 6 : (combo > 1 ? 14 : 10);
+    for (var i = 0; i < n; i++) {
+      var ang = (i / n) * Math.PI * 2 + Math.random() * .3;
+      var dist = d * (.55 + Math.random() * .35) * (combo > 1 ? 1.2 : 1);
+      var p = document.createElement('i');
+      var star = combo > 1 && i % 3 === 0;
+      if (star) { p.className = 'star'; p.innerHTML = STAR; }
+      var s = star ? 22 : Math.round(d * (.09 + Math.random() * .07));
+      p.style.setProperty('--s', s + 'px');
+      p.style.setProperty('--c', i % 2 ? tint : '#fffaf0');
+      p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * dist + d * .12).toFixed(1) + 'px');
+      fx.appendChild(p);
+    }
+    root.appendChild(fx);
+    setTimeout(function () { fx.remove(); }, 900);
+    if (combo > 1) {
+      var lab = document.createElement('div');
+      lab.className = 'b2-combo-pop';
+      lab.textContent = combo + ' in a row!';
+      lab.style.left = cx + 'px'; lab.style.top = (cy - d * .55) + 'px';
+      root.appendChild(lab);
+      setTimeout(function () { lab.remove(); }, 1100);
+    }
+  }
+
+  /* ---------- streak badge (cosmetic) ---------- */
+  var badge = document.createElement('div');
+  badge.className = 'b2-combo'; badge.setAttribute('aria-hidden', 'true');
+  badge.innerHTML = '<svg viewBox="0 0 40 40"><circle cx="15" cy="23" r="11" fill="#ffc6df" stroke="#49365f" stroke-width="2.5"/><circle cx="29" cy="12" r="7" fill="#b5ebdf" stroke="#49365f" stroke-width="2.5"/><circle cx="31" cy="30" r="4" fill="#ffe58b" stroke="#49365f" stroke-width="2"/><path d="M9 21q1-5 6-6" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><span></span>';
+  root.appendChild(badge);
+  var combo = 0, lastPops = G.res.pops, lastTarget = G.t, lastPhase = G.phase, stormN = 0;
+  function showBadge() {
+    var s = badge.querySelector('span');
+    if (combo >= 2 && G.phase === 'play') {
+      s.textContent = combo + ' in a row!';
+      badge.classList.add('show');
+      badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
+    } else badge.classList.remove('show');
+  }
+  function react(cls) {
+    var f = document.getElementById('friend'); if (!f || reduced()) return;
+    f.classList.remove('b2-cheer', 'b2-oops'); void f.offsetWidth; f.classList.add(cls);
+    setTimeout(function () { f.classList.remove(cls); }, 900);
+  }
+
+  // Watch for pops by observing class changes on bubbles. The game adds popped/peekpop for correct pops
+  // (and every toddler pop), boing for wrong ones.
+  var seen = new WeakSet();
+  function onBubbleClass(el) {
+    if (!el.classList || !el.classList.contains('bub')) return;
+    if ((el.classList.contains('popped') || el.classList.contains('peekpop')) && !seen.has(el)) {
+      seen.add(el);
+      var storm = G.storm && G.storm.on;
+      if (storm) { stormN++; burstAt(el, stormN >= 3 ? Math.min(stormN, 9) : 1); return; }
+      // combo counts consecutive correct pops; toddler rounds pop everything, so count those too
+      combo++;
+      burstAt(el, combo);
+      showBadge();
+      if (combo >= 3) react('b2-cheer');
+    } else if (el.classList.contains('boing')) {
+      combo = 0; stormN = 0; showBadge(); react('b2-oops');
+    }
+  }
+  var mo = new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) {
+      var m = muts[i];
+      if (m.type === 'attributes') onBubbleClass(m.target);
+      else for (var j = 0; j < m.addedNodes.length; j++) { var n = m.addedNodes[j]; if (n.nodeType === 1) { if (n.classList.contains('bub')) wrapBubble(n); tidyEmoji(n.parentNode || document); } }
+    }
+    markCard();
+  });
+  mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  var bodyMo = new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) for (var j = 0; j < muts[i].addedNodes.length; j++) { var n = muts[i].addedNodes[j]; if (n.nodeType === 1) tidyEmoji(n); }
+  });
+  bodyMo.observe(document.body, { childList: true, subtree: true });
+
+  function frame() {
+    if (G.phase !== lastPhase || G.t !== lastTarget) {
+      if (G.phase !== 'play' || (lastPhase !== 'play')) { combo = 0; stormN = 0; }
+      lastPhase = G.phase; lastTarget = G.t; showBadge();
+    }
+    fadeBubbles();
+    requestAnimationFrame(frame);
+  }
+  Array.prototype.forEach.call(field.querySelectorAll('.bub'), wrapBubble);
+  markCard(); tidyEmoji(document);
+  requestAnimationFrame(frame);
+
+  window.__bubble2 = {
+    combo: function () { return combo; },
+    reduced: reduced,
+    badgeVisible: function () { return badge.classList.contains('show'); }
+  };
+})(window.Arcade);
