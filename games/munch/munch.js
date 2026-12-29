@@ -65,6 +65,9 @@
   var T = { on: timerWanted(), limit: 0, left: 0, low: false, lastSec: -1, iv: null, said: false, bonusAdd: 0 };
   var B = { cell: -1, shown: false, plannedAt: 0, open: false, q: null, sel: 0, el: null, used: false };
   var board = $('#board'), wrap = $('#boardWrap'), cellEls = [], grumEl, starEl, CS = 100, CW = 100, GAP = 8;
+  // Presentation-only hooks; Story rounds keep their original appearance.
+  if (window.Munch2 && !STORY && (qs.mode === 'free' || TWO) && !qs.secret) window.Munch2.init({ two: TWO, layout: function () { layout(); } });
+  function present(type, detail) { if (window.Munch2 && window.Munch2.active()) window.Munch2.on(type, detail); }
   document.body.classList.toggle('two', TWO); document.body.classList.toggle('notimer', !T.on); document.body.classList.toggle('gentle', GENTLE && !TWO);
 
   /* ---------- timer ---------- */
@@ -237,6 +240,7 @@
     B.plannedAt = Math.random() < B.chance ? .2 + Math.random() * .35 : -1; // fraction of the time used when the star appears
   }
   function renderBoard() {
+    present('before');
     board.innerHTML = ''; cellEls = [];
     G.cells.forEach(function (c, i) {
       var eq = eqLabelOf(c);
@@ -257,6 +261,7 @@
     starEl = document.createElement('div'); starEl.className = 'bonusStar'; starEl.innerHTML = '<span class="glow"></span>' + UI.STAR + '<span class="tw t1">✦</span><span class="tw t2">✦</span>'; board.appendChild(starEl);
     renderRule(); renderSide(); $('#starCount').textContent = P1.stars;
     layout(); place(false);
+    present('board');
   }
   function renderRule() {
     if (!TWO) {
@@ -436,6 +441,7 @@
     // skills with phrase answers (stories) get wider tiles when there is room (same rows, so the walk/munch grid is unchanged)
     var wide = PL.some(function (pl) { return pl.round && pl.round.skill && pl.round.skill.wideCells; });
     CW = lock ? lock.cw : (wide ? Math.max(CS, Math.min(Math.floor((W - GAP * (COLS - 1)) / COLS), Math.round(CS * 1.7))) : CS);
+    if (window.Munch2 && window.Munch2.active()) CW = window.Munch2.tileWidth({ cw: CW, cs: CS, width: W, gap: GAP, cols: COLS, little: littleGrid() });
     board.style.gridTemplateColumns = 'repeat(' + COLS + ', ' + CW + 'px)';
     board.style.gridTemplateRows = 'repeat(' + ROWS + ', ' + CS + 'px)';
     board.style.gridAutoRows = CS + 'px';
@@ -585,7 +591,7 @@
     }
     if (!over(l)) d.classList.remove('tight');
   }
-  function fitCells() { cellEls.forEach(fitCell); }
+  function fitCells() { cellEls.forEach(fitCell); present('fit'); }
   function xy(p, dx) { return 'translate(' + (p.c * (CW + GAP) + (CW - CS) / 2 + (dx || 0)) + 'px,' + (p.r * (CS + GAP)) + 'px)'; }
   function place(anim) {
     var els = PL.map(function (p) { return p.el; }).concat([grumEl, starEl]).filter(Boolean);
@@ -596,6 +602,7 @@
     if (starEl) { starEl.style.display = B.cell >= 0 ? 'block' : 'none'; if (B.cell >= 0) starEl.style.transform = xy({ r: Math.floor(B.cell / COLS), c: B.cell % COLS }); }
     cellEls.forEach(function (e, i) { e.classList.toggle('here', PL.some(function (pl) { return i === pl.pos.r * COLS + pl.pos.c; })); });
     if (!anim) { void board.offsetWidth; els.forEach(function (e) { e.style.transition = ''; }); }
+    present('place');
   }
   function anim(pl, cls, ms) { A.Blobs.anim(pl.el, cls, ms); }
   function renderHearts(lost, gained) {
@@ -744,6 +751,7 @@
     anim(pl, 'chomp', 460); SFX.chomp();
     if (cell.ok) {
       cell.eaten = true; pl.correct++; pl.remaining--;
+      present('correct', { cell: el, actor: pl.el, player: pl.i });
       if (STORY && SR && SR.cfg && SR.cfg.boss) A.Meadow.progress(pl.correct,pl.nOk);
       var sig = C.recordAnswer(P, sid, true, ansOpt(pl, cell)); if (pl.rule.lib) sig = null; A.Pad.rumble(pl.i, 'light');   // library boards count as practice (key lib:<board>) but trigger no coach pop-ups
       // batch1: 3 right munches in a row give a lost heart back (max 3)
@@ -770,10 +778,11 @@
       }
       bubble(praise);
       renderRule(); renderSide(); coachAfter(pl, sig, cell);
-      if (PL.every(function (p) { return p.done; })) { endRound('done'); } else maybeBonus();
+      if (PL.every(function (p) { return p.done; })) { present('clear'); endRound('done'); } else maybeBonus();
     } else {
       var wsig = null;
       G.run = 0;
+      present('miss', { cell: el, actor: pl.el, player: pl.i });
       if (!cell.tried) { cell.tried = true; pl.wrong++; wsig = C.recordAnswer(P, sid, false, ansOpt(pl, cell)); if (pl.rule.lib) wsig = null; if (!TWO) { if (!GENTLE) { if (G.free > 0) { G.free--; renderHearts(); freeHint(pl); } else { G.hearts--; renderHearts(true); } } pl.lastMiss = cell; if (pl.wrong === 1 || pl.rule.stepHint) renderRule(); } if (!pl.rule.lib) diagnoseMiss(pl, cell); }
       el.classList.add('tried'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
       markWhy(el, pl, cell); setHost(pl.wrong >= 2 ? 'think' : 'oops');
@@ -1546,6 +1555,7 @@
   }
 
   function startLevel() {
+    present('start', { fresh: true });
     applyGrid();
     PL.forEach(setupBoards);
     buildLevel();
@@ -2078,6 +2088,7 @@
   wireMore();
   (function () {
     function goMunchHome() {
+      present('leave');
       V.stop(); M.stop(); A.Store.save();
       if (STORY && SR && $('#game').classList.contains('on')) { location.href = 'index.html?mode=story&from=' + SR.i + '&to=' + SR.i; return; }
       location.href = A.ROOT + 'index.html' + (STORY && !(A.toddler && A.toddler(P1)) ? '#mode' : '#games');
