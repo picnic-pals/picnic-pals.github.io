@@ -336,29 +336,8 @@
       var wd = (q.width / sc) || b.d;
       return { b: b, o: o, d: wd, x: (q.left - rr.left) / sc - o.x, y: (q.top - rr.top) / sc - o.y, r: wd / 2 };
     });
-    items.forEach(function (it) { it.o.tx = 0; it.o.ty = 0; });
     var face = faceBox(sc, rr);
-    var gap = 6;
-    for (var iter = 0; iter < 6; iter++) {
-      for (var i = 0; i < items.length; i++) {
-        var a = items[i];
-        var ax = a.x + a.o.tx, ay = a.y + a.o.ty;
-        for (var j = i + 1; j < items.length; j++) {
-          var c = items[j];
-          var cx = c.x + c.o.tx, cy = c.y + c.o.ty;
-          var dx = (cx + c.r) - (ax + a.r), dy = (cy + c.r) - (ay + a.r);
-          var dist = Math.sqrt(dx * dx + dy * dy), min = a.r + c.r + gap;
-          if (dist < min) {
-            if (dist < .01) { dx = 1; dy = 0; dist = 1; }
-            var push = (min - dist) / 2;
-            var ux = dx / dist, uy = dy / dist;
-            a.o.tx -= ux * push; a.o.ty -= uy * push;
-            c.o.tx += ux * push; c.o.ty += uy * push;
-            ax = a.x + a.o.tx; ay = a.y + a.o.ty;
-          }
-        }
-      }
-    }
+    items.forEach(function (it) { it.o.tx = 0; it.o.ty = 0; clampBox(it, face, W); });
     for (var pass = 0; pass < 4; pass++) { clearFace(items, face, W); relax(items, face, W); }
     items.forEach(function (it) {
       var o = it.o, b = it.b;
