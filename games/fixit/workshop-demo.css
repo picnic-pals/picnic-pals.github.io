@@ -1,0 +1,405 @@
+/* Fix-It Shop 2.0 — Concept A Sunlit Treehouse Workbench Stylesheet.
+   Isolated to #wsEntry and #wsDemo (and sunlit backdrop enhancement on #fixit).
+   Fixed stage (js/core/stage.js): portrait 400x720, landscape 1024x640.
+   Zero emojis. Full reduced-motion support. */
+
+/* Sunlit Concept A workshop backdrop on main Fix-It stage */
+#fixit {
+  background: #f5d8b1 url(art/workshop-treehouse-bg.jpg) center / cover no-repeat;
+}
+
+/* Entry button on classic Fix-It Shop (visible for all ages, hidden in ?secret= rounds) */
+#wsEntry {
+  position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); bottom: 184px;
+  min-height: 46px; padding: 6px 16px; box-sizing: border-box;
+  border: 3px solid #4a3424; border-radius: 999px;
+  background: linear-gradient(180deg, #fff4c2 0%, #ffd56b 100%);
+  color: #4a3424;
+  font: 800 15px/1.1 "Baloo 2", var(--font, system-ui), sans-serif;
+  box-shadow: 0 4px 0 #9f6a2a, 0 6px 14px rgba(74, 52, 36, .24);
+  touch-action: manipulation; cursor: pointer; white-space: nowrap;
+}
+#wsEntry:hover { filter: brightness(1.04); }
+#wsEntry:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 2px 0 #9f6a2a; }
+#wsEntry:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+html[data-stage="landscape"] #wsEntry {
+  left: 16px; right: auto; transform: none; bottom: 72px; font-size: 16px; padding: 8px 18px;
+}
+html[data-stage="landscape"] #wsEntry:active { transform: translateY(2px); }
+
+/* ================= Workshop 2.0 Root Shell ================= */
+#wsDemo {
+  position: absolute; inset: 0; z-index: 20; overflow: hidden;
+  display: flex; flex-direction: column;
+  font: 700 15px/1.2 "Baloo 2", var(--font, system-ui), sans-serif;
+  color: #4a3424;
+  background: #f3d5ae url(art/workshop-treehouse-bg.jpg) center / cover no-repeat;
+}
+#wsDemo.ws-bg-bridge {
+  background-image: url(art/workshop-bridge-bg.jpg);
+}
+#wsDemo.ws-bg-glow {
+  background-image: url(art/workshop-treehouse-glow-bg.jpg);
+}
+#wsDemo::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 248, 232, .22) 0%, rgba(74, 52, 36, .10) 100%);
+}
+#wsDemo[hidden] { display: none !important; }
+#wsDemo * { box-sizing: border-box; }
+#wsDemo button {
+  font-family: inherit; color: #4a3424;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+#wsDemo button:focus-visible { outline: 3px solid #1e6091; outline-offset: 2px; }
+#wsDemo [hidden] { display: none !important; }
+
+/* ================= Top Navigation Bar ================= */
+.ws-top {
+  position: relative; z-index: 3; flex: none;
+  height: 54px; padding: 6px 8px 4px;
+  display: flex; align-items: center; gap: 6px;
+}
+.ws-back, .ws-pill, .ws-btn, .ws-tab {
+  border: 3px solid #4a3424; border-radius: 14px;
+  background: #fffdf6; font-weight: 800;
+  box-shadow: 0 3px 0 #b88a4a;
+  min-height: 44px; padding: 4px 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+.ws-back { min-width: 66px; font-size: 15px; flex: none; }
+.ws-top-title {
+  flex: 1; min-width: 0; text-align: center;
+  font-size: 18px; font-weight: 900; color: #4a2a10;
+  background: rgba(255, 251, 240, .90); border: 2px solid #8c5a2b; border-radius: 12px;
+  padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ws-streak-badge {
+  flex: none; min-height: 44px; padding: 4px 10px;
+  border: 3px solid #4a3424; border-radius: 14px;
+  background: #fff3c4; font-size: 13px; font-weight: 900;
+  box-shadow: 0 3px 0 #b88a4a; white-space: nowrap;
+}
+.ws-streak-badge.glow-on {
+  background: linear-gradient(180deg, #ffe98a 0%, #ffb84d 100%);
+  color: #3f2108;
+}
+
+/* ================= Hub Layout (Portrait 400x720) ================= */
+.ws-hub {
+  position: relative; z-index: 2; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 4px 10px 10px; overflow: hidden;
+}
+.ws-hub-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255, 253, 246, .95);
+  border: 3px solid #4a3424; border-radius: 18px;
+  padding: 8px 10px; box-shadow: 0 4px 0 rgba(122, 82, 42, .45);
+}
+.ws-hub-pal {
+  width: 62px; height: 62px; flex: none; object-fit: contain;
+  filter: drop-shadow(0 3px 2px rgba(74, 52, 36, .2));
+}
+.ws-hub-copy { flex: 1; min-width: 0; }
+.ws-hub-copy h2 { margin: 0 0 2px; font-size: 17px; line-height: 1.15; color: #5b2e10; }
+.ws-hub-copy p { margin: 0; font-size: 12.5px; line-height: 1.2; color: #664a32; font-weight: 700; }
+.ws-decor-gear-btn {
+  width: 48px; height: 48px; flex: none; padding: 3px;
+  border: 2.5px solid #4a3424; border-radius: 50%;
+  background: #ffe8a3; box-shadow: 0 2px 0 #b88a4a;
+}
+.ws-decor-gear-btn svg { width: 100%; height: 100%; display: block; }
+
+/* Grade Tier Picker */
+.ws-tier-bar {
+  display: flex; gap: 5px; align-items: center;
+  background: rgba(255, 253, 246, .92);
+  border: 3px solid #4a3424; border-radius: 16px; padding: 5px 6px;
+}
+.ws-tier-btn {
+  flex: 1; min-height: 44px; padding: 4px 2px;
+  border: 2.5px solid #7d532d; border-radius: 11px;
+  background: #fff9eb; font-size: 12.5px; font-weight: 800; line-height: 1.05;
+}
+.ws-tier-btn.on {
+  background: linear-gradient(180deg, #ffd978 0%, #f5b33d 100%);
+  border-color: #4a3424; box-shadow: 0 2px 0 #9f6a2a; color: #3a1f08;
+}
+
+/* 6-Mode Grid */
+.ws-mode-grid {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  align-content: stretch;
+}
+.ws-mode-card {
+  position: relative; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  padding: 8px 6px; min-height: 0;
+  border: 3px solid #4a3424; border-radius: 18px;
+  background: rgba(255, 253, 246, .96);
+  box-shadow: 0 4px 0 #a97b42;
+  text-align: center; transition: transform .12s ease;
+}
+.ws-mode-card:hover { transform: translateY(-2px); background: #fffef9; }
+.ws-mode-card:active { transform: translateY(2px); box-shadow: 0 2px 0 #a97b42; }
+.ws-mode-icon { width: 46px; height: 46px; flex: none; }
+.ws-mode-name { font-size: 14.5px; font-weight: 900; line-height: 1.1; color: #4a2a10; }
+.ws-mode-tag { font-size: 11.5px; font-weight: 700; color: #755336; }
+.ws-mode-prog {
+  font-size: 11px; font-weight: 800; color: #2f6b3a;
+  background: #e2f5e6; border: 1.5px solid #6ab578; border-radius: 999px;
+  padding: 1px 7px;
+}
+.ws-mode-new {
+  position: absolute; top: 5px; right: 6px;
+  font-size: 10px; font-weight: 900; letter-spacing: .03em;
+  background: #ffcf56; color: #4a2a10; border: 1.5px solid #4a3424;
+  border-radius: 999px; padding: 1px 6px;
+}
+
+/* ================= Active Mode Layout ================= */
+.ws-body {
+  position: relative; z-index: 2; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 2px 8px 8px; overflow: hidden;
+}
+.ws-stage-col {
+  display: flex; flex-direction: column; gap: 6px;
+  flex: 1.05; min-height: 0;
+}
+.ws-panel-col {
+  display: flex; flex-direction: column; gap: 6px;
+  flex: 1; min-height: 0;
+}
+
+.ws-prompt {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255, 253, 246, .96);
+  border: 3px solid #4a3424; border-radius: 16px;
+  padding: 6px 8px; box-shadow: 0 3px 0 rgba(122, 82, 42, .45);
+}
+.ws-prompt-pal { width: 42px; height: 42px; flex: none; object-fit: contain; }
+.ws-ptext {
+  flex: 1; min-width: 0; font-size: 13.5px; font-weight: 800;
+  line-height: 1.2; color: #4a2e16;
+}
+.ws-speak {
+  width: 44px; height: 44px; flex: none;
+  border: 2.5px solid #4a3424; border-radius: 12px;
+  background: #ffe8a3; padding: 7px; box-shadow: 0 2px 0 #b88a4a;
+}
+.ws-speak svg { width: 100%; height: 100%; display: block; }
+
+.ws-scene {
+  position: relative; flex: 1; min-height: 170px;
+  background: rgba(255, 251, 241, .88);
+  border: 3px solid #4a3424; border-radius: 18px;
+  box-shadow: inset 0 2px 10px rgba(74, 52, 36, .12), 0 4px 0 rgba(122, 82, 42, .45);
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+}
+.ws-svg { width: 100%; height: 100%; display: block; }
+/* Repair the Bridge: sunlit Berry Meadow brook shows through behind the SVG bridge */
+.ws-scene.ws-scene-bridge {
+  background: #bfe3f2 url(art/workshop-bridge-bg.jpg) center / cover no-repeat;
+}
+.ws-board-choice { gap: 4px; }
+.ws-plank-icon {
+  width: 100%; max-width: 170px; height: 30px; flex: none; display: block;
+  filter: drop-shadow(0 2px 0 rgba(122, 82, 42, .35));
+  pointer-events: none;
+}
+html[data-stage="landscape"] .ws-plank-icon { height: 36px; max-width: 210px; }
+
+/* Ghost-hand first-time demo pill */
+.ws-demo-banner {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 4;
+  background: #4a3424; color: #fff8e6; border-radius: 999px;
+  padding: 4px 12px; font-size: 12px; font-weight: 800; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25); pointer-events: none;
+}
+
+.ws-msg {
+  min-height: 28px; padding: 4px 10px;
+  border-radius: 12px; text-align: center;
+  font-size: 13px; font-weight: 800;
+  background: rgba(255, 253, 246, .92);
+  border: 2px solid #c9a36a; color: #5b3a1d;
+  display: flex; align-items: center; justify-content: center;
+}
+.ws-msg.good { background: #e3f7e7; border-color: #4f9e5e; color: #1f5c2d; }
+.ws-msg.hint { background: #fff3cc; border-color: #d69e2e; color: #6b4506; }
+
+.ws-controls {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  background: rgba(255, 253, 246, .94);
+  border: 3px solid #4a3424; border-radius: 18px;
+  padding: 8px; box-shadow: 0 4px 0 rgba(122, 82, 42, .45);
+}
+
+/* Choice grids (boards, gears, switches, tools) */
+.ws-choices {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; flex: 1; min-height: 0;
+}
+.ws-choices.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.ws-choice {
+  min-height: 52px; padding: 6px;
+  border: 3px solid #6b4728; border-radius: 14px;
+  background: #fffdf6; box-shadow: 0 3px 0 #c9a36a;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 13px; font-weight: 900; color: #4a2a10;
+}
+.ws-choice.sel {
+  background: #ffe28a; border-color: #4a3424;
+  box-shadow: 0 0 0 3px #f59e0b inset, 0 3px 0 #9f6a2a;
+}
+.ws-choice.good { background: #d8f5df; border-color: #2f7d41; }
+.ws-choice.bad  { background: #ffe0db; border-color: #c2412d; }
+.ws-choice.hint-glow {
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px #fde047, 0 3px 0 #b45309;
+}
+
+/* Sequence slots (Bench Plan & Wagon Rescue) */
+.ws-slots { display: flex; gap: 6px; justify-content: center; }
+.ws-slot {
+  flex: 1; min-height: 54px; padding: 4px;
+  border: 3px dashed #9b7348; border-radius: 13px;
+  background: #fff8ea;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  position: relative;
+}
+.ws-slot.full { border-style: solid; border-color: #4a3424; background: #fffdf6; }
+.ws-slot.lit  { background: #ffe58f; border-color: #d97706; }
+.ws-slot.good { background: #d8f5df; border-color: #2f7d41; }
+.ws-slot.bad  { background: #ffe0db; border-color: #c2412d; }
+.ws-slot img  { width: 28px; height: 28px; object-fit: contain; }
+.ws-num {
+  position: absolute; top: 2px; left: 5px; font-size: 11px; font-weight: 900; color: #8c5a2b;
+}
+.ws-sword { font-size: 11px; font-weight: 800; line-height: 1; }
+
+/* Tool Tray */
+.ws-tray {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.ws-tool {
+  min-height: 52px; padding: 4px;
+  border: 2.5px solid #4a3424; border-radius: 13px;
+  background: #fffdf6; box-shadow: 0 3px 0 #c9a36a;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11.5px; font-weight: 800;
+}
+.ws-tool img { width: 28px; height: 28px; object-fit: contain; }
+.ws-tool.used { opacity: .48; background: #efe4d2; }
+.ws-tool.sel  { background: #ffe28a; box-shadow: 0 0 0 2.5px #d97706 inset, 0 3px 0 #9f6a2a; }
+.ws-tool.hint-glow { box-shadow: 0 0 0 3px #fde047, 0 3px 0 #b45309; }
+
+/* Power Switch Board */
+.ws-switches { display: flex; gap: 8px; justify-content: center; flex: 1; align-items: center; }
+.ws-sw {
+  flex: 1; min-height: 76px; padding: 8px 6px;
+  border: 3px solid #4a3424; border-radius: 16px;
+  background: #f2e8d9; box-shadow: 0 4px 0 #a37b4b;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+.ws-sw.on {
+  background: linear-gradient(180deg, #fff4b8 0%, #ffd24d 100%);
+  box-shadow: 0 2px 0 #9f6a2a, 0 0 12px rgba(255, 200, 50, .55);
+}
+.ws-sw-pill {
+  padding: 2px 10px; border-radius: 999px; border: 2px solid #4a3424;
+  font-size: 12px; font-weight: 900; background: #d6c8b6;
+}
+.ws-sw.on .ws-sw-pill { background: #52b768; color: #ffffff; }
+
+/* Action Row */
+.ws-actions { display: flex; gap: 6px; align-items: center; }
+.ws-btn { flex: 1; font-size: 14px; }
+.ws-go {
+  background: linear-gradient(180deg, #88dc8e 0%, #58b963 100%);
+  color: #163b1c; border-color: #265c2e; box-shadow: 0 3px 0 #2f7339;
+}
+.ws-go:disabled { opacity: .45; cursor: not-allowed; }
+.ws-hint-btn { background: #fff3c4; flex: .75; }
+.ws-clear { background: #f8ece0; flex: .7; }
+
+/* ================= Win Celebration Dialog ================= */
+.ws-win-back {
+  position: absolute; inset: 0; z-index: 29;
+  background: rgba(54, 34, 18, .48);
+}
+.ws-win {
+  position: absolute; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(340px, 88%); padding: 16px;
+  border: 4px solid #4a3424; border-radius: 22px;
+  background: #fffdf6; text-align: center;
+  box-shadow: 0 8px 0 #9f6a2a, 0 16px 32px rgba(0, 0, 0, .3);
+}
+.ws-win img { width: 92px; height: 92px; object-fit: contain; display: block; margin: 0 auto 6px; }
+.ws-win h3 { margin: 0 0 4px; font-size: 20px; color: #4a2a10; }
+.ws-win p  { margin: 0 0 12px; font-size: 14px; color: #5c4028; }
+.ws-win-btns { display: flex; flex-direction: column; gap: 8px; }
+.ws-win-btns .ws-btn { width: 100%; }
+
+/* ================= Landscape Layout (1024x640) ================= */
+html[data-stage="landscape"] .ws-top { height: 58px; padding: 6px 14px; gap: 10px; }
+html[data-stage="landscape"] .ws-top-title { font-size: 20px; }
+html[data-stage="landscape"] .ws-hub { padding: 6px 16px 14px; gap: 10px; }
+html[data-stage="landscape"] .ws-hub-pal { width: 72px; height: 72px; }
+html[data-stage="landscape"] .ws-hub-copy h2 { font-size: 21px; }
+html[data-stage="landscape"] .ws-hub-copy p { font-size: 14px; }
+html[data-stage="landscape"] .ws-mode-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+html[data-stage="landscape"] .ws-mode-icon { width: 58px; height: 58px; }
+html[data-stage="landscape"] .ws-mode-name { font-size: 17px; }
+html[data-stage="landscape"] .ws-mode-tag { font-size: 13px; }
+html[data-stage="landscape"] .ws-tier-btn { font-size: 14px; }
+
+html[data-stage="landscape"] .ws-body {
+  flex-direction: row; gap: 14px; padding: 4px 14px 12px;
+}
+html[data-stage="landscape"] .ws-stage-col { flex: 1.3; }
+html[data-stage="landscape"] .ws-panel-col { flex: 1; }
+html[data-stage="landscape"] .ws-ptext { font-size: 16px; }
+html[data-stage="landscape"] .ws-choice { font-size: 15px; }
+html[data-stage="landscape"] .ws-tool { min-height: 62px; font-size: 13px; }
+html[data-stage="landscape"] .ws-tool img { width: 34px; height: 34px; }
+html[data-stage="landscape"] .ws-slot { min-height: 64px; }
+html[data-stage="landscape"] .ws-btn { font-size: 16px; }
+
+/* ================= Animations ================= */
+@keyframes wsSpinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes wsSpinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+@keyframes wsHop     { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes wsShake   { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@keyframes wsMallet  { 0%, 100% { transform: rotate(-28deg); } 50% { transform: rotate(18deg); } }
+@keyframes wsSaw     { 0%, 100% { transform: translateX(-10px); } 50% { transform: translateX(12px); } }
+@keyframes wsWrench  { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+@keyframes wsPulse   { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes wsConfetti { from { transform: translateY(-16px) rotate(0deg); opacity: 1; } to { transform: translateY(300px) rotate(260deg); opacity: 0; } }
+@keyframes wsRoll    { from { transform: translateX(0); } to { transform: translateX(65px); } }
+@keyframes wsHandBob { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(6px, -8px); } }
+
+.ws-gear-cw  { transform-box: fill-box; transform-origin: center; animation: wsSpinCW 3.2s linear infinite; }
+.ws-gear-ccw { transform-box: fill-box; transform-origin: center; animation: wsSpinCCW 3.2s linear infinite; }
+.ws-gear-pop { transform-box: fill-box; transform-origin: center; animation: wsSpinCW .85s ease-out 1; }
+.ws-anim-hop { animation: wsHop .75s ease-in-out infinite; }
+.ws-anim-shake { animation: wsShake .38s ease-in-out 2; }
+.ws-anim-mallet { transform-box: fill-box; transform-origin: 80% 80%; animation: wsMallet .35s ease-in-out 3; }
+.ws-anim-saw { animation: wsSaw .3s ease-in-out 4; }
+.ws-anim-wrench { transform-box: fill-box; transform-origin: 20% 50%; animation: wsWrench .4s ease-in-out 3; }
+.ws-anim-pulse { animation: wsPulse 1s ease-in-out infinite; }
+.ws-anim-roll { animation: wsRoll 1.2s ease-in-out forwards; }
+.ws-confetti rect { animation: wsConfetti 1.6s ease-in forwards; }
+.ws-demo-hand { animation: wsHandBob .8s ease-in-out infinite; }
+
+/* Strict reduced-motion support */
+@media (prefers-reduced-motion: reduce) {
+  #wsDemo, #wsDemo *, #wsDemo *::before, #wsDemo *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
