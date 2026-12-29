@@ -1422,3 +1422,57 @@ html.stage-on[data-stage-wide][data-stage="portrait"] .bases-badge {
     transition: none !important;
   }
 }
+
+/* ===== portrait-stack: phone & iPad portrait, each piece gets its own row =====
+   Order top to bottom: top buttons, question card (visual fully visible), Starlight Derby banner
+   (its own row right under the card), the field (inning call-out on the grass, scoreboard in the
+   bottom-right corner clear of the batter), answer cards. The Pal speech bubble repeats the words
+   already on the question card (or the result banner), so it is hidden in portrait.
+   --bbp-derby is the Derby banner row height (set by baseball.js, 0 when there is no banner). */
+html.stage-on[data-stage-wide][data-stage="portrait"] #friendBubble { display: none !important; }
+
+@media (orientation: portrait) {
+  html.stage-on[data-stage-wide][data-stage="portrait"] .sl-game-banner.st-game-banner.sl-slugger {
+    top: calc(var(--bbw-topH, 240px) + 6px) !important;
+    bottom: auto !important;
+    left: 50%; right: auto; transform: translateX(-50%);
+    max-width: 94%; box-sizing: border-box;
+    white-space: normal; text-align: center; line-height: 1.2;
+    padding: 3px 12px; font-size: 15px;
+  }
+}
+
+/* Scoreboard: bottom-right corner of the field, just above the answer cards (the batter stands centre-left). */
+html.stage-on[data-stage-wide][data-stage="portrait"] #game > .sboard {
+  left: auto; right: 8px;
+  bottom: calc(var(--bbw-cardsH, 180px) + 12px); top: auto;
+  max-width: 46%;
+}
+
+/* Inning call-out and hit / home-run banners: centred on the visible field, in the grass band
+   between the question card (and Derby banner row) and the pitcher. JS sets --bbp-banTop in park px. */
+html.stage-on[data-stage-wide][data-stage="portrait"] #park > #banner {
+  left: var(--bbp-banL, 0px); right: auto; width: var(--bbp-banW, 100%);
+  top: var(--bbp-banTop, 36%);
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] #park > #banner span { font-size: calc(var(--u) * 5.2); }
+html.stage-on[data-stage-wide][data-stage="portrait"] #park > #banner.hr span { font-size: calc(var(--u) * 6.6); }
+html.stage-on[data-stage-wide][data-stage="portrait"] #park > .bases-badge {
+  left: calc(var(--bbp-banL, 0px) + var(--bbp-banW, 100%) / 2);
+  top: calc(var(--bbp-banTop, 36%) + var(--u, 8px) * 7);
+}
+
+/* portrait-stack: the hit / bonus tag and the hint stay inside the question card (they used to hang
+   below it, where the Starlight Derby banner now has its own row). */
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .swingtag.on {
+  position: static; left: auto; top: auto; transform: none; margin: 6px auto 0;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .bb-hint {
+  position: static; left: auto; top: auto; transform: none; margin: 6px auto 0;
+}
+
+/* portrait-stack: keep long question titles clear of the speaker button (padding was 52px, the button is --t wide). */
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt {
+  padding-right: calc(var(--t, 60px) + 12px);
+  box-sizing: border-box;
+}

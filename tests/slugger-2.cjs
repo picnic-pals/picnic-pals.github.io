@@ -219,6 +219,114 @@ async function waitReady(page) {
     const savedAfter = await page.evaluate(() => Arcade.Store.active().name);
     assert.equal(savedAfter, savedBefore, 'Active player profile must persist across reload');
 
+
+    // 10. Portrait overlap check: phone and iPad portrait, day and Starlight, with a picture / number-line question.
+    //     Question card, speaker, speech bubble, Derby banner, inning call-out, scoreboard, batter and answers
+    //     must each keep their own space, and nothing may spill sideways.
+    {
+      const hits = (a, b) => !!a && !!b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          // Earlier checks move this player on to reading questions, so start the overlap checks with a fresh player.
+          await page.goto(BASE + 'index.html');
+          await page.evaluate(() => {
+            const S = Arcade.Store;
+            const p = S.add('PortraitCheck', 'strawberry');
+            p.age = 6;
+            p.storySecrets = {};
+            ['meadow', 'lagoon', 'hills', 'woods', 'peaks', 'bay', 'caves'].forEach(w => { p.storySecrets[w] = { charm: true }; });
+            S.setActive(p.id);
+            S.save();
+          });
+      const portraitVps = [{ width: 390, height: 844 }, { width: 430, height: 932 }, { width: 768, height: 1024 }, { width: 820, height: 1180 }];
+      for (const vp of portraitVps) {
+        for (const star of ['day', 'slugger']) {
+          const label = vp.width + 'x' + vp.height + ' ' + (star === 'day' ? 'day' : 'starlight');
+          await page.setViewportSize(vp);
+          const id = await page.evaluate(() => Arcade.Store.active().id);
+          await page.evaluate(([id, star]) => {
+            if (star === 'day') sessionStorage.removeItem('pp.starlightTrip');
+            else sessionStorage.setItem('pp.starlightTrip', JSON.stringify({ stop: 'slugger', playerId: id, done: false }));
+          }, [id, star]);
+          const hasVisual = () => page.evaluate(() => {
+            const pic = document.getElementById('qPic');
+            return !!pic && pic.classList.contains('on') && pic.getBoundingClientRect().height > 8 && pic.children.length > 0;
+          });
+          let visual = false;
+          for (let attempt = 0; attempt < 6 && !visual; attempt++) {
+            await page.goto(BASE + 'games/baseball/index.html?mode=solo&nointro=1' + (star === 'day' ? '' : '&starlight=slugger'));
+            await waitReady(page);
+            await page.evaluate(() => { window.__bb.speed = 10; });
+            for (let q = 0; q < 10 && !visual; q++) {
+              await page.waitForTimeout(350);
+              visual = await hasVisual();
+              if (visual) break;
+              // answer this pitch and wait for the next question
+              const ri = await page.evaluate(() => { window.__bb.G.forceBonus = false; return window.__bb.right(); });
+              if (ri < 0) break;
+              await page.evaluate(i => { const c = document.querySelectorAll('.bcard')[i]; if (c) c.click(); }, ri);
+              try { await page.waitForFunction(() => window.__bb.ready(), null, { timeout: 15000 }); } catch (e) { break; }
+            }
+          }
+          assert.equal(visual, true, 'Could not get a question with a visual at ' + label);
+          const m = await page.evaluate(() => {
+            const vis = el => {
+              if (!el || el.hidden) return false;
+              const cs = getComputedStyle(el);
+              if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+              const b = el.getBoundingClientRect();
+              return b.width > 1 && b.height > 1;
+            };
+            const box = el => { const b = el.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; };
+            const pick = sel => { const el = document.querySelector(sel); return vis(el) ? box(el) : null; };
+            const bannerEl = document.getElementById('banner');
+            const bannerSpan = bannerEl && bannerEl.querySelector('span');
+            // text glyph boxes of the question title (the element box spans the full card width)
+            const txt = document.getElementById('qTxt'), glyphs = [];
+            const walk = document.createTreeWalker(txt, NodeFilter.SHOW_TEXT);
+            while (walk.nextNode()) {
+              if (!walk.currentNode.textContent.trim()) continue;
+              const rg = document.createRange(); rg.selectNodeContents(walk.currentNode);
+              for (const r of rg.getClientRects()) if (r.width > 0) glyphs.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+            }
+            const pic = document.getElementById('qPic');
+            return {
+              stage: document.documentElement.dataset.stage,
+              sign: pick('#sign'), speak: pick('#speakBtn'), glyphs,
+              pic: vis(pic) && pic.classList.contains('on') ? box(pic) : null,
+              bubble: pick('#friendBubble'), derby: pick('.sl-game-banner.sl-slugger'),
+              callout: vis(bannerEl) && bannerEl.classList.contains('on') ? box(bannerSpan || bannerEl) : null,
+              calloutText: bannerEl ? bannerEl.textContent : '',
+              board: pick('#sboard'), batter: pick('#batterG'), cards: pick('#cards'),
+              scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), innerW: window.innerWidth
+            };
+          });
+          assert.equal(m.stage, 'portrait', 'Expected portrait stage at ' + label);
+          assert.ok(m.sign && m.pic, 'Question card and its visual must be visible at ' + label);
+          assert.ok(m.pic.bottom <= m.sign.bottom + 1 && m.pic.top >= m.sign.top - 1, 'Question visual must sit fully inside the question card at ' + label);
+          if (star !== 'day') assert.ok(m.derby, 'Starlight Derby banner must be visible at ' + label);
+          for (const [name, b] of [['speech bubble', m.bubble], ['Derby banner', m.derby], ['inning call-out', m.callout]])
+            assert.ok(!hits(b, m.sign), name + ' overlaps the question card at ' + label);
+          assert.ok(!hits(m.board, m.batter), 'Scoreboard overlaps the batter at ' + label);
+          assert.ok(!hits(m.board, m.cards), 'Scoreboard overlaps the answer buttons at ' + label);
+          assert.ok(!hits(m.sign, m.cards), 'Question card overlaps the answer buttons at ' + label);
+          for (const g of m.glyphs) assert.ok(!hits(g, m.speak), 'Question title runs under the speaker button at ' + label);
+          const pairs = [
+            ['speech bubble', m.bubble, 'Derby banner', m.derby], ['speech bubble', m.bubble, 'inning call-out', m.callout],
+            ['speech bubble', m.bubble, 'scoreboard', m.board], ['speech bubble', m.bubble, 'batter', m.batter], ['speech bubble', m.bubble, 'answers', m.cards],
+            ['Derby banner', m.derby, 'inning call-out', m.callout], ['Derby banner', m.derby, 'scoreboard', m.board],
+            ['Derby banner', m.derby, 'batter', m.batter], ['Derby banner', m.derby, 'answers', m.cards],
+            ['inning call-out', m.callout, 'scoreboard', m.board], ['inning call-out', m.callout, 'batter', m.batter], ['inning call-out', m.callout, 'answers', m.cards],
+            ['batter', m.batter, 'answers', m.cards], ['scoreboard', m.board, 'question card', m.sign]
+          ];
+          for (const [an, a, bn, b] of pairs) assert.ok(!hits(a, b), an + ' overlaps the ' + bn + ' at ' + label + ' ' + JSON.stringify({ a, b, sign: m.sign, callout: m.calloutText, batter: m.batter, cards: m.cards }));
+          assert.ok(m.scrollW <= m.innerW + 1, 'Horizontal overflow at ' + label + ' (' + m.scrollW + ' > ' + m.innerW + ')');
+          for (const [name, b] of [['question card', m.sign], ['scoreboard', m.board], ['answers', m.cards], ['Derby banner', m.derby]])
+            if (b) assert.ok(b.left >= -1 && b.right <= vp.width + 1, name + ' spills past the screen edge at ' + label);
+          console.log('portrait overlap ok: ' + label + ' callout="' + m.calloutText + '"');
+        }
+      }
+      await page.evaluate(() => sessionStorage.removeItem('pp.starlightTrip'));
+    }
+
     assert.deepEqual(errors, [], 'Unexpected console/page errors: ' + errors.join('; '));
     console.log('Snack Slugger 2.0 checks passed');
   } finally {

@@ -1532,6 +1532,24 @@
     for (px = hi; px >= lo; px--) { sign.style.setProperty('--qfs', px + 'px'); if (fits()) return; }
     sign.classList.add('grow');   // still too long at the smallest readable size: the card grows downward over the field
   }
+  // portrait-stack: put #banner (inning call-out, hit banners) on the visible field, centred horizontally,
+  // in the grass between the top of the field band (y0P) and the pitcher's head.
+  function portraitBanner(game, park, sP, y0P) {
+    var kP = (parseFloat(sP.width) || 0) / 1360; if (!(kP > 0)) return;
+    var left = parseFloat(sP.left) || 0, top = parseFloat(sP.top) || 0;
+    var visL = Math.max(0, -left), visR = Math.min(parseFloat(sP.width), game.offsetWidth - left);
+    var bandTop = y0P - top;                       // top of the visible field band, in park px
+    var pitcher = $('#pitcherG'), headY = null;
+    if (pitcher) { var pr = pitcher.getBoundingClientRect(), kr = park.getBoundingClientRect(), sc = wideScale();
+      if (pr.height > 0) headY = (pr.top - kr.top) / sc; }
+    var u = Math.min(parseFloat(sP.width), parseFloat(sP.height) * 16 / 9) / 100 || 8;
+    var bh = u * 6.2;                               // banner text height in park px
+    var y = bandTop + 6;
+    if (headY !== null && headY - bandTop > bh + 10) y = bandTop + (headY - bandTop - bh) / 2;
+    park.style.setProperty('--bbp-banL', visL + 'px');
+    park.style.setProperty('--bbp-banW', Math.max(80, visR - visL) + 'px');
+    park.style.setProperty('--bbp-banTop', Math.max(0, y) + 'px');
+  }
   function wideFit() {
     if (wGuard) return; wGuard = true;
     try {
@@ -1549,11 +1567,16 @@
         var barBP = topP ? topP.offsetHeight : 150;
         document.documentElement.style.setProperty('--bbw-cardsH', cardsH + 'px');
         document.documentElement.style.setProperty('--bbw-topH', barBP + 'px');
-        var y0P = barBP + 4, y1P = HP - (readP ? 0 : cardsH + 22);
+        // portrait-stack: keep a row under the question card for the Starlight Derby banner
+        var derby = document.querySelector('.sl-game-banner.sl-slugger'), derbyH = 0;
+        if (derby && !readP) { var dr = derby.getBoundingClientRect(); if (dr.height > 0 && getComputedStyle(derby).display !== 'none') derbyH = derby.offsetHeight + 12; }
+        document.documentElement.style.setProperty('--bbp-derby', derbyH + 'px');
+        var y0P = barBP + 4 + derbyH, y1P = HP - (readP ? 0 : cardsH + 22);
         var kP = Math.min(WP / 780, Math.max(140, y1P - y0P) / 450); if (!(kP > 0)) return;
         var cyP = (y0P + y1P) / 2, sP = park.style;
         sP.width = (1360 * kP) + 'px'; sP.height = (765 * kP) + 'px';
         sP.left = (WP / 2 - (800 - 120) * kP) + 'px'; sP.top = (cyP - (515 - 66) * kP) + 'px';
+        portraitBanner(game, park, sP, y0P);
         return;
       }
       document.documentElement.classList.add('bbw-on');
@@ -1578,6 +1601,10 @@
   window.__bbWideFit = wideFit;
   window.addEventListener('resize', function () { wideFit(); setTimeout(wideFit, 60); });
   wideFit(); setTimeout(wideFit, 300);
+  // portrait-stack: the question card grows when the hit / bonus tag or a visual appears, and the Starlight
+  // Derby banner arrives after load; refit so the banner row and the field follow the card's bottom edge.
+  if (window.ResizeObserver) { var pTop = $('#game .top'); if (pTop) new ResizeObserver(function () { if (portraitOn()) wideFit(); }).observe(pTop); }
+  if (window.MutationObserver) new MutationObserver(function () { if (portraitOn()) wideFit(); }).observe(document.body, { childList: true });
   // design1: keep the friend's speech bubble above the answer cards in landscape (baseball.css uses --bbCardsTop)
   (function () { var cs = document.getElementById('cards'); if (!cs) return;
     function upd() { var t = cs.getBoundingClientRect().top; if (t > 0) document.documentElement.style.setProperty('--bbCardsTop', Math.round(t) + 'px'); } fitCards();
