@@ -246,9 +246,21 @@
     if (!f) return null;
     var r = f.getBoundingClientRect();
     if (!r.width) return null;
-    var w = r.width / sc, hh = r.height / sc;
-    return { l: (r.left - rr.left) / sc - 4, r: (r.right - rr.left) / sc + 4,
-      t: (r.top - rr.top) / sc - 6, b: (r.top - rr.top) / sc + hh * .92, cx: (r.left + r.width / 2 - rr.left) / sc, w: w };
+    var l = (r.left - rr.left) / sc - 6;
+    var ri = (r.right - rr.left) / sc + 6;
+    var t = (r.top - rr.top) / sc - 8;
+    var b = (r.bottom - rr.top) / sc + 4;
+    var wand = root.querySelector('.wand');
+    if (wand) {
+      var wr = wand.getBoundingClientRect();
+      if (wr.width && wr.height) {
+        l = Math.min(l, (wr.left - rr.left) / sc - 6);
+        ri = Math.max(ri, (wr.right - rr.left) / sc + 6);
+        t = Math.min(t, (wr.top - rr.top) / sc - 8);
+        b = Math.max(b, (wr.bottom - rr.top) / sc + 4);
+      }
+    }
+    return { l: l, r: ri, t: t, b: b, cx: (l + ri) / 2, w: ri - l };
   }
   function clearFace(items, face, W) {
     if (!face) return;
