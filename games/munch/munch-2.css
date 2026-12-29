@@ -1,0 +1,719 @@
+/* Number Munch 2.0: Berry Meadow Picnic, Free Play and two-player only. */
+html.munch2 body.munch2 .stage-scale {
+  left: 0 !important;
+  top: 0 !important;
+  width: var(--m2-stage-w) !important;
+  height: var(--m2-stage-h) !important;
+}
+html.munch2 body.munch2 .stage-frame {
+  background: #a9c96c !important;
+}
+html.munch2 body.munch2.m2-night .stage-frame {
+  background: #302d59 !important;
+}
+html.munch2 body.munch2 .stage-frame::before, html.munch2 body.munch2 .stage-frame::after, html.munch2 body.munch2::before, html.munch2 body.munch2::after {
+  display: none !important;
+  content: none !important;
+}
+html.munch2 body.munch2 #game#game.screen.on {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(126px, auto) minmax(0, 1fr) minmax(230px, 27%);
+  grid-template-rows: auto 38px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top top top"
+    "combo keys timer"
+    "board board board"
+    "bottom bottom bottom";
+  gap: 8px 12px;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)) !important;
+  margin: 0 !important;
+  background: transparent !important;
+  overflow: hidden !important;
+  isolation: isolate;
+  --m2-btn: 54px;
+  color: #34243f;
+}
+html body.munch2 #game#game::before, html body.munch2 #game#game::after { display: none !important; content: none !important; }
+html body.munch2 #game#game .m2-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #bcd98b; }
+html body.munch2 #game#game.screen > .top { grid-area: top; }
+html body.munch2 #game#game #timer { grid-area: timer; }
+html body.munch2 #game#game #boardWrap { grid-area: board; }
+html body.munch2 #game#game .bottom { grid-area: bottom; }
+html body.munch2 #game#game #m2Combo { grid-area: combo; }
+html body.munch2 #game#game #keys, html body.munch2 #game#game #touchHint, html body.munch2 #game#game #padKeys { grid-area: keys; }
+
+html body.munch2 #game#game .m2-bg { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; opacity: 0; transition: opacity .35s ease; }
+html body.munch2 #game#game .m2-bg.on { opacity: 1; }
+html body.munch2 #game#game .m2-tint { position: absolute; inset: 0; opacity: 0; transition: opacity .35s ease; }
+html body.munch2 #game#game .m2-sky { display: none; }
+
+html body.munch2 #game#game .top {
+  display: grid !important;
+  grid-template-columns: var(--m2-btn) minmax(0, 1fr) auto var(--m2-btn);
+  grid-template-rows: auto;
+  align-items: center;
+  gap: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  width: 100% !important;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 30;
+}
+html body.munch2 #game#game #homeBtn, html body.munch2 #game#game #moreBtn, html body.munch2 #game#game #m2Toggle, html body.munch2 #game#game #speakBtn {
+  box-sizing: border-box !important;
+  flex: none !important;
+  margin: 0 !important;
+  width: var(--m2-btn) !important;
+  height: var(--m2-btn) !important;
+  min-width: var(--m2-btn) !important;
+  min-height: var(--m2-btn) !important;
+  max-width: 100%;
+  max-height: 100%;
+}
+html body.munch2 #game#game #homeBtn { grid-column: 1; grid-row: 1; }
+html body.munch2 #game#game #rule { grid-column: 2; grid-row: 1; }
+html body.munch2 #game#game #m2Toggle { grid-column: 3; grid-row: 1; }
+html body.munch2 #game#game .more-wrap { grid-column: 4; grid-row: 1; display: block !important; margin: 0 !important; position: relative; }
+html body.munch2 #game#game #moreBtn, html body.munch2 #game#game #m2Toggle {
+  background: #fffaf0 !important;
+  border: 2px solid #fff !important;
+  box-shadow: 0 3px 0 #c9828c99, 0 5px 12px #30203025 !important;
+}
+html body.munch2 #game#game #m2Toggle {
+  width: auto !important;
+  min-width: var(--m2-btn) !important;
+  padding: 0 12px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 999px;
+  color: #34243f;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+html body.munch2 #game#game #m2Toggle svg { width: 24px; height: 24px; flex: none; }
+html body.munch2 #game#game #m2Toggle:focus-visible { outline: 3px solid #754b9c; outline-offset: 2px; }
+html body.munch2 #game#game .more-tray { z-index: 50; background: #fffaf0; max-height: calc(var(--m2-stage-h, 640px) - 90px); overflow-y: auto; }
+
+html body.munch2 #game#game #rule {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 8px !important;
+  min-width: 0;
+  min-height: 62px !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 6px 8px 6px 18px !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  background: #fffaf0 !important;
+  border: 2px solid #fff !important;
+  border-radius: 22px !important;
+  color: #34243f !important;
+  box-shadow: 0 4px 0 #c9828c88, 0 8px 20px #30203030 !important;
+  overflow: visible !important;
+  animation: none !important;
+}
+html body.munch2 #game#game #ruleTxt {
+  flex: 1;
+  min-width: 0;
+  font-size: 26px;
+  line-height: 1.18 !important;
+  color: #34243f !important;
+  font-weight: 800 !important;
+  text-align: left;
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+html body.munch2 #game#game #ruleTxt .hint { color: #51405f !important; font-size: 15px !important; line-height: 1.2; margin-top: 2px; }
+html body.munch2 #game#game #ruleTxt .rule-pic { max-width: 100%; }
+
+html body.munch2 #game#game #timer {
+  display: flex;
+  align-items: center;
+  gap: 7px !important;
+  height: 36px !important;
+  min-height: 0 !important;
+  max-height: 36px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 3px 10px !important;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 18px;
+  background: rgba(255,250,236,.95) !important;
+  box-shadow: 0 2px 8px #30203025;
+  align-self: center;
+  justify-self: end;
+  z-index: 4;
+}
+html body.munch2 #game#game #timer .track { flex: 1; height: 11px !important; min-width: 0; box-shadow: none !important; background: #eee3d3 !important; }
+html body.munch2 #game#game #timer .clock { display: flex; align-items: center; }
+html body.munch2 #game#game #timer .clock img, html body.munch2 #game#game #timer .clock svg { width: 20px !important; height: 20px !important; }
+html body.munch2 #game#game #timerTxt { font-size: 16px !important; line-height: 1 !important; min-width: 40px !important; color: #34243f !important; font-weight: 800; }
+
+html body.munch2 #game#game #m2Combo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  justify-self: start;
+  align-self: center;
+  box-sizing: border-box;
+  min-width: 112px;
+  height: 34px;
+  padding: 2px 12px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(255,250,236,.96);
+  color: #5b3154;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px #30203025;
+  pointer-events: none;
+  z-index: 4;
+}
+html body.munch2 #game#game #m2Combo svg { width: 23px; height: 23px; flex: none; }
+html body.munch2 #game#game #m2Combo.m2-high { background: #fff0b8; border-color: #fff9dc; }
+html body.munch2 #game#game #m2Combo.m2-pop { animation: m2-pop .4s ease-out; }
+
+html body.munch2 #game#game #keys, html body.munch2 #game#game #touchHint, html body.munch2 #game#game #padKeys {
+  position: static !important;
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: 36px;
+  inset: auto;
+  margin: 0 !important;
+  padding: 2px 12px !important;
+  box-sizing: border-box;
+  justify-self: center;
+  align-self: center;
+  background: rgba(255,250,236,.94);
+  border: 1px solid #fff;
+  border-radius: 18px;
+  color: #34243f !important;
+  font-size: 13px !important;
+  line-height: 1.1 !important;
+  white-space: nowrap;
+  z-index: 3;
+}
+html body.munch2 #game#game #keys .grp { display: flex !important; gap: 5px !important; align-items: center; }
+html body.munch2 #game#game #keys .arrows { display: flex !important; gap: 3px !important; }
+html body.munch2 #game#game #keys kbd {
+  display: inline-grid !important;
+  place-items: center;
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  min-height: 0 !important;
+  font-size: 12px !important;
+  padding: 0 3px !important;
+  line-height: 1 !important;
+  color: #403052 !important;
+  box-shadow: inset 0 0 0 1px #cdbdab !important;
+}
+html body.munch2 #game#game #keys kbd.wide { width: auto !important; padding: 0 6px !important; }
+
+html body.munch2 #game#game #boardWrap {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 5px !important;
+  box-sizing: border-box;
+  overflow: visible !important;
+  animation: none !important;
+  z-index: 1;
+}
+html body.munch2 #game#game #board { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+html body.munch2 #game#game #board .cell {
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  background: linear-gradient(145deg, rgba(255,252,238,.62), rgba(255,246,225,.50)) !important;
+  border: 2px solid rgba(255,255,250,.95) !important;
+  border-radius: clamp(12px, calc(var(--cs) * .22), 24px) !important;
+  box-shadow: 0 3px 0 rgba(157,85,90,.25), 0 4px 10px rgba(110,65,45,.12), inset 0 1px 0 #fff !important;
+  color: #34243f !important;
+  animation: none !important;
+  animation-delay: 0ms !important;
+  transition: transform .12s, background .25s, box-shadow .25s;
+}
+html body.munch2 #game#game #board .cell .lbl { color: #30213c !important; }
+html body.munch2 #game#game #board .cell:has(.st-eq) > .lbl {
+  position: absolute !important;
+  inset: 3px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: none !important;
+  transition: none !important;
+  overflow: visible !important;
+  box-sizing: border-box;
+}
+html body.munch2 #game#game #board .cell .st-eq {
+  display: block;
+  flex: none;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: var(--m2-eq, 24px) !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  color: #30213c !important;
+  text-shadow: 0 1px 0 #fffaf0cc !important;
+  padding: 0;
+  margin: 0;
+}
+html body.munch2 #game#game #board .cell.here {
+  background: rgba(255,247,211,.9) !important;
+  border-color: #fff !important;
+  box-shadow: 0 0 0 3px #c95c80, 0 4px 10px #71404a44 !important;
+  z-index: 2;
+}
+html body.munch2 #game#game #board .cell.here:has(.st-eq) > .lbl {
+  top: 2px !important;
+  bottom: auto !important;
+  height: 35% !important;
+}
+html body.munch2 #game#game #board .cell.own.p1 { background: rgba(240,247,255,.75) !important; border-color: #438fde !important; box-shadow: inset 0 -4px 0 #438fdec0, 0 3px 8px #30203020 !important; }
+html body.munch2 #game#game #board .cell.own.p2 { background: rgba(255,243,230,.78) !important; border-color: #e78b42 !important; box-shadow: inset 0 -4px 0 #e78b42c0, 0 3px 8px #30203020 !important; }
+html body.munch2 #game#game #board .cell.own.here { box-shadow: 0 0 0 3px #814b9b, 0 4px 10px #71404a44 !important; }
+html body.munch2 #game#game #board .cell .tagdot { right: 3px; top: auto; bottom: 3px; width: 18px; height: 18px; font-size: 11px; }
+html body.munch2 #game#game #board .cell.here .tagdot { display: none; }
+html body.munch2 #game#game #board .cell.tried {
+  background: rgba(241,234,244,.86) !important;
+  border-style: dashed !important;
+  border-color: #b8a8c4 !important;
+  color: #51405f !important;
+}
+html body.munch2 #game#game #board .cell.tried .st-eq { color: #55435f !important; }
+html body.munch2 #game#game #board .cell.nudge {
+  border-color: #fff8cf !important;
+  box-shadow: 0 0 0 3px #f0b936, 0 0 12px 3px #ffe58acc !important;
+  animation: m2-glow 1.2s ease-in-out infinite alternate !important;
+  z-index: 3;
+}
+html body.munch2 #game#game #board .cell.eaten, html body.munch2 #game#game #board .cell.eaten.here {
+  background: rgba(255,250,235,.20) !important;
+  border-color: rgba(255,255,245,.65) !important;
+  border-style: dashed !important;
+  box-shadow: none !important;
+}
+html body.munch2 #game#game #board .cell.eaten.here { box-shadow: 0 0 0 3px #c95c80 !important; border-style: solid !important; background: rgba(255,247,211,.65) !important; }
+html body.munch2 #game#game #board .cell .crumb { display: grid; place-items: center; overflow: visible; }
+html body.munch2 #game#game #board .cell .crumb .m2-flower { width: calc(var(--cs) * .38); height: calc(var(--cs) * .38); display: block; filter: drop-shadow(0 1px 1px #5b3b3033); animation: m2-bloom .45s ease-out both; }
+html body.munch2 #game#game #board .cell.here .crumb { place-items: start center; padding-top: 3%; box-sizing: border-box; }
+html body.munch2 #game#game #board .cell.here .crumb .m2-flower { width: calc(var(--cs) * .28); height: calc(var(--cs) * .28); }
+html body.munch2 #game#game #board .cell.m2-wobble { animation: m2-wobble .55s ease-in-out !important; }
+html body.munch2 #game#game #board .cell:has(.why):has(.st-eq) > .lbl { top: 2px !important; bottom: auto !important; height: 48% !important; }
+html body.munch2 #game#game #board .cell .why { color: #4c365d; background: #fffaf0f5; white-space: normal; }
+
+html body.munch2 #game#game #board .actor.p1 .holder, html body.munch2 #game#game #board .actor.p2 .holder {
+  left: 12% !important;
+  right: 12% !important;
+  width: 76% !important;
+  top: 36% !important;
+  bottom: auto !important;
+  height: 64% !important;
+  transform-origin: 50% 90%;
+}
+html body.munch2 #game#game #board .actor .holder > * { width: 100%; height: 100%; object-fit: contain; }
+html body.munch2 #game#game #board .actor.m2-chomp .holder { animation: m2-chomp .55s cubic-bezier(.3,.7,.4,1) both; }
+html body.munch2 #game#game #board .actor.m2-dance .holder { animation: m2-dance .43s ease-in-out 2 both; }
+html body.munch2 #game#game #board .actor.m2-miss .holder { animation: m2-soft .6s ease-in-out both; }
+
+html body.munch2 #game#game .bottom {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) minmax(150px, auto);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "hearts bubble munch";
+  align-items: stretch !important;
+  gap: 12px !important;
+  height: 64px !important;
+  min-height: 64px !important;
+  max-height: 64px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  position: relative;
+  z-index: 4;
+}
+html body.munch2 #game#game #hearts, html body.munch2 #game#game #bubble {
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  background: rgba(255,250,236,.96) !important;
+  border: 2px solid #fff !important;
+  border-radius: 20px !important;
+  box-shadow: 0 3px 0 #c9828c88, 0 6px 16px #30203030 !important;
+  color: #34243f !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+}
+html body.munch2 #game#game #hearts {
+  grid-area: hearts;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 3px 10px !important;
+  width: auto !important;
+}
+html body.munch2 #game#game #hearts.gentle { display: none !important; }
+html body.munch2 #game#game #hearts svg { width: 29px !important; height: 29px !important; flex: none; }
+html body.munch2 #game#game #hearts .freetry { line-height: 1 !important; margin: 0 !important; width: 23px; }
+html body.munch2 #game#game #hearts .freetry img, html body.munch2 #game#game #hearts .freetry svg.pp-icon { width: 22px !important; height: 22px !important; }
+html body.munch2 #game#game #hearts.score { font-size: 17px !important; white-space: nowrap; }
+html body.munch2 #game#game #bubble {
+  grid-area: bubble;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 9px !important;
+  padding: 3px 12px 3px 8px !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  animation: none !important;
+  font-size: 19px !important;
+}
+html body.munch2 #game#game #bubble .bfriend {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex: none !important;
+}
+html body.munch2 #game#game #bubble .chip {
+  flex: 0 1 auto !important;
+  max-width: 45%;
+  font-size: 13px !important;
+  line-height: 1.15 !important;
+  padding: 4px 9px !important;
+  color: #403052 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+html body.munch2 #game#game #bubbleMsg {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: 100% !important;
+  font-size: var(--m2-msg, 19px) !important;
+  line-height: 1.15 !important;
+  color: #34243f !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: break-word;
+  text-overflow: clip !important;
+  -webkit-line-clamp: unset !important;
+  display: block !important;
+}
+html body.munch2 #game#game #munchBtn {
+  grid-area: munch;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 140px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 18px !important;
+  justify-content: center;
+  font-size: 26px !important;
+  line-height: 1 !important;
+  border: 2px solid #fff6df !important;
+  border-radius: 999px;
+  background: linear-gradient(#ffc58b, #ffa05c) !important;
+  box-shadow: 0 4px 0 #b85e2c, 0 7px 16px #30203040 !important;
+  z-index: 4;
+}
+html body.munch2 #game#game #munchBtn, html body.munch2 #game#game #munchBtn * { color: #3c2416 !important; text-shadow: none !important; }
+html body.munch2 #game#game #munchBtn:active, html body.munch2 #game#game #munchBtn.pressed { transform: translateY(3px); }
+html body.munch2 #game#game:has(#hearts.gentle) .bottom { grid-template-columns: minmax(0, 1fr) minmax(150px, auto); grid-template-areas: "bubble munch"; }
+
+html body.munch2.two #game#game #rule { padding-top: 4px !important; padding-bottom: 4px !important; }
+html body.munch2.two #game#game #ruleTxt { display: grid !important; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px !important; font-size: 17px !important; }
+html body.munch2 #game#game .prule { min-width: 0; flex-wrap: wrap; gap: 4px; padding: 3px 6px; }
+html body.munch2 #game#game .prule .mini { width: 26px; height: 26px; }
+html body.munch2 #game#game .prule .who { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+html body.munch2 #game#game .prule .rt { flex: 1 1 100%; }
+
+/* Portrait */
+html.munch2 body.munch2.m2-portrait #game#game.screen.on {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 30px minmax(0, 1fr) auto;
+  grid-template-areas: "top" "timer" "board" "bottom";
+  gap: 7px;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+  --m2-btn: 46px;
+}
+html.munch2 body.munch2.m2-portrait #game#game .top {
+  grid-template-columns: var(--m2-btn) minmax(0,1fr) auto var(--m2-btn);
+  grid-template-rows: var(--m2-btn) auto;
+  gap: 7px 8px !important;
+}
+html.munch2 body.munch2.m2-portrait #game#game #rule { grid-column: 1 / -1; grid-row: 2; min-height: 58px !important; padding: 6px 8px 6px 12px !important; border-radius: 20px !important; }
+html.munch2 body.munch2.m2-portrait #game#game #ruleTxt { font-size: 20px; }
+html.munch2 body.munch2.m2-portrait #game#game #speakBtn { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
+html.munch2 body.munch2.m2-portrait #game#game #m2Combo {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  height: 34px;
+  min-width: 0;
+  padding: 2px 9px;
+  font-size: 14px;
+}
+html.munch2 body.munch2.m2-portrait #game#game #m2Toggle { padding: 0 9px !important; font-size: 13px; }
+html.munch2 body.munch2.m2-portrait #game#game #timer { height: 30px !important; max-height: 30px !important; padding: 2px 9px !important; }
+html.munch2 body.munch2.m2-portrait #game#game #timerTxt { font-size: 14px !important; }
+html.munch2 body.munch2.m2-portrait #game#game #keys, html.munch2 body.munch2.m2-portrait #game#game #touchHint, html.munch2 body.munch2.m2-portrait #game#game #padKeys { display: none !important; }
+html.munch2 body.munch2.m2-portrait #game#game .bottom {
+  grid-template-columns: minmax(0,1fr) minmax(128px, .72fr);
+  grid-template-rows: 54px 68px;
+  grid-template-areas: "hearts munch" "bubble bubble";
+  height: 130px !important;
+  min-height: 130px !important;
+  max-height: 130px !important;
+  gap: 8px !important;
+}
+html.munch2 body.munch2.m2-portrait #game#game #hearts svg { width: 25px !important; height: 25px !important; }
+html.munch2 body.munch2.m2-portrait #game#game #munchBtn { min-width: 0 !important; font-size: 24px !important; padding: 0 8px !important; }
+html.munch2 body.munch2.m2-portrait #game#game:has(#hearts.gentle) .bottom { grid-template-columns: minmax(0,1fr) minmax(128px,.72fr); grid-template-areas: ". munch" "bubble bubble"; }
+html.munch2 body.munch2.m2-portrait #game#game #bubble {
+  display: grid !important;
+  grid-template-columns: 36px minmax(0,1fr);
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 1px 7px !important;
+  padding: 4px 9px 4px 6px !important;
+}
+html.munch2 body.munch2.m2-portrait #game#game #bubble .bfriend { grid-column: 1; grid-row: 1 / span 2; width: 36px !important; height: 36px !important; min-width: 36px !important; }
+html.munch2 body.munch2.m2-portrait #game#game #bubble .chip { grid-column: 2; grid-row: 1; justify-self: start; max-width: 100%; font-size: 11px !important; padding: 1px 7px !important; text-align: left; }
+html.munch2 body.munch2.m2-portrait #game#game #bubbleMsg { grid-column: 2; grid-row: 2; align-self: center; font-size: var(--m2-msg, 16px) !important; }
+
+/* Wider portrait tablets */
+html.munch2 body.munch2.m2-portrait.m2-tablet #game#game.screen.on { --m2-btn: 48px; padding-left: 18px !important; padding-right: 18px !important; gap: 9px; }
+html.munch2 body.munch2.m2-portrait.m2-tablet #game#game #ruleTxt { font-size: 23px; }
+
+/* Short landscape phones: keep the board centered on the blanket. */
+html.munch2 body.munch2.m2-short #game#game.screen.on {
+  grid-template-columns: 190px minmax(0,1fr) 340px;
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  grid-template-areas:
+    "top top top"
+    "combo keys timer"
+    "board board board"
+    "bottom bottom bottom";
+  gap: 8px 14px;
+  padding: 12px 20px !important;
+  --m2-btn: 64px;
+}
+html.munch2 body.munch2.m2-short #game#game #rule { min-height: 64px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+html.munch2 body.munch2.m2-short #game#game #ruleTxt { font-size: 28px; }
+html.munch2 body.munch2.m2-short #game#game #ruleTxt .hint { font-size: 20px !important; }
+html.munch2 body.munch2.m2-short #game#game #timer { height: 34px !important; max-height: 34px !important; width: 100% !important; }
+html.munch2 body.munch2.m2-short #game#game #timerTxt { font-size: 21px !important; }
+html.munch2 body.munch2.m2-short #game#game #m2Combo { height: 34px; font-size: 21px; }
+html.munch2 body.munch2.m2-short #game#game #m2Toggle { font-size: 20px; }
+html.munch2 body.munch2.m2-short #game#game #keys, html.munch2 body.munch2.m2-short #game#game #touchHint, html.munch2 body.munch2.m2-short #game#game #padKeys { display: none !important; }
+html.munch2 body.munch2.m2-short #game#game .bottom {
+  height: 76px !important;
+  min-height: 76px !important;
+  max-height: 76px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #munchBtn { font-size: 32px !important; }
+html.munch2 body.munch2.m2-short #game#game #bubble { font-size: 23px !important; }
+html.munch2 body.munch2.m2-short #game#game #bubble .chip { font-size: 18px !important; }
+html.munch2 body.munch2.m2-short #game#game #boardWrap { padding: 4px !important; }
+
+/* Night: light tiles and cards keep every answer readable. */
+html body.munch2.m2-night #game#game #board .cell { background: linear-gradient(145deg,rgba(255,249,231,.84),rgba(255,241,220,.76)) !important; border-color: rgba(255,241,208,.95) !important; }
+html body.munch2.m2-night #game#game #board .cell.here { background: #fff3c7 !important; box-shadow: 0 0 0 3px #ffcf65, 0 0 14px 3px #ffe8a077 !important; }
+html body.munch2.m2-night #game#game #board .cell.eaten { background: rgba(33,30,76,.18) !important; border-color: rgba(255,240,205,.55) !important; }
+html body.munch2.m2-night #game#game #board .cell.eaten.here { background: rgba(255,243,199,.88) !important; }
+html body.munch2.m2-night #game#game #board .cell.own.p1 { background: rgba(229,241,255,.90) !important; }
+html body.munch2.m2-night #game#game #board .cell.own.p2 { background: rgba(255,237,217,.90) !important; }
+html body.munch2.m2-night #game#game #board .cell.tried { background: rgba(232,224,239,.92) !important; }
+html body.munch2.m2-night.m2-portrait #game#game .m2-bg { filter: brightness(.78) saturate(.9); }
+html body.munch2.m2-night.m2-portrait #game#game .m2-tint {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 8% 12%, #fff6cf 0 1px, transparent 2px), radial-gradient(circle at 23% 3%, #fff6cf 0 1.5px, transparent 2.5px), radial-gradient(circle at 43% 8%, #fff6cf 0 1px, transparent 2px), radial-gradient(circle at 77% 3%, #fff6cf 0 1.3px, transparent 2.3px), radial-gradient(circle at 94% 15%, #fff6cf 0 1px, transparent 2px), radial-gradient(circle at 64% 2%, transparent 0 1px, transparent 2px), linear-gradient(180deg,rgba(35,32,112,.82) 0%,rgba(66,48,139,.60) 18%,rgba(65,49,145,.42) 65%,rgba(39,33,109,.50) 100%);
+}
+html body.munch2.m2-night.m2-portrait #game#game .m2-sky {
+  display: block;
+  position: absolute;
+  right: 28%;
+  top: 11%;
+  width: 48px;
+  height: 48px;
+  opacity: .8;
+}
+
+/* Ambient scenery and pooled particles */
+html body.munch2 #game#game .m2-cloud { position: absolute; top: -8px; left: -14%; width: 130px; height: 34px; opacity: .55; animation: m2-drift 32s linear infinite; }
+html body.munch2 #game#game .m2-cloud::before, html body.munch2 #game#game .m2-cloud::after, html body.munch2 #game#game .m2-cloud i { content: ""; position: absolute; background: #fffdf5; border-radius: 50%; }
+html body.munch2 #game#game .m2-cloud i { inset: 16px 0 0; border-radius: 40px; }
+html body.munch2 #game#game .m2-cloud::before { width: 55px; height: 38px; left: 30px; top: 3px; }
+html body.munch2 #game#game .m2-cloud::after { width: 68px; height: 42px; left: 65px; top: 0; }
+html body.munch2 #game#game .m2-cloud:nth-of-type(2) { top: 12%; animation-duration: 43s; animation-delay: -18s; transform: scale(.7); }
+html body.munch2 #game#game .m2-cloud:nth-of-type(3) { top: 4%; animation-duration: 37s; animation-delay: -27s; }
+html body.munch2 #game#game .m2-firefly { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #fff6ae; box-shadow: 0 0 7px 3px #ffe77daa; opacity: .3; animation: m2-twinkle 3.6s ease-in-out infinite alternate; }
+html body.munch2 #game#game .m2-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
+html body.munch2 #game#game .m2-particle { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; display: none; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
+html body.munch2 #game#game .m2-particle.petal { width: 12px; height: 8px; border-radius: 100% 0 100% 0; }
+html body.munch2 #game#game .m2-particle.confetti { width: 8px; height: 14px; border-radius: 2px; }
+html body.munch2 #game#game .m2-particle.firefly { width: 9px; height: 9px; background: #fff6a8 !important; box-shadow: 0 0 9px 4px #ffe978bb; }
+html body.munch2 #game#game .m2-ghost { position: absolute; display: grid; pointer-events: none !important; z-index: 8; box-sizing: border-box; }
+html body.munch2 #game#game .m2-ghost, html body.munch2 #game#game .m2-ghost * { pointer-events: none !important; }
+html body.munch2 #game#game .m2-ghost .m2-oldtile {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  border: 2px solid rgba(255,255,250,.95); border-radius: 22%;
+  background: rgba(255,250,235,.65); color: #30213c; font-weight: 800; overflow: hidden;
+}
+html body.munch2 #game#game #board.m2-enter { animation: m2-fade .4s ease-out both; }
+html body.munch2 #game#game #board.m2-enter .cell { animation-name: none !important; }
+
+/* The existing board announcement is repeated in the bottom message area. */
+html body.munch2 .boardToast {
+  position: fixed;
+  left: var(--m2-toast-x, 50%);
+  top: var(--m2-toast-y, 90%);
+  transform: translate(-50%, -50%);
+  width: var(--m2-toast-w, auto);
+  min-height: var(--m2-toast-h, auto);
+  max-height: var(--m2-toast-h, none);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  font-size: 22px;
+  background: #fffaf0;
+  color: #34243f;
+  border: 2px solid #fff;
+  border-radius: 20px;
+  box-shadow: 0 3px 0 #c9828c88;
+  animation: none;
+  pointer-events: none;
+}
+html body.munch2 .boardToast.out { transform: translate(-50%, -50%); }
+html body.munch2.m2-paused #game#game *, html body.munch2.m2-paused #game#game *::before, html body.munch2.m2-paused #game#game *::after { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html body.munch2 #game#game .m2-cloud, html body.munch2 #game#game .m2-firefly, html body.munch2 #game#game .m2-particle, html body.munch2 #game#game .m2-ghost { display: none !important; }
+  html body.munch2 #game#game, html body.munch2 #game#game *, html body.munch2 #game#game *::before, html body.munch2 #game#game *::after { animation: none !important; transition: none !important; }
+  html body.munch2 .spark, html body.munch2 .conf, html body.munch2 .rain, html body.munch2 .plus { display: none !important; }
+  html body.munch2 .boardToast, html body.munch2 .boardToast * { animation: none !important; transition: none !important; }
+}
+html body.munch2.m2-reduced #game#game .m2-cloud, html body.munch2.m2-reduced #game#game .m2-firefly, html body.munch2.m2-reduced #game#game .m2-particle, html body.munch2.m2-reduced #game#game .m2-ghost { display: none !important; }
+html body.munch2.m2-reduced #game#game *, html body.munch2.m2-reduced #game#game *::before, html body.munch2.m2-reduced #game#game *::after { animation: none !important; transition: none !important; }
+
+@keyframes m2-drift { from { transform: translateX(0); } to { transform: translateX(calc(var(--m2-stage-w, 1024px) + 240px)); } }
+@keyframes m2-twinkle { from { opacity: .18; transform: translate(0,0) scale(.7); } to { opacity: 1; transform: translate(8px,-14px) scale(1.15); } }
+@keyframes m2-pop { 0% { transform: scale(1); } 45% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes m2-chomp { 0% { transform: scale(1,1); } 22% { transform: scale(1.22,.76); } 45% { transform: translateY(-8%) scale(.86,1.16); } 68% { transform: scale(1.1,.91); } 100% { transform: scale(1,1); } }
+@keyframes m2-dance { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-8%,-12%) rotate(-12deg); } 50% { transform: translate(0,0) scale(1.08,.92); } 75% { transform: translate(8%,-12%) rotate(12deg); } }
+@keyframes m2-soft { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-6deg); } 65% { transform: rotate(5deg); } }
+@keyframes m2-wobble { 0%,100% { transform: scale(1); } 25% { transform: scale(.96) rotate(-1deg); } 50% { transform: scale(.96) rotate(1deg); } 75% { transform: scale(.96) rotate(-.5deg); } }
+@keyframes m2-bloom { from { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@keyframes m2-fade { from { opacity: .15; } to { opacity: 1; } }
+@keyframes m2-glow { from { box-shadow: 0 0 0 3px #f0b936; } to { box-shadow: 0 0 0 4px #ffe07a, 0 0 12px 3px #ffe58acc; } }
+
+/* Keep the grid within the painted blanket on landscape screens. */
+html.munch2 body.munch2:not(.m2-portrait):not(.m2-short) #game#game #boardWrap {
+  padding-top: 34px !important;
+  padding-bottom: 18px !important;
+}
+
+/* Let the explanation on a missed tile remain readable beneath the faded character. */
+html body.munch2 #game#game:has(#board .cell.here .why) #board .actor.p1, html body.munch2 #game#game:has(#board .cell.here .why) #board .actor.p2 { opacity: 1 !important; transition: opacity .2s; }
+html body.munch2 #game#game #board .actor.p1.m2-explain, html body.munch2 #game#game #board .actor.p2.m2-explain { visibility: hidden !important; }
+html body.munch2 #game#game #board .cell .why { font-size: max(11px, calc(var(--cs) * .13)); padding: 2px 2px; overflow: visible; max-height: none; overflow-wrap: break-word; }
+
+html body.munch2 #game#game .m2-ghost[hidden] { display: none !important; }
+html body.munch2 #game#game #board .cell .why { box-sizing: border-box; }
+html body.munch2 #game#game #board .cell:has(.why) .tagdot { display: none !important; }
+
+/* Two-player ownership badges get their own strip below the answer. */
+html.munch2 body.munch2.two #game#game #board .cell .tagdot {
+  right: 3px !important; bottom: 2px !important; top: auto !important;
+  width: clamp(11px, calc(var(--cs) * .23), 20px) !important;
+  height: clamp(11px, calc(var(--cs) * .23), 20px) !important;
+  font-size: clamp(8px, calc(var(--cs) * .13), 11px) !important;
+}
+html.munch2 body.munch2.two #game#game #board .cell:not(.here):not(:has(.why)):has(.st-eq) > .lbl {
+  top: 2px !important; bottom: auto !important; height: 70% !important;
+}
+html.munch2 body.munch2.two #game#game #board .cell:not(.here):has(.tagdot):not(:has(.why)):not(:has(.st-eq)) > .lbl {
+  transform: translateY(-12%) scale(.86);
+}
+html.munch2 body.munch2.two #game#game #board .cell:has(.why):not(:has(.st-eq)) > .lbl {
+  transform: translateY(-25%) scale(.68);
+}
+html.munch2 body.munch2.two.m2-portrait #game#game .bottom {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "hearts" "bubble";
+}
+html.munch2 body.munch2.two #game#game #hearts { gap: 6px; }
+
+/* Keep two-player names below the answer, beside the character's feet. */
+html body.munch2 #game#game #board .actor .ntag {
+  top: auto !important; bottom: 0 !important;
+  font-size: clamp(9px, calc(var(--cs) * .14), 16px) !important;
+  line-height: 1.15 !important; padding: 1px 5px !important;
+  max-width: 96%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis;
+  z-index: 4;
+}
+html.munch2 body.munch2.two #game#game #board .actor.p1 .holder, html.munch2 body.munch2.two #game#game #board .actor.p2 .holder {
+  top: 40% !important; height: 44% !important;
+}
+html.munch2 body.munch2.two #game#game #hearts .sc { margin: 0 5px; }
