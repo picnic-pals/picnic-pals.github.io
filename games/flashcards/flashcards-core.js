@@ -132,7 +132,7 @@
     s.n++; s.lr = round; s.ld = day;
     if (ok) { s.r++; s.m = 0; if (ms) s.ms = s.ms ? Math.round(s.ms * 0.6 + ms * 0.4) : ms; }
     else { s.w++; s.m++; }
-    if (first) {
+    if (A.Evidence.classify({retry:!first}).independent) {
       if (ok) s.b = Math.min(CFG.BOX_MAX, from + ((isNew && ms && ms <= CFG.FAST_MS) ? 2 : 1));
       else s.b = Math.max(1, from - 1);
     }

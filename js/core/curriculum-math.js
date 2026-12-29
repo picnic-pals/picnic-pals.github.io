@@ -750,6 +750,9 @@
     if (st.hist.length > 60) st.hist = st.hist.slice(-60);
     st.timeMs += res.ms || 0; st.introduced = true; if (!st.day0) st.day0 = A.today();
     var ev = { acc: acc }, say;
+    // Legacy rounds have aggregate scores only. Never infer independent
+    // mastery from a mixed board. Arcade scoring stays with the game.
+    if(round.supportUsed)return {say:['fb_keep_going'],events:ev};
     if (round.review) {
       if (acc >= .8) {
         if (st.pending && st.status !== 'mastered' && (!A.Coach || A.Coach.ready(p, s.id).ok)) { st.pending = false; st.status = 'mastered'; st.placed = false; st.level = top; ev.mastered = s.id; return { say: ['fb_mastered'], events: ev }; }

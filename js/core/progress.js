@@ -69,8 +69,10 @@
     o = o || {}; d = d || { min: 0, max: 99 };
     if (!Array.isArray(r.recent)) r.recent = [];
     var out = { change: null, ease: false, lvl: r.lvl };
-    if (o.hint && !ok) return out;                                  // a hinted miss: not counted
-    var v = ok ? (o.hint ? .5 : 1) : 0;
+    const evidence=A.Evidence.classify(o);
+    if(!evidence.academic || evidence.retry)return out;
+    if (evidence.help && !ok) return out;                                  // a hinted miss: not counted
+    var v = ok ? (evidence.help ? .5 : 1) : 0;
     r.recent.push(v); if (r.recent.length > Math.max(CFG.upWin, CFG.downWin)) r.recent.shift();
     r.since = (r.since || 0) + 1;
     r.missRun = ok ? 0 : (r.missRun || 0) + 1;
@@ -124,10 +126,12 @@
   function answer(p, id, ok, o) {
     o = o || {};
     var r = rec(p, id); if (!r) return { change: null, ease: false, lvl: 0 };
+    const evidence=A.Evidence.classify(o);
+    if(!evidence.academic || evidence.retry)return {change:null,ease:false,lvl:r.lvl};
     var d = DEF[id] || { min: 0, max: 99 }, w = r.warm, out;
     r.n = (r.n || 0) + 1; r.lastAt = now();
     if (w) {
-      w.n++; if (ok) w.ok += o.hint ? .5 : 1;
+      w.n++; if (ok) w.ok += evidence.help ? .5 : 1;
       r.missRun = ok ? 0 : (r.missRun || 0) + 1;
       out = { change: null, ease: r.missRun === CFG.easeRun, lvl: r.lvl, warm: w.kind };
       if (w.kind === 'short' && w.n >= CFG.warmShort) { r.warm = null; out.warmDone = true; }

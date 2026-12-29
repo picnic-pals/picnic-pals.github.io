@@ -178,19 +178,19 @@
       reset(u.name);
       show(q);
       const clock=u.subject==='Math' ? A.PracticeEvidence?.clock() : null;
-      let help=false,done=false;
+      let help=false,done=false,listened=false;
       const grid=el('div','','trailGrid');
       const feedback=el('p','','explain');feedback.setAttribute('aria-live','polite');
       const hint=btn('Help me',()=>{signal('help-used');help=true;feedback.textContent=u.coach?u.coach(i):u.teach;});
       if(u.subject==='Reading')btn('Read aloud with help',()=>{
-        signal('help-used');help=true;feedback.textContent='Listening practice · this answer will count as helped.';
+        signal('help-used');listened=help=true;feedback.textContent='Listening practice · this answer will count as helped.';
         A.Voice.say([{text:(q.model||'')+' '+q.text}]);
       }).dataset.readHelp='true';
       A.shuffle(q.choices.slice()).forEach(v=>btn(v,function(){
         if(done)return;
         done=true;A.Voice.stop();
         const ok=v===q.answer;
-        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,{help,clock});
+        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,{help,listened,clock});
         score(p,u,i,ok?(help?'help':'right'):'miss');
         grid.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer)b.classList.add('main');});
         hint.hidden=true;
