@@ -134,7 +134,7 @@ async function layout(page, label) {
       if (b.left < a.left - .5 || b.right > a.right + .5 || b.top < a.top - .5 || b.bottom > a.bottom + .5)
         failures.push('equation text outside tile: ' + eq.textContent);
       if (c.classList.contains('here')) {
-        const holders = [...document.querySelectorAll('#board #me .holder')];
+        const holders = [...document.querySelectorAll('#board .actor.p1 .holder, #board .actor.p2 .holder')];
         for (const h of holders) {
           if (getComputedStyle(h.closest('.actor')).opacity === '0' || getComputedStyle(h.closest('.actor')).visibility === 'hidden') continue;
         const hr = h.getBoundingClientRect();
@@ -184,6 +184,8 @@ async function progress(page) {
       munch: p.games.munch && { rounds: p.games.munch.rounds, perfect: p.games.munch.perfect, streak: p.games.munch.streak },
       math: Object.fromEntries(Object.entries(p.math || {}).filter(([k]) => !['timeBoost'].includes(k)).map(([k,v]) =>
         [k, v && typeof v === 'object' && !Array.isArray(v) && 'level' in v ? { level: v.level, correct: v.correct, wrong: v.wrong } : (['string','number','boolean'].includes(typeof v) ? v : null)])),
+      evidence: Arcade.PracticeEvidence.history(p).filter(r => r.game === 'munch')
+        .map(r => [r.skill, r.item, r.ok, r.help, r.retry]),
       eaten: m.G.cells.map(c => !!c.eaten),
       saved: !!localStorage.length
     };
@@ -403,6 +405,14 @@ async function progress(page) {
     })), { cls: 0, toggle: false, stage: false });
     assert.deepEqual(story.art, [], 'Story must not load Number Munch 2.0 artwork');
     await story.context.close();
+
+    // A secret launch must not load the Free Play artwork, even with an empty parameter.
+    for (const value of ['meadow', '']) {
+      const secret = await session({ query: 'mode=free&secret=' + value });
+      assert.equal(await secret.page.evaluate(() => Munch2.active()), false);
+      assert.deepEqual(secret.art, []);
+      await secret.context.close();
+    }
 
     // Two-player modes.
     for (const mode of ['team','versus']) {
