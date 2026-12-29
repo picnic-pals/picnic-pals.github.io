@@ -131,9 +131,12 @@
       var a = Math.max(0, Math.min(1, below));
       // entering from the bottom edge, or crossing the side edges (iPad letterbox sides)
       var enter = Math.max(0, Math.min(1, (H + edge - top) / edge));
-      if (top > H - edge) a *= Math.max(0, (H + edge * .25 - top) / (edge * 1.25));
-      var sideIn = Math.min(1, Math.max(0, right / edge), Math.max(0, (W - left) / edge));
-      a *= sideIn;
+      // a bubble still crossing the bottom edge is fully hidden, then fades in once it is wholly inside
+      if (bottom > H - 2) a = 0;
+      else a *= Math.max(0, Math.min(1, (H - 2 - bottom) / 46));
+      // iPad portrait letterboxes the sides: hide a bubble while it crosses a side edge, fade it in once inside
+      if (left < 1 || right > W - 1) a = 0;
+      else a *= Math.max(0, Math.min(1, Math.min(left - 1, W - 1 - right) / 30));
       var v = a.toFixed(3);
       if (el.__b2op !== v) { el.__b2op = v; el.style.setProperty('--b2-op', v); }
     }
@@ -229,12 +232,110 @@
   });
   bodyMo.observe(document.body, { childList: true, subtree: true });
 
+
+  /* ---------- keep bubbles from covering each other or the friend's face ----------
+     Visual offsets only (CSS translate, which moves the drawn bubble and its tap area together).
+     The game's own x/y, speeds, spawn rules and counts are never changed. */
+  function faceBox(sc, rr) {
+    var f = document.querySelector('#friend img') || document.getElementById('friend');
+    if (!f) return null;
+    var r = f.getBoundingClientRect();
+    if (!r.width) return null;
+    var w = r.width / sc, hh = r.height / sc;
+    return { l: (r.left - rr.left) / sc - 4, r: (r.right - rr.left) / sc + 4,
+      t: (r.top - rr.top) / sc - 6, b: (r.top - rr.top) / sc + hh * .92, cx: (r.left + r.width / 2 - rr.left) / sc, w: w };
+  }
+  function clearFace(items, face, W) {
+    if (!face) return;
+    for (var i = 0; i < items.length; i++) {
+      var a = items[i], d = a.b.d;
+      var ax = a.x + a.o.tx, ay = a.y + a.o.ty;
+      if (ax < face.r && ax + d > face.l && ay < face.b && ay + d > face.t) {
+        var toRight = face.r + 4, toLeft = face.l - d - 4;
+        var canRight = toRight + d <= W - 2, canLeft = toLeft >= 2;
+        var goRight = canRight && (!canLeft || Math.abs(toRight - ax) <= Math.abs(ax - toLeft));
+        if (!goRight && !canLeft && canRight) goRight = true;
+        if (goRight) a.o.tx += toRight - ax;
+        else if (canLeft) a.o.tx += toLeft - ax;
+        else a.o.ty -= (ay + d - face.t + 4); // no room beside: lift above the head
+      }
+    }
+  }
+  function relax(items, face, W) {
+    for (var iter = 0; iter < 4; iter++) {
+      for (var i = 0; i < items.length; i++) {
+        var a = items[i], ax = a.x + a.o.tx, ay = a.y + a.o.ty;
+        for (var j = i + 1; j < items.length; j++) {
+          var c = items[j], cx = c.x + c.o.tx, cy = c.y + c.o.ty;
+          var dx = (cx + c.r) - (ax + a.r), dy = (cy + c.r) - (ay + a.r);
+          var dist = Math.sqrt(dx * dx + dy * dy), min = a.r + c.r + 6;
+          if (dist < min) {
+            if (dist < .01) { dx = 1; dy = 0; dist = 1; }
+            var push = (min - dist) / 2, ux = dx / dist, uy = dy / dist;
+            var aEdge = ax <= 2.5 || ax + a.b.d >= W - 2.5, cEdge = cx <= 2.5 || cx + c.b.d >= W - 2.5;
+            if (aEdge && !cEdge) { c.o.tx += ux * push * 2; c.o.ty += uy * push * 2; }
+            else if (cEdge && !aEdge) { a.o.tx -= ux * push * 2; a.o.ty -= uy * push * 2; }
+            else { a.o.tx -= ux * push; a.o.ty -= uy * push; c.o.tx += ux * push; c.o.ty += uy * push; }
+            ax = a.x + a.o.tx; ay = a.y + a.o.ty;
+          }
+        }
+      }
+    }
+  }
+  function separate() {
+    var rr = root.getBoundingClientRect(), sc = scale();
+    var W = rr.width / sc;
+    var list = G.bubbles.filter(function (b) { return !b.gone && b.el.isConnected; });
+    var items = list.map(function (b) {
+      var o = b.el.__b2off || (b.el.__b2off = { x: 0, y: 0, tx: 0, ty: 0 });
+      var q = b.el.getBoundingClientRect();
+      // drawn position in design px (includes the game's sway), minus our own current offset
+      return { b: b, o: o, x: (q.left - rr.left) / sc - o.x, y: (q.top - rr.top) / sc - o.y, r: b.d / 2 };
+    });
+    items.forEach(function (it) { it.o.tx = 0; it.o.ty = 0; });
+    var face = faceBox(sc, rr);
+    var gap = 6;
+    for (var iter = 0; iter < 6; iter++) {
+      for (var i = 0; i < items.length; i++) {
+        var a = items[i];
+        var ax = a.x + a.o.tx, ay = a.y + a.o.ty;
+        for (var j = i + 1; j < items.length; j++) {
+          var c = items[j];
+          var cx = c.x + c.o.tx, cy = c.y + c.o.ty;
+          var dx = (cx + c.r) - (ax + a.r), dy = (cy + c.r) - (ay + a.r);
+          var dist = Math.sqrt(dx * dx + dy * dy), min = a.r + c.r + gap;
+          if (dist < min) {
+            if (dist < .01) { dx = 1; dy = 0; dist = 1; }
+            var push = (min - dist) / 2;
+            var ux = dx / dist, uy = dy / dist;
+            a.o.tx -= ux * push; a.o.ty -= uy * push;
+            c.o.tx += ux * push; c.o.ty += uy * push;
+            ax = a.x + a.o.tx; ay = a.y + a.o.ty;
+          }
+        }
+      }
+    }
+    for (var pass = 0; pass < 3; pass++) { clearFace(items, face, W); relax(items, face, W); }
+    clearFace(items, face, W);
+    items.forEach(function (it) {
+      var o = it.o, b = it.b;
+      var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - b.d - 2, nx)); o.tx = nx - it.x;
+      var k = reduced() ? 1 : .18;
+      o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
+      if (Math.abs(o.x) < .3 && Math.abs(o.tx) < .3) o.x = 0;
+      if (Math.abs(o.y) < .3 && Math.abs(o.ty) < .3) o.y = 0;
+      var v = o.x || o.y ? o.x.toFixed(1) + 'px ' + o.y.toFixed(1) + 'px' : '';
+      if (b.el.__b2tr !== v) { b.el.__b2tr = v; b.el.style.translate = v; }
+    });
+  }
+
   function frame() {
     if (G.phase !== lastPhase || G.t !== lastTarget) {
       if (G.phase !== 'play' || (lastPhase !== 'play')) { combo = 0; stormN = 0; }
       lastPhase = G.phase; lastTarget = G.t; showBadge();
     }
     fadeBubbles();
+    separate();
     requestAnimationFrame(frame);
   }
   Array.prototype.forEach.call(field.querySelectorAll('.bub'), wrapBubble);
