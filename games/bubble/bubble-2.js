@@ -278,17 +278,19 @@
       }
     }
   }
-  function clampX(it, face, W) {
+  function clampBox(it, face, W) {
     var d = it.b.d, x = it.x + it.o.tx, y = it.y + it.o.ty;
-    var minX = 2;
-    if (face && y < face.b && y + d > face.t && x + it.r >= face.cx && face.r + 4 + d <= W - 2) {
-      minX = face.r + 4;
+    if (face && x < face.r && x + d > face.l && y < face.b && y + d > face.t) {
+      if (face.r + 4 + d <= W - 2 && (x + it.r >= face.cx || face.l - d - 4 < 2)) x = face.r + 4;
+      else if (face.l - d - 4 >= 2) x = face.l - d - 4;
+      else y = face.t - d - 4;
     }
-    var nx = Math.max(minX, Math.min(W - d - 2, x));
-    it.o.tx = nx - it.x;
+    x = Math.max(2, Math.min(W - d - 2, x));
+    it.o.tx = x - it.x;
+    it.o.ty = y - it.y;
   }
   function relax(items, face, W) {
-    for (var iter = 0; iter < 6; iter++) {
+    for (var iter = 0; iter < 8; iter++) {
       for (var i = 0; i < items.length; i++) {
         var a = items[i], ax = a.x + a.o.tx, ay = a.y + a.o.ty;
         for (var j = i + 1; j < items.length; j++) {
@@ -304,7 +306,7 @@
             if (aPin && !cPin) { c.o.tx += ux * push * 2; c.o.ty += uy * push * 2; }
             else if (cPin && !aPin) { a.o.tx -= ux * push * 2; a.o.ty -= uy * push * 2; }
             else { a.o.tx -= ux * push; a.o.ty -= uy * push; c.o.tx += ux * push; c.o.ty += uy * push; }
-            clampX(a, face, W); clampX(c, face, W);
+            clampBox(a, face, W); clampBox(c, face, W);
             ax = a.x + a.o.tx; ay = a.y + a.o.ty;
           }
         }
@@ -345,7 +347,6 @@
       }
     }
     for (var pass = 0; pass < 4; pass++) { clearFace(items, face, W); relax(items, face, W); }
-    clearFace(items, face, W); relax(items, face, W); clearFace(items, face, W);
     items.forEach(function (it) {
       var o = it.o, b = it.b;
       var nx = it.x + o.tx; nx = Math.max(2, Math.min(W - b.d - 2, nx)); o.tx = nx - it.x;
