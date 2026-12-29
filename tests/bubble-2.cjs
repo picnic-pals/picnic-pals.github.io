@@ -71,9 +71,15 @@ function geometry() {
   for (const b of bubbles) {
     if (cr && hit(b, cr)) problems.push('bubble ' + b.id + ' overlaps the question card');
     if (header.some(h => hit(b, h))) problems.push('bubble ' + b.id + ' overlaps the header');
-    // face: circle vs face box
+    // face and wand: circle vs box
     const nx = Math.max(face.l, Math.min(b.cx, face.r)), ny = Math.max(face.t, Math.min(b.cy, face.b));
     if (Math.hypot(b.cx - nx, b.cy - ny) < b.rad - 3) problems.push('bubble ' + b.id + ' covers the friend\'s face');
+    const wandEl = document.querySelector('#bubble .wand');
+    if (wandEl) {
+      const wr = wandEl.getBoundingClientRect();
+      const wx = Math.max(wr.left, Math.min(b.cx, wr.right)), wy = Math.max(wr.top, Math.min(b.cy, wr.bottom));
+      if (Math.hypot(b.cx - wx, b.cy - wy) < b.rad - 4) problems.push('bubble ' + b.id + ' covers the friend\'s wand');
+    }
     if (b.l < stage.left - 1 || b.r > stage.right + 1 || b.b > stage.bottom + 1 || b.t < stage.top - 1) problems.push('bubble ' + b.id + ' is clipped by the stage edge');
   }
   for (let i = 0; i < bubbles.length; i++) for (let j = i + 1; j < bubbles.length; j++) {
@@ -132,6 +138,22 @@ async function sample(page, ms, label, storm) {
       ok(deco.balloons >= 1, label + ': drifting balloons present');
       ok(deco.cloudAnim === 'b2-drift' && deco.balloonAnim === 'b2-bob', label + ': clouds and balloons drift');
       ok(deco.inner && deco.wobble === 'b2-wobble', label + ': bubbles wobble');
+      const decoClean = await page.evaluate(() => {
+        const s = document.getElementById('bubble').getBoundingClientRect();
+        const items = [...document.querySelectorAll('.b2-deco > span')];
+        const clipped = [], opaqueBg = [], hardRect = [];
+        for (const el of items) {
+          const r = el.getBoundingClientRect();
+          const bg = getComputedStyle(el).backgroundColor;
+          if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') opaqueBg.push(el.className);
+          if (r.left < s.left - 1 || r.right > s.right + 1 || r.top < s.top - 1 || r.bottom > s.bottom + 1) clipped.push(el.className);
+          if (el.classList.contains('b2-cloud') && el.querySelector('rect')) hardRect.push(el.className);
+        }
+        return { clipped, opaqueBg, hardRect };
+      });
+      ok(decoClean.clipped.length === 0, label + ': drift sprites stay inside stage (' + decoClean.clipped.join(', ') + ')');
+      ok(decoClean.opaqueBg.length === 0, label + ': drift sprites have transparent backgrounds (' + decoClean.opaqueBg.join(', ') + ')');
+      ok(decoClean.hardRect.length === 0, label + ': cloud sprites use soft paths, no <rect>');
       // wand fully inside the stage
       const wand = await page.evaluate(() => { const s = document.getElementById('bubble').getBoundingClientRect(); const w = document.querySelector('#bubble .wand').getBoundingClientRect(); return { l: w.left - s.left, r: s.right - w.right, w: w.width }; });
       ok(wand.w > 0 && wand.l >= -1 && wand.r >= -1, label + ': wand inside the stage ' + JSON.stringify(wand));
