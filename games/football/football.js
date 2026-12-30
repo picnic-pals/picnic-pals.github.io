@@ -59,7 +59,7 @@
     flick: null
   };
 
-  window.__football = { G: G, F: F };
+  window.__football = { G: G, F: F, renderPanel: function () { renderPanel(); } };
 
   /* Phones held upright show a turn card. Tablets keep playing in portrait. */
   var turnQuery = window.matchMedia('(orientation: portrait) and (max-width: 599.98px)');
@@ -477,8 +477,59 @@
     speakText(G.q.say || G.q.prompt, 'tap');
   }
 
-  function formatPromptHtml(text) {
-    return A.esc(text).replace(/___/g, '<span class="fb-blank" aria-label="blank"></span>');
+  // Picnic Pass only: drawn pictures replace emoji that survive question compaction.
+  // Rhyme art is chosen by the word beside the emoji, so a look-alike emoji still shows the right picture.
+  var PASS_WORD_PIC = {
+    balloon: 'rhymes/balloon.png', bat: 'rhymes/bat.png', bear: 'rhymes/bear.png', bed: 'rhymes/bed.png',
+    bee: 'rhymes/bee.png', boat: 'rhymes/boat.png', bread: 'rhymes/bread.png', car: 'rhymes/car.png',
+    cat: 'rhymes/cat.png', chain: 'rhymes/chain.png', chair: 'rhymes/chair.png', clock: 'rhymes/clock.png',
+    coat: 'rhymes/coat.png', eye: 'rhymes/eye.png', fly: 'rhymes/fly.png', goat: 'rhymes/goat.png',
+    guitar: 'rhymes/guitar.png', hair: 'rhymes/hair.png', hat: 'rhymes/hat.png', head: 'rhymes/head.png',
+    jar: 'rhymes/jar.png', key: 'rhymes/key.png', knee: 'rhymes/knee.png', lock: 'rhymes/lock.png',
+    mat: 'rhymes/mat.png', moon: 'rhymes/moon.png', pear: 'rhymes/pear.png', pie: 'rhymes/pie.png',
+    plane: 'rhymes/plane.png', raccoon: 'rhymes/raccoon.png', rain: 'rhymes/rain.png', rake: 'rhymes/rake.png',
+    rat: 'rhymes/rat.png', red: 'rhymes/red.png', rock: 'rhymes/rock.png', sled: 'rhymes/sled.png',
+    snake: 'rhymes/snake.png', snowflake: 'rhymes/snowflake.png', sock: 'rhymes/sock.png', spoon: 'rhymes/spoon.png',
+    star: 'rhymes/star.png', three: 'rhymes/three_numeral.png', tie: 'rhymes/tie.png', train: 'rhymes/train.png',
+    tree: 'rhymes/tree.png', six: 'rhymes/six_numeral.png', ten: 'rhymes/ten_numeral.png'
+  };
+  var PASS_EMOJI_PIC = {
+    '6️⃣': 'rhymes/six_numeral.png',
+    '6️⃣': 'rhymes/six_numeral.png',
+    '🔟': 'rhymes/ten_numeral.png'
+  };
+  var EMOJI_RUN = /(?:[0-9#*]️?⃣|\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/gu;
+
+  function picUrl(file) {
+    return A.ROOT + 'art/icons/picture_words/' + file;
+  }
+
+  function inlinePic(file, alt) {
+    return '<img class="fb-inline-pic" src="' + A.esc(picUrl(file)) + '" alt="' + A.esc(alt || '') + '" draggable="false">';
+  }
+
+  function formatPromptHtml(text, q) {
+    var prompt = String(text || '');
+    // Picture-only clue: the picture was pulled out of the sentence, leaving "Which word goes with ?".
+    if (q && q.picture && /^Which word goes with\s*\?$/.test(prompt.trim())) {
+      prompt = 'Which word goes with this picture?';
+    }
+    var out = '';
+    var last = 0;
+    var m;
+    EMOJI_RUN.lastIndex = 0;
+    while ((m = EMOJI_RUN.exec(prompt))) {
+      out += A.esc(prompt.slice(last, m.index));
+      var after = prompt.slice(m.index + m[0].length);
+      var wordMatch = after.match(/^\s*([A-Za-z]+)/);
+      var word = wordMatch ? wordMatch[1].toLowerCase() : '';
+      var file = (word && PASS_WORD_PIC[word]) || PASS_EMOJI_PIC[m[0]] || null;
+      if (file) out += inlinePic(file, word || '');
+      // Unknown emoji are dropped rather than shown. The Picnic Pass emoji test fails if one is dropped without art.
+      last = m.index + m[0].length;
+    }
+    out += A.esc(prompt.slice(last));
+    return out.replace(/___/g, '<span class="fb-blank" aria-label="blank"></span>');
   }
 
   function renderPanel() {
@@ -508,7 +559,7 @@
       panel.innerHTML =
         '<div class="fb-qcard' + (G.qCardSelected ? ' selected' : '') + '" id="fbQCard" role="button" tabindex="0" aria-label="Play card">' +
           '<div class="fb-qlabel">PLAY CARD</div>' +
-          '<div class="fb-prompt">' + formatPromptHtml(q.prompt) + '</div>' +
+          '<div class="fb-prompt">' + formatPromptHtml(q.prompt, q) + '</div>' +
           visHtml +
           '<div class="fb-ask' + (G.showHint ? ' hint' : '') + '">' + A.esc(askText) + '</div>' +
         '</div>' +
