@@ -654,6 +654,41 @@
     ['flies',null,'More than one fly, the buzzing insect.',{base:'fly',add:'es',rule:'ys'}],
     ['trying',null,'Working hard to do something right now.',{base:'try',add:'ing',rule:'keep'}]
   ] };
+  // spelling-levels phase 2: stage 10, compound words.
+  STAGES[10] = { id: 10, name: "Compound words", words: [
+    ["sunflower","scenery/sunflower","A tall yellow garden flower with a big brown center."],
+    ["cupcake","food/cupcake","A little treat with frosting in a paper wrapper."],
+    ["ladybug","picture_words/words/ladybug","A small red bug with black spots."],
+    ["jellyfish","picture_words/words2/jellyfish","A wobbly sea animal with dangling tentacles."],
+    ["butterfly","animals/butterfly","A colorful insect that grows from a caterpillar."],
+    ["toothbrush","picture_words/words2/toothbrush","You use it and paste to clean your teeth."],
+    ["pineapple","picture_words/words/pineapple","A tropical fruit with prickly skin and leafy top."],
+    ["watermelon","picture_words/words/watermelon","A big juicy fruit, green outside and red inside."],
+    ["football","picture_words/words2/football","A brown oval ball for throwing and kicking."],
+    ["snowflake","picture_words/rhymes/snowflake","One tiny crystal that falls from a winter cloud."],
+    ["basketball","objects/basketball","An orange ball you bounce and shoot into a hoop."],
+    ["baseball","chrome/baseball","A white ball with red stitches, hit with a bat."],
+    ["pancake","food/pancake","A flat, round breakfast cooked in a pan."],
+    ["seashell","animals/seashell","Something hard you can pick up on the beach."],
+    ["sunglasses","objects/sunglasses","Dark glasses that protect your eyes from bright light."],
+    ["backpack","picture_words/words2/backpack","A bag you carry on your back."],
+    ["starfish","picture_words/words2/starfish","A sea animal shaped like a star."],
+    ["bathtub","picture_words/words2/bathtub","You sit in it to wash with soap and water."],
+    ["raincoat","picture_words/words2/raincoat","A coat that keeps you dry in wet weather."],
+    ["sandbox","picture_words/words2/sandbox","A box full of sand where kids play."],
+    ["goldfish","picture_words/words2/goldfish","A small orange fish often kept as a pet."],
+    ["doghouse","picture_words/words2/doghouse","A little outdoor home for a barking pet."],
+    ["treehouse","picture_words/words2/treehouse","A playhouse built up among the branches."],
+    ["mailbox","picture_words/words2/mailbox","Where the mail carrier leaves your letters."],
+    ["hedgehog","animals/hedgehog","A small animal covered in prickly spines."],
+    ["sailboat","picture_words/words2/sailboat","A boat with a big cloth that catches the wind."],
+    ["notebook","picture_words/words2/notebook","Bound pages for writing and drawing."],
+    ["bookshelf","picture_words/words2/bookshelf","A shelf that holds books."],
+    ["playground","picture_words/words2/playground","An outdoor place with swings and slides."],
+    ["waterfall","picture_words/words2/waterfall","Water that tumbles down over rocks."],
+    ["armchair","picture_words/words2/armchair","A comfy chair with sides to rest your arms."],
+    ["dragonfly","picture_words/words2/dragonfly","A long insect with four clear wings that hovers over ponds."]
+  ] };
   // spelling-levels: the ladder goes up to stage 13 (stages 10-13 arrive in phase 2). TOPST is the highest stage that
   // has words, so nobody is sent to a stage that does not exist yet. PLAYST is the highest stage a word can be played from.
   var MAXST = 13, BY = {};

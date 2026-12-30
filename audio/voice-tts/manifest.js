@@ -2601,3 +2601,31 @@ Object.assign(window.ARCADE_TTS_MANIFEST.files, {
   "hoops_rule_ys": "hoops_rule_ys.mp3",
   "hoops_rule_keep": "hoops_rule_keep.mp3"
 });
+
+// Spelling Basketball phase 2: stage 10 words. Shared reader voice: Kokoro Bella (75%) and Heart (25%), speed 0.94.
+Object.assign(window.ARCADE_TTS_MANIFEST.files, {
+  "c_cupcake": "reader_cupcake.mp3",
+  "c_jellyfish": "reader_jellyfish.mp3",
+  "c_toothbrush": "reader_toothbrush.mp3",
+  "c_football": "reader_football.mp3",
+  "c_baseball": "reader_baseball.mp3",
+  "c_pancake": "reader_pancake.mp3",
+  "c_seashell": "reader_seashell.mp3",
+  "c_backpack": "reader_backpack.mp3",
+  "c_starfish": "reader_starfish.mp3",
+  "c_bathtub": "reader_bathtub.mp3",
+  "c_raincoat": "reader_raincoat.mp3",
+  "c_sandbox": "reader_sandbox.mp3",
+  "c_goldfish": "reader_goldfish.mp3",
+  "c_doghouse": "reader_doghouse.mp3",
+  "c_treehouse": "reader_treehouse.mp3",
+  "c_mailbox": "reader_mailbox.mp3",
+  "c_hedgehog": "reader_hedgehog.mp3",
+  "c_sailboat": "reader_sailboat.mp3",
+  "c_notebook": "reader_notebook.mp3",
+  "c_bookshelf": "reader_bookshelf.mp3",
+  "c_playground": "reader_playground.mp3",
+  "c_waterfall": "reader_waterfall.mp3",
+  "c_armchair": "reader_armchair.mp3",
+  "c_dragonfly": "reader_dragonfly.mp3"
+});
