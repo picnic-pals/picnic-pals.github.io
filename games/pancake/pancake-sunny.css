@@ -135,6 +135,46 @@ html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe .
    min-width:var(--pc-hit); min-height:var(--pc-hit);
    font-size:16px; padding:3px 3px; box-sizing:border-box;
  }
- html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins .pc-bin svg,
- html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins .pc-bin img { width:54px; max-width:90%; height:auto; }
+ html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins .pc-bin .pc-thumb { zoom:1; }
+
 }
+
+/* Keep short phone feedback clear of the bins and the Check button. */
+@media (max-height:500px) and (orientation:landscape) {
+ html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-nudge {
+   left:370px; top:162px; width:300px; height:auto;
+ }
+}
+
+/* Portrait counting orders put the number beside its counting frames. */
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe {
+ display:grid; grid-template-columns:auto auto; justify-content:center;
+ grid-template-areas:"ask ask" "number frames" "nudge nudge";
+ align-items:center; justify-items:center; gap:3px 8px;
+ padding-top:17px; padding-bottom:17px;
+}
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-ask { grid-area:ask; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-num { grid-area:number; font-size:30px; padding:2px 8px; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .cv-set { grid-area:frames; margin:0; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-nudge { grid-area:nudge; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-nudge:empty { display:none; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe-wide > .cv-set { zoom:.52; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe:not(.is-tenframe-wide) > .cv-set { zoom:.55; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card > .pc-work { position:absolute; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card .cv-set .cv-framewrap { gap:3px; }
+
+/* Give the portrait buddy its own corner beside the Check button. */
+html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddy {
+ left:auto !important; right:0 !important; top:auto !important; bottom:8px !important;
+ width:90px !important; height:90px !important; z-index:15;
+}
+html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddyShadow { display:none; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-work > .pc-syrup {
+ grid-column:1 / -1; justify-self:start; margin-left:8px;
+ width:280px; box-sizing:border-box; justify-content:center; white-space:nowrap;
+}
+
+html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddy { right:0 !important; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-num { align-self:start; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card > .pc-nudge:not(:empty) { min-height:20px; line-height:20px; font-size:16px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:not(.pc-simple) > .pc-ask { top:43px; height:32px; }
