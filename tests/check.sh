@@ -67,6 +67,7 @@ node tests/friend-storybook.cjs
 node tests/navigation.cjs
 node tests/story-welcome.cjs
 node tests/games-refresh.cjs
+node tests/games-refresh-2.cjs
 node tests/football-emoji.cjs
 node tests/friends-refresh.cjs
 node tests/stand-2.cjs

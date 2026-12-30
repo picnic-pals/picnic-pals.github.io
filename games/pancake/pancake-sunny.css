@@ -171,7 +171,7 @@ html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pc
 html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddyShadow { display:none; }
 html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-work > .pc-syrup {
  grid-column:1 / -1; justify-self:start; margin-left:8px;
- width:280px; box-sizing:border-box; justify-content:center; white-space:nowrap;
+ width:292px; box-sizing:border-box; justify-content:center; white-space:nowrap;
 }
 
 html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddy { right:0 !important; }

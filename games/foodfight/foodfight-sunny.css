@@ -76,3 +76,5 @@ html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-lemon:not(.ffx-back) .ffx
 html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-strawberry:not(.ffx-back) .ffx-chip { bottom:15%; }
 html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-lemon.ffx-solved:not(.ffx-back) .ffx-expr,
 html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-strawberry.ffx-solved:not(.ffx-back) .ffx-expr { bottom:15%; }
+
+html.stage-on[data-stage="landscape"] #foodfight .ff-footer p:not(.ff-hint-box) { padding-top:0; padding-bottom:0; }
