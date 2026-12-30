@@ -72,9 +72,16 @@
     // Rotate the object pair on each pass through the numbers, even
     // when a small practice pool shares a factor with the seven pairs.
     const cycle=Math.floor(sequence/pool.length);
-    // Shift the numbers each cycle so the same unknown isn't tied to the same quantities.
     const [small,extra]=pool[sequence%pool.length];
-    return A.Curriculum.compareStory(small+extra,small,extra,...pairs[(sequence%pool.length+cycle)%pairs.length],missing,fewer);
+    const card=A.Curriculum.compareStory(small+extra,small,extra,...pairs[(sequence%pool.length+cycle)%pairs.length],missing,fewer);
+    // Keep the question last. Reuse complete recorded sentences so the
+    // child encounters both "given first" and "relationship first".
+    const pass=Math.floor(cycle/pairs.length);
+    if(!easier && (Math.floor((sequence%pool.length)/3)+pass)%2){
+      const [first,second,ask]=card.text.split('. ');
+      card.text=[second,first,ask].join('. ');
+    }
+    return card;
   }
   // Signed changes let the second event either add to or take from the first result.
   const tasks=[['pick',8,4,-5],['1',14,-6,-3],['2',7,6,-4],
@@ -206,7 +213,8 @@
         if(solved===trail.count) dialog.close();
         else {
           const p=A.Store.active();
-          const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved);
+          const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved,
+            groupPractice?'groups':trail.pace.focus);
           // Only a clean run earns the final two-step application. A model
           // or correction gets a fresh problem in the same format first.
           if(groupPractice && transfer && solved===trail.count-1 && A.TrailCards?.reason3){

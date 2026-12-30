@@ -11,6 +11,14 @@ const assert=require('node:assert/strict');
       await page.addScriptTag({url});
     const results=await page.evaluate(()=>{
       const {Store,PracticeEvidence:E,StoryPace:S,TrailPractice:T,Hoops:K}=Arcade;
+      const trial=Store.blank('Trial','mochi');
+      const pace=S.lesson(trial,'math',{topic:'Compare groups'});
+      for(let i=0;i<3;i++)E.record(trial,'math','math:Number bonds',i,true);
+      if(S.finish(trial,'math',pace,4))throw Error('Unrelated topic unlocked a challenge');
+      for(let i=0;i<3;i++)E.record(trial,'math','math:compare:small','q'+i,true);
+      if(!S.finish(trial,'math',pace,4))throw Error('Fresh checks did not unlock challenge');
+      E.history(trial).at(-3).day='2001-01-01';
+      if(S.finish(trial,'math',pace,4))throw Error('Stale answer unlocked a challenge');
       const histories=[
         ['kindergarten',5,'0010'],['first',6,'1111'],['fluent first',6,'1'.repeat(13)],
         ['second',7,'111011'],['third',8,'11111111'],['careful reader',7,'11111111']

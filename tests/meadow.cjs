@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(10000);
   const tap=s=>page.locator(s).first().tap();
   await page.goto(process.env.TEST_URL);
-  await tap('#bootPlay');
+  await page.locator('#bootPlay').evaluate(b=>{if(window.__brandBoot.isVisible())b.click();});
   // Keep the full historical route covered for saved players who skipped
   // age before it was required. New-player routes are exercised in starts.
   await tap('text=Bloop');

@@ -100,8 +100,36 @@ const assert=require('node:assert/strict');
       }
     }
     const sets=Arcade.MathG2Games.variations;
-    verify(Object.values(sets).flat().length===40,'Missing Grade 2 examples');
+    const bank2=Arcade.MathG2Games;
+    verify(bank2.BB.length===8 && bank2.BB.every(q=>sets[q.id]?.length===8),'Missing Grade 2 examples');
+    for(const base of bank2.BB){
+      const cards=[base,...sets[base.id]];
+      verify(new Set(cards.map(q=>q.prompt+'|'+q.answer)).size===9,base.id+' repeated a card');
+    }
     for(const [key,items] of Object.entries(sets))for(const item of items){
+      verify(item.hint && new Set(item.choices).size===4 && item.choices.includes(item.answer),key);
+      if(key==='g2_bb_cmp3'){
+        const valid=item.choices.filter(choice=>{
+          const [a,sign,b]=choice.split(' ');
+          return sign==='<' ? +a<+b : sign==='>' ? +a>+b : +a===+b;
+        });
+        verify(valid.length===1 && valid[0]===item.answer,item.answer);
+        continue;
+      }
+      if(key==='g2_bb_clock'){
+        const [h,m]=item.answer.split(':').map(Number);
+        const html=item.pic();
+        verify(html.includes('between '+h+' and '+(h%12+1)+', long hand at '+m/5) &&
+          !html.includes(item.answer),item.answer);
+        continue;
+      }
+      if(key==='g2_bb_money'){
+        const coins=document.createElement('div');
+        coins.innerHTML=item.pic();
+        const sum=[...coins.querySelectorAll('.qcoin')].reduce((n,el)=>n+parseInt(el.textContent,10),0);
+        verify(sum+'¢'===item.answer,item.answer+' coin diagram');
+        continue;
+      }
       const [a,b]=item.prompt.match(/\d+/g).map(Number);
       const target={g2_bb_10more:b+10,g2_bb_100less:b-100,g2_bb_array:a*b,g2_bb_addreg:a+b,g2_bb_skip5:b+15}[key];
       verify(item.answer===target && item.hint && new Set(item.choices).size===4 && item.choices.includes(target),item.prompt);
@@ -111,9 +139,9 @@ const assert=require('node:assert/strict');
       verify(parts.every(x=>x.id && Arcade.Voice.ttsFor(x.id)) && Arcade.Voice.text(parts)===text,text);
     }
     const bank=Arcade.PicnicProblems, texts=new Set();
-    for(let sequence=0;sequence<252;sequence++){
+    for(let sequence=0;sequence<504;sequence++){
       for(const missing of ['large','small','difference'])for(const fewer of [false,true]){
-        if(sequence>=154 && missing!=='large')continue;
+        if(sequence>=308 && missing!=='large')continue;
         const q=bank.comparisonCard({sequence,missing,fewer});
         const {small,extra,big,largeName}=q;
         verify(q.answer===({large:big,small,difference:extra})[missing]&&big===small+extra,q.text);
@@ -126,7 +154,7 @@ const assert=require('node:assert/strict');
         hasAudio('Match '+small+' pairs. The '+extra+' extra '+largeName+' make the difference.');
       }
     }
-    verify(texts.size===1120,'Comparison coverage '+texts.size);
+    verify(texts.size===2240,'Comparison coverage '+texts.size);
     for(const missing of ['large','small','difference'])for(const level of [0,1]){
       for(let i=0;i<50;i++){
         const q=C.wordProblem(level,null,missing), {a,b,ans,comparison}=q.wp;
