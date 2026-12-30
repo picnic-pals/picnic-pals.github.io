@@ -1,0 +1,94 @@
+/* Sunny Menu Board: owner-approved Pancake Stack Race layers. */
+.pc-stand:not(.tall) {
+  background-image: url("../../art/pancake/pancake_A_background_sunny_stand.png");
+  background-size: 100% 100%;
+  background-position: center center;
+}
+.pc-menu-board {
+  position: fixed; left: 28.8px; top: 112px; width: 200px; height: 152px;
+  z-index: 4; pointer-events: none;
+  background: url("../../art/pancake/pancake_A_menu_board_wood.png") center / 100% 100% no-repeat;
+}
+#pancake .pc-card, #pancake .pc-card.boss {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card {
+  overflow: visible; position: relative; pointer-events: none;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost { overflow: visible; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > :not(.pc-work), html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-work > * { pointer-events: auto; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-ask { position:absolute; left:-0.6px; top:51.4px; width:106.4px; height:30.4px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-num { position:absolute; left:13.8px; top:88.2px; width:88.8px; height:58.4px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-bins { position:absolute; left:-34.2px; top:406.6px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-plate-col { position:absolute; left:343.4px; top:230.6px; width:210px; height:164px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-syrup { position:absolute; left:337px; top:435.4px; width:210px; height:56px; margin:0; z-index:8; box-sizing:border-box; }
+
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-ask {
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px; line-height:1.05; white-space:nowrap;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-num { display:flex; align-items:center; justify-content:center; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-bins {
+  display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end;
+  justify-content:flex-start; gap:10px; width:auto;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-bin { flex:none; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-plate-col.pouring { z-index:12; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-nudge {
+  position:absolute; left:177px; top:505px;
+  width:540px; text-align:center; z-index:9;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-nudge:not(:empty), html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-nudge:not(:empty) {
+  background:rgba(255,248,232,.95); border-radius:12px; padding:0 10px;
+  box-sizing:border-box;
+}
+
+/* Longer orders use a wider stretch of the same wooden board on the left wall. */
+html.stage-on[data-stage="landscape"] #pcStand.pc-menu-wide .pc-menu-board { left:12px; width:338px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:not(.pc-simple) > .pc-ask {
+ left:-23px; top:43px; width:282px; height:32px;
+ white-space:normal; font-size:21px; max-width:none;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-shift, html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-pic, html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .cv-set {
+ position:absolute; z-index:8; margin:0; box-sizing:border-box;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-shift {
+ left:-23px; top:82px; width:282px; height:78px;
+ flex-wrap:nowrap; gap:12px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-shift .pc-num { font-size:42px; padding:2px 10px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-shift .pc-op { font-size:28px; white-space:nowrap; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-pic {
+ left:-23px; top:77px; width:282px; height:84px;
+ padding:4px 8px; flex-wrap:nowrap; gap:6px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-pic .pc-cake-art { width:36px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .cv-set {
+ --cv-d:15px; left:97px; top:83px;
+ transform:none; margin:0; width:165px; max-width:165px; gap:5px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-ask {
+ left:-23px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-num {
+ left:-21px; top:86px; width:105px; height:70px;
+}
+
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card {
+  overflow:visible;
+  border-color:transparent;
+  background:url("../../art/pancake/pancake_A_menu_board_wood.png") center / 100% 100% no-repeat;
+  padding:25px 24px 23px;
+  min-height:180px;
+  justify-content:center;
+}
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-bins { }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .cv-set { zoom:.4; margin:0 auto; }
+
+/* Preserve the larger minimum touch targets used on short landscape phones. */
+@media (max-width:1100px) and (orientation:landscape) {
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-bins { left:-51px; top:auto; bottom:-298px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins { gap:8px; }
+}
+
+html.stage-on[data-stage="portrait"] .pc-menu-board { display:none; }

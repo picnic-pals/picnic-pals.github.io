@@ -1,0 +1,70 @@
+
+/* Sunny Woven Placemats: owner-approved Food Fight layers. */
+body:not(.ff-starlight-body),
+body:not(.ff-starlight-body) .stage-frame,
+body:not(.ff-starlight-body) #foodfight:not(.ff-starlight) {
+  background-image: url("../../art/food-fight/foodfight_A_background_sunny_blanket.jpg");
+  background-size: cover;
+  background-position: center 42%;
+  background-repeat: no-repeat;
+}
+.ff-table:not(.ff-table-starlight) .ff-mat {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ff-table:not(.ff-table-starlight) .ff-mat::before {
+  content: ""; position: absolute; left: 50%; top: 52%;
+  transform: translate(-50%, -50%); width: 360px; height: 176px;
+  background: center / 100% 100% no-repeat;
+  z-index: 0; pointer-events: none;
+}
+.ff-table:not(.ff-table-starlight) .ff-yellow::before {
+  background-image: url("../../art/food-fight/foodfight_A_placemat_woven_yellow.png");
+}
+.ff-table:not(.ff-table-starlight) .ff-pink::before {
+  background-image: url("../../art/food-fight/foodfight_A_napkin_pink_lace.png");
+}
+.ff-table.ff-showdown:not(.ff-table-starlight) .ff-mat::before {
+  filter: drop-shadow(0 0 7px rgba(255, 200, 60, .8));
+}
+.ff-table.ff-double-on:not(.ff-table-starlight) .ff-mat.ff-pink::before {
+  filter: drop-shadow(0 0 6px #ffe87a);
+}
+.ff-card.ffx.ffx-lemon:not(.ffx-back)::before {
+  border-image: none; border: 0;
+  background: url("../../art/food-fight/foodfight_card_frame_yellow_dots.png") center / 100% 100% no-repeat;
+}
+.ff-card.ffx.ffx-strawberry:not(.ffx-back)::before {
+  border-image: none; border: 0;
+  background: url("../../art/food-fight/foodfight_card_frame_pink_dots.png") center / 100% 100% no-repeat;
+}
+.ff-friend { transform: none; }
+
+html.stage-on #foodfight .ff-footer p:not(.ff-hint-box) {
+  background: rgba(255,248,232,.92); border-radius: 14px;
+  padding: 1px 12px; display: inline-block;
+}
+html.stage-on[data-stage="portrait"] #foodfight .ff-footer {
+  flex-direction: row; flex-wrap: wrap; gap: 6px;
+  justify-content: center; align-items: center;
+  position: relative; z-index: 3;
+}
+html.stage-on[data-stage="portrait"] #foodfight .ff-footer p {
+  max-width: 100%; box-sizing: border-box;
+}
+
+/* Landscape mats are tall, so let the woven art follow their shape. */
+html.stage-on[data-stage="landscape"] .ff-table:not(.ff-table-starlight) .ff-mat::before {
+  width: 100%; height: 100%; top: 50%;
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  html.stage-on #foodfight .ff-footer p:not(.ff-hint-box) { padding: 0 8px; line-height: 1; }
+}
+html.stage-on body.ff-starlight-body #foodfight .ff-footer p:not(.ff-hint-box),
+#foodfight.ff-starlight .ff-footer p:not(.ff-hint-box) {
+  color: #fff4d2;
+}
+#foodfight.ff-starlight .ff-footer p:not(.ff-hint-box) {
+  background: rgba(38,34,89,.92);
+}
