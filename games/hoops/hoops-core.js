@@ -306,18 +306,18 @@
     ] }
   ];
   STAGES[1].words.push(
-    ["bug", null, "A tiny crawling insect."],
-    ["bun", null, "A small bread roll."],
-    ["can", null, "A metal soup container."],
+    ["bug", 'picture_words/words2/bug', "A tiny crawling insect."],
+    ["bun", 'picture_words/words2/bun', "A small bread roll."],
+    ["can", 'picture_words/words2/can', "A metal soup container."],
     ["cot", null, "A little camp bed."],
-    ["cub", null, "A baby bear."],
+    ["cub", 'picture_words/words2/cub', "A baby bear."],
     ["cut", null, "Use scissors."],
     ["dig", null, "Make a hole in soil."],
     ["fin", null, "A fish uses it to steer."],
     ["fit", null, "Be the right size."],
     ["fix", null, "Repair a broken toy."],
     ["fog", null, "A cloud near the ground."],
-    ["ham", null, "Meat from a pig."],
+    ["ham", 'picture_words/words2/ham', "Meat from a pig."],
     ["hid", null, "Stayed out of sight."],
     ["hip", null, "Joint above your thigh."],
     ["hit", null, "Strike a ball."],
@@ -326,16 +326,16 @@
     ["hum", null, "Sing with lips closed."],
     ["kit", null, "A set of tools."],
     ["man", null, "A grown-up boy."],
-    ["mop", null, "Clean a wet floor."],
-    ["mud", null, "Wet, sticky dirt."],
+    ["mop", 'picture_words/words2/mop', "Clean a wet floor."],
+    ["mud", 'picture_words/words2/mud', "Wet, sticky dirt."],
     ["peg", null, "A hook for your coat."],
-    ["pup", null, "A young dog."],
+    ["pup", 'picture_words/words2/pup', "A young dog."],
     ["ran", null, "Moved fast yesterday."],
-    ["rug", null, "A small floor covering."],
+    ["rug", 'picture_words/words2/rug', "A small floor covering."],
     ["run", null, "Move faster than a walk."],
     ["sip", null, "Take a tiny drink."],
     ["tap", null, "Touch very lightly."],
-    ["tub", null, "A place for a bath."]
+    ["tub", 'picture_words/words2/tub', "A place for a bath."]
   );
   STAGES[2].words.push(
     ["black", null, "The color of coal."],
@@ -570,11 +570,16 @@
     ['sat',null,'Yesterday I ___ on a chair to rest.'],
     ['vet',null,'A doctor for animals.'],
     ['wet',null,'How a towel feels after a swim.'],
-    ['gum',null,'A chewy treat you can blow bubbles with.'],
+    ['gum','picture_words/words2/gum','A chewy treat you can blow bubbles with.'],
     ['tin',null,'A soft metal used to coat cans.'],
     ['pit',null,'The hard center of a peach.'],
     ['big',null,'The opposite of little.'],
-    ['top',null,'The highest part of a hill.']);
+    ['top','picture_words/words2/top','The highest part of a hill.']);
+  // spelling-levels: easy picture words for pre-K and K (appended to keep saved rotations intact).
+  STAGES[1].words.push(
+    ['egg','picture_words/words2/egg','A hen lays it.'],
+    ['ball','picture_words/words2/ball','You throw it and catch it.'],
+    ['bell','objects/bell','It rings.']);
   STAGES[2].words.push(
     ['pant',null,'Breathe quickly after a run.'],
     ['strut',null,'Walk with proud, high steps.'],
@@ -601,8 +606,60 @@
     ['quiet',null,'Making very little noise.'],
     ['raccoon',null,'A masked animal with a striped tail.'],
     ['empty',null,'With nothing inside.']);
-  var MAXST = 8, BY = {};
-  STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; BY[o.w] = o; return o; }); });
+  // spelling-levels: stage 9, word endings. [word, picture of the base word (reused), clue, ending info].
+  // ending info: base, add (the ending as written), rule: s | es | ed | ing | double | drop (drop the e) |
+  //   y (y to i + ed) | ys (y to i + es) | keep (vowel + y, just add the ending).
+  STAGES[9] = { id: 9, name: 'Word endings', words: [
+    ['cats','picture_words/rhymes/cat','More than one cat.',{base:'cat',add:'s',rule:'s'}],
+    ['dogs','picture_words/words/dog','More than one dog.',{base:'dog',add:'s',rule:'s'}],
+    ['pigs','picture_words/words/pig','More than one pig.',{base:'pig',add:'s',rule:'s'}],
+    ['cups','picture_words/words2/cup','More than one cup.',{base:'cup',add:'s',rule:'s'}],
+    ['hats','picture_words/rhymes/hat','More than one hat.',{base:'hat',add:'s',rule:'s'}],
+    ['beds','picture_words/words/bed','More than one bed.',{base:'bed',add:'s',rule:'s'}],
+    ['bugs','picture_words/words2/bug','More than one bug.',{base:'bug',add:'s',rule:'s'}],
+    ['boxes','objects/box','More than one box.',{base:'box',add:'es',rule:'es'}],
+    ['foxes','picture_words/words/fox','More than one fox.',{base:'fox',add:'es',rule:'es'}],
+    ['buses','picture_words/words/bus','More than one bus.',{base:'bus',add:'es',rule:'es'}],
+    ['dishes',null,'More than one dish.',{base:'dish',add:'es',rule:'es'}],
+    ['wishes',null,'More than one wish.',{base:'wish',add:'es',rule:'es'}],
+    ['jumped',null,'Yesterday the frog went over the log. It ___.',{base:'jump',add:'ed',rule:'ed'}],
+    ['jumping',null,'The frog is going over the log right now.',{base:'jump',add:'ing',rule:'ing'}],
+    ['played',null,'Yesterday we had fun with toys.',{base:'play',add:'ed',rule:'ed'}],
+    ['playing',null,'Having fun with toys right now.',{base:'play',add:'ing',rule:'ing'}],
+    ['rained','picture_words/rhymes/rain','Yesterday water fell from the clouds.',{base:'rain',add:'ed',rule:'ed'}],
+    ['raining','picture_words/rhymes/rain','Water is falling from the clouds right now.',{base:'rain',add:'ing',rule:'ing'}],
+    ['helped',null,'Yesterday I gave my friend a hand.',{base:'help',add:'ed',rule:'ed'}],
+    ['helping',null,'Giving my friend a hand right now.',{base:'help',add:'ing',rule:'ing'}],
+    ['walked',null,'Yesterday I moved on my feet down the street.',{base:'walk',add:'ed',rule:'ed'}],
+    ['walking',null,'Moving on my feet down the street right now.',{base:'walk',add:'ing',rule:'ing'}],
+    ['wished',null,'Yesterday I made a wish and blew out the candles.',{base:'wish',add:'ed',rule:'ed'}],
+    ['wishing',null,'Making a wish as the candles are blown out.',{base:'wish',add:'ing',rule:'ing'}],
+    ['hopped',null,'Yesterday the bunny went away on one foot.',{base:'hop',add:'ed',rule:'double'}],
+    ['hopping',null,'The bunny is going across the grass on one foot.',{base:'hop',add:'ing',rule:'double'}],
+    ['dropped',null,'Yesterday the ball fell from my hands.',{base:'drop',add:'ed',rule:'double'}],
+    ['dropping',null,'The ball is falling from my hands right now.',{base:'drop',add:'ing',rule:'double'}],
+    ['stopped','ui/stop','Yesterday the car came to a halt at the red sign.',{base:'stop',add:'ed',rule:'double'}],
+    ['stopping','ui/stop','The car is coming to a halt right now.',{base:'stop',add:'ing',rule:'double'}],
+    ['hugged',null,'Yesterday I wrapped my arms around Mom.',{base:'hug',add:'ed',rule:'double'}],
+    ['hugging',null,'Wrapping my arms around Mom right now.',{base:'hug',add:'ing',rule:'double'}],
+    ['baked',null,'Yesterday we made cookies in the oven.',{base:'bake',add:'ed',rule:'drop'}],
+    ['baking',null,'Making cookies in the oven right now.',{base:'bake',add:'ing',rule:'drop'}],
+    ['riding',null,'Sitting on a bike and moving right now.',{base:'ride',add:'ing',rule:'drop'}],
+    ['smiling',null,'Your mouth is curving up right now.',{base:'smile',add:'ing',rule:'drop'}],
+    ['making',null,'Building or creating something right now.',{base:'make',add:'ing',rule:'drop'}],
+    ['babies',null,'More than one baby.',{base:'baby',add:'es',rule:'ys'}],
+    ['puppies',null,'More than one puppy.',{base:'puppy',add:'es',rule:'ys'}],
+    ['cried',null,'Yesterday tears came out.',{base:'cry',add:'ed',rule:'y'}],
+    ['carried',null,'Yesterday I held a box and moved it.',{base:'carry',add:'ed',rule:'y'}],
+    ['flies',null,'More than one fly, the buzzing insect.',{base:'fly',add:'es',rule:'ys'}],
+    ['trying',null,'Working hard to do something right now.',{base:'try',add:'ing',rule:'keep'}]
+  ] };
+  // spelling-levels: the ladder goes up to stage 13 (stages 10-13 arrive in phase 2). TOPST is the highest stage that
+  // has words, so nobody is sent to a stage that does not exist yet. PLAYST is the highest stage a word can be played from.
+  var MAXST = 13, BY = {};
+  STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; if (x[3]) o.end = x[3]; BY[o.w] = o; return o; }); });
+  var TOPST = STAGES.reduce(function (m, s) { return s && s.words.length ? Math.max(m, s.id) : m; }, 1);
+  function playStage(st) { return Math.max(1, Math.min(TOPST, st | 0 || 1)); }
   function clipFiles() { var M = window.ARCADE_TTS_MANIFEST; return (M && M.files) || {}; }
   // the voice part for a word: its built-in clip id when there is one (your own recording of that id still wins), else plain text
   function wordPart(w) {
@@ -678,23 +735,24 @@
       }
       var res = P.answer(p, 'hoops', !!ok,{opening});
       d.stage = P.level(p, 'hoops'); d.missRun = P.rec(p, 'hoops').missRun || 0; d.last = [];
+      if (d.stage > TOPST) { d.stage = TOPST; P.sync(p, 'hoops', TOPST); }   // spelling-levels: no stage without words yet
       return res.change === 'back' ? 'up' : res.change;
     }
     if (P) {   // no player (tools / tests): the same shared rule, counters kept with the hoops save
       var r = d.rule || (d.rule = { lvl: d.stage, best: d.stage, recent: [], since: 0, missRun: 0, back: 0 }); r.lvl = d.stage;
-      var o = P.step(r, !!ok, { min: 1, max: MAXST }); d.stage = r.lvl; d.missRun = r.missRun; return o.change;
+      var o = P.step(r, !!ok, { min: 1, max: TOPST }); d.stage = r.lvl; d.missRun = r.missRun; return o.change;
     }
     d.last.push(!!ok); if (d.last.length > 5) d.last.shift();   // (old rule, only if progress.js is missing)
     d.missRun = ok ? 0 : (d.missRun || 0) + 1;
     var good = d.last.filter(Boolean).length;
-    if (d.last.length >= 5 && good >= 4 && d.stage < MAXST) { d.stage++; d.last = []; d.missRun = 0; return 'up'; }
+    if (d.last.length >= 5 && good >= 4 && d.stage < TOPST) { d.stage++; d.last = []; d.missRun = 0; return 'up'; }
     if (d.missRun >= 2 && d.stage > 1) { d.stage--; d.last = []; d.missRun = 0; return 'down'; }
     return null;
   }
   /* a round starts: the break check (3-6 days: 2 easier warm-up words; 7+ days: a stage easier, back up after 4 of 5) */
   function sessionStart(p) {
     var P = A.Progress; if (!P || !p || p.guest) return null;
-    var d = data(p); P.sync(p, 'hoops', d.stage); var s = P.start(p, 'hoops'); d.stage = P.level(p, 'hoops'); return s;
+    var d = data(p); P.sync(p, 'hoops', d.stage); var s = P.start(p, 'hoops'); d.stage = P.level(p, 'hoops'); if (d.stage > TOPST) { d.stage = TOPST; P.sync(p, 'hoops', TOPST); } return s;
   }
 
   /* ---------- the round ---------- */
@@ -792,7 +850,9 @@
     }
     return diff.length===1 ? 'Try '+word[a].toUpperCase()+' here' : 'Look at these letters';
   }
-  function draw(d, stage, R, plan, focus) {
+  // spelling-levels: pre-K and K meet stage 1 words with pictures first (within the normal rotation).
+  function youngReader(p) { var b = levelOf(p || {}); return b === 'pk' || b === 'k'; }
+  function draw(d, stage, R, plan, focus, p) {
     var seen = d.seen[stage] || (d.seen[stage] = []);
     var available = STAGES[stage].words.filter(function (o) { return !R.used[o.w]; });
     var normal = available.filter(function (o) { return !d.revisit[o.w]; });
@@ -800,7 +860,11 @@
     var pool = available.filter(function (o) { return seen.indexOf(o.w) < 0; });
     if (!pool.length) { seen.length = 0; pool = available; }
     var fresh = pool.filter(function (o) { return d.recent.indexOf(o.w) < 0; });
-    const candidates=fresh.length ? fresh : pool;
+    let candidates=fresh.length ? fresh : pool;
+    if (stage === 1 && youngReader(p)) {
+      const pictured = pool.filter(function (o) { return o.pic; });
+      if (pictured.length) { const fp = pictured.filter(function (o) { return d.recent.indexOf(o.w) < 0; }); candidates = fp.length ? fp : pictured; }
+    }
     const preferred=plan ? plan.best(candidates,x=>A.PracticeEvidence.word(x.w,true)) : candidates;
     const last=R.slots[R.idx-1];
     const pattern=last && !last.ok && !last.hint && BY[last.w]?.stage===stage && spellingPattern(last.w,stage);
@@ -828,10 +892,10 @@
   function nextWord(p, R) {
     var d = data(p);
     for (var i = 0; i < R.retry.length; i++) if (R.retry[i].due <= R.idx) { var r = R.retry.splice(i, 1)[0]; return { w: r.w, o: BY[r.w], hint: true, stage: BY[r.w].stage }; }
-    var a = A.Progress && p && !p.guest ? (A.Progress.sync(p, 'hoops', d.stage), A.Progress.ask(p, 'hoops')) : null, st = a ? Math.max(1, Math.min(MAXST, a.lvl)) : d.stage;
+    var a = A.Progress && p && !p.guest ? (A.Progress.sync(p, 'hoops', d.stage), A.Progress.ask(p, 'hoops')) : null, st = playStage(a ? a.lvl : d.stage);
     var o = (!(a && a.warm) && review(d, st, R)) ||
       draw(d,st,R,!a?.warm && A.PracticeEvidence?.planner(p,'hoops','reading'),
-        !a?.warm && (st===1 ? A.PracticeEvidence?.soundFocus?.(p,'Spell') : chunkFocus(p,st)));
+        !a?.warm && (st===1 ? A.PracticeEvidence?.soundFocus?.(p,'Spell') : chunkFocus(p,st)), p);
     R.used[o.w] = 1;
     d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
     return { w: o.w, o: o, hint: false, stage: o.stage, warm: !!(a && a.warm) };
@@ -839,8 +903,8 @@
   // one step harder than the player's stage. At the top stage (8) a harder word from the same stage: 7 letters (pumpkin), else 6,
   // else the stage's longest words.
   function bonusWord(p, R) {
-    var d = data(p), st = Math.min(MAXST, d.stage + 1), pool = STAGES[st].words.filter(function (o) { return !R.used[o.w]; });
-    if (d.stage >= MAXST) {
+    var d = data(p), cur = playStage(d.stage), st = Math.min(TOPST, cur + 1), pool = STAGES[st].words.filter(function (o) { return !R.used[o.w]; });
+    if (cur >= TOPST) {
       var hard = pool.filter(function (o) { return o.w.length >= 7; });
       if (!hard.length) hard = pool.filter(function (o) { return o.w.length >= 6; });
       if (!hard.length) { var m = Math.max.apply(null, pool.map(function (o) { return o.w.length; })); hard = pool.filter(function (o) { return o.w.length === m; }); }
@@ -883,7 +947,8 @@
   /* tiles1211: more letter choices on harder stages. Extra distractors per stage: 1-2: +3, 3-6: +4, 7-8: +6.
      Total tiles are capped at 12 (3 rows of 4), and there is always at least 1 distractor. */
   var EXTRA = { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 6, 8: 6 }, MAX_TILES = 12;
-  function tileCount(w, stage) { var x = EXTRA[stage] || 3; return Math.max(w.length + 1, Math.min(MAX_TILES, w.length + x)); }
+  // spelling-levels: pre-K and K get 2 extra tiles (instead of 3) on stage 1 words.
+  function tileCount(w, stage, p) { var x = EXTRA[stage] || 3; if (stage === 1 && p && youngReader(p)) x = 2; return Math.max(w.length + 1, Math.min(MAX_TILES, w.length + x)); }
   // letters that spell the same sound a different way in this stage's patterns (pattern alternatives)
   function patternAlts(w, stage) {
     var a = [];
@@ -896,8 +961,8 @@
     if (stage === 8) add('aeiou');
     return a;
   }
-  function tiles(w, n, stage) {
-    if (n == null && stage != null) n = tileCount(w, stage);
+  function tiles(w, n, stage, p) {
+    if (n == null && stage != null) n = tileCount(w, stage, p);
     n = n || 8; var need = Math.max(n, w.length), have = w.split(''), extra = [], cand = [], alt = [];
     have.forEach(function (l) { (CLOSE[l] || '').split('').forEach(function (c) { if (c && w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); }); });
     cand = shuffle(cand);
@@ -948,9 +1013,28 @@
     return { stars: Math.min(3, 1 + (made >= 2 ? 1 : 0) + (R.bonusShot ? 1 : 0)), made: made };
   }
 
-  A.Hoops = { LEVELS: LEVELS, levelOf: levelOf, ADAPT_MIN: ADAPT_MIN, ADAPT_MAX: ADAPT_MAX, STAGES: STAGES, BY: BY, MAXST: MAXST, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
+  // spelling-levels: the ending rule, said aloud on the hinted retry of a stage 9 word (never on a first try).
+  var RULES = {
+    s: ['hoops_rule_s', 'Just add S.'],
+    es: ['hoops_rule_es', 'Add E, S.'],
+    ed: ['hoops_rule_ed', 'Just add E, D.'],
+    ing: ['hoops_rule_ing', 'Just add I, N, G.'],
+    double: ['hoops_rule_double', 'Double the last letter, then add the ending.'],
+    drop: ['hoops_rule_drop', 'Drop the E, then add the ending.'],
+    y: ['hoops_rule_y', 'Change the Y to I, then add E, D.'],
+    ys: ['hoops_rule_ys', 'Change the Y to I, then add E, S.'],
+    keep: ['hoops_rule_keep', 'Keep the Y, and just add the ending.']
+  };
+  function endingHint(o) {
+    if (!o || !o.end) return null;
+    var r = RULES[o.end.rule]; if (!r) return null;
+    var f = clipFiles();
+    return { chip: o.end.base + ' + ' + o.end.add, text: r[1], say: f[r[0]] ? { id: r[0], text: r[1] } : { text: r[1] } };
+  }
+
+  A.Hoops = { LEVELS: LEVELS, levelOf: levelOf, ADAPT_MIN: ADAPT_MIN, ADAPT_MAX: ADAPT_MAX, STAGES: STAGES, BY: BY, MAXST: MAXST, TOPST: TOPST, playStage: playStage, endingHint: endingHint, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
     chunks, chunkFocus, chunkCue, spellingCue: spellingCue, data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
     bonusEarned: bonusEarned, tiles: tiles, tileCount: tileCount, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
-    wordPart: wordPart, letterPart: letterPart, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
+    wordPart: wordPart, letterPart: letterPart, youngReader: youngReader, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
     _rng: function (f) { RNG = f || Math.random; } };
 })(window.Arcade || (window.Arcade = {}));

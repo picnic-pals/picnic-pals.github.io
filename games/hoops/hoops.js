@@ -1320,7 +1320,7 @@
     G.W = K.nextWord(P, R); return beginSpell();
   }
   function beginSpell() {
-    var W0 = G.W; G.letters = K.tiles(W0.w, null, W0.stage || (W0.o && W0.o.stage) || 1); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
+    var W0 = G.W; G.letters = K.tiles(W0.w, null, W0.stage || (W0.o && W0.o.stage) || 1, P); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
     G.log.push({ ev: 'word', w: W0.w, hint: !!W0.hint, bonus: !!W0.bonus, stage: W0.stage, idx: G.R.idx });
     renderSpell();
     stageIn();
@@ -1330,10 +1330,23 @@
     // Exclude the read-aloud, feedback animation and the entire shot. If
     // typing began during speech or the word was replayed, skip timing.
     const E=A.PracticeEvidence, epoch=E?.interruptCount;
-    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
+    // spelling-levels: a hinted retry of an ending word shows "hop + ing" and says the rule. First tries never show the base word.
+    var ending = W0.hint && !W0.bonus && W0.o ? K.endingHint(W0.o) : null;
+    if (ending) showEndingChip(ending.chip);
+    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(ending ? [ending.say] : []).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
     if(meadow && E && !W0.hint && !W0.bonus)Promise.resolve(playback).then(()=>{
       if(G.W===W0 && !W0.started && !W0.replayed && epoch===E.interruptCount)W0.clock=E.clock();
     });
+  }
+  function showEndingChip(text) {
+    var old = app.querySelector('.sb-ending-chip'); if (old) old.remove();
+    var chip = document.createElement('div');
+    chip.className = 'sb-ending-chip'; chip.textContent = text;
+    chip.setAttribute('role', 'status');
+    // Sit inside the bottom edge of the word card, so the chip never covers the speaker, boxes or tiles.
+    var card = app.querySelector('.sb-pic-wrap');
+    if (card) { card.appendChild(chip); chip.style.left = '50%'; chip.style.top = '0px'; chip.style.bottom = 'auto'; chip.style.transform = 'translate(-50%, -50%)'; }
+    else app.appendChild(chip);
   }
   function endRound() {
     var R = G.R; if (R.done) return; G.view = 'end';
