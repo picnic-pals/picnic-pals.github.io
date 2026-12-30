@@ -197,6 +197,24 @@ async function sample(page, ms, label, storm) {
       ok(!st.barEmoji && st.barIcon, label + ': storm bar uses a drawn icon');
       await sample(page, 5000, label, true);
       ok(errors.length === 0, label + ': no page errors ' + errors.join(' | '));
+      if (w === 1280) {
+        // A muted rhyme may have only one pictured match. Force the next
+        // regular Storm spawn while that answer is still on screen.
+        await page.evaluate(() => {
+          const {G, spawn} = window.__bubble;
+          G.bubbles.forEach(b => b.el.remove());
+          G.bubbles = [];
+          const word = t => ({key:'w'+t, t, cls:'word pic', say:[{text:t}]});
+          G.t = {good:[word('hat')], bad:[word('dog')], need:99};
+          G.goldenShown = true;
+          const b = spawn(G.t.good[0]);
+          b.y = document.querySelector('#field').clientHeight - b.d;
+          G.spawnT = 0;
+        });
+        await page.waitForFunction(() => __bubble.G.bubbles.length >= 2, null, {timeout:3000});
+        const words = await page.evaluate(() => __bubble.G.bubbles.map(b => b.c.t));
+        ok(words[0] === 'hat' && words[1] === 'dog', 'pictured rhyme should spawn a distinct decoy');
+      }
       await context.close();
     }
 

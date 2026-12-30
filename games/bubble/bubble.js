@@ -165,7 +165,7 @@
   function goods() { var top = TOPY(); return G.bubbles.filter(function (b) { return !b.golden && !b.gone && b.y > top && B.matches(G.t, b.c); }).length; }   // 11/5: right ones about to drift behind the card don't count
   function nextContent() {
     var t = G.t; if (!t) return null;
-    if (t.good.some(function (c) { return c.cls === 'word'; })) {
+    if (t.good.some(function (c) { return (c.cls || '').split(' ').includes('word'); })) {
       // One of each word, including bubbles still fading out after a target change.
       // Reserve entering bubbles too; if the word bank is all up, wait rather than repeat.
       var wordsUp = Array.prototype.map.call(field.querySelectorAll('.bub.k-word'), function (el) { return el.textContent.trim().toLowerCase(); });

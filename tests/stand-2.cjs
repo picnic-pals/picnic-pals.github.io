@@ -319,6 +319,19 @@ async function layout(page) {
         return { l: r.left, t: r.top, r: r.right, b: r.bottom };
       });
       assert.ok(cover.l <= 0 && cover.t <= 0 && cover.r >= w && cover.b >= h, tag + ' background covers the viewport ' + JSON.stringify(cover));
+      const payment = await page.evaluate(() => {
+        const {G, payRender} = window.__stand;
+        G.phase = 'pay';
+        G.m = {kind:'take', prices:[9], total:9, say:[9]};
+        G.taken = [1,1,1,1,1];
+        payRender();
+        const box = sel => document.querySelector(sel).getBoundingClientRect().toJSON();
+        return {badge:box('.stack .run'), total:box('#payTally'), pile:box('.cashbox .pile')};
+      });
+      assert.ok(payment.badge.width && payment.total.width && !overlap(payment.badge, payment.total),
+        tag + ' bill count and equation must both be visible');
+      assert.ok(payment.badge.bottom <= payment.pile.bottom + 1 && payment.badge.top >= payment.pile.top - 1,
+        tag + ' count must fit the pile');
       await ctx.close();
     }
 

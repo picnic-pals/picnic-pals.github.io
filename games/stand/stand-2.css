@@ -230,3 +230,22 @@ html.stage-on[data-stage="portrait"] body.s2-on #stand .s2-streak {
   height: 28px; box-sizing: border-box; border-width: 2px; padding: 1px 8px 1px 3px; font-size: 15px;
 }
 html.stage-on[data-stage="portrait"] body.s2-on #stand .s2-streak svg { width: 22px; height: 22px; }
+
+/* Give the running equation its own row. Keep the count inside the
+   bill button so it cannot cover the total or be clipped by the pile. */
+body.s2-on #stand .counter.paying.take .cashbox .billbtn.stack .run {
+  top: auto;
+  bottom: 16%;
+  left: 50%;
+  line-height: 1.15;
+  pointer-events: none;
+}
+html.stage-on body.s2-on #stand .counter.paying.take .tray .cashbox .pay-tally.box-tally {
+  position: static;
+  flex: none;
+  align-self: center;
+  max-width: 100%;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
