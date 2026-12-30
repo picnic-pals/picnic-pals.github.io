@@ -12,8 +12,8 @@ body.sb-page.sb-day-court-page::before,
   box-shadow:none; border-color:transparent; border-radius:0;
 }
 #sb .sb-letter-board { position:absolute; z-index:3; pointer-events:none; }
-#sb.sb-day-court .sb-pic-wrap { z-index:5; padding:34px 38px 40px; }
-#sb.sb-day-court .sb-pic-wrap.sb-pic-roomy { padding:34px 38px 40px; }
+#sb.sb-day-court .sb-pic-wrap { z-index:5; padding:34px 30px 40px; }
+#sb.sb-day-court .sb-pic-wrap.sb-pic-roomy { padding:34px 30px 40px; }
 #sb.sb-day-court .sb-pic-wrap img,
 #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy img {
   max-height:210px; object-fit:contain;
@@ -75,4 +75,71 @@ body.sb-page.sb-day-court-page::before,
 }
 @media (max-height:520px) {
  #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy img { flex:0 0 30%; width:30%; }
+}
+
+/* Let short clues fit on one line, as in the approved mockup. */
+#sb.sb-day-court .sb-pic-wrap.sb-pic-earlier > span,
+#sb.sb-day-court .sb-pic-wrap > span { padding:0; text-wrap:wrap; }
+
+/* Long landscape words place their slots above the boards; give those slots a cream center. */
+#sb.sb-day-court.sb-day-long .sb-box { isolation:isolate; }
+#sb.sb-day-court.sb-day-long .sb-box::before {
+ content:""; position:absolute; inset:8% 7%; z-index:-1;
+ background:#fff3d9; border-radius:14%; pointer-events:none;
+}
+
+/* Tall portrait boards keep a consistent wooden frame, leaving every slot and tile inside it. */
+#sb.sb-day-court.sb-day-portrait .sb-letter-board {
+ box-sizing:border-box; background:none;
+ border-style:solid; border-color:transparent;
+ border-width:48px 42px;
+ border-image:url("../../art/hoops/hoops_A_board_wood_cream.png") 54 46 54 46 fill / 48px 42px;
+}
+@media (max-width:600px) {
+ #sb.sb-day-court.sb-day-portrait .sb-letter-board {
+   border-width:25px 21px;
+   border-image-width:25px 21px;
+ }
+}
+@media (orientation:portrait) and (max-width:600px) {
+ #sb.sb-day-court .sb-pic-wrap,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy { padding:24px 24px 26px; }
+ #sb.sb-day-court .sb-pic-wrap.sb-has-ending,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy.sb-has-ending { padding-top:50px; }
+ #sb.sb-day-court .sb-pic-wrap .sb-ending-chip { top:22px; }
+ #sb.sb-day-court.sb-day-compact .sb-pic-wrap:has(img),
+ #sb.sb-day-court.sb-day-compact .sb-pic-wrap.sb-pic-roomy:has(img) {
+   flex-direction:row; gap:8px;
+ }
+ #sb.sb-day-court.sb-day-compact .sb-pic-wrap img { flex:0 0 30%; width:30%; height:100%; }
+}
+@media (max-height:520px) {
+ #sb.sb-day-court .sb-pic-wrap,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy { padding:29px 22px 32px; }
+ #sb.sb-day-court .sb-pic-wrap.sb-has-ending,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy.sb-has-ending { padding-top:53px; }
+ #sb.sb-day-court .sb-pic-wrap .sb-ending-chip { top:23px; }
+}
+
+#sb.sb-day-court.sb-day-compact .sb-pic-wrap:has(img) > span,
+#sb.sb-day-court.sb-day-compact .sb-pic-wrap.sb-pic-roomy:has(img) > span {
+ flex:1 1 0; width:auto; min-width:0; max-width:none; margin:0;
+}
+#sb.sb-day-court .sb-pic-wrap.sb-day-reference > span { max-width:100%; }
+
+#sb.sb-day-court .sb-pic-wrap.sb-has-ending > span { transform:none; }
+@media (orientation:portrait) and (max-width:600px) {
+ #sb.sb-day-court .sb-pic-wrap.sb-has-ending,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy.sb-has-ending { padding-top:59px; }
+}
+#sb.sb-day-court .sb-tile.hint { outline-offset:0; outline-width:3px; }
+@media (max-height:520px) and (orientation:landscape) {
+ #sb.sb-day-court .sb-letter-board {
+   box-sizing:border-box; background:none;
+   border-style:solid; border-color:transparent;
+   border-width:25px 23px;
+   border-image:url("../../art/hoops/hoops_A_board_wood_cream.png") 54 46 54 46 fill / 25px 23px;
+ }
+ #sb.sb-day-court .sb-pic-wrap.sb-has-ending,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy.sb-has-ending { padding-top:58px; }
 }
