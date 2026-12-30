@@ -167,6 +167,17 @@ async function waitReady(page) {
       assert.equal(layout.allCardsOnScreen, true, 'Answer cards must fit viewport at ' + vp.width + 'x' + vp.height);
       assert.equal(layout.homeVis, true, 'Home button visible at ' + vp.width + 'x' + vp.height);
       assert.equal(layout.stadiumVis, true, 'Stadium toggle visible at ' + vp.width + 'x' + vp.height);
+      const dialFits = await page.evaluate(() => {
+        const clock = Arcade.MathG2Games.variations.g2_bb_clock[0];
+        __bb.renderQuestion({text:clock.prompt, pic:clock.pic(), answer:0,
+          choices:clock.choices.map(label=>({label}))});
+        const dial = document.querySelector('#qPic .g2-clock svg').getBoundingClientRect();
+        const sign = document.querySelector('#sign').getBoundingClientRect();
+        return dial.width > 40 && dial.top >= 0 && dial.bottom <= innerHeight &&
+          dial.left >= sign.left && dial.right <= sign.right &&
+          (innerHeight > innerWidth || (dial.top >= sign.top - 1 && dial.bottom <= sign.bottom + 1));
+      });
+      assert.ok(dialFits, 'Entire clock must fit at ' + vp.width + 'x' + vp.height);
     }
 
     // 7. Reduced motion support

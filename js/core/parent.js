@@ -169,9 +169,10 @@
       seen.add(key);
       const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
       let label=unit?.name || C().byId[x.skill]?.name || String(x.skill).replace(/^math:/,'');
-      if(x.comparison || x.skill.startsWith('math:compare:')){
+      const comparison=x.comparison || (x.skill.startsWith('math:compare:') && x.skill.split(':')[2]);
+      if(comparison){
         const target={large:'Find the larger group',small:'Find the smaller group',difference:'Find the difference'};
-        label=target[x.comparison || x.skill.split(':')[2]] || 'Compare groups';
+        label=target[comparison] || 'Compare groups';
       }
       if(x.game==='puzzle')label=A.Domains.domain(x.skill)||'Puzzle';
       if(x.skill==='trail:context')label='Word Hunt · Grade '+x.level;
@@ -187,7 +188,16 @@
       const notes=[];
       if(stats.laterDay)notes.push('Solved a different problem on a later day without help.');
       if(stats.otherGame)notes.push('Also solved a different problem on this topic in another game without help.');
-      if(['hint','model','check prerequisite'].includes(stats.next))
+      if(comparison && stats.pairs>0)
+        notes.push(stats.pairs+' different number '+(stats.pairs===1?'pair':'pairs')+' solved independently.');
+      const practice={
+        large:'Set out 4 forks. Ask for 3 more spoons than forks. How many spoons are needed?',
+        small:'Set out 7 spoons. There are 3 more spoons than forks. Ask your child to show how many forks there are.',
+        difference:'Line up 7 spoons and 4 forks. Ask your child to pair them and count the spoons left over.'
+      };
+      if(comparison && Object.hasOwn(practice,comparison) && (!x.ok || x.help))
+        notes.push('Try at home. '+practice[comparison]);
+      else if(['hint','model','check prerequisite'].includes(stats.next))
         notes.push('Try one together, then let your child try a similar one alone.');
       else if(stats.next==='try unaided')
         notes.push('Let your child try one before offering a hint.');

@@ -44,6 +44,7 @@
       'math:Two steps':4,'math:Doubles':3,'math:Subtraction':2.5,'word:story0':3,'word:story1':3.5
     })[skill]??null;
   }
+  const example=x=>A.PracticeEvidence.exampleKey(x);
   const solo=x=>x.ok && A.Evidence.classify(x).independent;
   const age=x=>(Date.parse(A.today())-Date.parse(x.day))/86400000;
   function recent(p){return A.PracticeEvidence.recent(p,42);}
@@ -53,11 +54,11 @@
     const distinct=new Map();
     rows=rows.filter(x=>!x.retry && x.isAcademic!==false);
     for(const x of rows){
-      const id=[x.day,x.skill,x.level,x.item].join('|');
+      const id=[x.day,x.skill,x.level,example(x)].join('|');
       if(!distinct.has(id))distinct.set(id,x);
     }
     const last=[...distinct.values()].slice(-12), right=last.filter(solo);
-    const items=new Set(right.map(x=>x.skill+'|'+x.item)).size;
+    const items=new Set(right.map(x=>x.skill+'|'+example(x))).size;
     const days=new Set(right.map(x=>x.day)).size;
     const supported=rows.slice(-3).filter(x=>!solo(x)).length>=2;
     // Advancement uses the entire window. An isolated late miss has
@@ -68,14 +69,14 @@
     const retained=ready && days>=2 && last.some((x,i)=>{
       if(!solo(x))return false;
       const prior=last.slice(0,i);
-      const same=y=>x.skill===y.skill && x.item===y.item;
+      const same=y=>x.skill===y.skill && example(x)===example(y);
       // A previous miss or model on this item makes it practice, not
       // transfer. Allow older successes to rotate back into small decks.
       if(prior.slice(-3).some(same) || prior.some(y=>same(y)&&!solo(y)))return false;
       if((x.comparison || x.strategies) && !x.retention)return false;
       if(x.skill==='spelling' && x.level>=9 && !(x.retention && x.chunks?.length))return false;
       const earlier=prior.filter(y=>solo(y)&&y.day<x.day&&!same(y));
-      return new Set(earlier.map(y=>y.skill+'|'+y.item)).size>=3;
+      return new Set(earlier.map(y=>y.skill+'|'+example(y))).size>=3;
     });
     const due=ready&&age(rows.at(-1))>=(retained?7:1);
     return {items,days,supported,ready,retained,due,correct:right.length,total:last.length};
@@ -99,8 +100,8 @@
     for(const tag of [3,2]){
       const seen=new Set();
       const rows=recentMath.filter(x=>{
-        if((x.comparison?3:grade(x.skill,x.level))<tag || seen.has(x.item))return false;
-        seen.add(x.item);
+        if((x.comparison?3:grade(x.skill,x.level))<tag || seen.has(example(x)))return false;
+        seen.add(example(x));
         return true;
       });
       const correct=rows.filter(solo).length;
@@ -195,8 +196,8 @@
   function sample(rows){
     const seen=new Set(), independent=[];
     for(const x of rows){
-      if(x.retry || x.item==null || seen.has(x.item))continue;
-      seen.add(x.item);
+      if(x.retry || x.item==null || seen.has(example(x)))continue;
+      seen.add(example(x));
       if(!x.help)independent.push(x);
     }
     const last=independent.slice(-6);

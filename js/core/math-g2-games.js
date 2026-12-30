@@ -70,6 +70,28 @@
     addExample('g2_bb_skip5','Count by 5s. '+[a,a+5,a+10,'?'].join(', '),a+15,[a+11,a+20,a+5],
       'Start at '+(a+10)+'. Count five more.');
   }
+  // Vary the first place that differs, including comparisons across a hundred.
+  for(const [a,b] of [[398,402],[610,601],[543,548],[712,698],[459,495],[834,831],[307,370],[920,902]]){
+    const sign=a<b?'<':'>', reverse=a<b?'>':'<';
+    addExample('g2_bb_cmp3','Which is true?',a+' '+sign+' '+b,
+      [a+' '+reverse+' '+b,a+' = '+b,b+' '+sign+' '+a],
+      'Compare hundreds first, then tens, then ones. The open side faces the larger number.');
+  }
+  for(const [h,m] of [[2,25],[4,10],[5,45],[7,15],[8,50],[9,35],[11,30],[12,40]]){
+    const time=(hour,min)=>hour+':'+String(min).padStart(2,'0');
+    addExample('g2_bb_clock','What time does the clock show?',time(h,m),
+      [time(h%12+1,m),time(h,m-5),time(h,m+5)],
+      'Read the hour the short hand passed. Count by fives to the long hand.',()=>clockPic(h,m));
+  }
+  for(const [q,d,n,p] of [[0,1,1,2],[0,2,1,3],[1,0,1,1],[1,1,1,0],
+                          [1,2,0,2],[2,0,1,1],[2,1,1,2],[2,2,1,0]]){
+    const total=25*q+10*d+5*n+p;
+    const coins=[q+' quarters',d+' dimes',n+' nickels',p+' pennies'].join(', ');
+    addExample('g2_bb_money','How much are these coins worth?',total+'¢',
+      [total-5,total+5,q+d+n+p].map(v=>v+'¢'),
+      'Start with the highest value. Count 25 for a quarter, 10 for a dime, 5 for a nickel and 1 for a penny.',
+      ()=>coinPic(coins));
+  }
   const decks={};
   function rotate(it){
     if(!variations[it.id]) return it;
@@ -93,7 +115,9 @@
 
   function clockPic(h, m) {
     var angH = ((h % 12) + m / 60) * 30, angM = m * 6;
-    return '<span class="g2-clock" role="img" aria-label="' + h + ':' + (m < 10 ? '0' : '') + m + '"><svg viewBox="0 0 100 100" aria-hidden="true">' +
+    const short=m?'between '+h+' and '+(h%12+1):'at '+h;
+    const description='Short hand '+short+', long hand at '+(m/5||12);
+    return '<span class="g2-clock" role="img" aria-label="' + description + '"><svg viewBox="0 0 100 100" aria-hidden="true">' +
       '<circle cx="50" cy="50" r="46" fill="#fff8f0" stroke="#5a3d8a" stroke-width="4"/>' +
       [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (n, i) {
         var a = (i * 30 - 90) * Math.PI / 180, x = 50 + Math.cos(a) * 34, y = 50 + Math.sin(a) * 34;
