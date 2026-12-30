@@ -1,8 +1,7 @@
 
 /* Sunny Woven Placemats: owner-approved Food Fight layers. */
 body:not(.ff-starlight-body),
-body:not(.ff-starlight-body) .stage-frame,
-body:not(.ff-starlight-body) #foodfight:not(.ff-starlight) {
+body:not(.ff-starlight-body) .stage-frame {
   background-image: url("../../art/food-fight/foodfight_A_background_sunny_blanket.jpg");
   background-size: cover;
   background-position: center 42%;
@@ -68,3 +67,6 @@ html.stage-on body.ff-starlight-body #foodfight .ff-footer p:not(.ff-hint-box),
 #foodfight.ff-starlight .ff-footer p:not(.ff-hint-box) {
   background: rgba(38,34,89,.92);
 }
+
+/* One continuous background across letterboxed screens. */
+body:not(.ff-starlight-body) #foodfight:not(.ff-starlight) { background:transparent; }

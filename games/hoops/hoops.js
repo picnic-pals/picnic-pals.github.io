@@ -132,7 +132,7 @@
     }
     var fi = app.querySelector('[data-k=friend]');
     if (fi && peelPose) {
-      fi.src = BAN + peelPose + '_512.webp';
+      fi.src = (G.view === 'spell' ? A.ROOT + 'assets/picnic/friends/banana/' : BAN) + peelPose + '_512.webp';
       fi.setAttribute('data-pose', peelPose);
       if (anim) {
         fi.classList.remove('hop', 'cheer', 'nod', 'wobble');
@@ -201,6 +201,8 @@
   }
   function base(o) {
     app.innerHTML = '';
+    app.classList.remove('sb-day-court');
+    document.body.classList.remove('sb-day-court-page');
     var s = Math.max(W / IW, H / IH), bw = IW * s, bh = IH * s, ox = (W - bw) / 2, oy = (H - bh) / 2;
     I('bg', ART + 'court_port.webp', 'sb-bg', ox, oy, bw, bh);
     addCourtAtmosphere();
@@ -346,6 +348,392 @@
     }
     else card.classList.add('sb-pic-earlier');
     UI.onTap(card, sayWord);
+  }
+
+  /* Daytime Court Boards: presentation only. Existing target sizes are retained. */
+  function layoutDayCourt(B) {
+    app.classList.add('sb-day-court');
+    if (!starlight) {
+      document.body.classList.add('sb-day-court-page');
+      var bg = app.querySelector('.sb-bg');
+      if (bg) bg.src = ART + 'hoops_A_background_day_court.png';
+    }
+    var card = app.querySelector('.sb-card');
+    var board = E('', 'sb-letter-board', 0, 0, 0, 0);
+    board.setAttribute('aria-hidden', 'true');
+    app.insertBefore(board, card);
+    app.insertBefore(board, card);
+
+    var clue = app.querySelector('.sb-pic-wrap');
+    var speaker = app.querySelector('.sb-speak');
+    var player = app.querySelector('.sb-player');
+    var friend = app.querySelector('.sb-friend');
+    var tray = Array.prototype.slice.call(app.querySelectorAll('.sb-tile'));
+    var socks = Array.prototype.slice.call(app.querySelectorAll('.sb-sock'));
+    var slots = G.boxEls, n = slots.length, nT = tray.length;
+    var bs = G.bs, ts = G.ts;
+    var hoop = I('spelling-hoop', ART + 'hoop.webp', 'sb-spelling-hoop', 0, 0, 0, 0);
+    var ref = W === 1280 && H === 800;
+    var smallLand = isLand && (H < 520 || W < 1000);
+
+    function put(el, x, y, w, h) {
+      if (!el) return;
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      if (w != null) el.style.width = w + 'px';
+      if (h != null) el.style.height = (h == null ? w : h) + 'px';
+    }
+    function rowX(cx, count, col, size, gap) {
+      return cx - (count * size + (count - 1) * gap) / 2 + col * (size + gap);
+    }
+    function scene(cx, bottom, height, width) {
+      // Place the hoop between the two friends, allowing them to stand in front of its lower sides.
+      var hh = height, hw = hh * 481 / 851;
+      if (hw > width * .62) { hw = width * .62; hh = hw * 851 / 481; }
+      put(hoop, cx - hw / 2, bottom - hh, hw, hh);
+    }
+
+    var C, L, S, PL, FR, HP;
+    var boxPos = [], tilePos = [];
+    var cols = 4;
+
+    if (isLand && !smallLand) {
+      // Desktop and large landscape tablets. Keep the approved 96 px desktop targets.
+      var desk = W >= 1280 && H >= 800;
+      if (desk) { bs = Math.max(bs, 96); ts = Math.max(ts, 96); }
+      var ux = W / 1280, uy = H / 800;
+      var compact = !ref && W < 1280;
+      var left = ref ? 28 : Math.round(28 * ux);
+      var right = ref ? 24 : Math.round(24 * Math.min(1, ux));
+      var clueW = ref ? 430 : Math.round(430 * ux);
+      var letterW = ref ? 500 : Math.max(Math.round(500 * ux), 4 * ts + 3 * 10 + 44);
+      var letterX = W - right - letterW;
+      var letterCx = ref ? 1004 : letterX + letterW / 2;
+      var standard = n <= 4 && nT <= 8;
+
+      if (standard) {
+        var byTop = ref ? 150 : Math.max(B.contentTop + 12, 150 * uy);
+        C = [left, byTop, clueW, ref ? 420 : Math.min(440, 420 * uy)];
+        L = [letterX, byTop, letterW, ref ? 430 : Math.min(440, 430 * uy)];
+        var bgap = ref ? 14 : 10;
+        var tgap = ref ? 16 : 10;
+        var slotY = ref ? 191 : byTop + 38;
+        var tileGapV = ref ? 16 : 16;
+        var tileY = ref ? 321 : slotY + bs + 34;
+        for (var i = 0; i < n; i++) boxPos.push([rowX(letterCx, n, i, bs, bgap), slotY]);
+        for (var t = 0; t < nT; t++) {
+          var rr = Math.floor(t / 4), cnt = Math.min(4, nT - rr * 4);
+          tilePos.push([rowX(letterCx, cnt, t % 4, ts, tgap), tileY + rr * (ts + tileGapV)]);
+        }
+        var neededBottom = tileY + 2 * ts + tileGapV + 35;
+        if (L[1] + L[3] < neededBottom) L[3] = neededBottom - L[1];
+      } else {
+        // Longer words: one reading-order row of slots above both boards.
+        var topY = Math.max(B.contentTop, ref ? 96 : B.contentTop) + 0;
+        var longGap = Math.max(4, Math.min(14, Math.floor((W - 48 - n * bs) / Math.max(1, n - 1))));
+        if (n * bs + (n - 1) * longGap > W - 24) {
+          // Extremely wide words are wrapped only on unusually narrow screens.
+          longGap = 4;
+        }
+        var slotRows = 1, slotCols = n;
+        if (n * bs + (n - 1) * longGap > W - 24) { slotRows = 2; slotCols = Math.ceil(n / 2); }
+        for (var li = 0; li < n; li++) {
+          var lr = Math.floor(li / slotCols), lc = li % slotCols;
+          var lcount = Math.min(slotCols, n - lr * slotCols);
+          boxPos.push([rowX(W / 2, lcount, lc, bs, longGap), topY + lr * (bs + 8)]);
+        }
+        var boardsY = topY + slotRows * bs + (slotRows - 1) * 8 + 14;
+        var rows = Math.ceil(nT / cols);
+        var freeBottom = H - (ref ? 215 : Math.round(215 * uy));
+        var boardH = Math.max(C ? 0 : 0, freeBottom - boardsY);
+        var verticalPad = 27;
+        var gapV = rows > 1 ? clamp((boardH - verticalPad * 2 - rows * ts) / (rows - 1), 6, 18) : 0;
+        boardH = Math.max(boardH, verticalPad * 2 + rows * ts + (rows - 1) * gapV);
+        // Wider boards are possible on large screens; keep the two boards evenly placed on either side.
+        C = [left, boardsY, clueW, boardH - 10];
+        L = [letterX, boardsY, letterW, boardH];
+        var tileBlock = rows * ts + (rows - 1) * gapV;
+        var firstTile = boardsY + (boardH - tileBlock) / 2;
+        var tgLong = Math.max(6, Math.min(16, Math.floor((letterW - 48 - cols * ts) / (cols - 1))));
+        for (var lt = 0; lt < nT; lt++) {
+          var tr = Math.floor(lt / cols), tc = Math.min(cols, nT - tr * cols);
+          tilePos.push([rowX(letterCx, tc, lt % cols, ts, tgLong), firstTile + tr * (ts + gapV)]);
+        }
+      }
+
+      if (ref) {
+        S = [204, 582, 74, 74];
+        PL = [430, 545, 245, 245];
+        FR = [705, 555, 230, 230];
+        HP = [528, 214, 226, 400];
+        if (!standard) S[1] = C[1] + C[3] + 12;
+      } else {
+        var sp = Math.max(74, speaker.offsetWidth);
+        // The approved desktop speaker is 74 px; preserve larger tablet speakers.
+        var midL = C[0] + C[2], midR = L[0], mid = (midL + midR) / 2;
+        var centerW = midR - midL;
+        S = [C[0] + (C[2] - sp) / 2, C[1] + C[3] + 12, sp, sp];
+        var fsize = Math.min(245 * uy, (centerW + 190) / 2);
+        var ps = Math.round(fsize), fs2 = Math.round(fsize * 230 / 245);
+        PL = [mid - ps - 15 * ux, H - 10 - ps, ps, ps];
+        FR = [mid + 30 * ux, H - 15 - fs2, fs2, fs2];
+        var hoopH = Math.min(400 * uy, (centerW - 28) * 851 / 481);
+        var hoopW = hoopH * 481 / 851;
+        HP = [mid - hoopW / 2, H - 186 * uy - hoopH, hoopW, hoopH];
+      }
+    } else if (isLand) {
+      // Short landscape phones: use the full height below the header.
+      var m = 6, startY = B.contentTop - 2;
+      var bottom = H - 5;
+      var shortWord = n <= 4 && nT <= 8;
+      var pgap = 5;
+      cols = shortWord ? (nT > 6 ? 4 : 3) : 4;
+      // Keep four columns when that matches a wider short-word tray.
+      if (shortWord && nT > 6) cols = 4;
+      var tileRows = Math.ceil(nT / cols);
+      var tileGap = 6;
+      var slotGap = 5;
+
+      if (shortWord) {
+        var neededW = cols * ts + (cols - 1) * tileGap;
+        var neededSlots = n * bs + (n - 1) * slotGap;
+        var rw = Math.max(neededW, neededSlots) + 36;
+        // A three-column tray leaves more room for the court in the center.
+        rw = Math.max(rw, W * .40);
+        var rx = W - m - rw;
+        L = [rx, startY, rw, bottom - startY];
+        var block = bs + 14 + tileRows * ts + (tileRows - 1) * tileGap;
+        var yy = startY + (L[3] - block) / 2;
+        for (var a = 0; a < n; a++) boxPos.push([rowX(rx + rw / 2, n, a, bs, slotGap), yy]);
+        for (var b = 0; b < nT; b++) {
+          var br = Math.floor(b / cols), bc = Math.min(cols, nT - br * cols);
+          tilePos.push([rowX(rx + rw / 2, bc, b % cols, ts, tileGap), yy + bs + 14 + br * (ts + tileGap)]);
+        }
+        C = [m, startY, Math.min(290, Math.max(220, (rx - 160))), 0];
+      } else {
+        // Long words: put all word slots in one row above the boards.
+        var maxSlot = Math.floor((W - 2 * m - 24 - (n - 1) * 6) / n);
+        var availableTileH = bottom - startY;
+        // Preserve previous slot sizes; enlarge long-word slots when vertical space allows.
+        var trialRows = Math.ceil(nT / 4);
+        var budget = availableTileH - (trialRows * ts + (trialRows - 1) * tileGap + 30) - 8;
+        var enlarged = Math.min(maxSlot, 76, Math.floor(budget));
+        bs = Math.max(bs, enlarged);
+        var sy0 = startY;
+        for (var c = 0; c < n; c++) boxPos.push([rowX(W / 2, n, c, bs, 6), sy0]);
+        var below = sy0 + bs + 7;
+        var rw2 = Math.max(cols * ts + (cols - 1) * tileGap + 36, W * .43);
+        // Use a wider five-column tray if three rows cannot fit.
+        if (below + trialRows * ts + (trialRows - 1) * tileGap + 24 > bottom && nT > 8) {
+          var fiveW = 6 * ts + 5 * 4 + 28;
+          if (fiveW < W * .62) {
+            cols = 6; tileGap = 4; rw2 = fiveW;
+          } else if (5 * ts + 16 + 28 < W * .62) {
+            cols = 5; tileGap = 4; rw2 = 5 * ts + 16 + 28;
+          }
+        }
+        trialRows = Math.ceil(nT / cols);
+        L = [W - m - rw2, below, rw2, bottom - below];
+        var block2 = trialRows * ts + (trialRows - 1) * tileGap;
+        var ty0 = below + (L[3] - block2) / 2;
+        for (var d = 0; d < nT; d++) {
+          var dr = Math.floor(d / cols), dc = Math.min(cols, nT - dr * cols);
+          tilePos.push([rowX(L[0] + rw2 / 2, dc, d % cols, ts, tileGap), ty0 + dr * (ts + tileGap)]);
+        }
+        C = [m, below, Math.min(290, Math.max(210, L[0] - 150)), 0];
+      }
+
+      var spkS = speaker.offsetWidth;
+      var areaTop = C[1], areaH = bottom - areaTop;
+      // The clue and speaker occupy the left; the court scene sits between the boards.
+      C[3] = areaH - spkS - 10;
+      // Keep the clue readable without making an excessively tall board.
+      C[3] = Math.min(C[3], Math.max(150, C[2] * .95));
+      S = [C[0] + (C[2] - spkS) / 2, C[1] + C[3] + 8, spkS, spkS];
+
+      var cxL = C[0] + C[2] + 4, cxR = L[0] - 4;
+      var cent = (cxL + cxR) / 2, centW = cxR - cxL;
+      var hH = Math.min(areaH * .62, (centW - 4) * 851 / 481);
+      var hW = hH * 481 / 851;
+      HP = [cent - hW / 2, areaTop + 4, hW, hH];
+      var friendS = Math.min(112, Math.max(70, centW * .62));
+      // Friends stand beside the base; their outer edges may extend beneath the boards.
+      var lowerTop = Math.max(S[1] + S[3], L[1] + L[3]);
+      PL = [cent - friendS - 2, bottom - friendS, friendS, friendS];
+      var frS = Math.round(friendS * .94);
+      FR = [cent + 2, bottom - frS, frS, frS];
+
+      // If the center is narrow, stack the friends? Resolve by using the space beside the speaker.
+      if (PL[0] < S[0] + S[2] + 3 || FR[0] + FR[2] > L[0]) {
+        // Keep both friends within the central column when possible.
+        var each = Math.floor((L[0] - (C[0] + C[2]) - 8) / 2);
+        if (each >= 64) {
+          PL = [cxL, bottom - each, each, each];
+          FR = [cxR - each, bottom - each, each, each];
+        }
+      }
+    } else {
+      // Portrait phones and tablets: clue and court above a full-width letter board.
+      var margin = ph ? 5 : 14;
+      var pBottom = H - (ph ? 5 : 10);
+      var pTop = B.contentTop;
+      var lbW = W - 2 * margin;
+      var innerW = lbW - (ph ? 24 : 64);
+      cols = 4;
+      var pTileGap = ph ? 8 : 16;
+      if (cols * ts + (cols - 1) * pTileGap > innerW) {
+        pTileGap = Math.max(3, (innerW - cols * ts) / (cols - 1));
+      }
+      var pRows = Math.ceil(nT / cols);
+      var pSlotRows = n <= 5 ? 1 : 2;
+      var pSlotCols = Math.ceil(n / pSlotRows);
+      var pSlotGap = ph ? 5 : 10;
+
+      if (n > 4) {
+        var oneRow = Math.floor((innerW - (n - 1) * pSlotGap) / n);
+        var twoRows = Math.floor((innerW - (Math.ceil(n / 2) - 1) * pSlotGap) / Math.ceil(n / 2));
+        if (!ph && oneRow >= 64) {
+          pSlotRows = 1; pSlotCols = n;
+          bs = Math.max(bs, Math.min(oneRow, 96));
+        } else {
+          // Wrapping gives long words larger slots than a single narrow row.
+          pSlotRows = 2; pSlotCols = Math.ceil(n / 2);
+          var verticalRoom = pBottom - pTop;
+          var fixed = pRows * ts + (pRows - 1) * pTileGap + (ph ? 300 : 520);
+          var byHeight = Math.floor((verticalRoom - fixed) / 2);
+          bs = Math.max(bs, Math.min(twoRows, ph ? 56 : 100, Math.max(bs, byHeight)));
+        }
+      }
+      if (n === 5 && ph) {
+        // Five slots in one row remain smaller on a phone.
+        var five = Math.floor((innerW - 4 * pSlotGap) / 5);
+        if (five < 56) {
+          pSlotRows = 2; pSlotCols = 3;
+          bs = Math.max(bs, 56);
+        }
+      }
+      pSlotCols = Math.ceil(n / pSlotRows);
+
+      var pPadY = ph ? 17 : 30;
+      var separation = ph ? 10 : 18;
+      var vTileGap = pTileGap;
+      var lbH = pPadY * 2 + pSlotRows * bs + (pSlotRows - 1) * pSlotGap + separation +
+        pRows * ts + (pRows - 1) * vTileGap;
+      // Reserve room for the clue, speaker and court.
+      var minUpper = ph ? 250 : 390;
+      if (pBottom - lbH - pTop < minUpper) {
+        // Tighten gaps before touching any target size.
+        pPadY = ph ? 10 : 18;
+        vTileGap = ph ? 5 : 10;
+        separation = ph ? 7 : 12;
+        lbH = pPadY * 2 + pSlotRows * bs + (pSlotRows - 1) * pSlotGap + separation +
+          pRows * ts + (pRows - 1) * vTileGap;
+      }
+      L = [margin, pBottom - lbH, lbW, lbH];
+      for (var pi = 0; pi < n; pi++) {
+        var pr = Math.floor(pi / pSlotCols);
+        var pc = Math.min(pSlotCols, n - pr * pSlotCols);
+        boxPos.push([rowX(W / 2, pc, pi % pSlotCols, bs, pSlotGap), L[1] + pPadY + pr * (bs + pSlotGap)]);
+      }
+      var pTileY = L[1] + pPadY + pSlotRows * bs + (pSlotRows - 1) * pSlotGap + separation;
+      for (var pt = 0; pt < nT; pt++) {
+        var ptr = Math.floor(pt / cols), ptc = Math.min(cols, nT - ptr * cols);
+        tilePos.push([rowX(W / 2, ptc, pt % cols, ts, pTileGap), pTileY + ptr * (ts + vTileGap)]);
+      }
+
+      var upperBottom = L[1] - (ph ? 8 : 14);
+      var upperH = upperBottom - pTop;
+      var pSp = speaker.offsetWidth;
+
+      if (!ph) {
+        // Tablet: clue board on the left, speaker directly beneath; court on the right.
+        var cwP = Math.round(W * .50);
+        var chP = Math.min(upperH - pSp - 12, cwP * .95);
+        C = [margin, pTop, cwP, chP];
+        S = [C[0] + (cwP - pSp) / 2, C[1] + chP + 10, pSp, pSp];
+        var sceneL = margin + cwP + 8, sceneR = W - margin;
+        var sceneW = sceneR - sceneL, sceneC = (sceneL + sceneR) / 2;
+        var phH = Math.min(upperH * .78, sceneW * .66 * 851 / 481);
+        var phW = phH * 481 / 851;
+        HP = [sceneC - phW / 2, upperBottom - phH - upperH * .14, phW, phH];
+        var friendP = Math.min(sceneW * .50, upperH * .48, 220);
+        PL = [sceneL, upperBottom - friendP, friendP, friendP];
+        FR = [sceneR - friendP, upperBottom - friendP, friendP, friendP];
+      } else {
+        // Phone: a wide clue board keeps the clue readable. The speaker sits directly below it;
+        // the hoop and friends share the scene area to either side and below.
+        var reserve = Math.max(pSp + 8, 112);
+        var phoneClueH = Math.min(230, upperH - reserve);
+        // Leave a separate court strip beneath the speaker on phones.
+        var courtStrip = clamp(upperH * .32, 78, 132);
+        if (upperH >= 390) phoneClueH = Math.min(210, upperH - pSp - 8 - courtStrip - 8);
+        else courtStrip = 0;
+
+        if (courtStrip > 0) {
+          var cluePW = Math.min(W - 2 * margin, 320);
+          C = [(W - cluePW) / 2, pTop, cluePW, phoneClueH];
+          S = [(W - pSp) / 2, pTop + phoneClueH + 6, pSp, pSp];
+          var courtTop = S[1] + pSp + 3;
+          // Combine leftover space into the court.
+          var courtH = upperBottom - courtTop;
+          var hoopPhoneH = Math.min(courtH + pSp * .0, 150);
+          // The hoop is centered in the court strip.
+          var hpW2 = hoopPhoneH * 481 / 851;
+          HP = [W / 2 - hpW2 / 2, upperBottom - hoopPhoneH, hpW2, hoopPhoneH];
+          var fp2 = Math.min(courtH + 8, 126);
+          PL = [W / 2 - hpW2 / 2 - fp2 + 8, upperBottom - fp2, fp2, fp2];
+          FR = [W / 2 + hpW2 / 2 - 8, upperBottom - fp2, fp2, fp2];
+        } else {
+          // Compact portrait: clue on the left, court on the right.
+          var compactW = Math.round(W * .59);
+          C = [margin, pTop, compactW, upperH - pSp - 6];
+          S = [C[0] + (compactW - pSp) / 2, C[1] + C[3] + 5, pSp, pSp];
+          var rL = margin + compactW + 3, rW = W - margin - rL;
+          var hh3 = Math.min(upperH * .72, rW * .8 * 851 / 481);
+          var hw3 = hh3 * 481 / 851;
+          HP = [rL + (rW - hw3) / 2, pTop, hw3, hh3];
+          var f3 = Math.min(rW / 2 + 8, upperH * .43);
+          PL = [rL, upperBottom - f3, f3, f3];
+          FR = [W - margin - f3, upperBottom - f3, f3, f3];
+        }
+      }
+    }
+
+    put(clue, C[0], C[1], C[2], C[3]);
+    put(board, L[0], L[1], L[2], L[3]);
+    put(speaker, S[0], S[1], S[2], S[3]);
+    put(player, PL[0], PL[1], PL[2], PL[3]);
+    put(friend, FR[0], FR[1], FR[2], FR[3]);
+    put(hoop, HP[0], HP[1], HP[2], HP[3]);
+    friend.src = A.ROOT + 'assets/picnic/friends/banana/front_512.webp';
+
+    G.bs = bs; G.ts = ts;
+    slots.forEach(function (el, idx) {
+      put(el, boxPos[idx][0], boxPos[idx][1], bs, bs);
+      el.style.fontSize = Math.round(bs * .66) + 'px';
+    });
+    tray.forEach(function (el, idx) {
+      put(el, tilePos[idx][0], tilePos[idx][1], ts, ts);
+      put(socks[idx], tilePos[idx][0], tilePos[idx][1], ts, ts);
+      el.style.fontSize = Math.round(ts * .62) * (el.classList.contains('sb-finish') ? .42 : 1) + 'px';
+      if (el.classList.contains('sb-finish')) el.style.fontSize = Math.max(12, Math.round(Math.round(ts * .62) * .42)) + 'px';
+    });
+
+    // Re-fit the clue for its new board dimensions.
+    var clueText = clue && clue.querySelector('span:not(.sb-ending-chip)');
+    if (clue && clueText) {
+      var hasPic = !!clue.querySelector('img, strong');
+      var font = clamp(Math.round(C[2] * (hasPic ? .062 : .075)), 14, 27);
+      clue.style.fontSize = font + 'px';
+      var inset = ph ? 10 : 22;
+      function clueFits() {
+        var range = document.createRange(); range.selectNodeContents(clueText);
+        var cr = clue.getBoundingClientRect(), tr2 = range.getBoundingClientRect();
+        return clue.scrollHeight <= clue.clientHeight + 1 &&
+          tr2.left >= cr.left + inset * .5 && tr2.right <= cr.right - inset * .5 &&
+          tr2.top >= cr.top + inset * .5 && tr2.bottom <= cr.bottom - inset * .65;
+      }
+      while (font > 12 && !clueFits()) clue.style.fontSize = (--font) + 'px';
+    }
   }
 
   function renderSpell() {
@@ -500,6 +888,9 @@
         else { bindTile(t, ti); G.tileEls.push(t); }
       });
     }
+    layoutDayCourt(B);
+    var restoredEnding = W0.hint && !W0.bonus && W0.o ? K.endingHint(W0.o) : null;
+    if (restoredEnding) showEndingChip(restoredEnding.chip);
     renderStreakPill(B);
     updateSpell();
   }
@@ -1406,7 +1797,10 @@
     chip.setAttribute('role', 'status');
     // Sit inside the bottom edge of the word card, so the chip never covers the speaker, boxes or tiles.
     var card = app.querySelector('.sb-pic-wrap');
-    if (card) { card.appendChild(chip); chip.style.left = '50%'; chip.style.top = '0px'; chip.style.bottom = 'auto'; chip.style.transform = 'translate(-50%, -50%)'; }
+    if (card) {
+      card.appendChild(chip); card.classList.add('sb-has-ending');
+      chip.style.left = '50%'; chip.style.top = ''; chip.style.bottom = 'auto'; chip.style.transform = 'translateX(-50%)';
+    }
     else app.appendChild(chip);
   }
   function endRound() {

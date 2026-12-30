@@ -92,3 +92,18 @@ html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:
 }
 
 html.stage-on[data-stage="portrait"] .pc-menu-board { display:none; }
+
+/* Position absolute pieces against the whole card, not against its former grid areas. */
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > *, html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > * {
+ grid-row: auto; grid-column: auto;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-menu-board { display:none; }
+html.stage-on body.pc-won .pc-menu-board { display:none; }
+
+/* Portrait: leave the hanging title clear and keep the buddy visible. */
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card {
+ margin-top:18px;
+ padding:20px 22px 20px;
+ min-height:142px;
+}
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card .pc-num { font-size:36px; padding:0 12px; }

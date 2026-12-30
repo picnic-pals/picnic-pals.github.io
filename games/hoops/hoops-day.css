@@ -1,0 +1,78 @@
+/* Daytime Court Boards: owner-approved Spelling Basketball layers. */
+body.sb-page.sb-day-court-page::before,
+#sb.sb-day-court .sb-soft,
+#sb.sb-day-court .sb-day-sun { display:none; }
+
+#sb.sb-day-court .sb-card { background:transparent; box-shadow:none; }
+
+#sb.sb-day-court .sb-pic-wrap,
+#sb.sb-day-court .sb-pic-wrap.sb-pic-roomy,
+#sb.sb-day-court .sb-letter-board {
+  background:url("../../art/hoops/hoops_A_board_wood_cream.png") center / 100% 100% no-repeat;
+  box-shadow:none; border-color:transparent; border-radius:0;
+}
+#sb .sb-letter-board { position:absolute; z-index:3; pointer-events:none; }
+#sb.sb-day-court .sb-pic-wrap { z-index:5; padding:34px 38px 40px; }
+#sb.sb-day-court .sb-pic-wrap.sb-pic-roomy { padding:34px 38px 40px; }
+#sb.sb-day-court .sb-pic-wrap img,
+#sb.sb-day-court .sb-pic-wrap.sb-pic-roomy img {
+  max-height:210px; object-fit:contain;
+}
+#sb.sb-day-court .sb-pic-wrap span {
+  transform:translateY(-8px); max-width:86%; margin-left:auto; margin-right:auto; text-align:center;
+}
+#sb.sb-day-court .sb-pic-wrap.sb-has-ending,
+#sb.sb-day-court .sb-pic-wrap.sb-pic-roomy.sb-has-ending {
+  padding-top:78px;
+}
+#sb.sb-day-court .sb-pic-wrap .sb-ending-chip {
+  top:30px; font-size:clamp(16px,2.2vw,26px); max-width:82%; white-space:nowrap;
+  line-height:1.2;
+}
+
+#sb .sb-spelling-hoop { position:absolute; z-index:4; pointer-events:none; }
+#sb.sb-day-court .sb-speak { z-index:7; }
+#sb.sb-day-court .sb-player,
+#sb.sb-day-court .sb-friend { z-index:8; }
+#sb.sb-day-court .sb-sock { z-index:4; }
+
+#sb.sb-day-court .sb-box {
+  background:url("../../art/hoops/hoops_word_slot_blue.png") center / 100% 100% no-repeat;
+  border-color:transparent; box-shadow:none;
+}
+#sb.sb-day-court .sb-tile:not(.sb-finish) {
+  background:url("../../art/hoops/hoops_letter_tile_orange.png") center / 100% 100% no-repeat;
+  border-color:transparent; box-shadow:none;
+}
+#sb.sb-day-court .sb-tile.drag { box-shadow:0 12px 22px rgba(59,45,85,.3); }
+#sb.sb-day-court .sb-tile.hint { outline:4px solid #f2b705; outline-offset:1px; }
+
+#sb.sb-day-court .sb-box.over,
+#sb.sb-day-court .sb-box.good,
+#sb.sb-day-court .sb-box.bad,
+#sb.sb-day-court .sb-box.show {
+  background:
+    linear-gradient(var(--sb-feedback),var(--sb-feedback)),
+    url("../../art/hoops/hoops_word_slot_blue.png") center / 100% 100% no-repeat;
+  border-radius:18px;
+  outline:3px solid var(--sb-feedback-line);
+  outline-offset:-1px;
+}
+#sb.sb-day-court .sb-box.over { --sb-feedback:rgba(255,249,219,.8); --sb-feedback-line:var(--gold); }
+#sb.sb-day-court .sb-box.good { --sb-feedback:rgba(190,244,207,.9); --sb-feedback-line:#218c4c; color:#176b37; }
+#sb.sb-day-court .sb-box.bad { --sb-feedback:rgba(255,218,229,.92); --sb-feedback-line:#d85478; color:#9c2b48; }
+#sb.sb-day-court .sb-box.show { --sb-feedback:rgba(255,243,201,.9); --sb-feedback-line:#e6a825; color:#613d05; }
+
+@media (max-width:600px), (max-height:520px) {
+ #sb.sb-day-court .sb-pic-wrap,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy { padding:18px 19px 20px; }
+ #sb.sb-day-court .sb-pic-wrap span { transform:none; }
+ #sb.sb-day-court .sb-pic-wrap.sb-has-ending,
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy.sb-has-ending { padding-top:48px; }
+ #sb.sb-day-court .sb-pic-wrap .sb-ending-chip {
+   top:16px; font-size:16px; padding:2px 9px;
+ }
+}
+@media (max-height:520px) {
+ #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy img { flex:0 0 30%; width:30%; }
+}
