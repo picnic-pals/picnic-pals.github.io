@@ -824,10 +824,13 @@
     var timed = !A.Age.little(pl.P);   // no fluency timing at 4 and under (A.Age)
     // A miss has already incremented pl.wrong. Its own feedback came AFTER the choice.
     // Several identical snacks can satisfy a single story prompt.
-    const repeated=!!(cell.again || ((pl.rule.wp || pl.rule.rc) && pl.correct+pl.wrong>1));
+    const repeated=!!(cell.again || ((pl.rule.wp || pl.rule.rc || pl.rule.passage) && pl.correct+pl.wrong>1));
     const helped=!!(pl.wrong > (cell.ok ? 0 : 1) || pl.workedShown || pl.freeHinted ||
       pl.easedOff || pl.round?.guided || pl.round?.hint || pl.round?.tierHint || pl.round?.tier >= 3 || repeated);
     var o = { key: itemKey(pl, cell), level: pl.round.level, review: !!pl.round.review, hint: helped, retry:repeated, ms: pl.rule.wp || pl.rule.rc ? null : ms, fast: timed && !pl.rule.wp && !pl.rule.rc && ms < FAST_MS };
+    const evidence=A.Evidence.classify({help:helped,retry:repeated,listened:pl.rule.listeningSupport});
+    Object.assign(o,evidence);
+    if(evidence.help){o.fast=false;o.ms=null;pl.round.supportUsed=true;}
     if (pl.rule && pl.rule.bd != null) { o.bd = pl.rule.bd; o.bsubj = pl.rule.bsubj; }   // steady band (1202): a board that is not the round's skill is rated at its own difficulty
     if (!pl.rule.lib && pl.rule.bd == null && pl.round?.skill)
       A.PracticeEvidence?.record(pl.P,'munch',pl.round.skill.id,o.key,!!cell.ok,{
@@ -835,7 +838,7 @@
         link:pl.correct+pl.wrong!==1 ? null : equationBoard(pl.round,pl.rule) ? A.PracticeEvidence.match(cell.label) :
           pl.round.skill.id==='cvc' ? A.PracticeEvidence.word(pl.rule.target) : null,
         level:pl.round.level||0, sequence:pl.rule.rc ? Number(pl.rule.rc.split('_')[2]) : null,
-        help:helped || (pl.rule.rc && A.ReadAloud?.on(pl.P)), retry:repeated, comparison:pl.rule.wp?.comparison
+        ...evidence, comparison:pl.rule.wp?.comparison
       });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
     var f = pl.round && pl.round.first; if (f && !repeated && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: helped, timed: timed && o.ms!=null });   // fast-track evidence
@@ -1066,7 +1069,7 @@
   function answer(k) {
     if (!B.open || B.answered || Date.now() - (B.t0 || 0) < A.Pace.CFG.FRESH_Q) return; B.answered = true; B.readTok++; V.stop();
     var q = B.q, ci = B.order[k], right = ci === q.answer, btns = A.$$('.choice', B.el), pl = B.pl, b = pl.P.bonus;
-    if (q.skill && !pl.P.guest) C.recordAnswer(pl.P, q.skill, right);   // a skill question also counts toward that skill
+    if (q.skill && !pl.P.guest) C.recordAnswer(pl.P, q.skill, right, {listened:!!(q.story && S.voice && A.Talk.mode()!=='off')});   // a skill question also counts toward that skill
     btns.forEach(function (x, i) { x.classList.remove('reading'); x.classList.toggle('right', B.order[i] === q.answer); x.classList.toggle('picked', i === k); x.disabled = true; });
     var res = B.el.querySelector('.res'), voice;
     if (right) {
@@ -1276,10 +1279,18 @@
   }
   // auto: what is said by itself at the start of a round (a story question only, when "Read stories aloud" is off);
   // the speaker button / R key always say the whole rule (story + question)
-  function ruleSay(pl, auto) { return auto && A.ReadAloud ? A.ReadAloud.auto(pl.P, pl.rule) : pl.rule.say; }
+  function ruleSay(pl, auto) {
+    return auto && A.ReadAloud ? A.ReadAloud.auto(pl.P, pl.rule) : pl.rule.say;
+  }
+  function narratedParts(pl, parts) {
+    // sayAuto reads just the question. Only the passage supports reading.
+    if ((pl.rule.rc || pl.rule.passage) && parts?.length && parts!==pl.rule.sayAuto && voiceOn() && !S.muteAll)
+      pl.rule.listeningSupport=true;
+    return parts;
+  }
   function ruleParts(auto) {
-    if (!TWO) return ruleSay(PL[0], auto);
-    return PL.reduce(function (a, pl) { return a.concat([nameParts(pl.P)]).concat(ruleSay(pl, auto)); }, []);
+    if (!TWO) return narratedParts(PL[0], ruleSay(PL[0], auto));
+    return PL.reduce(function (a, pl) { return a.concat([nameParts(pl.P)]).concat(narratedParts(pl, ruleSay(pl, auto))); }, []);
   }
   function voiceOn() { return !!(S.voice && A.Talk.mode() !== 'off'); }
   function ruleKind() { return PL.some(function (pl) { return pl.rule && pl.rule.listen; }) ? 'listen' : 'prompt'; }
@@ -1396,7 +1407,10 @@
       placeBoardHint(el);
       if (window.requestAnimationFrame) requestAnimationFrame(function () { if (!done) placeBoardHint(el); });
       try {
-        if (o.voice && o.voice.length && voiceOn()) V.say(o.voice, { kind: o.kind || 'chatter' });
+        if (o.voice && o.voice.length && voiceOn()) {
+          if (o.reader && A.Talk.allows(o.kind)) narratedParts(o.reader, o.voice);
+          V.say(o.voice, { kind: o.kind || 'chatter' });
+        }
       } catch (e1) {}
       try {
         if (o.cell && cellEls && G.cells) {
@@ -1500,7 +1514,7 @@
               html: demoHtml(pl, good),
               btn: 'Your turn',
               cls: 'demo',
-              voice: voice,
+              voice: voice, reader: pl,
               kind: pl.rule && pl.rule.listen ? 'listen' : 'prompt',
               cell: good,
               swallow: true,

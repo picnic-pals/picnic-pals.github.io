@@ -119,6 +119,20 @@ const assert=require('node:assert/strict');
      const p=Arcade.Store.active();
      for(let i=0;i<12;i++)Arcade.PracticeEvidence.record(p,'math','math:Subtraction',i,true);
    });
+   // Reopening an already played lesson after three new cross-game wins.
+   await p.evaluate(()=>{
+     const E=Arcade.PracticeEvidence, kid=Arcade.Store.active();
+     for(const n of [2,3,6]){
+       const item=n+'+'+n;
+       E.record(kid,n===3?'football':'baseball','add20',item,true,{link:E.fact(item)});
+     }
+   });
+   await tap('Doubles');
+   await p.getByRole('button',{name:'Help me',exact:true}).waitFor();
+   assert.doesNotMatch(await p.innerText('#makeTen .sum'),/^(2|3|6) /);
+   await tap('Help me');
+   await p.getByRole('button',{name:'Match one',exact:true}).waitFor();
+   await tap('Lessons');
    // The earlier 10+6 miss and a new arcade miss call for a fresh model.
    await p.evaluate(()=>{
      const E=Arcade.PracticeEvidence;

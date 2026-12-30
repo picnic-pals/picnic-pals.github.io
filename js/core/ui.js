@@ -216,7 +216,8 @@
           if (done || Date.now() - t0 < A.Pace.CFG.FRESH_Q) return; done = true; var ok = k === q.answer;
           if (ok) score++;
           var key = String(q.text).replace(/<[^>]+>/g, '').replace(/^What’s /, '').replace(/\?$/, '').trim();
-          C.recordAnswer(P, skill.id, ok, { key: key });
+          C.recordAnswer(P, skill.id, ok, { key: key,
+            listened:!!(q.story && A.Store.settings.voice && A.Talk.allows('prompt')) });
           btns[q.answer].classList.add('right'); if (!ok) btns[k].classList.add('picked'); A.Audio.sfx('tap');
           document.removeEventListener('keydown', onKey, true);
           setTimeout(function () { ov.remove(); UI.cardOpen = !!document.querySelector('.overlay.on'); resolve(); }, ok ? 700 : Math.max(1100, A.Pace.ms('RESULT')));

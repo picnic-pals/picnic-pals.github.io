@@ -432,7 +432,7 @@
     var o = g.order; if (!o) return { ok: false };
     var pickK = isPickKind(o), ok = pickK ? checkPick(o, g.pick) : checkSet(o, g.set), st = g.st;
     var res = { ok: ok, first: g.firstTry, mastered: false, unlocked: -1, boardFull: false, newTreat: null, solidDay: false, pkCopy: false };
-    if (g.firstTry) record(g, o, ok, res);
+    if (A.Evidence.classify({retry:!g.firstTry}).independent) record(g, o, ok, res);
     if (!ok) {
       g.misses++; g.firstTry = false;
       if (pickK) { g.wrong.push(g.pick); g.hint = hintPick(o, o.choices && o.choices[g.pick], g.misses); }

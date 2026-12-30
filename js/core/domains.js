@@ -44,13 +44,14 @@
       'math:Two steps':4,'math:Doubles':3,'math:Subtraction':2.5,'word:story0':3,'word:story1':3.5
     })[skill]??null;
   }
-  const solo=x=>x.ok&&!x.help&&!x.retry;
+  const solo=x=>x.ok && A.Evidence.classify(x).independent;
   const age=x=>(Date.parse(A.today())-Date.parse(x.day))/86400000;
   function recent(p){return A.PracticeEvidence.recent(p,42);}
   // Keep the first encounter with each item on each date. Replaying after
   // seeing an answer cannot turn that encounter into an independent check.
   function profile(rows,{round=false}={}){
     const distinct=new Map();
+    rows=rows.filter(x=>!x.retry && x.isAcademic!==false);
     for(const x of rows){
       const id=[x.day,x.skill,x.level,x.item].join('|');
       if(!distinct.has(id))distinct.set(id,x);

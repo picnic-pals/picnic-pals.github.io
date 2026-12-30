@@ -314,7 +314,7 @@
         // A stronger track starts unaided within the SAME skill. Keep Help me available.
         const E=A.PracticeEvidence;
         const solo=!E.lessonSupport(p,l.name) && (next==='probe'||next==='stretch'||next==='try unaided'||
-          (!recent.length && E.familiar(p,l.name)));
+          E.familiar(p,l.name));
         practice(l,opening(l,recent.length),!solo);
       }));
       topic('Compare groups','More or fewer',compare);

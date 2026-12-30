@@ -393,8 +393,18 @@
         o.step==='m_change'?E?.fact(o.change.paid+'-'+o.change.cost):null;
       if(link)E.record(p,'stand',o.step,link.key,!!r.first,{link,help:!!r.peek});
     }
-    var credit = r.first ? (r.peek ? .9 : 1) : r.ok ? .5 : 0;   // stand2: a right order after a peek at the flipped ticket still counts (a little less)
-    s.n++; s.ok += credit; s.days[today()] = 1; s.hist.push(r.first ? 1 : 0); if (s.hist.length > 20) s.hist.shift();
+    // Keep the served order and its tip. A peek cannot satisfy the
+    // accuracy, warm-up, fast-skip or different-day mastery gates.
+    if(!A.Evidence.classify({help:r.peek}).independent){
+      s.fast=0;
+      if(o.why!=='warmup'){
+        data(p).answers=(data(p).answers || 0)+1;
+        return ev;
+      }
+      r={...r,first:false};
+    }
+    var credit = r.first ? 1 : 0;
+    s.n++; s.ok += credit; if(credit)s.days[today()] = 1; s.hist.push(r.first ? 1 : 0); if (s.hist.length > 20) s.hist.shift();
     s.win = s.win || []; s.win.push(r.first ? 1 : 0); if (s.win.length > 20) s.win.shift();   // stand2: plateau window (never cut by an easier customer)
     if (s.back) { s.back.n++; s.back.ok += credit; }
     if (r.first) noteRight(p, o, true); else noteMiss(p, o);
@@ -413,8 +423,8 @@
     var fm = fastMs(p); if (r.first && !r.peek && fm && r.ms != null && r.ms <= fm * (STEPS[o.step].slow || 1) && STEPS[o.step].fast !== false) s.fast++; else s.fast = 0;
     if (s.fast >= 5 && (!STEPS[o.step].sub || s.sub)) { s.fast = 0; ev.speedy = advance(p, lad, 'speedy'); ev.mastered = ev.speedy; return ev; }
     if (s.fast >= 5 && STEPS[o.step].sub && !s.sub) { s.sub = 1; s.fast = 0; ev.subUp = true; }
-    if (s.back) { if (s.back.n >= 6 && s.back.ok / s.back.n >= .8) { delete s.back; ev.mastered = advance(p, lad, 'earned'); return ev; } }   // stand2: back on a step after a step-down: 6 good answers and up again
-    else if (s.status !== 'mastered' && ready(s) && (!STEPS[o.step].sub || s.sub)) { ev.mastered = advance(p, lad, 'earned'); return ev; }
+    if (s.back) { if (credit && s.back.n >= 6 && s.back.ok / s.back.n >= .8) { delete s.back; ev.mastered = advance(p, lad, 'earned'); return ev; } }   // stand2: back on a step after a step-down: 6 good answers and up again
+    else if (credit && s.status !== 'mastered' && ready(s) && (!STEPS[o.step].sub || s.sub)) { ev.mastered = advance(p, lad, 'earned'); return ev; }
     // stuck: 3 misses in the last 5 → one easier customer (max 2 a day per step)
     var h5 = s.hist.slice(-5), miss5 = h5.filter(function (x) { return !x; }).length, d = today(), dr = T.drop[o.step] || (T.drop[o.step] = { day: d, n: 0 });
     if (dr.day !== d) { dr.day = d; dr.n = 0; }

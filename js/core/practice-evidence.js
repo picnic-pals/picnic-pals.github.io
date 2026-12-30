@@ -24,7 +24,7 @@
   // Keep a bounded selection of evicted first answers for Story planning.
   // The last 400 events remain the only source for the general practice report.
   function trailHistory(p){
-    return (p?.learn?.trailPast || []).concat(history(p).filter(x=>!x.retry));
+    return (p?.learn?.trailPast || []).concat(history(p)).filter(x=>x.isAcademic!==false && !x.untouched && !x.retry);
   }
   // A short window for immediate placement, independent of rotation and
   // retention. Compare local calendar dates, including across DST changes.
@@ -36,7 +36,7 @@
     });
   }
   function remember(p,row){
-    if(row.retry)return;
+    if(row.retry || row.isAcademic===false || row.untouched)return;
     // Preserve first attempts in eviction order. Old snapshots have no
     // level. Slugger's choice count/stretch suffix is a timing detail.
     const group=x=>x.comparison || x.skill.startsWith('math:compare:') ? 'comparison' :
@@ -292,16 +292,46 @@
     return tries.length===2 && tries.every(r=>!r.ok) && tries[0].link!==tries[1].link;
   }
   function familiar(p,topic){
-    const rows=linked(p,'math').filter(r=>!r.help && r.topic===topic).slice(-4);
-    return !!rows.at(-1)?.ok && new Set(rows.filter(r=>r.ok && r.game!=='math').map(r=>r.link)).size>=3;
+    // Reopen an existing lesson independently only after new evidence.
+    // Count local wins too, so returning to the lesson preserves the streak.
+    const rows=linked(p,'math').filter(r=>r.topic===topic).slice(-3);
+    return rows.every(r=>r.ok && A.Evidence.classify(r).independent)
+      && new Set(rows.map(r=>r.link)).size===3;
   }
-  function record(p,game,skill,item,ok,{help=false,retry=false,level=0,clock=null,comparison=null,pattern=null,choice=null,contrast=null,sequence=null,link=null,listened=null}={}){
+  // An observation is not a mastery award. Compare only the same topic
+  // and response format. An exact replay is not evidence of generalization.
+  function followUp(prior,row){
+    if(!row.ok || !A.Evidence.classify(row).independent)return null;
+    const linked=row.topic && row.link!=null;
+    const same=prior.filter(x=>x.isAcademic!==false).filter(x=>linked ? x.topic===row.topic && x.link!=null :
+      x.game===row.game && x.skill===row.skill && x.level===row.level);
+    const repeated=x=>linked ? x.link===row.link : x.item===row.item;
+    if(same.some(repeated))return null;
+    const wins=same.filter(x=>{
+      if(!x.ok || !A.Evidence.classify(x).independent)return false;
+      // Reading an initial sound and changing a vowel are distinct tasks.
+      if(row.topic==='Read' || row.topic==='Spell'){
+        if(x.skill!==row.skill || x.level!==row.level)return false;
+        if(row.chunks?.length || x.chunks?.length)
+          return !!row.chunks?.some(k=>x.chunks?.includes(k));
+      }
+      return true;
+    });
+    const retention=wins.some(x=>x.day<row.day);
+    const transfer=!!linked && wins.some(x=>x.game!==row.game);
+    return retention || transfer ? {retention,transfer} : null;
+  }
+  function record(p,game,skill,item,ok,options={}){
+    const {academic,help,retry,listened}=A.Evidence.classify(options);
+    if(!academic)return;
+    const {level=0,clock=null,comparison=null,pattern=null,choice=null,contrast=null,sequence=null}=options;
+    let link=options.link ?? null;
     if(!p || p.guest || !skill || item==null || typeof ok!=='boolean') return;
     const ms=clock && !help && !retry && !A.Age?.little?.(p) ? clock() : null;
     const list=history(p);
     list.push({game,skill,item:fingerprint(item),level,ok,help:!!help,retry:!!retry,ms,day:A.today()});
     const row=list[list.length-1];
-    if(listened!=null && help && game==='word' && skill.startsWith('word:story'))row.listened=!!listened;
+    if(listened || options.listened===false)row.listened=listened;
     if(!link && game==='hoops' && skill==='spelling')link=word(item,true);
     if(!link && game==='word' && /^word:(first|middle|last)$/.test(skill))link=word(item);
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
@@ -320,6 +350,8 @@
     if(['large','small','difference'].includes(comparison)) row.comparison=comparison;
     if(['given','operation','near'].includes(pattern)) row.pattern=pattern;
     if(Number.isSafeInteger(sequence)) row.sequence=sequence;
+    const check=followUp(list.slice(-61,-1),row);
+    if(check)Object.assign(row,check);
     if(list.length>limit) list.splice(0,list.length-limit).forEach(x=>remember(p,x));
     p.learn ||= {v:1,probe:{}};
     p.learn.practice=list;
@@ -336,8 +368,8 @@
   }
   function report(p,skill,game,level=0,source=history(p)){
     const rows=source.filter(x=>x.skill===skill && x.game===game && x.level===level);
-    const first=rows.filter(x=>!x.retry).slice(-20);
-    const solo=first.filter(x=>!x.help);
+    const first=rows.filter(x=>!x.retry && A.Evidence.classify(x).academic).slice(-20);
+    const solo=first.filter(x=>A.Evidence.classify(x).independent);
     const correct=solo.filter(x=>x.ok).length, n=solo.length;
     const distinct=new Set(solo.filter(x=>x.ok).map(x=>x.item)).size;
     const timed=solo.filter(x=>x.ok && x.ms!=null);
@@ -357,7 +389,10 @@
         next=rate>=.95 && ratio!==null && ratio<=.75 ? 'stretch' : 'probe';
       else next='practice';
     }
-    return {correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
+    const listening=first.filter(x=>x.listened);
+    const laterDay=solo.some(x=>x.ok && x.retention);
+    const otherGame=solo.some(x=>x.ok && x.transfer);
+    return {laterDay,otherGame,listening:listening.length,listeningCorrect:listening.filter(x=>x.ok).length,correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
   }
   // Reconstruct reviews from dated first attempts, including older saves.
   // Calendar gaps of 1, 2 and 4 days give checks on days 1, 3 and 7.
@@ -434,5 +469,5 @@
     return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={followUp,contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);
