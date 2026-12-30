@@ -681,3 +681,16 @@ button.fb-pill:active,
   .fb-top, .fb-field-wrap { margin-left: 5px; margin-right: 5px; }
   .fb-qcard { padding-top: 6px; padding-bottom: 2px; }
 }
+
+/* Make a missed answer readable while keeping it distinct from a correct one. */
+.fb-ans.wrong { opacity: .8; color: #6f3f61; }
+@media (max-width: 860px) and (min-height: 600px), (max-width: 560px) and (min-height: 481px) {
+  .fb-throw-panel { justify-content: center; gap: 12px; }
+  .fb-throw-info { flex: 0 1 auto; align-items: center; }
+  .fb-action-btn { flex: none; }
+}
+@media (orientation: portrait) {
+  html, body.fb-page, #fb {
+    background-position: center top;
+  }
+}

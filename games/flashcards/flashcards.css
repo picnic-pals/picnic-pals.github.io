@@ -224,13 +224,39 @@ html[data-stage="portrait"] #fcHeaderFriend {
 }
 
 /* One continuous picnic scene behind the stage, including the areas outside it. */
-html:has(#fc)[data-stage="portrait"],
-html:has(#fc)[data-stage] body {
-  background: #a9683d;
-}
 @media not all and (width: 1280px) and (height: 800px) {
   html:has(#fc) .stage-frame {
     background: #a9683d url('../../art/flashcards/flashcards_B_background.jpg') center / cover no-repeat;
   }
   html:has(#fc).stage-on .stage-scale #fc { background: transparent; }
+}
+
+/* Fill hairline seams between the wooden nine-slice pieces. */
+.fc-card .face, .fc-card .face.back, .fc-ans {
+  background: linear-gradient(#fdeed7, #fdeed7) center / calc(100% - 12px) calc(100% - 12px) no-repeat;
+}
+html[data-stage="portrait"] .fc-card .face,
+html[data-stage="portrait"] .fc-card .face.back {
+  border-width: 14px;
+  border-image-width: 14px;
+  padding: 10px 8px 8px;
+}
+html[data-stage="portrait"] .fc-ans {
+  border-width: 10px;
+  border-image-width: 16px;
+}
+html[data-stage="portrait"] #fcBack .hint,
+html[data-stage="portrait"] #fcBack .hintvis {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+html[data-stage="portrait"] .fc-ans.right::before,
+html[data-stage="portrait"] .fc-ans.show::before,
+html[data-stage="portrait"] .fc-ans.miss::before { inset: 4px; }
+html[data-stage="portrait"] .fc-ans.right::after,
+html[data-stage="portrait"] .fc-ans.show::after,
+html[data-stage="portrait"] .fc-ans.miss::after {
+  top: 3px; right: 3px; width: 22px; height: 22px; font-size: 18px;
 }

@@ -113,7 +113,7 @@ body { background: url('../../art/tiny/tiny_C_background.jpg') center / cover no
 }
 @media (max-width: 600px) {
   .ask { max-width: 100%; }
-  .asktxt { max-width: 100%; min-width: 0; overflow-wrap: anywhere; text-align: center; }
+  .asktxt { max-width: 100%; min-width: 0; overflow-wrap: normal; text-align: center; }
 }
 
 /* Keep the prompt and host clear of the existing corner controls. */
@@ -128,4 +128,37 @@ body { background: url('../../art/tiny/tiny_C_background.jpg') center / cover no
 @media (orientation: landscape) and (max-height: 500px) {
   .asktxt { padding-top: 3px; padding-bottom: 3px; }
   .ask { max-width: 100%; padding-left: 72px; padding-right: 72px; box-sizing: border-box; }
+}
+
+.ttile.rest::after { content: none; }
+
+/* A picture clue and the host share the first row; the prompt gets the full
+   width below them on narrow portrait phones. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .asktxt { padding-left: 14px; padding-right: 14px; }
+  .ask:has(.cue:not(:empty)) {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 24px;
+  }
+  .ask:has(.cue:not(:empty)) .asktxt { grid-column: 1 / -1; }
+  .ask:has(.cue:not(:empty)) .pal img { width: 80px; }
+  .ask:has(.cue:not(:empty)) .cuepic img { width: 72px; padding: 4px; }
+  .ask:has(.cue:not(:empty)) .cueswatch { width: 72px; height: 72px; }
+  .tbar { padding-left: 70px; gap: 6px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .grp { flex-wrap: nowrap; padding: 0 8%; box-sizing: border-box; }
+  .grp img { width: 30%; height: auto; max-height: 76%; object-fit: contain; }
+  .grp.g1 img { width: auto; height: 76%; }
+  .grp.g2 img { width: 40%; }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  #tiny .tbar { padding-left: 60px; padding-right: 72px; gap: 8px; }
+  #tiny .tbar .dots { min-width: 0; gap: 5px; }
+  #tiny .tbar .dots i { width: 17px; height: 17px; flex: none; }
+  #tiny .tbar .sayagain { margin-right: 0; }
 }
