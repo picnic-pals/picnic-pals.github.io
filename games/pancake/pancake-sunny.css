@@ -178,3 +178,83 @@ html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pc
 html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-num { align-self:start; }
 html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card > .pc-nudge:not(:empty) { min-height:20px; line-height:20px; font-size:16px; }
 html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:not(.pc-simple) > .pc-ask { top:43px; height:32px; }
+
+/* Fill the letterbox around the scaled stage with the scene's painted edges.
+   The stage itself stays uniformly scaled; only the strips outside it are stretched.
+   Each strip is its own box, so a stretched edge cannot cover the opposite strip.
+   The strips sit 2px over the stage edge so the join does not show a hairline. */
+html.stage-on .stage-frame::before,
+html.stage-on .stage-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border: 0;
+  border-image: none;
+  background-repeat: no-repeat;
+  background-image: url("../../art/pancake/stand_bg_portrait.webp");
+}
+/* Top and bottom letterbox: stretch the top and bottom painted edges. */
+html.stage-on .stage-frame::before {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: auto;
+  width: auto;
+  height: calc(var(--stage-oy, 0px) + 2px);
+  background-position: center top;
+  background-size: calc(var(--stage-w) * 1px * var(--stage-scale)) calc((var(--stage-oy, 0px) + 2px) * 1440);
+}
+html.stage-on .stage-frame::after,
+html.stage-on[data-stage="portrait"] .stage-frame::after {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: auto;
+  height: calc(var(--stage-oy, 0px) + 2px);
+  background-position: center bottom;
+  background-size: calc(var(--stage-w) * 1px * var(--stage-scale)) calc((var(--stage-oy, 0px) + 2px) * 1440);
+  background-image: url("../../art/pancake/stand_bg_portrait.webp");
+}
+html.stage-on[data-stage="landscape"] .stage-frame::before,
+html.stage-on[data-stage="landscape"] .stage-frame::after {
+  background-image: url("../../art/pancake/pancake_A_background_sunny_stand.png");
+  background-size: calc(var(--stage-w) * 1px * var(--stage-scale)) calc((var(--stage-oy, 0px) + 2px) * 800);
+}
+
+/* Side letterbox: stretch the left edge, and the right edge on landscape.
+   Portrait's right painted edge includes the shelf, so that bar reuses the plain left edge. */
+@media (orientation: portrait) and (min-aspect-ratio: 400/720),
+       (orientation: landscape) and (min-aspect-ratio: 1024/640) {
+  html.stage-on .stage-frame::before,
+  html.stage-on[data-stage="landscape"] .stage-frame::before {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: calc(var(--stage-ox, 0px) + 2px);
+    height: auto;
+    background-position: left top;
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 800) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+  html.stage-on .stage-frame::after,
+  html.stage-on[data-stage="portrait"] .stage-frame::after {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: auto;
+    width: calc(var(--stage-ox, 0px) + 2px);
+    height: auto;
+    background-position: left top;
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 800) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+  html.stage-on[data-stage="landscape"] .stage-frame::before {
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 1280) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+  html.stage-on[data-stage="landscape"] .stage-frame::after {
+    background-position: right top;
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 1280) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+}
+html.stage-on .stage-scale { z-index: 1; }
