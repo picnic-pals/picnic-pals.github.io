@@ -305,6 +305,7 @@
   function followUp(prior,row){
     if(!row.ok || !A.Evidence.classify(row).independent)return null;
     const linked=row.topic && row.link!=null;
+    if(row.skill==='spelling' && row.level>=9 && !linked)return null;
     const same=prior.filter(x=>x.isAcademic!==false).filter(x=>linked ? x.topic===row.topic && x.link!=null :
       x.game===row.game && x.skill===row.skill && x.level===row.level);
     const repeated=x=>linked ? x.link===row.link : x.item===row.item;
