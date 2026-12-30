@@ -724,6 +724,41 @@
     ["large",null,"Very big in size."],
     ["energy",null,"The power you need to run and play."]
   ] };
+  // spelling-levels phase 3: stage 12, words ending in -le.
+  STAGES[12] = { id: 12, name: "Words ending in -le", words: [
+    ["bubble","picture_words/words2/bubble","A thin, round ball of air made with soap."],
+    ["bottle","picture_words/words2/bottle","A container with a narrow top for carrying water."],
+    ["puddle","picture_words/words2/puddle","A small pool of rainwater on the ground."],
+    ["kettle","picture_words/words2/kettle","You boil water in it to make tea."],
+    ["beetle","picture_words/words2/beetle","An insect with a hard shell covering its wings."],
+    ["noodle","picture_words/words2/noodle","A long, thin strand of pasta in soup."],
+    ["pickle","picture_words/words2/pickle","A sour green cucumber kept in a jar."],
+    ["puzzle","picture_words/words2/puzzle","A picture made of pieces that fit together."],
+    ["maple","scenery/maple_leaf","A tree with pointed leaves that turns red in fall."],
+    ["eagle","animals/eagle","A large bird with a white head and a hooked beak."],
+    ["marble","picture_words/words2/marble","A small glass ball you can roll."],
+    ["waffle","food/waffle","A breakfast food with little square pockets."],
+    ["triangle","chrome/red_triangle","A shape with three sides and three corners."],
+    ["sparkle","chrome/sparkle","Shine with tiny flashes of light."],
+    ["needle","picture_words/words2/needle","A thin metal tool with a tiny hole for thread."],
+    ["saddle","picture_words/words2/saddle","The seat you put on a horse for riding."],
+    ["pebble","picture_words/words2/pebble","A small, smooth stone."],
+    ["whistle","picture_words/words2/whistle","A coach blows it to make a loud, high sound."],
+    ["paddle","picture_words/words2/paddle","A short oar used to move a small boat."],
+    ["bicycle","picture_words/words2/bicycle","A ride with two wheels and pedals."],
+    ["icicle","picture_words/words2/icicle","A pointy piece of ice hanging from a roof."],
+    ["rattle","picture_words/words2/rattle","A toy a baby shakes to make noise."],
+    ["ladle","picture_words/words2/ladle","A big deep spoon for serving soup."],
+    ["jungle","picture_words/words2/jungle","A thick, warm forest full of tall plants and animals."],
+    ["cradle","picture_words/words2/cradle","A small bed for a baby that rocks gently."],
+    ["giggle","picture_words/words2/giggle","Laugh in a quiet, silly way."],
+    ["uncle",null,"Your mom's or dad's brother."],
+    ["little",null,"Small in size."],
+    ["middle",null,"The center, halfway between the ends."],
+    ["wiggle",null,"Move slightly from side to side."],
+    ["snuggle",null,"Cuddle up close to feel warm and safe."],
+    ["handle",null,"The part of a door you hold to open it."]
+  ] };
   // spelling-levels: the ladder goes up to stage 13 (stages 12-13 arrive in phase 3). TOPST is the highest stage that
   // has words, so nobody is sent to a stage that does not exist yet. PLAYST is the highest stage a word can be played from.
   var MAXST = 13, BY = {};
@@ -735,6 +770,11 @@
   function wordPart(w) {
     var f = clipFiles(), id = f['pw_' + w] ? 'pw_' + w : f['c_' + w] ? 'c_' + w : f['spell_' + w] ? 'spell_' + w : null;
     return id ? { id: id, text: w } : { text: w };
+  }
+  function cluePart(o) {
+    if (!o || o.stage < 12) return [];
+    var id = 'hoops_clue_' + o.w;
+    return [clipFiles()[id] ? { id: id, text: o.clue } : { text: o.clue }];
   }
   function letterPart(l) { return clipFiles()['lt_' + l] ? { id: 'lt_' + l, text: l } : { text: l }; }
 
@@ -1105,6 +1145,6 @@
   A.Hoops = { LEVELS: LEVELS, levelOf: levelOf, ADAPT_MIN: ADAPT_MIN, ADAPT_MAX: ADAPT_MAX, STAGES: STAGES, BY: BY, MAXST: MAXST, TOPST: TOPST, playStage: playStage, endingHint: endingHint, SLOTS: SLOTS, PER_SHOT: PER_SHOT, MAX_SHOTS: MAX_SHOTS, BONUS_AT: BONUS_AT, SP0: SP0, LIM: LIM,
     chunks, chunkFocus, chunkCue, spellingCue: spellingCue, data: data, noteFirstTry: noteFirstTry, sessionStart: sessionStart, newRound: newRound, nextWord: nextWord, bonusWord: bonusWord, wordDone: wordDone, roundOver: roundOver,
     bonusEarned: bonusEarned, tiles: tiles, tileCount: tileCount, shotParams: shotParams, bounce: bounce, zoneOf: zoneOf, judge: judge, shotDone: shotDone, finishRound: finishRound,
-    wordPart: wordPart, letterPart: letterPart, youngReader: youngReader, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
+    wordPart: wordPart, cluePart: cluePart, letterPart: letterPart, youngReader: youngReader, allWords: function () { var o = []; STAGES.forEach(function (s) { if (s) o = o.concat(s.words); }); return o; },
     _rng: function (f) { RNG = f || Math.random; } };
 })(window.Arcade || (window.Arcade = {}));

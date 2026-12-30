@@ -589,7 +589,7 @@
     G.W.clock=null;
     var sk = app.querySelector('.sb-speak');
     if (sk) { sk.classList.remove('talk'); void sk.offsetWidth; sk.classList.add('talk'); }
-    var parts = [K.wordPart(G.W.w)];
+    var parts = [K.wordPart(G.W.w)].concat(K.cluePart(G.W.o));
     if (G.W.hint && G.view === 'spell') { var si = G.sel >= 0 && G.box[G.sel] == null ? G.sel : firstEmpty(); if (si >= 0) parts.push(K.letterPart(G.W.w[si])); }
     G.log.push({ ev: 'say', w: G.W.w, n: parts.length });
     return say(parts, 'listen');
@@ -1350,7 +1350,7 @@
     // spelling-levels: a hinted retry of an ending word shows "hop + ing" and says the rule. First tries never show the base word.
     var ending = W0.hint && !W0.bonus && W0.o ? K.endingHint(W0.o) : null;
     if (ending) showEndingChip(ending.chip);
-    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(ending ? [ending.say] : []).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
+    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(K.cluePart(W0.o)).concat(ending ? [ending.say] : []).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
     if(meadow && E && !W0.hint && !W0.bonus)Promise.resolve(playback).then(()=>{
       if(G.W===W0 && !W0.started && !W0.replayed && epoch===E.interruptCount)W0.clock=E.clock();
     });
