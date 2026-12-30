@@ -987,6 +987,12 @@
     const E=A.PracticeEvidence;
     if(stage<2 || (stage>5 && stage<9) || stage>13 || !E?.recent || !A.Ladder?.on?.(p) || p.guest || p.levels?.reading==='off')return null;
     const rows=E.recent(p).filter(r=>r.game==='hoops' && r.topic==='Spell' && r.level===stage).slice(-12);
+    const check=E.skillChecks?.(p,'spell:'+stage,'hoops');
+    if(check?.due){
+      const key=check.dueKey.split(':').slice(2).join(':');
+      return {matches:w=>chunks(w,stage).includes(key) &&
+        check.due.link!==E.wordFingerprint(w) && !rows.some(r=>r.link===E.wordFingerprint(w))};
+    }
     if(stage===13){
       // Check the other meaning on a later day, never immediately after
       // explaining a pair. Leave delayed retry and word rotation in control.

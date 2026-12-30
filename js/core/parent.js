@@ -160,10 +160,10 @@
   function practiceSummary(p) {
     const evidence=A.PracticeEvidence, rows=evidence?.history(p);
     if(!rows?.length) return '';
-    const games={puzzle:'Picnic Puzzle',math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
+    const games={foodfight:'Food Fight',bubble:'Bubble Pop',puzzle:'Picnic Puzzle',math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
     const seen=new Set(), lines=[];
     const comparisons=evidence.comparisonChecks(p);
-    const reading=new Map();
+    const reading=new Map(), skills=new Map();
     for(const x of rows.slice().reverse()){
       if(x.retry || x.isAcademic===false)continue;
       const key=JSON.stringify([x.game,x.skill,x.comparison]);
@@ -194,6 +194,14 @@
         if(!reading.has(level))reading.set(level,A.Grade1Words.readingChecks(p,level));
         checks=reading.get(level);
         focus=A.Grade1Words.readingSkill(level,x.sequence);
+      }
+      const keys=evidence.skillKeys(x);
+      if(keys.length){
+        const group=keys[0].split(':')[0];
+        if(!skills.has(group))skills.set(group,evidence.skillChecks(p,group));
+        checks=skills.get(group);
+        focus=keys.find(k=>checks.waiting.has(k)) || keys.find(k=>checks.confirmed.has(k));
+        if(group==='fraction')label='Compare fractions';
       }
       const recalled=checks.confirmed.get(focus);
       if(checks.waiting.has(focus))
