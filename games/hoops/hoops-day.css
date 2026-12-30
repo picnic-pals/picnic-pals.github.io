@@ -143,3 +143,6 @@ body.sb-page.sb-day-court-page::before,
  #sb.sb-day-court .sb-pic-wrap.sb-has-ending,
  #sb.sb-day-court .sb-pic-wrap.sb-pic-roomy.sb-has-ending { padding-top:58px; }
 }
+
+/* When feedback would cover a small clue, temporarily replace the clue with that feedback. */
+#sb.sb-day-court:has(> .sb-day-feedback-only) .sb-pic-wrap > :not(.sb-day-feedback-only) { visibility:hidden; }

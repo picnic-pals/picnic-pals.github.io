@@ -1100,6 +1100,18 @@
     bn.style.minHeight = minH + 'px';
     // For a wrong answer the clue remains visible above the feedback when there is room.
     var y = clue.offsetTop + clue.offsetHeight - insetY - bn.offsetHeight;
+    // Small clue boards cannot hold both the clue and feedback. Show only the feedback until it is removed.
+    var overlaps = false;
+    var clueRect = clue.getBoundingClientRect();
+    var scale = clue.offsetHeight ? clueRect.height / clue.offsetHeight : 1;
+    var feedbackTop = clueRect.top + (y - clue.offsetTop) * scale;
+    clue.querySelectorAll(':scope > img, :scope > span').forEach(function (el) {
+      if (getComputedStyle(el).display === 'none') return;
+      var a = el.getBoundingClientRect();
+      if (a.width && a.height && a.bottom > feedbackTop - 4 * scale) overlaps = true;
+    });
+    bn.classList.toggle('sb-day-feedback-only', overlaps);
+    if (overlaps) y = clue.offsetTop + (clue.offsetHeight - bn.offsetHeight) / 2;
     bn.style.left = Math.round(clue.offsetLeft + insetX) + 'px';
     bn.style.top = Math.round(y) + 'px';
   }
@@ -1866,6 +1878,12 @@
       if (app.classList.contains('sb-day-court')) {
         chip.style.left = '0'; chip.style.right = '0'; chip.style.width = 'max-content';
         chip.style.margin = '0 auto'; chip.style.transform = 'none';
+        if (isLand && H > 520) {
+          var chipTop = Math.ceil(card.offsetHeight * .13);
+          chip.style.top = chipTop + 'px';
+          var chipPad = chipTop + chip.offsetHeight + 4;
+          if (chipPad > parseFloat(getComputedStyle(card).paddingTop)) card.style.paddingTop = chipPad + 'px';
+        }
       }
     }
     else app.appendChild(chip);

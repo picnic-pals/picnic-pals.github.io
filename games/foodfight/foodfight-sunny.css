@@ -55,7 +55,7 @@ html.stage-on[data-stage="portrait"] #foodfight .ff-footer p {
 
 /* Landscape mats are tall, so let the woven art follow their shape. */
 html.stage-on[data-stage="landscape"] .ff-table:not(.ff-table-starlight) .ff-mat::before {
-  width: 100%; height: 100%; top: 50%;
+  width: 108%; height: 110%; top: 50%;
 }
 @media (max-height: 460px) and (orientation: landscape) {
   html.stage-on #foodfight .ff-footer p:not(.ff-hint-box) { padding: 0 8px; line-height: 1; }
@@ -70,3 +70,9 @@ html.stage-on body.ff-starlight-body #foodfight .ff-footer p:not(.ff-hint-box),
 
 /* One continuous background across letterboxed screens. */
 body:not(.ff-starlight-body) #foodfight:not(.ff-starlight) { background:transparent; }
+
+/* Stretched landscape frames have a thicker bottom edge; keep live text inside it. */
+html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-lemon:not(.ffx-back) .ffx-chip,
+html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-strawberry:not(.ffx-back) .ffx-chip { bottom:15%; }
+html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-lemon.ffx-solved:not(.ffx-back) .ffx-expr,
+html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-strawberry.ffx-solved:not(.ffx-back) .ffx-expr { bottom:15%; }
