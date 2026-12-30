@@ -26,6 +26,12 @@ async function open(browser, w, h, opts = {}) {
   const errors = [], art = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (r.url().includes('/games/bubble/art/')) art.push({ url: r.url().split('/').pop(), status: r.status() }); });
+  if (opts.fixedClock) {
+    // Both presentations must see the same frame count and input times.
+    // Spawning uses the seeded RNG and can change later question choices.
+    await page.clock.install({time:new Date('2026-05-06T12:00:00Z')});
+    await page.clock.pauseAt(new Date('2026-05-06T12:01:00Z'));
+  }
   await page.goto(BASE + 'index.html');
   await page.evaluate(o => {
     localStorage.clear(); sessionStorage.clear();
@@ -243,21 +249,29 @@ async function sample(page, ms, label, storm) {
     for (const age of [4, 7]) {
       const runs = [];
       for (const legacy of [true, false]) {
-        const { context, page } = await open(browser, 1280, 800, { age, legacy, wait: 0, voiceOff: true });
-        const popPaced = async () => {
-          await page.waitForFunction(() => !window.__bubble.G.busy && window.__bubble.G.phase === 'play' && (window.__bubble.pace().off || window.__bubble.pace().gateAt > 0), null, { timeout: 10000 });
-          await page.evaluate(() => window.__bubble.popGood());
-          await page.waitForTimeout(350);
+        const { context, page } = await open(browser, 1280, 800, { age, legacy, wait: 0, voiceOff: true, fixedClock: true });
+        const popPaced = async (correct = true) => {
+          for (let i = 0; i < 100; i++) {
+            const ready = await page.evaluate(() => {
+              const {G, pace} = window.__bubble;
+              return !G.busy && G.phase === 'play' && (pace().off || pace().gateAt > 0);
+            });
+            if (ready) {
+              await page.evaluate(hit => hit ? __bubble.popGood() : __bubble.popBad(), correct);
+              await page.clock.runFor(correct ? 350 : 600);
+              return;
+            }
+            await page.clock.runFor(100);
+          }
+          throw new Error('No reachable target for the scripted pop');
         };
         for (let i = 0; i < 4; i++) await popPaced();
-        await page.waitForFunction(() => !window.__bubble.G.busy && window.__bubble.G.phase === 'play', null, { timeout: 10000 });
-        await page.evaluate(() => window.__bubble.popBad());
-        await page.waitForTimeout(600);
+        await popPaced(false);
         for (let i = 0; i < 2; i++) await popPaced();
         const combo = legacy ? null : await page.evaluate(() => window.__bubble2.combo());
         const badge = legacy ? null : await page.evaluate(() => window.__bubble2.badgeVisible());
         await page.evaluate(() => { window.__noNav = true; window.__bubble.endRound(); });
-        await page.waitForTimeout(2500);
+        await page.clock.runFor(2500);
         const out = await page.evaluate(() => {
           const G = window.__bubble.G;
           const store = {};
@@ -265,27 +279,19 @@ async function sample(page, ms, label, storm) {
             const k = localStorage.key(i), v = localStorage.getItem(k);
             try { store[k] = JSON.parse(v); } catch (e) { store[k] = v; }
           }
-          // ignore wall-clock elapsed playtime ms (varies by ~10-30ms between runs)
-          if (store['blobArcade.data'] && store['blobArcade.data'].profiles) {
-            store['blobArcade.data'].profiles.forEach(p => { if (p.time) { p.time.total = 0; if (p.time.games) p.time.games.bubble = 0; } });
-          }
-          if (store['picnicpals-playtime'] && store['picnicpals-playtime'].kids) {
-            Object.values(store['picnicpals-playtime'].kids).forEach(k => { k.ms = 0; });
-          }
           const pace = window.__bubble.pace();
-          const samplesCount = pace.samples.length;
-          pace.samples = samplesCount; // reaction times in ms vary run to run; keep the exact count
-          pace.gateAt = pace.gateAt ? 1 : 0;
-          const clean = JSON.stringify({ res: G.res, result: G.result, pace, store })
-            .replace(/p_[a-z0-9]+/g, 'p_ID')
-            .replace(/"(createdAt|lastPlayed|updatedAt|at|seen|due)":\d+/g, '"$1":0');
-          return { clean, samplesCount };
+          const { samples, gateAt, ...rest } = pace;
+          return { clean: { res: G.res, result: G.result, pace: rest, gated: !!gateAt, store }, samples };
         });
-        runs.push({ legacy, combo, badge, state: out.clean, samplesCount: out.samplesCount });
+        runs.push({ legacy, combo, badge, state: out.clean, samplesCount: out.samples.length, samples: out.samples });
         await context.close();
       }
       ok(runs[0].samplesCount >= 2 && runs[1].samplesCount === runs[0].samplesCount, 'age ' + age + ': adaptive pace records same sample count (' + runs[0].samplesCount + ' vs ' + runs[1].samplesCount + ')');
-      ok(runs[1].state === runs[0].state, 'age ' + age + ': combo never changes score, mastery, evidence, pace or saves');
+      // The animation frame that first makes the bubble reachable can
+      // differ by one frame between browser contexts.
+      ok(runs[0].samples.every((ms,i) => Math.abs(ms - runs[1].samples[i]) <= 16),
+        'reaction samples agree within one simulated frame: ' + JSON.stringify(runs.map(r => r.samples)));
+      assert.deepStrictEqual(runs[1].state, runs[0].state, 'age ' + age + ': combo never changes score, mastery, evidence, pace or saves');
       ok(runs[1].combo >= 2 && runs[1].badge, 'age ' + age + ': cosmetic combo badge shown after consecutive pops');
       console.log('age ' + age + ' combo after sequence: ' + runs[1].combo + ', badge ' + runs[1].badge + ', pace samples ' + runs[1].samplesCount);
     }
