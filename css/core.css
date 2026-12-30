@@ -352,6 +352,11 @@ body:has(.rpanel.on) .savenote { pointer-events: none; }
 .blob.food.x-think .pz-thinking, .blob.food.x-thinking .pz-thinking { display: inline; }
 .blob.food.x-sleepy .pz-sleepy, .blob.food.x-dreamy .pz-sleepy { display: inline; }
 .blob.food.x-bat .pz-batting, .blob.food.x-batting .pz-batting { display: inline; }
+.blob.food.x-surprised .pz-surprised { display: inline; }
+.blob.food.x-brave .pz-brave { display: inline; }
+.blob.food.x-nervous .pz-nervous { display: inline; }
+.blob.food.x-waving .pz-waving { display: inline; }
+.blob.food.x-proud .pz-proud { display: inline; }
 .blob.food.x-kick .pz-kicking, .blob.food.x-kicking .pz-kicking { display: inline; }
 .happy .blob.food .pz, .dance .blob.food .pz, .chomp .blob.food .pz, .wobble .blob.food .pz { display: none !important; }
 .happy .blob.food .pz-happy { display: inline !important; }
