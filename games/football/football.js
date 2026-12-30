@@ -1169,7 +1169,7 @@
         '<h1>Turn me sideways!</h1>' +
         '<div class="fb-turn-picture" aria-hidden="true">' +
           '<svg class="fb-turn-phone" viewBox="0 0 320 250">' +
-            
+
             '<path d="M65 92 C83 30 224 20 259 91" fill="none" stroke="#4a3b6b" stroke-width="20" stroke-linecap="round"/>' +
             '<path d="M65 92 C83 30 224 20 259 91" fill="none" stroke="#ffb84d" stroke-width="12" stroke-linecap="round"/>' +
             '<path d="M232 78 L270 110 L278 60 Z" fill="#ffb84d" stroke="#4a3b6b" stroke-width="5" stroke-linejoin="round"/>' +
