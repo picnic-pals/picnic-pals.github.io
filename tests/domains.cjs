@@ -105,7 +105,7 @@ const assert=require('node:assert/strict');
       if(seen.size!==48 || index!==0)issues.push('reason rotation '+grade);
     }
     const cards=Object.values(A.TrailCards).flat();
-    if(cards.length!==164)issues.push(cards.length);
+    if(cards.length!==480)issues.push(cards.length);
     for(const q of cards){
       const parts=q.lessonVoice?A.Voice.lessonParts(q.text):[q];
       if(!parts.every(part=>part.id&&A.Voice.ttsFor(part.id))||new Set([q.answer,...q.wrong]).size!==3||!q.standard)issues.push(q.id);
@@ -204,6 +204,6 @@ const assert=require('node:assert/strict');
   await tap('.domainSummary summary');
   assert.match(await page.innerText('.domainSummary'),/Measurement/);
   assert.deepEqual(errors,[]);
-  console.log('Story domains, seven worlds, 164 voiced cards, review, rotation and save passed');
+  console.log('Story domains, seven worlds, 480 voiced cards, review, rotation and save passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1;});

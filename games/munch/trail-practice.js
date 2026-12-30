@@ -147,13 +147,27 @@
       // A guided first example is followed by a fresh independent attempt.
       // Keep a fluent strand brief and revisit a recent miss first.
       const recent=A.PracticeEvidence.recent(p);
-      return paths(p,k).map(({puzzle})=>{
+      const set=paths(p,k).map(({puzzle})=>{
         const rows=recent.filter(x=>x.skill==='trail:'+puzzle.topic && x.level===puzzle.level);
         const last=rows.at(-1);
         const revisit=!!last && (!last.ok || last.help);
         const count=A.Domains.profile(rows).ready && !puzzle.guide ? 1 : 2;
         return {game:'math',puzzle,count,revisit};
       }).sort((a,b)=>Number(b.revisit)-Number(a.revisit));
+      // Reuse one of the two context turns for a fresh reading challenge.
+      // Keep a guided pair together and never add another required answer.
+      const words=set.find(r=>r.puzzle.topic==='context');
+      if(words?.count===2 && !words.puzzle.guide && !words.revisit &&
+          p.levels?.reading!=='off' && !p.guest && A.Ladder?.on(p)){
+        const practice=plan(p);
+        const samples=practice.read ? recent.filter(r=>r.skill==='word:story'+practice.level ||
+          (r.skill==='comprehension' && String(r.level).split('/')[0]===String(practice.level))) : practice.sounds;
+        if(new Set(samples.filter(r=>r.ok&&!r.help).map(r=>r.item)).size>=2){
+          words.count=1;
+          set.push({game:'word',count:1});
+        }
+      }
+      return set;
     }
     const rounds=[];
     const practice=plan(p);

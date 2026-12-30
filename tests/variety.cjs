@@ -19,6 +19,19 @@ const assert=require('node:assert/strict');
       verify(size>=62 && trail.length===size && new Set(trail).size===size &&
         trail.every(i=>G.RC[level][i]&&!G.RC_RETIRED[level].includes(i)),'Story coverage');
       const record=(p,id,ok)=>Arcade.PracticeEvidence.record(p,'word','word:story'+level,id,ok,{level,sequence:id});
+      const E=Arcade.PracticeEvidence;
+      const find=(id)=>G.RC[level][id][0].toLowerCase().match(/[a-z]+/g)||[];
+      const eligible=trail.slice(1,10).find(id=>find(id).some(w=>w.length>=3 &&
+        !find(trail[0]).includes(w) && !String(G.RC[level][id][2]).toLowerCase().includes(w)));
+      const w=find(eligible).find(w=>w.length>=3 && !find(trail[0]).includes(w) &&
+        !String(G.RC[level][eligible][2]).toLowerCase().includes(w));
+      for(const help of [true,false]){
+        const reader={age:7,engine:'ladder'};
+        E.record(reader,'hoops','spelling',w,true,{level:1,help});
+        const id=G.nextStory(reader,level);
+        verify(help?id===trail[0]:find(id).includes(w),'Familiar word in context');
+        verify(!E.history(reader).some(r=>r.skill.startsWith('word:story')),'No automatic comprehension credit');
+      }
       const fluent={age:7,engine:'ladder'};
       for(const id of trail){
         verify(G.nextStory(fluent,level)===id,'Normal rotation '+id);

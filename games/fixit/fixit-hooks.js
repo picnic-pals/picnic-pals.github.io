@@ -44,14 +44,14 @@
   // Keep that duration in the event only, outside adaptive speed scoring.
   function practice(detail, ok, replay) {
     var p = A.Store && A.Store.active();
-    if (!p || p.guest || isSecretRound() || detail.playerId !== activePlayerId() ||
+    if (detail.isAcademic===false || !p || p.guest || isSecretRound() || detail.playerId !== activePlayerId() ||
         !detail.puzzleId || !detail.skillId || !A.PracticeEvidence) return;
     // Plan and Wagon currently have a single task across all grade tabs.
     var fixed = detail.mode === 'plan' || detail.mode === 'wagon';
     A.PracticeEvidence.record(p, 'fixit', detail.skillId, fixed ? detail.mode : detail.puzzleId, ok, {
       level: fixed ? 0 : detail.difficulty,
-      retry: !!replay || detail.retries > 0,
-      help: !!replay || detail.hintsUsed > 0 || detail.retries > 0 || (ok && !detail.independentAttempt)
+      retry: !!replay, retries:detail.retries, hintsUsed:detail.hintsUsed,
+      independentAttempt:detail.independentAttempt
     });
   }
 

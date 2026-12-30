@@ -1,6 +1,29 @@
 /* Picnic Pals (was Blob Arcade) — profiles & progress, saved only in this browser (localStorage). Versioned schema. */
 (function (A) {
   'use strict';
+  // Loaded on every game page, including pages without the practice planner.
+  // Only pass support actually presented, never a question's available hint text.
+  function classify(o={}) {
+    const academic=!(o.isAcademic===false || o.untouched);
+    const retry=!!(o.retry || o.retries>0);
+    const listened=!!(o.listened || o.readAloud);
+    const help=!!(retry || listened || o.help || o.assisted || o.hint ||
+      o.hintsUsed>0 || o.guided || o.tierHint || o.independentAttempt===false);
+    return {academic,retry,listened,help,hint:help,independent:academic&&!help};
+  }
+  function migrateEvidence(p) {
+    for(const list of [p.learn?.practice,p.learn?.trailPast]){
+      if(!Array.isArray(list))continue;
+      for(const row of list){
+        if(!row || typeof row!=='object')continue;
+        const e=classify(row);
+        if(e.help){row.help=true;if(row.ms!=null)row.ms=null;}
+        if(e.retry)row.retry=true;
+        if(e.listened)row.listened=true;
+      }
+    }
+  }
+  A.Evidence={classify,migrateEvidence};
   var KEY = 'blobArcade.data';
   var SCHEMA = 5;
   // everyone starts with these food friends; the others are met by mastering skills (js/core/rewards.js CONFIG.characters)
@@ -106,7 +129,7 @@
     if (!d || typeof d !== 'object') d = defaults();
     while (d.schema < SCHEMA && MIGRATE[d.schema]) { MIGRATE[d.schema](d); }
     fill(d, defaults());
-    d.profiles = (d.profiles || []).map(function (p) { if (!p.wallet) p.wallet = { bits: p.stars || 0, earned: p.stars || 0, spent: 0 }; fill(p, blankProfile(p.name, p.blob)); if (['auto', 'full', 'prompts', 'tap', 'off'].indexOf(p.talk) < 0) p.talk = 'auto'; if (p.blob && !p.unlocks.blobs[p.blob]) p.unlocks.blobs[p.blob] = Date.now(); return p; }); // the blob in use always stays usable
+    d.profiles = (d.profiles || []).map(function (p) { migrateEvidence(p); if (!p.wallet) p.wallet = { bits: p.stars || 0, earned: p.stars || 0, spent: 0 }; fill(p, blankProfile(p.name, p.blob)); if (['auto', 'full', 'prompts', 'tap', 'off'].indexOf(p.talk) < 0) p.talk = 'auto'; if (p.blob && !p.unlocks.blobs[p.blob]) p.unlocks.blobs[p.blob] = Date.now(); return p; }); // the blob in use always stays usable
     D = d;
     if (!D.seeded) seed();
     if (A.Curriculum) D.profiles.forEach(function (p) { A.Curriculum.ensure(p); });
@@ -192,7 +215,7 @@
     clash: function (p) { return A.Store.profiles().filter(function (q) { return q.id === p.id; })[0] || A.Store.profiles().filter(function (q) { return q.name.toLowerCase() === p.name.toLowerCase(); })[0] || null; },
     // add (or, if `replace` is given, replace that player with) an imported player
 
-    importPlayer: function (p, replace) { try { sessionStorage.removeItem('pp.starlightTrip'); } catch (e) {} var d = D || load(); if (replace) { var i = d.profiles.indexOf(replace); p.id = replace.id; d.profiles[i] = p; } else { if (A.Store.get(p.id)) p.id = 'p_' + A.uid(); d.profiles.push(p); } save(); return p; },
+    importPlayer: function (p, replace) { migrateEvidence(p); try { sessionStorage.removeItem('pp.starlightTrip'); } catch (e) {} var d = D || load(); if (replace) { var i = d.profiles.indexOf(replace); p.id = replace.id; d.profiles[i] = p; } else { if (A.Store.get(p.id)) p.id = 'p_' + A.uid(); d.profiles.push(p); } save(); return p; },
     add: function (name, blob) {
       var p = blankProfile(String(name || '').trim().slice(0, 16) || 'Player', blob);
       if (A.Curriculum) A.Curriculum.ensure(p);

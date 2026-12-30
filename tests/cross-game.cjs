@@ -109,6 +109,13 @@ const assert=require('node:assert/strict');
       const strong=learner();
       for(const n of [2,3,4])record(strong,'baseball',n+'+'+n,true);
       checks.independence=!!E.familiar(strong,'Doubles')&&!E.familiar(strong,'Subtraction');
+      for(const [tag,opts] of [['guided',{help:true}],['miss',{}],['repeat',{}]]){
+        const copy=JSON.parse(JSON.stringify(strong));
+        record(copy,'football',tag==='repeat'?'4+4':'5+5',tag!=='miss',opts);
+        checks['block_'+tag]=!E.familiar(copy,'Doubles');
+      }
+      record(strong,'math','5+5',true);
+      checks.continueIndependent=E.familiar(strong,'Doubles');
       checks.controls=[{guest:true},{age:3},{age:6,engine:'classic'},{age:6,levels:{math:'off'}}].every(p=>
         !E.planner({...strong,...p},'football','math'));
       const reader=learner(), rs=L.state(reader,'reading'),start=rs.side||0;
@@ -255,6 +262,28 @@ const assert=require('node:assert/strict');
           !E.soundFocus(learner(),'Spell') && !E.history(saved).some(r=>'choice' in r);
         const fresh=H.nextWord(saved,H.newRound(saved));
         checks.freshHoops=fresh.stage===1 && f?.matches(fresh.w);
+        // Use a separate player without an overdue 'cat' review, which
+        // has priority over fresh examples in the normal rotation.
+        const bubbles=learner();
+        for(const [w,choice] of [['mat','sit'],['man','fin']])
+          E.record(bubbles,'word','word:first',w,false,{choice,contrast:1});
+        const pattern=E.soundFocus(bubbles,'Letter');
+        const round={step:'e_missing',why:'learn'};
+        const gap=B.makeTarget(bubbles,round);
+        checks.freshBubble=round.soundCheck && gap.show.text[1]==='_' &&
+          pattern.matches(gap.say[1].text) && !!gap.say[1].id;
+        B.record(bubbles,gap,{ok:true},round);
+        checks.letterOnly=!E.soundFocus(bubbles,'Letter') && !!E.soundFocus(bubbles,'Spell');
+        const toSpell=B.makeTarget(bubbles,{step:'e_spell',why:'learn'});
+        checks.newSpelling=pattern.matches(toSpell.word) && toSpell.word!==gap.say[1].text;
+        const back=learner();
+        for(const item of ['cat','map']){
+          const q={step:'e_missing',sub:0,why:'learn',miss:0,got:0,need:1,
+            say:['bp_missing',{text:item}],show:{text:item[0]+'_'+item[2]}};
+          B.record(back,q,{ok:false,letter:'i'},{});
+        }
+        checks.bubbleToWord=E.soundFocus(back,'Read')?.letter==='a' &&
+          E.history(back).every(r=>!('choice' in r));
         read('pan','pan');
         checks.readOnly=!E.soundFocus(child,'Read') && !!E.soundFocus(child,'Spell');
         spell('rat','rat',{help:true});

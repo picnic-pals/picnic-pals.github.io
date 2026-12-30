@@ -25,7 +25,7 @@ const assert=require('node:assert/strict');
     const A=Arcade,C=A.TrailCoach;
     A.Store.settings.voice=false;
     const issues=[];
-    for(const topic of ['reason','measure'])for(const grade of [1,2,3]){
+    for(const topic of ['reason','measure','geometry','vocab'])for(const grade of [1,2,3]){
       const deck=A.TrailCards[topic+grade];
       for(const q of deck){
         const next=C.nextCard(deck,[{sequence:q.index,ok:false}]);

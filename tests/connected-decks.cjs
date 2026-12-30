@@ -1,0 +1,74 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+global.window={Arcade:{}};
+require('../audio/voice-tts/manifest.js');
+require('../games/munch/trail-cards.js');
+require('../games/football/football-core.js');
+const A=window.Arcade,F=A.Football;
+const clips=new Set();
+function voice(id){
+  const file=window.ARCADE_TTS_MANIFEST.files[id];
+  assert.equal(file,id+'.mp3');
+  clips.add(file);
+}
+for(const [key,deck] of Object.entries(A.TrailCards)){
+  const rows=[],seen=new Set();
+  if(/^reason[12]$/.test(key))continue;
+  const old=/^geometry|^vocab/.test(key)?6:8;
+  assert.equal(deck.length,key==='reason3'?48:key.startsWith('vocab')?40:36);
+  for(let i=0;i<deck.length;i++){
+    const q=A.TrailCoach.nextCard(deck,rows);
+    assert.equal(q.id,'trail_'+key+'_'+i);
+    rows.push({sequence:q.index,ok:true});
+    seen.add(q.id);
+    if(i<old)continue;
+    voice(q.id);
+    assert.equal(new Set([q.answer,...q.wrong]).size,3,q.id);
+    assert.ok(q.hint && !/undefined|NaN/.test(q.text));
+    if(q.model){
+      const [cols,n,start]=q.model;
+      assert.equal(cols*n,q.answer,q.id);
+      if(start)assert.deepEqual(q.text.match(/\d+/g).map(Number),[start,start+cols]);
+      if(q.grade===1)assert.ok(q.text.includes('one '+q.unit));
+      assert.ok(q.answer<=(n===1?10:49));
+    }
+    if(key==='reason3'){
+      const [a,b,c]=q.text.match(/\d+/g).map(Number);
+      const expected={share:a/b-c,save:(a-b)/c,extra:a*b+c,lost:a*b-c}[q.skill];
+      assert.equal(q.answer,expected,q.id);
+      assert.ok(Number.isInteger(q.answer)&&q.answer>0&&q.answer<=49);
+    }
+  }
+  assert.equal(seen.size,deck.length);
+  assert.equal(A.TrailCoach.nextCard(deck,rows).index,0);
+}
+for(const track of ['pk','g1','g2','g3']){
+  const seen=new Set(), n=40;
+  let p={games:{football:{touchdowns:3}}};
+  const get=(player,k)=>F.nextQuestion(player,{track,qSeq:k*4+2});
+  const first=get(p,0).id;
+  for(let k=0;k<n;k++){
+    const q=get(p,k);
+    assert.equal(get(p,k).id,q.id);
+    assert.equal(q.sentenceTrack,track);
+    assert.ok(q.choices[q.answer]?.label);
+    assert.equal(new Set(q.choices.map(c=>c.label)).size,q.choices.length);
+    for(const c of q.choices)if(c.img)assert.ok(fs.existsSync(c.img));
+    voice(q.say[0].id);
+    seen.add(q.id);
+    F.recordAnswer(p,k%2===0,q);
+    const math=F.nextQuestion(p,{track,qSeq:1});
+    F.recordAnswer(p,true,math);
+    p=JSON.parse(JSON.stringify(p));
+    assert.equal(p.games.football.touchdowns,3);
+    assert.equal(get({},k).id,first);
+  }
+  assert.equal(seen.size,n);
+  assert.equal(get(p,0).id,first);
+}
+assert.equal(F.nextQuestion({levels:{reading:'2'}},{track:'g1',qSeq:2}).sentenceTrack,'g2');
+assert.equal(F.nextQuestion({levels:{reading:'off'}},{track:'g1',qSeq:2}).sentenceTrack,undefined);
+assert.equal(F.nextQuestion({levels:{math:'off'}},{track:'g2',qSeq:1}).sentenceTrack,'g2');
+assert.equal(clips.size,476);
+for(const file of clips)assert.ok(fs.statSync('audio/voice-tts/'+file).size>1000,file);
+console.log('Story deck rotation, math models, recorded prompts and saved sentence cycles passed');

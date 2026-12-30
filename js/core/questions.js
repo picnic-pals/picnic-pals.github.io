@@ -231,11 +231,11 @@
   Object.keys(ASK).forEach(function (id) { if (C.byId[id] && !C.byId[id].ask) C.byId[id].ask = ASK[id]; });
 
   // any skill with only a Munch generator: rule = question, one good cell + distinct bad cells
-  function fromGen(s, L, n) {
-    var r = s.gen(L), good = r.good(), cells = [good], seen = {}, g = 0; seen[good.label] = 1;
+  function fromGen(s, L, n, rule) {
+    var r = rule || s.gen(L), good = r.good(), cells = [good], seen = {}, g = 0; seen[good.label] = 1;
     while (cells.length < n && g++ < 200) { var b = r.bad(); if (!seen[b.label]) { seen[b.label] = 1; cells.push(b); } }
     var arr = A.shuffle(cells.slice());
-    return { text: r.text, say: r.say, hint:r.wp ? r.hint : undefined, comparison:r.wp?.comparison, fact: good.fact || [], answer: arr.indexOf(good),
+    return { text: r.text, say: r.say, hint:r.wp ? r.hint : undefined, comparison:r.wp?.comparison, comparisonStory:r.wp?.story, fact: good.fact || [], answer: arr.indexOf(good),
       choices: arr.map(function (c) { return { label: c.label, html: c.html || null, say: c.fact ? null : [c.label], long: !!c.long }; }) };
   }
   // how "big" a question is: its largest number (text, choices). Used for {hard: true}: bigger numbers within the same level.
@@ -265,7 +265,11 @@
   /* opt: {choices: 3|4, hard: true (pick the biggest-number question of a few — the top of the level), tier: 1-3 (an easy tier)} */
   function make(skill, level, opt) {
     var s = typeof skill === 'string' ? C.byId[skill] : skill, n = (opt && opt.choices) || 4;
-    function one() { return s.ask ? s.ask(level, n) : fromGen(s, level, n); }
+    function one() {
+      if(s.id==='wordprob' && opt?.comparison && !opt.hard && !opt.tier)
+        return fromGen(s,level,n,C.wordProblem(level,null,opt.comparison));
+      return s.ask ? s.ask(level, n) : fromGen(s, level, n);
+    }
     var q = one();
     if (opt && opt.hard) { var best = q, bs = size(q); for (var i = 0; i < 7; i++) { var c = one(), cs = size(c); if (cs > bs) { best = c; bs = cs; } } q = best; q.hard = true; }
     else if (opt && opt.tier) q = easyTier(q, one, opt.tier);

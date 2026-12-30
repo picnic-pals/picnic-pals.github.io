@@ -163,23 +163,36 @@
     const games={puzzle:'Picnic Puzzle',math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
     const seen=new Set(), lines=[];
     for(const x of rows.slice().reverse()){
-      const key=JSON.stringify([x.game,x.skill]);
+      if(x.retry || x.isAcademic===false)continue;
+      const key=JSON.stringify([x.game,x.skill,x.comparison]);
       if(seen.has(key)) continue;
       seen.add(key);
       const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
       let label=unit?.name || C().byId[x.skill]?.name || String(x.skill).replace(/^math:/,'');
-      if(x.skill.startsWith('math:compare:')){
+      if(x.comparison || x.skill.startsWith('math:compare:')){
         const target={large:'Find the larger group',small:'Find the smaller group',difference:'Find the difference'};
-        label=target[x.skill.split(':')[2]] || 'Compare groups';
+        label=target[x.comparison || x.skill.split(':')[2]] || 'Compare groups';
       }
       if(x.game==='puzzle')label=A.Domains.domain(x.skill)||'Puzzle';
       if(x.skill==='trail:context')label='Word Hunt · Grade '+x.level;
+      if(x.game==='football' && x.skill.startsWith('pass:') && x.topic)
+        label=({Multiply:'Multiplication',Add:'Addition',Subtract:'Subtraction'})[x.topic] || x.topic;
+      if(x.skill==='pass:sentence')label='Sentence practice · Grade '+x.level;
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.skill.startsWith('word:story')) label='Reading comprehension';
       else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
-      const stats=evidence.report(p,x.skill,x.game,x.level);
+      const attempts=x.skill==='wordprob' ? rows.filter(r=>r.comparison===x.comparison) : rows;
+      const stats=evidence.report(p,x.skill,x.game,x.level,attempts);
       const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
-      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+stats.helped+' with support</p>');
+      const notes=[];
+      if(stats.laterDay)notes.push('Solved a different problem on a later day without help.');
+      if(stats.otherGame)notes.push('Also solved a different problem on this topic in another game without help.');
+      if(['hint','model','check prerequisite'].includes(stats.next))
+        notes.push('Try one together, then let your child try a similar one alone.');
+      else if(stats.next==='try unaided')
+        notes.push('Let your child try one before offering a hint.');
+      const detail=notes.length?'<br><small>'+notes.join(' ')+'</small>':'';
+      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+(stats.helped-stats.listening)+' with support'+(stats.listening?' · With narration: '+stats.listeningCorrect+' of '+stats.listening+' correct':'')+detail+'</p>');
       if(lines.length===5) break;
     }
     return '<details class="mixbox practiceEvidence"><summary>Recent practice by game</summary><small>Up to 20 first tries per activity at the most recent difficulty. Guided answers are separate. Retries and arcade scores are excluded.</small>'+lines.join('')+'</details>';

@@ -387,7 +387,7 @@
       const plus=op==='+', diff=!plus && kind===9;
       const r=compareStory(plus?a+b:a,plus?a:diff?b:a-b,plus?b:diff?a-b:b,pair[0],pair[1],
         plus?'large':diff?'difference':'small',plus?kind===9:diff);
-      return [r.text,r.hint];
+      return [r.text,r.hint,r];
     }
     // Use the singular form for one piece, including original scenarios.
     if(kind===0 && (a===1 || b===1)) return op==='+' ?
@@ -455,7 +455,7 @@
       (op === '+' ? foodsOf(a) + '<i class="pb-op">+</i>' + foodsOf(b) : foodsOf(a)) + '</span>';
     return { text: '<span class="wp-text">' + A.esc(text) + '</span>', plain: text, pic: kind>=8 ? '' : pic, hint: story ? story[1] : (op === '+' && ans > 10 ? ('Make 10, then add the rest. ' + a + ' + ' + b + '.') : (op === '+' ? ('Start at ' + a + ' and count on ' + b + ' more.') : ('Start at ' + a + ' and take away ' + b + '.'))), say: say, story: true,
       worked:kind>=8 ? function(){return '<div class="worked story-math"><p>'+A.esc(story[1])+'</p><p>'+a+(op==='+'?' + ':' − ')+b+' = '+ans+'</p></div>';} : undefined,
-      wp: { comparison:kind>=8 ? (op==='+'?'large':kind===9?'difference':'small') : null, setup:kind, a: a, b: b, op: op, ans: ans, food: f.id, em: f.em, text: text, pet: P.name },
+      wp: { story:kind>=8 ? story[2] : null, comparison:kind>=8 ? (op==='+'?'large':kind===9?'difference':'small') : null, setup:kind, a: a, b: b, op: op, ans: ans, food: f.id, em: f.em, text: text, pet: P.name },
       good: function () { return mk(ans); },
       bad: function () { var r = Math.random(), v; if (r < .3 && wrongOp !== ans && wrongOp <= max + 10 && wrongOp >= 0) return mk(wrongOp); do { v = ans + pick([-2, -1, 1, 2, 3]); } while (v < 0 || v === ans); return mk(v); } };
   }
@@ -750,6 +750,9 @@
     if (st.hist.length > 60) st.hist = st.hist.slice(-60);
     st.timeMs += res.ms || 0; st.introduced = true; if (!st.day0) st.day0 = A.today();
     var ev = { acc: acc }, say;
+    // Legacy rounds have aggregate scores only. Never infer independent
+    // mastery from a mixed board. Arcade scoring stays with the game.
+    if(round.supportUsed)return {say:['fb_keep_going'],events:ev};
     if (round.review) {
       if (acc >= .8) {
         if (st.pending && st.status !== 'mastered' && (!A.Coach || A.Coach.ready(p, s.id).ok)) { st.pending = false; st.status = 'mastered'; st.placed = false; st.level = top; ev.mastered = s.id; return { say: ['fb_mastered'], events: ev }; }
