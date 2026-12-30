@@ -21,6 +21,10 @@
   function rnd(a, b) { return a + Math.floor(RNG() * (b - a + 1)); }
   function pick(a) { return a[Math.floor(RNG() * a.length)]; }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(RNG() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function spokenWord(w) {
+    const id=['pw_','c_','spell_','word_'].map(prefix=>prefix+w).find(id=>A.Voice?.ttsFor?.(id));
+    return id ? {id,text:w} : tx(w);
+  }
   function tx(t) { return { text: String(t) }; }   // a device-voice word (sight words, letters, numbers as words)
 
   /* ---------- bubble contents ---------- */
@@ -117,12 +121,12 @@
       function cRh(word) { var c = cWord(word); if (mute && PIC[word]) { c.e = PIC[word]; c.cls = 'word pic'; } return c; }
       return { say: ['bp_rhyme', tx(w)], show: (mute && PIC[w]) ? { e: PIC[w], text: w } : { text: w }, need: cx.sub ? 3 : 2, good: g.map(cRh), bad: shuffle(b).slice(0, cx.sub === 2 ? 7 : 5).map(cRh) };
     } },
-    { id: 'e_missing', name: 'The missing letter', band: 'E', sub: 2, gen: function (cx) { var w = cx.sub === 2 ? pick(['frog', 'fish', 'duck', 'milk', 'star', 'jump', 'bird', 'tree', 'ship']) : pick(quietNow() ? CVC : CVC.concat(CVC_EXTRA)), k = cx.sub ? rnd(0, w.length - 1) : 1, l = w[k], gap = w.slice(0, k) + '_' + w.slice(k + 1), pool = ('aeiou'.indexOf(l) >= 0 ? ['a', 'e', 'i', 'o', 'u'] : 'bcdfghjklmnprstw'.split('')).filter(function (x) { return !realWord(gap.replace('_', x)); });   // quality1: a wrong letter never makes another real word (s_n: not "sin")
-      return { say: ['bp_missing', tx(w)], ask: 'Which letter is missing? Pop it!', show: { text: gap, e: PIC[w] }, need: 1, good: [cLet(l)], bad: others(pool, [l], 3).map(function (x) { return cLet(x); }), lower: true }; } },
+    { id: 'e_missing', name: 'The missing letter', band: 'E', sub: 2, gen: function (cx) { var w = cx.focusWord || (cx.sub === 2 ? pick(['frog', 'fish', 'duck', 'milk', 'star', 'jump', 'bird', 'tree', 'ship']) : pick(quietNow() ? CVC : CVC.concat(CVC_EXTRA))), k = cx.focusIndex ?? (cx.sub ? rnd(0, w.length - 1) : 1), l = w[k], gap = w.slice(0, k) + '_' + w.slice(k + 1), pool = ('aeiou'.indexOf(l) >= 0 ? ['a', 'e', 'i', 'o', 'u'] : 'bcdfghjklmnprstw'.split('')).filter(function (x) { return !realWord(gap.replace('_', x)); });   // quality1: a wrong letter never makes another real word (s_n: not "sin")
+      return { say: ['bp_missing', spokenWord(w)], ask: 'Which letter is missing? Pop it!', show: { text: gap, e: PIC[w] }, need: 1, good: [cLet(l)], bad: others(pool, [l], 3).map(function (x) { return cLet(x); }), lower: true }; } },
     { id: 'e_make10', name: 'Ways to make 10', band: 'E', sub: 2, gen: function (cx) { var M = cx.sub === 2 ? pick([12, 14, 15]) : cx.sub ? pick([5, 8, 10]) : 10, g = [], b = []; for (var a = 1; a < M; a++) { if (a > 9 || M - a > 9) continue; g.push(cSum(a, M - a)); var d = rnd(1, 9); if (a + d !== M) b.push(cSum(a, d)); } return { say: M === 10 ? ['bp_make10'] : ['bp_make', M], show: { text: '= ' + M }, need: 3, good: shuffle(g).slice(0, 6), bad: shuffle(b).slice(0, 5) }; } },
     { id: 'e_skip', name: 'Skip-counting', band: 'E', sub: 2, gen: function (cx) { var by = cx.sub === 2 ? pick([3, 4]) : cx.sub ? pick([5, 10]) : 2, seq = []; for (var i = 1; i <= 5; i++) seq.push(cNum(by * i)); return { say: ['bp_skip', by], show: { text: by + ', ' + by * 2 + ', …' }, need: 5, seq: seq, good: [], bad: [cNum(by * 2 + 1), cNum(by * 3 - 1)] }; } },
-    { id: 'e_spell', name: 'Spell the word', band: 'E', sub: 2, gen: function (cx) { var pool = SPELL.filter(function (w) { return (cx.sub ? w.length >= 4 : w.length === 3) && new Set(w).size === w.length; }), w = pick(pool), seq = w.split('').map(function (l) { return cLet(l); });
-      return { say: ['bp_spell', tx(w)], ask: 'Spell the word for the picture!', show: { e: PIC[w] || '🔤' }, need: w.length, seq: seq, good: [], bad: others('abdeghlmnoprstu'.split('').filter(function (x) { return w.indexOf(x) < 0; }), [], 3).map(cLet), word: w, lower: true }; } }
+    { id: 'e_spell', name: 'Spell the word', band: 'E', sub: 2, gen: function (cx) { var pool = SPELL.filter(function (w) { return (cx.sub ? w.length >= 4 : w.length === 3) && new Set(w).size === w.length; }), w = cx.focusWord || pick(pool), seq = w.split('').map(function (l) { return cLet(l); });
+      return { say: ['bp_spell', spokenWord(w)], ask: 'Spell the word for the picture!', show: { e: PIC[w] || '🔤' }, need: w.length, seq: seq, good: [], bad: others('abdeghlmnoprstu'.split('').filter(function (x) { return w.indexOf(x) < 0; }), [], 3).map(cLet), word: w, lower: true }; } }
 ,
     /* quality1: four more 1st-3rd grade kinds so a 7-8-year-old always has in-band bubbles (never below her floor) */
     { id: 'e_tens', name: 'Tens and ones', band: 'E', sub: 2, gen: function (cx) {
@@ -262,6 +266,23 @@
         t=plan.best(choices,x=>practiceItem(id,x))[0];
       }
     }
+    // Offer at most one fresh example of a recurring letter difficulty.
+    // Preserve the existing picture pool, sublevel, warm-ups and due reviews.
+    if(why==='learn' && !R.soundCheck && (id==='e_spell'||id==='e_missing')){
+      const spell=id==='e_spell', E=A.PracticeEvidence;
+      const focus=E?.soundFocus?.(p,spell?'Spell':'Letter');
+      if(focus && (spell ? !cx.sub : cx.sub===1 || (!cx.sub && focus.index===1))){
+        const plan=E.planner(p,'bubble','reading');
+        const pool=spell ? SPELL.filter(w=>new Set(w).size===w.length) :
+          quietNow() ? CVC : CVC.concat(CVC_EXTRA);
+        if(!plan || plan.rank(practiceItem(id,t))<=0){
+          const candidates=pool.filter(w=>focus.matches(w)).map(w=>
+            s.gen({...cx,focusWord:w,focusIndex:focus.index})).filter(x=>
+              x.bad.length && !rec.includes(tk(x)) && (!plan || plan.rank(practiceItem(id,x))>=0));
+          if(candidates.length){t=pick(candidates);R.soundCheck=true;}
+        }
+      }
+    }
     rec.push(tk(t)); if (rec.length > 3) rec.shift();
     if (t.bad && t.bad.length) { var seen = {}, gk = {}; (t.good || []).forEach(function (g) { gk[g.key] = 1; }); t.bad = t.bad.filter(function (c) { if (seen[c.key] || gk[c.key]) return false; seen[c.key] = 1; return true; }); }
     t.step = id; t.sub = cx.sub; t.why = why; t.got = 0; t.miss = 0; t.at = 0; return t;
@@ -292,8 +313,14 @@
     // A partial spelling is not a correct word. Count a miss only once.
     if(t.why!=='warmup' && !t.miss && (!r.ok || t.got+1===t.need) && A.Ladder?.on(p)){
       const link=practiceItem(t.step,t);
-      if(link && p.levels?.[t.step==='e_add'?'math':'reading']!=='off')A.PracticeEvidence.record(p,'bubble',t.step,link.key,!!r.ok,
-        {level:t.sub,help:!!t.practiceHelp,link});
+      if(link && p.levels?.[t.step==='e_add'?'math':'reading']!=='off'){
+        const contrast=t.step==='e_missing'?t.show.text.indexOf('_'):t.got;
+        const word=link.key;
+        const choice=!r.ok && /^[a-z]$/.test(r.letter) && contrast>=0 && contrast<word.length ?
+          word.slice(0,contrast)+r.letter+word.slice(contrast+1):null;
+        A.PracticeEvidence.record(p,'bubble',t.step,word,!!r.ok,
+          {level:t.sub,help:!!t.practiceHelp,link,contrast,choice});
+      }
     }
     // One prompt is one learning opportunity. Keep every pop for gameplay,
     // but partial words, replayed clues and corrections cannot advance a skill.
