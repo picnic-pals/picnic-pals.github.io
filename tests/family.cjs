@@ -61,11 +61,26 @@ const assert=require('node:assert/strict');
       assert.match(await practice.innerText(),/Try one together/);
       assert.match(await practice.innerText(),/1 different number pair solved independently/);
       assert.match(await practice.innerText(),/3 more spoons than forks/);
+      assert.match(await practice.innerText(),/Still to check on another day/);
       assert.ok(await practice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await p.click('[data-kid="'+second+'"]');
       assert.match(await view.innerText(),/Bea/);
       assert.equal(await view.locator('.famLine').count(),0);
       assert.doesNotMatch(await view.innerText(),/Alex|Due for review/);
+      assert.equal(await practice.count(),0);
+      const first=await p.evaluate(()=>{
+        const A=Arcade,E=A.PracticeEvidence;
+        const player=A.Store.profiles().find(x=>x.name==='Alex');
+        const yesterday=A.today(new Date(Date.now()-86400000));
+        E.history(player).at(-1).day=yesterday;
+        const q=A.Curriculum.compareStory(12,7,5,'ducks','frogs','small',false);
+        E.record(player,'baseball','wordprob',q.text,true,{comparison:'small',story:q});
+        return player.id;
+      });
+      await p.click('[data-kid="'+first+'"]');
+      await practice.locator('summary').click();
+      assert.match(await practice.innerText(),/independently on a later day in Snack Slugger/);
+      assert.doesNotMatch(await practice.innerText(),/Still to check/);
       assert.deepEqual(errors,[]);
       console.log(width,'family summary passed');
     }

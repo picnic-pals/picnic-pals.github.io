@@ -162,6 +162,8 @@
     if(!rows?.length) return '';
     const games={puzzle:'Picnic Puzzle',math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
     const seen=new Set(), lines=[];
+    const comparisons=evidence.comparisonChecks(p);
+    const reading=new Map();
     for(const x of rows.slice().reverse()){
       if(x.retry || x.isAcademic===false)continue;
       const key=JSON.stringify([x.game,x.skill,x.comparison]);
@@ -186,7 +188,19 @@
       const stats=evidence.report(p,x.skill,x.game,x.level,attempts);
       const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
       const notes=[];
-      if(stats.laterDay)notes.push('Solved a different problem on a later day without help.');
+      let checks=comparisons, focus=comparison;
+      if((x.skill==='comprehension' || /^word:story[01]$/.test(x.skill)) && A.Grade1Words){
+        const level=x.skill==='comprehension'?Number(String(x.level).split('/')[0]):Number(x.skill.at(-1));
+        if(!reading.has(level))reading.set(level,A.Grade1Words.readingChecks(p,level));
+        checks=reading.get(level);
+        focus=A.Grade1Words.readingSkill(level,x.sequence);
+      }
+      const recalled=checks.confirmed.get(focus);
+      if(checks.waiting.has(focus))
+        notes.push('Still to check on another day with a different example.');
+      else if(recalled && games[recalled.game])
+        notes.push('After a miss, solved a different example independently on a later day in '+A.esc(games[recalled.game])+'.');
+      else if(stats.laterDay)notes.push('Solved a different problem on a later day without help.');
       if(stats.otherGame)notes.push('Also solved a different problem on this topic in another game without help.');
       if(comparison && stats.pairs>0)
         notes.push(stats.pairs+' different number '+(stats.pairs===1?'pair':'pairs')+' solved independently.');
