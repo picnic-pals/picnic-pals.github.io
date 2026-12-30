@@ -1417,3 +1417,14 @@ html.stage-on #newkid #nkGo, #newkid #nkGo {position:static; align-self:center}
 @container (max-width:420px) {
   #newkid #nkAge.grades {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* character-polish: the spoken "Here are your picnic friends!" bubble sat on top of friend cards.
+   On My Friends it now sits in a strip kept free under the book, so it never covers a card. */
+html.stage-on body:has(#friends.on) #friends .book { margin-bottom: 84px; }
+html.stage-on[data-stage="landscape"] body:has(#friends.on) #friends .book { margin-bottom: 76px; }
+body:has(#friends.on) .friend-bubble { bottom: 6px; }
+
+/* character-polish: portrait Free Play cut the 4th row's labels at the bottom edge.
+   Slightly shorter tile art lets 4 full rows fit, with the next row starting below the fold. */
+html.stage-on[data-stage="portrait"] #games.fpb .tile .scene { aspect-ratio: 16 / 8.6; }
+html.stage-on[data-stage="portrait"] #games.fpb .tiles { padding-bottom: 4px; }
