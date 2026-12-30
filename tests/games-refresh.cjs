@@ -72,6 +72,147 @@ function startServer() {
   });
 }
 
+async function checkPicnicPassRotation(browser, base) {
+  const context = await browser.newContext({ viewport:{width:390,height:844}, hasTouch:true, serviceWorkers:'block' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const card = page.locator('#fbTurn');
+  const portrait = () => page.setViewportSize({width:390,height:844});
+  const landscape = () => page.setViewportSize({width:844,height:390});
+  const snapshot = () => page.evaluate(() => {
+    const G = __football.G;
+    return JSON.stringify({
+      phase:G.phase, q:G.q && {prompt:G.q.prompt,answer:G.q.answer}, qSeq:G.qSeq,
+      angle:G.angleDeg, dist:G.distNorm, ball:G.ballOn, drive:G.drive, down:G.down,
+      touchdowns:G.touchdowns, misses:G.missedChoices,
+      ballPosition:document.querySelector('#fbBall')?.getAttribute('transform'),
+      storage:Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])),
+      player:Arcade.Store.active()
+    });
+  });
+  try {
+    await page.goto(base);
+    await page.evaluate(() => {
+      localStorage.clear();
+      const S=Arcade.Store, p=S.add('Sunny','strawberry');
+      p.age=6; p.talk='full'; S.setActive(p.id); S.save();
+    });
+    await page.addInitScript(() => {
+      window.__deviceSpeech=[];
+      if (window.speechSynthesis) {
+        const original=window.speechSynthesis.speak.bind(window.speechSynthesis);
+        window.speechSynthesis.speak=function(u){window.__deviceSpeech.push(u.text);return original(u);};
+      }
+    });
+    await page.goto(new URL('games/football/index.html',base).href);
+    await card.waitFor({state:'visible'});
+    assert.equal(await page.evaluate(()=>__football.G.q),null,'opening upright waits to start the game');
+    await page.waitForFunction(()=>document.querySelector('.fb-turn-friend')?.complete);
+    const visual=await page.evaluate(()=>{
+      const c=document.querySelector('#fbTurn'), r=c.getBoundingClientRect();
+      const f=c.querySelector('.fb-turn-friend'), h=document.querySelector('#fbTurnHome').getBoundingClientRect();
+      return {full:r.x===0&&r.y===0&&r.width===innerWidth&&r.height===innerHeight,
+        title:c.querySelector('h1').textContent,
+        friend:f.getAttribute('src'),loaded:f.naturalWidth>0,
+        animation:getComputedStyle(c.querySelector('.fb-turn-device')).animationName,
+        emoji:/\p{Extended_Pictographic}/u.test(c.textContent),
+        home:!!document.elementFromPoint(h.x+h.width/2,h.y+h.height/2)?.closest('#fbTurnHome'),
+        deviceSpeech:window.__deviceSpeech};
+    });
+    assert(visual.full);
+    assert.equal(visual.title,'Turn me sideways!');
+    assert(visual.friend.includes('assets/picnic/friends/'));
+    assert(visual.loaded);
+    assert.equal(visual.animation,'fbTurnPhone');
+    assert.equal(visual.emoji,false);
+    assert(visual.home,'Home is reachable on the rotation card');
+    assert.deepEqual(visual.deviceSpeech,[]);
+
+    await landscape();
+    await card.waitFor({state:'hidden'});
+    await page.waitForSelector('.fb-ans');
+    await page.waitForTimeout(300);
+
+    await portrait();
+    await card.waitFor({state:'visible'});
+    let before=await snapshot();
+    await page.keyboard.press('1');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('r');
+    await page.mouse.click(195,780);
+    await page.evaluate(()=>{
+      document.querySelector('.fb-ans[data-idx="'+__football.G.q.answer+'"]').click();
+      document.querySelector('#fbQCard').click();
+    });
+    await page.waitForTimeout(300);
+    assert.equal(await snapshot(),before,'question, input and saves stay unchanged behind the card');
+
+    await landscape();
+    await card.waitFor({state:'hidden'});
+
+    // Pause immediately after a correct answer, before the transition to aiming.
+    await page.evaluate(()=>{
+      const answer=__football.G.q.answer;
+      document.querySelector('.fb-ans[data-idx="'+answer+'"]').click();
+    });
+    await portrait();
+    before=await snapshot();
+    const transition=await page.evaluate(()=>__football.G.phase);
+    await page.waitForTimeout(700);
+    assert.equal(await snapshot(),before,'pending transition stops while upright');
+    await landscape();
+    await page.waitForFunction(()=>__football.G.phase==='aim_angle');
+    assert(['answered','aim_angle'].includes(transition));
+
+    await portrait();
+    before=await snapshot();
+    await page.waitForTimeout(500);
+    assert.equal(await snapshot(),before,'aiming stops while upright');
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(()=>__football.G.phase),'aim_angle');
+    await landscape();
+    await page.waitForFunction(a=>__football.G.angleDeg!==a,JSON.parse(before).angle);
+
+    // Launch a throw and pause while the ball is in flight.
+    await page.evaluate(()=>{
+      const G=__football.G;
+      G.angleDeg=G.targets[0].angleDeg;
+      document.querySelector('#fbLockBtn').click();
+    });
+    assert.equal(await page.evaluate(()=>__football.G.phase),'flying');
+    await portrait();
+    before=await snapshot();
+    await page.waitForTimeout(900);
+    assert.equal(await snapshot(),before,'ball flight, scoring and saves stop while upright');
+    await landscape();
+    await page.waitForFunction(()=>__football.G.phase==='question');
+    assert.equal(await page.evaluate(()=>Arcade.Store.active().games.football.hits),1,'resumed throw scores once');
+
+    await page.setViewportSize({width:820,height:1180});
+    assert.equal(await card.isVisible(),false,'no rotation card on iPad portrait');
+    await page.waitForTimeout(200);
+    const ipad=await page.evaluate(()=>{
+      const field=document.querySelector('#fbSvg > image').getBoundingClientRect();
+      const friend=document.querySelector('#fbSvg .fb-target-hit image').getBoundingClientRect();
+      const panel=document.querySelector('#fbPanel').getBoundingClientRect();
+      return {fieldHeight:field.height,friendWidth:friend.width,fieldBottom:field.bottom,panelTop:panel.top};
+    });
+    assert(ipad.fieldHeight>500,'iPad portrait field is noticeably taller');
+    assert(ipad.friendWidth>90,'iPad portrait friends are larger');
+    assert(ipad.fieldBottom<=ipad.panelTop,'iPad field does not overlap the question panel');
+
+    await portrait();
+    await card.waitFor({state:'visible'});
+    await page.locator('#fbTurnHome').tap();
+    await page.waitForURL(url=>!url.pathname.includes('/games/football/'));
+    assert.deepEqual(errors,[]);
+    console.log('football rotation: card, pause, blocked input, resume, iPad and Home passed');
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   let server, browser;
   try {
@@ -111,7 +252,16 @@ function startServer() {
             p.age = age; S.setActive(p.id); S.save();
           }, config.age);
           await page.goto(new URL('games/' + game + '/index.html', base).href);
-          await page.waitForSelector(config.selector);
+          const portraitPass = game === 'football' && device === 'phone';
+          if (portraitPass) {
+            await page.waitForSelector('#fbTurn', { state:'visible' });
+            // Start sideways, then check that the underlying portrait controls
+            // retain their previous dimensions beneath the rotation card.
+            await page.setViewportSize({ width:844, height:390 });
+            await page.waitForSelector(config.selector);
+            await page.setViewportSize({ width, height });
+          }
+          await page.waitForSelector(config.selector, { state:portraitPass ? 'attached' : 'visible' });
           await page.evaluate(() => document.fonts.ready);
           await page.waitForTimeout(700);
 
@@ -177,6 +327,7 @@ function startServer() {
             if (game === 'flashcards') return { correct:__fc.S.card.ch.answerIdx, selector:'.fc-ans', attr:'data-i', count:__fc.S.card.ch.list.length };
             return { correct:__football.G.q.answer, selector:'.fb-ans', attr:'data-idx', count:__football.G.q.choices.length };
           }, game);
+          if (portraitPass) await page.setViewportSize({ width:844, height:390 });
           const activate = async i => {
             const l = page.locator(choice.selector + '[' + choice.attr + '="' + i + '"]');
             if (touch) await l.tap(); else await l.click();
@@ -219,6 +370,7 @@ function startServer() {
         }
       }
     }
+    await checkPicnicPassRotation(browser, base);
     console.log('Games refresh: ' + assets.length + ' locked assets and 12 game/viewport combinations passed');
   } finally {
     if (browser) await browser.close();
