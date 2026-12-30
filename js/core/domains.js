@@ -146,10 +146,13 @@
       }
       if(prev && Math.abs(prev.level-start)<=1)level=prev.level;
       const state=profile(rowsFor(t,level));
+      const recall=t==='vocab' ? A.PracticeEvidence.skillChecks(p,'trail:vocab:'+level) : null;
+      if(recall?.due)state.due=true;
       const support=state.supported && age(rowsFor(t,level).at(-1))<14;
       if(support)level=Math.max(1,level-1);
-      else if(state.retained && !state.due)level=Math.min(3,start+1,level+1);
+      else if(state.retained && !state.due && !recall?.waiting.size)level=Math.min(3,start+1,level+1);
       const selected=profile(rowsFor(t,level));
+      if(recall?.due && !support)selected.due=true;
       return {topic:t,level,state:selected,guide:support || needsHelp};
     }
     const primary=pick(topic);

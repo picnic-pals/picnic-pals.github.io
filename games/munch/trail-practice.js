@@ -137,8 +137,9 @@
         const recent=A.PracticeEvidence.recent(p).filter(x=>x.skill==='trail:context'&&Math.abs(x.level-start)<=1);
         const profile=A.Domains.profile(recent.filter(x=>x.level===start));
         const struggling=recent.slice(-3).filter(x=>!x.ok||x.help).length>=2;
+        const checks=A.PracticeEvidence.skillChecks(p,'trail:context:'+start);
         puzzle.guide=struggling;
-        puzzle.level=Math.max(1,Math.min(3,start+(struggling?-1:profile.retained&&!profile.due?1:0)));
+        puzzle.level=Math.max(1,Math.min(3,start+(struggling?-1:profile.retained&&!profile.due&&!checks.waiting.size&&!checks.due?1:0)));
       }
       const key=k?k+'-'+id:id;
       return [{id:key,name,task,puzzle,done:!!p.meadowPaths?.[key]}];
@@ -154,7 +155,8 @@
       const set=paths(p,k).map(({puzzle})=>{
         const rows=recent.filter(x=>x.skill==='trail:'+puzzle.topic && x.level===puzzle.level);
         const last=rows.at(-1);
-        const revisit=!!last && (!last.ok || last.help);
+        const revisit=!!last && (!last.ok || last.help ||
+          !!A.PracticeEvidence.skillChecks(p,'trail:'+puzzle.topic+':'+puzzle.level).due);
         const count=A.Domains.profile(rows).ready && !puzzle.guide ? 1 : 2;
         return {game:'math',puzzle,count,revisit};
       }).sort((a,b)=>Number(b.revisit)-Number(a.revisit));
@@ -185,6 +187,8 @@
       const candidates=paths(p,k).filter(path=>path.done);
       // Sample a fresh card from one unfinished idea. A repeat with the
       // answer exposed cannot clear it, but independent success can.
+      const duePath=candidates.find(({puzzle})=>A.PracticeEvidence.skillChecks(p,'trail:'+puzzle.topic+':'+puzzle.level).due);
+      if(duePath)return rounds.concat({game:'math',count:1,puzzle:duePath.puzzle});
       for(const row of recent.slice().reverse()){
         const i=candidates.findIndex(x=>row.skill==='trail:'+x.puzzle.topic);
         if(i<0)continue;

@@ -80,7 +80,9 @@ const assert=require('node:assert/strict');
       await p.click('[data-kid="'+first+'"]');
       await practice.locator('summary').click();
       assert.match(await practice.innerText(),/independently on a later day in Snack Slugger/);
-      assert.doesNotMatch(await practice.innerText(),/Still to check/);
+      const summary=await practice.innerText();
+      assert.doesNotMatch(summary.split('Take away to 10')[0],/Still to check/);
+      assert.match(summary,/Take away to 10[^]*?Still to check/);
       assert.deepEqual(errors,[]);
       console.log(width,'family summary passed');
     }
