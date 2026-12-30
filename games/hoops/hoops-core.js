@@ -689,7 +689,42 @@
     ["armchair","picture_words/words2/armchair","A comfy chair with sides to rest your arms."],
     ["dragonfly","picture_words/words2/dragonfly","A long insect with four clear wings that hovers over ponds."]
   ] };
-  // spelling-levels: the ladder goes up to stage 13 (stages 10-13 arrive in phase 2). TOPST is the highest stage that
+  // spelling-levels phase 2: stage 11, soft c and g.
+  STAGES[11] = { id: 11, name: "Soft c and g", words: [
+    ["city","picture_words/words2/city","A big town with tall buildings and busy streets."],
+    ["mice","picture_words/words2/mice","More than one small animal that squeaks."],
+    ["circle","picture_words/words2/circle","A round shape with no corners."],
+    ["dance",null,"Move your body to music."],
+    ["rice","picture_words/words2/rice","Tiny white grains served in a bowl."],
+    ["slice",null,"One thin piece cut from a loaf of bread."],
+    ["fence","picture_words/words2/fence","A barrier around a yard or garden."],
+    ["juice","picture_words/words2/juice","A sweet drink squeezed from fruit."],
+    ["celery",null,"A crunchy green vegetable with long stalks."],
+    ["nice",null,"Kind and pleasant."],
+    ["lace",null,"The string you tie on a shoe."],
+    ["race",null,"Run as fast as you can to finish first."],
+    ["bounce",null,"What a ball does when it hits the floor."],
+    ["princess",null,"A king's or queen's daughter."],
+    ["space",null,"Where astronauts travel beyond the moon."],
+    ["voice",null,"The sound you make when you speak or sing."],
+    ["giant","picture_words/words2/giant","A huge make-believe person, taller than a house."],
+    ["cage","picture_words/words2/cage","A home with bars for some pet birds."],
+    ["page",null,"One side of a sheet in a book."],
+    ["magic",null,"Wonderful tricks pulled out of a hat."],
+    ["gem","ui/gem","A sparkly stone, like a diamond."],
+    ["giraffe","animals/giraffe","An animal with a very long neck and spots."],
+    ["ginger",null,"A spicy root used in some cookies and tea."],
+    ["gym",null,"A room or building where people exercise."],
+    ["pigeon",null,"A gray bird often seen walking in town squares."],
+    ["engine",null,"The part that makes a car or train go."],
+    ["germ",null,"A tiny thing that washing hands helps remove."],
+    ["gentle",null,"Soft and careful, like petting a kitten."],
+    ["change",null,"Make something different."],
+    ["stage",null,"Where actors stand to perform a play."],
+    ["large",null,"Very big in size."],
+    ["energy",null,"The power you need to run and play."]
+  ] };
+  // spelling-levels: the ladder goes up to stage 13 (stages 12-13 arrive in phase 3). TOPST is the highest stage that
   // has words, so nobody is sent to a stage that does not exist yet. PLAYST is the highest stage a word can be played from.
   var MAXST = 13, BY = {};
   STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; if (x[3]) o.end = x[3]; BY[o.w] = o; return o; }); });

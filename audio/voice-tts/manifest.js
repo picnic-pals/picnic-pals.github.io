@@ -2629,3 +2629,38 @@ Object.assign(window.ARCADE_TTS_MANIFEST.files, {
   "c_armchair": "reader_armchair.mp3",
   "c_dragonfly": "reader_dragonfly.mp3"
 });
+
+// Spelling Basketball phase 2: stage 11 words. Shared reader voice: Kokoro Bella (75%) and Heart (25%), speed 0.94.
+Object.assign(window.ARCADE_TTS_MANIFEST.files, {
+  "c_city": "reader_city.mp3",
+  "c_mice": "reader_mice.mp3",
+  "c_circle": "reader_circle.mp3",
+  "c_dance": "reader_dance.mp3",
+  "c_rice": "reader_rice.mp3",
+  "c_slice": "reader_slice.mp3",
+  "c_fence": "reader_fence.mp3",
+  "c_celery": "reader_celery.mp3",
+  "c_nice": "reader_nice.mp3",
+  "c_lace": "reader_lace.mp3",
+  "c_race": "reader_race.mp3",
+  "c_bounce": "reader_bounce.mp3",
+  "c_princess": "reader_princess.mp3",
+  "c_space": "reader_space.mp3",
+  "c_voice": "reader_voice.mp3",
+  "c_giant": "reader_giant.mp3",
+  "c_cage": "reader_cage.mp3",
+  "c_page": "reader_page.mp3",
+  "c_magic": "reader_magic.mp3",
+  "c_gem": "reader_gem.mp3",
+  "c_giraffe": "reader_giraffe.mp3",
+  "c_ginger": "reader_ginger.mp3",
+  "c_gym": "reader_gym.mp3",
+  "c_pigeon": "reader_pigeon.mp3",
+  "c_engine": "reader_engine.mp3",
+  "c_germ": "reader_germ.mp3",
+  "c_gentle": "reader_gentle.mp3",
+  "c_change": "reader_change.mp3",
+  "c_stage": "reader_stage.mp3",
+  "c_large": "reader_large.mp3",
+  "c_energy": "reader_energy.mp3"
+});
