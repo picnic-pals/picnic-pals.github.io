@@ -40,6 +40,7 @@ node tests/natural-placement.cjs
 node tests/phonics.cjs
 node tests/spelling.cjs
 node tests/spelling-levels.cjs
+node tests/spelling-pairs.cjs
 node tests/family.cjs
 node tests/retention.cjs
 node tests/story-review.cjs

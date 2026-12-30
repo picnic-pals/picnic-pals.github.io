@@ -369,3 +369,7 @@ body.sb-page.st-starlight-round .sl-game-card .sb-sl-cake-img {
 
 /* Earlier stages: keep clues inside the card without shrinking picture clues. */
 #sb .sb-pic-wrap.sb-pic-earlier > span { box-sizing: border-box; padding: 0 8px 6px; overflow-wrap: break-word; }
+
+#sb .sb-box[hidden] { display: none; }
+#sb .sb-tile.sb-finish { color: #174a33; background: #acf5be; }
+#sb .sb-tile.sb-finish:disabled { opacity: .55; }

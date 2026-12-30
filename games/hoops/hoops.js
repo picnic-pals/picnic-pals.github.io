@@ -350,14 +350,16 @@
 
   function renderSpell() {
     G.view = 'spell';
-    var W0 = G.W, word = W0.w, n = word.length;
+    var W0 = G.W, word = W0.w, n = G.box.length;
     var B = base({ soft: true, gold: !!W0.bonus, challenge: !!W0.bonus }), cy = B.contentTop;
     G.barMeta = B;
     var cm = isLand ? clamp(Math.round(W * 0.014), 8, 22) : v(8, 26);
     var cx0 = cm, cw = W - 2 * cm, ch = H - cy - cm;
     E('card', 'sb-card', cx0, cy, cw, ch);
 
-    var nT = G.letters.length, cols = 4, tRows = Math.max(2, Math.ceil(nT / cols));
+    G.doneTile = null;
+    const tray = W0.shortLength ? G.letters.concat('Done') : G.letters;
+    var nT = tray.length, cols = 4, tRows = Math.max(2, Math.ceil(nT / cols));
     G.boxEls = []; G.tileEls = [];
 
     if (isLand) {
@@ -408,14 +410,15 @@
         G.boxEls.push(b);
       }
       var ty = rightTop + bs + clamp(Math.round(ch * 0.06), 14, 34);
-      G.letters.forEach(function (l, ti) {
+      tray.forEach(function (l, ti) {
         var rowN = Math.min(cols, nT - Math.floor(ti / cols) * cols);
         var rx0 = rightCx - (rowN * ts + (rowN - 1) * tg) / 2;
         var x = rx0 + (ti % cols) * (ts + tg), y = ty + Math.floor(ti / cols) * (ts + tg);
         E('', 'sb-sock', x, y, ts, ts);
         var t = E('tile', 'sb-tile', x, y, ts, ts, l, null, 'button');
         t.style.fontSize = Math.round(ts * 0.62) + 'px'; t.setAttribute('data-ti', ti); t.setAttribute('aria-label', 'Letter ' + l);
-        bindTile(t, ti); G.tileEls.push(t);
+        if (l === 'Done') bindFinish(t);
+        else { bindTile(t, ti); G.tileEls.push(t); }
       });
     } else {
       // Portrait layout (phones & iPad portrait): picture + chosen player (left) + speaker & Peel (right), 1-row boxes, tile tray
@@ -486,22 +489,47 @@
       var ty2 = by + bs2 + gp;
       var maxTy = cy + ch - v(8, 14) - trayH2;
       if (ty2 > maxTy) ty2 = Math.max(by + bs2 + 6, maxTy);
-      G.letters.forEach(function (l, ti) {
+      tray.forEach(function (l, ti) {
         var rowN = Math.min(cols, nT - Math.floor(ti / cols) * cols);
         var rx0 = cxm - (rowN * ts2 + (rowN - 1) * tg2) / 2;
         var x = rx0 + (ti % cols) * (ts2 + tg2), y = ty2 + Math.floor(ti / cols) * (ts2 + tg2);
         E('', 'sb-sock', x, y, ts2, ts2);
         var t = E('tile', 'sb-tile', x, y, ts2, ts2, l, null, 'button');
         t.style.fontSize = Math.round(ts2 * 0.62) + 'px'; t.setAttribute('data-ti', ti); t.setAttribute('aria-label', 'Letter ' + l);
-        bindTile(t, ti); G.tileEls.push(t);
+        if (l === 'Done') bindFinish(t);
+        else { bindTile(t, ti); G.tileEls.push(t); }
       });
     }
     renderStreakPill(B);
     updateSpell();
   }
 
+  // A long and short sound-alike share the same tray. Either can be submitted
+  // without first checking if the letters typed so far form the requested word.
+  function canFinishShort() {
+    const n = G.W.shortLength;
+    return n && !G.busy && firstEmpty() === n && G.box.slice(n).every(x => x == null);
+  }
+  function finishShort() {
+    if (!canEdit() || !canFinishShort()) return;
+    G.busy = true;
+    G.W.elapsed = G.W.clock?.();
+    updateSpell();
+    wait(360).then(checkWord);
+  }
+  function bindFinish(t) {
+    G.doneTile = t;
+    t.removeAttribute('data-ti');
+    t.setAttribute('data-k', 'finish');
+    t.setAttribute('aria-label', 'Check my word');
+    t.style.fontSize = Math.max(12, Math.round(parseFloat(t.style.fontSize)*0.42))+'px';
+    t.classList.add('sb-finish');
+    UI.onTap(t, finishShort);
+  }
+
   function updateSpell() {
     if (G.view !== 'spell' || !G.boxEls) return;
+    if (G.doneTile) G.doneTile.disabled = !canFinishShort();
     var hintL = null, W0 = G.W;
     if (W0.hint && !G.busy) { var si = G.sel >= 0 && G.box[G.sel] == null ? G.sel : G.box.indexOf(null); if (si >= 0) hintL = W0.w[si]; }
     var hinted = false;
@@ -623,7 +651,7 @@
   }
   function burstBoxes() {
     if (!G.boxEls || !G.boxEls.length) return;
-    var first = G.boxEls[0], last = G.boxEls[G.boxEls.length - 1];
+    var first = G.boxEls[0], last = G.boxEls[G.W.w.length - 1];
     var cx = (first.offsetLeft + last.offsetLeft + last.offsetWidth) / 2;
     var cy = first.offsetTop + first.offsetHeight / 2;
     var rw = (last.offsetLeft + last.offsetWidth - first.offsetLeft) * 0.55;
@@ -636,6 +664,9 @@
     A.PracticeEvidence?.record(P, 'hoops', 'spelling', W0.w, ok, {
       choice: got, level: W0.stage || W0.o.stage, retry: W0.hint, help: W0.hint, clock:()=>W0.elapsed??null
     });
+    if (W0.shortLength) {
+      G.boxEls.forEach((b,i) => { if (i >= W0.w.length && (ok || i >= got.length)) b.hidden = true; });
+    }
     G.log.push({ ev: 'check', w: W0.w, got: got, ok: ok });
     if (ok) {
       G.boxEls.forEach(function (b, i) { b.classList.remove('next'); setTimeout(function () { b.classList.add('good'); }, FAST ? 0 : i * 65); });
@@ -680,14 +711,16 @@
       if(focus.index!==1)cue=(focus.index===0?'Start with ':'End with ')+letter;
     }
     if (later) {
-      const diff=Array.from(got, (letter,i)=>letter===W0.w[i] ? -1 : i).filter(i=>i>=0);
+      const diff=Array.from(W0.w, (letter,i)=>letter===got[i] ? -1 : i).filter(i=>i>=0);
       const note=cardBanner(cue);
       note.classList.add('sb-note-coach');
       note.setAttribute('role','status');
       return wait(600).then(function(){
         if(G.W!==W0 || G.view!=='spell')return;
+        G.boxEls.forEach((b,i)=>{ if(i>=W0.w.length)b.hidden=true; });
         diff.forEach(function(i){
           const box=G.boxEls[i];
+          if (!box) return;
           box.classList.remove('bad');
           box.classList.add('show');
           box.textContent=W0.w[i];
@@ -698,7 +731,7 @@
       });
     }
     return wait(650).then(function () {
-      G.boxEls.forEach(function (b, i) { b.classList.remove('bad'); b.classList.add('show'); b.textContent = W0.w[i]; });
+      G.boxEls.forEach(function (b, i) { b.hidden=i>=W0.w.length; b.classList.remove('bad'); b.classList.add('show'); b.textContent = W0.w[i] || ''; });
       var cn2 = cardBanner(cue); cn2.classList.add('sb-note-coach'); cn2.setAttribute('role','status'); return say(['bonus_wrong', K.wordPart(W0.w)], 'prompt');
     }).then(function () { return wait(1550); }).then(function () { return W0.bonus ? endRound() : nextWord(); });
   }
@@ -1343,7 +1376,12 @@
     G.W = K.nextWord(P, R); return beginSpell();
   }
   function beginSpell() {
-    var W0 = G.W; G.letters = K.tiles(W0.w, null, W0.stage || (W0.o && W0.o.stage) || 1, P); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
+    var W0 = G.W;
+    const pair = !W0.hint && W0.o?.pair;
+    W0.shortLength = pair && pair.length !== W0.w.length ? Math.min(pair.length, W0.w.length) : 0;
+    G.letters = K.tiles(W0.w, null, W0.stage || W0.o?.stage || 1, P);
+    G.box = Array(Math.max(W0.w.length, pair?.length || 0)).fill(null);
+    G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
     G.log.push({ ev: 'word', w: W0.w, hint: !!W0.hint, bonus: !!W0.bonus, stage: W0.stage, idx: G.R.idx });
     renderSpell();
     stageIn();
@@ -1438,7 +1476,7 @@
       else if (e.key === 'Backspace') { e.preventDefault(); for (var i = G.box.length - 1; i >= 0; i--) if (G.box[i] != null) { tapBox(i); break; } }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); G.sel = (G.sel - 1 + G.box.length) % G.box.length; updateSpell(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); G.sel = (G.sel + 1) % G.box.length; updateSpell(); }
-      else if (e.key === 'Enter') { e.preventDefault(); sayWord(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (canFinishShort()) finishShort(); else sayWord(); }
     }
   });
   var rT = 0; window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(render, 120); });

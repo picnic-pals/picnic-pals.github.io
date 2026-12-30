@@ -4,6 +4,9 @@ const fs = require('node:fs');
 global.window = global;
 require('../audio/voice-tts/manifest.js');
 require('../games/hoops/hoops-core.js');
+global.document={addEventListener(){}};
+global.addEventListener=()=>{};
+require("../js/core/storage.js");
 require('../js/core/progress.js');
 const K = Arcade.Hoops, P = Arcade.Progress;
 const words = K.allWords();
@@ -406,7 +409,7 @@ for (const o of K.STAGES[13].words) {
     const t = K.tiles(o.w, null, 13);
     assert.ok(canBuild(t, o.w), o.w);
     assert.ok(t.length <= 12, o.w);
-    if (o.w.length === o.pair.length) assert.ok(canBuild(t, o.pair), 'tiles also offer ' + o.pair);
+    assert.ok(canBuild(t, o.pair), 'tiles also offer ' + o.pair);
   }
 }
 
@@ -490,3 +493,62 @@ for (const o of K.STAGES[13].words) {
 }
 
 console.log('Spelling levels phases 1-3: 713 words, stages 9-13, spoken clues, exact homophone answers and old saves passed');
+
+// Use the real shared classifier, planner history and parent-facing profile.
+let day='2026-12-28';
+Arcade.today=()=>day;
+Arcade.Ladder.on=()=>true;
+require('../js/core/practice-evidence.js');
+require('../js/core/domains.js');
+const evidence=Arcade.PracticeEvidence;
+function attempt(p,w,choice=w,help=false){
+  evidence.record(p,'hoops','spelling',w,choice===w,{choice,level:K.BY[w].stage,help,retry:help});
+  return evidence.history(p).at(-1);
+}
+for(const o of words.filter(o=>o.stage>=9)){
+  const p={};
+  assert.ok(Arcade.Domains.grade('spelling',o.stage)>=4);
+  const row=attempt(p,o.w);
+  assert.equal(row.level,o.stage);
+  assert.ok(row.chunks?.length,o.w);
+  assert.ok(Arcade.Evidence.classify(row).independent);
+  const retry=attempt(p,o.w,o.w,true);
+  assert.equal(retry.chunks,undefined);
+  assert.equal(Arcade.Evidence.classify(retry).independent,false);
+  if(o.pair){
+    assert.equal(attempt(p,o.w,o.pair).ok,false);
+    assert.equal(K.tiles(o.w,null,13).length,K.tiles(o.pair,null,13).length);
+  }
+}
+for(const [first,related,other] of [
+  ['boxes','dishes','jumped'],['football','baseball','sailboat'],
+  ['city','rice','giant'],['bubble','pebble','kettle'],['sea','see','brake']
+]){
+  const p={};
+  day='2026-12-28';
+  attempt(p,first);
+  day='2026-12-29';
+  assert.ok(!attempt(p,other).retention);
+  if(first==='sea'){
+    const focus=K.chunkFocus(p,13);
+    assert.ok(focus.matches('see'));
+    assert.ok(!focus.matches('break'));
+  }
+  assert.equal(attempt(p,related).retention,true,related);
+}
+const learner={};
+day='2026-12-28';
+for(const w of ['sea','two','hear'])attempt(learner,w);
+day='2026-12-29';
+attempt(learner,'brake');
+assert.equal(Arcade.Domains.profile(evidence.history(learner)).retained,false);
+attempt(learner,'see');
+assert.equal(Arcade.Domains.profile(evidence.history(learner)).retained,true);
+const soft={};
+attempt(soft,'city','sity');
+attempt(soft,'rice','rise');
+const focus=K.chunkFocus(soft,11);
+assert.ok(focus.matches('lace') && !focus.matches('page') && !focus.matches('city'));
+assert.deepEqual(K.chunks('city',11,'coty'),[]);
+assert.equal(K.spellingCue('city','sity',11),'C sounds like S');
+console.log('Upper spelling evidence, coaching and later-day retention passed');

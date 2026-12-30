@@ -36,7 +36,7 @@
     if(skill.startsWith('third:'))return 5;
     if(skill.startsWith('math:compare:'))return 3;
     if(/^word:(first|middle|last)$/.test(skill))return 2.5;
-    if(skill==='spelling')return [null,2.5,3,3,3,3.5,3.5,4,4][level]??null;
+    if(skill==='spelling')return [null,2.5,3,3,3,3.5,3.5,4,4,4,4,4.5,4.5,5][level]??null;
     if(/^math:(Share equally|Make groups|Multiply)/.test(skill))return 5;
     return A.Learn?.gl(skill,level)??({
       count100:3,placevalue:3,compare100:3,tens:3,skip:4,addsub100:4,
@@ -72,6 +72,7 @@
       // A previous miss or model on this item makes it practice, not
       // transfer. Allow older successes to rotate back into small decks.
       if(prior.slice(-3).some(same) || prior.some(y=>same(y)&&!solo(y)))return false;
+      if(x.skill==='spelling' && x.level>=9 && !(x.retention && x.chunks?.length))return false;
       const earlier=prior.filter(y=>solo(y)&&y.day<x.day&&!same(y));
       return new Set(earlier.map(y=>y.skill+'|'+y.item)).size>=3;
     });

@@ -314,7 +314,8 @@
       // Reading an initial sound and changing a vowel are distinct tasks.
       if(row.topic==='Read' || row.topic==='Spell'){
         if(x.skill!==row.skill || x.level!==row.level)return false;
-        if(row.chunks?.length || x.chunks?.length)
+        // Older upper-stage rows lack a pattern. Stage alone cannot prove retention.
+        if((row.skill==='spelling' && row.level>=9) || row.chunks?.length || x.chunks?.length)
           return !!row.chunks?.some(k=>x.chunks?.includes(k));
       }
       return true;
@@ -339,7 +340,7 @@
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
       row.link=fingerprint(link.key);
       row.topic=link.topic;
-      if(game==='hoops' && skill==='spelling' && level>=2 && level<=5 && !help && !retry){
+      if(game==='hoops' && skill==='spelling' && level>=2 && !help && !retry){
         const chunks=A.Hoops?.chunks?.(item,level,ok?item:choice);
         if(chunks?.length && (ok || typeof choice==='string'))row.chunks=chunks;
       }

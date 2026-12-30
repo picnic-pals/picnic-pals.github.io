@@ -5,7 +5,7 @@
      The next independent checks are due tomorrow and three days after a successful return.
    - 7 or 8 of the 8 right at the first try: a bonus challenge word (one step harder). Spelling it earns the gold bonus shot.
    - Spelling stages: 1 short-vowel words (cat), 2 blends (frog), 3 sh / ch / th (and ck) words (fish), 4 silent-e words (kite),
-     5 vowel teams (rain), 6 r-controlled vowels (car), 7 ou / ow / oo (cow), 8 longer words (window). Leveling runs through stages 1-8.
+     5 vowel teams (rain), 6 r-controlled vowels (car), 7 ou / ow / oo (cow), 8 longer words (window). Stages 9–13 cover endings, compounds, soft c/g, final -le and homophones.
      progress-1213: the stage follows the shared step rule (js/core/progress.js): up after 5 of the last 6 first tries, down one
      stage after 3 first-try misses in a row (or 4 of the last 6), and a short warm-up after a break of 3+ days.
    - Shot: two taps. A marker bounces on the distance bar, a tap locks it; then a marker bounces on the aim bar, a tap locks it.
@@ -920,17 +920,56 @@
     return re ? (w.match(re)||[])[0] : '';
   }
   // A word can have a blend at each end. Match the actual error position.
+  // Explicit boundaries avoid splitting by accidental substrings (butter + fly).
+  const compounds = new Map(('sun+flower cup+cake lady+bug jelly+fish butter+fly tooth+brush pine+apple water+melon '+
+    'foot+ball snow+flake basket+ball base+ball pan+cake sea+shell sun+glasses back+pack star+fish bath+tub '+
+    'rain+coat sand+box gold+fish dog+house tree+house mail+box hedge+hog sail+boat note+book book+shelf '+
+    'play+ground water+fall arm+chair dragon+fly').split(' ').map(s=>[s.replace('+',''),s.split('+')]));
+  // Store a stable numeric family ID, never a child's submitted spelling.
+  function familyId(part){
+    // Standalone content checks run without the evidence module.
+    return A.PracticeEvidence?.fingerprint?.(part) ?? part;
+  }
+  function upperCue(w,got,stage){
+    const keys=chunks(w,stage,got);
+    if(!keys.length)return '';
+    if(stage===9)return endingHint(BY[w]).chip;
+    if(stage===10)return compounds.get(w).join(' + ');
+    if(stage===11)return keys[0]==='soft-c'?'C sounds like S':'G sounds like J';
+    if(stage===12)return 'End with '+w.slice(-3).toUpperCase();
+    if(stage===13)return 'Use '+w.toUpperCase()+' for this clue';
+    return '';
+  }
   // A one-letter substitution is useful evidence. Swaps and other ambiguous
   // guesses still get feedback, but cannot establish a recurring pattern.
   function chunks(w,stage,guess=w){
-    if(!BY[w] || BY[w].stage!==stage || typeof guess!=='string' || guess.length!==w.length)return [];
+    if(!BY[w] || BY[w].stage!==stage || typeof guess!=='string')return [];
+    const o=BY[w];
+    if(stage===13){
+      if(guess!==w && guess!==o.pair)return [];
+      const pair=[w,o.pair].sort()[0];
+      return ['pair-'+familyId(pair)];
+    }
+    if(guess.length!==w.length)return [];
     const diff=[...w].flatMap((letter,i)=>letter===guess[i]?[]:[i]);
     if(diff.length>1)return [];
     const parts=[];
     function add(key,...indices){
       if(!diff.length || indices.includes(diff[0]))parts.push(key);
     }
-    if(stage===2){
+    if(stage===9){
+      const rule=o.end.rule;
+      const start=o.end.base.length-(['ys','y','drop'].includes(rule)?1:0);
+      if(!diff.length || diff[0]>=start)parts.push('ending-'+rule);
+    }else if(stage===10){
+      const [left,right]=compounds.get(w);
+      if(!diff.length || diff[0]<left.length)parts.push('part-'+familyId(left));
+      if(!diff.length || diff[0]>=left.length)parts.push('part-'+familyId(right));
+    }else if(stage===11){
+      for(const m of w.matchAll(/[cg](?=[eiy])/g))add('soft-'+m[0],m.index);
+    }else if(stage===12){
+      add('final-'+w.slice(-3),w.length-3,w.length-2,w.length-1);
+    }else if(stage===2){
       const start=/^(bl|cl|fl|pl|sl|gr|dr|cr|st|sp|sw|sn|tr|fr|sm|sk|tw)/.exec(w);
       const end=/(nd|nt|mp|sk|st|lk|ft|ld|lt)$/.exec(w);
       if(start)add(start[0],0,1);
@@ -946,8 +985,19 @@
   }
   function chunkFocus(p,stage){
     const E=A.PracticeEvidence;
-    if(stage<2 || stage>5 || !E?.recent || !A.Ladder?.on?.(p) || p.guest || p.levels?.reading==='off')return null;
+    if(stage<2 || (stage>5 && stage<9) || stage>13 || !E?.recent || !A.Ladder?.on?.(p) || p.guest || p.levels?.reading==='off')return null;
     const rows=E.recent(p).filter(r=>r.game==='hoops' && r.topic==='Spell' && r.level===stage).slice(-12);
+    if(stage===13){
+      // Check the other meaning on a later day, never immediately after
+      // explaining a pair. Leave delayed retry and word rotation in control.
+      const today=A.today();
+      const due=new Set(rows.filter(r=>r.ok && !r.help && !r.retry && r.day<today)
+        .flatMap(r=>r.chunks || []));
+      const seen=new Set(rows.map(r=>r.link));
+      return due.size ? {matches:w=>!seen.has(E.wordFingerprint(w)) &&
+        due.has(chunks(w,stage)[0]) && !rows.some(r=>r.day===today &&
+          r.link===E.wordFingerprint(BY[w].pair))} : null;
+    }
     const seen=new Set(), misses=new Map();
     for(const row of rows){
       const fresh=!seen.has(row.link);
@@ -968,7 +1018,8 @@
     return {key,matches:w=>!seen.has(E.wordFingerprint(w)) && chunks(w,stage).includes(key)};
   }
   function chunkCue(w,got,stage,focus){
-    if(!focus || !chunks(w,stage,got).includes(focus.key))return '';
+    if(!focus?.key || !chunks(w,stage,got).includes(focus.key))return '';
+    if(stage>=9)return upperCue(w,got,stage);
     const letters=focus.key.toUpperCase();
     if(stage===4)return 'Silent E, long '+letters[0];
     if(stage===2)return 'Blend '+letters.split('').join(' + ');
@@ -980,6 +1031,11 @@
   }
   // Coach only the part the child actually missed, after scoring.
   function spellingCue(word, got, stage) {
+    if(stage>=9 && word!==got){
+      const cue=upperCue(word,got,stage);
+      if(cue)return cue;
+      if(stage===13)return 'Check the word and its meaning';
+    }
     const diff=Array.from(word,(_,i)=>i).filter(i=>word[i]!==got[i]);
     const [a,b]=diff;
     if(diff.length===2 && got[a]===word[b] && got[b]===word[a])return 'Switch these two';
@@ -1009,6 +1065,10 @@
     if (stage === 1 && youngReader(p)) {
       const pictured = pool.filter(function (o) { return o.pic; });
       if (pictured.length) { const fp = pictured.filter(function (o) { return d.recent.indexOf(o.w) < 0; }); candidates = fp.length ? fp : pictured; }
+    }
+    if(stage===13){
+      const different=candidates.filter(o=>!R.used[o.pair]);
+      if(different.length)candidates=different;
     }
     const preferred=plan ? plan.best(candidates,x=>A.PracticeEvidence.word(x.w,true)) : candidates;
     const last=R.slots[R.idx-1];
@@ -1045,7 +1105,7 @@
     d.recent.push(o.w); if (d.recent.length > 14) d.recent.shift();
     return { w: o.w, o: o, hint: false, stage: o.stage, warm: !!(a && a.warm) };
   }
-  // one step harder than the player's stage. At the top stage (8) a harder word from the same stage: 7 letters (pumpkin), else 6,
+  // One stage harder, or a longer word from the final stage if available,
   // else the stage's longest words.
   function bonusWord(p, R) {
     var d = data(p), cur = playStage(d.stage), st = Math.min(TOPST, cur + 1), pool = STAGES[st].words.filter(function (o) { return !R.used[o.w]; });
@@ -1093,7 +1153,9 @@
      Total tiles are capped at 12 (3 rows of 4), and there is always at least 1 distractor. */
   var EXTRA = { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 6, 8: 6 }, MAX_TILES = 12;
   // spelling-levels: pre-K and K get 2 extra tiles (instead of 3) on stage 1 words.
-  function tileCount(w, stage, p) { var x = EXTRA[stage] || 3; if (stage === 1 && p && youngReader(p)) x = 2; return Math.max(w.length + 1, Math.min(MAX_TILES, w.length + x)); }
+  function tileCount(w, stage, p) {
+    if(stage===13 && BY[w]?.pair)return Math.max(w.length,BY[w].pair.length)+3;
+    var x = EXTRA[stage] || 3; if (stage === 1 && p && youngReader(p)) x = 2; return Math.max(w.length + 1, Math.min(MAX_TILES, w.length + x)); }
   // letters that spell the same sound a different way in this stage's patterns (pattern alternatives)
   function patternAlts(w, stage) {
     var a = [];
@@ -1114,9 +1176,10 @@
     if (stage != null) { alt = shuffle(patternAlts(w, stage).filter(function (c) { return w.indexOf(c) < 0 && cand.indexOf(c) < 0; })); cand = alt.concat(cand); }
     'aeiou'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
     'tnrdpmbclghfs'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
-    // Stage 13: when the sound-alike partner has the same length, offer its letters too,
+    // Both meanings must have the same tile bank, including repeated letters.
     // so the child has to use the clue. Only the requested spelling is accepted.
-    if (stage === 13 && BY[w] && BY[w].stage === 13 && BY[w].pair && BY[w].pair.length === w.length) {
+    if (stage === 13 && BY[w] && BY[w].stage === 13 && BY[w].pair) {
+      if(BY[w].pair<w)return tiles(BY[w].pair,n,stage,p);
       var remaining = w.split('');
       BY[w].pair.split('').forEach(function (c) {
         var i = remaining.indexOf(c);
