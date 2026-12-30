@@ -694,3 +694,86 @@ button.fb-pill:active,
     background-position: center top;
   }
 }
+
+/* Picnic Pass is played sideways on phones. */
+#fbTurn {
+  position: fixed; inset: 0; z-index: 2147483001;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-sizing: border-box;
+  padding: max(80px, calc(env(safe-area-inset-top) + 72px)) 16px max(24px, env(safe-area-inset-bottom));
+  background: #8fd3f4 url('../../art/football/football_A_stadium_background_tall.jpg') center bottom / auto 100% no-repeat;
+  font-family: "Fredoka Arcade", "Fredoka", system-ui, -apple-system, sans-serif;
+  color: #4a3b6b; touch-action: none; user-select: none; -webkit-user-select: none;
+  outline: none;
+}
+#fbTurn[hidden] { display: none; }
+#fbTurn .fb-turn-home {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+  width: 56px; height: 56px; border-radius: 28px; margin: 0; z-index: 2;
+}
+#fbTurn .fb-turn-speak {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-left));
+  width: 56px; height: 56px; border-radius: 28px; margin: 0; z-index: 2;
+}
+#fbTurn .fb-turn-speak[hidden] { display: none; }
+#fbTurn .fb-turn-card {
+  width: 100%; max-width: 440px; max-height: 100%;
+  box-sizing: border-box; border: 15px solid transparent;
+  border-image: url('../../art/football/football_A_panel_wooden_tray.png') 34 fill / 15px stretch;
+  filter: drop-shadow(0 8px 7px rgba(40,25,15,.3));
+  background: none;
+  padding: 12px;
+  display: flex; flex-direction: column;
+}
+#fbTurn .fb-turn-title { display: none; }
+#fbTurn h1 {
+  order: 2; margin: 8px 0 0; padding: 8px 4px 4px;
+  text-align: center; font-size: clamp(26px, 8.2vw, 40px); line-height: 1.1;
+  font-weight: 800; color: #4a3b6b;
+}
+#fbTurn .fb-turn-picture {
+  order: 1;
+  display: grid; grid-template-columns: 1fr 112px;
+  grid-template-areas: "phone phone" "sequence friend";
+  align-items: center; gap: 8px;
+  padding: 12px 6px;
+  border-radius: 22px;
+  background: linear-gradient(#d8f3ff 0%, #f1fbff 55%, #e5f5d5 55%, #d7eec0 100%);
+}
+#fbTurn .fb-turn-phone {
+  grid-area: phone; display: block; width: 100%; height: min(320px, 36dvh);
+}
+#fbTurn .fb-turn-sequence { grid-area: sequence; }
+#fbTurn .fb-turn-sequence svg { display: block; width: 100%; height: auto; }
+#fbTurn .fb-turn-friend {
+  grid-area: friend; display: block; width: 112px; height: 120px; object-fit: contain;
+}
+#fbTurn .fb-turn-device {
+  transform-box: view-box; transform-origin: 160px 142px;
+  animation: fbTurnPhone 2.8s ease-in-out infinite;
+}
+@keyframes fbTurnPhone {
+  0%, 16% { transform: rotate(0deg); }
+  48%, 82% { transform: rotate(90deg); }
+  100% { transform: rotate(0deg); }
+}
+html.fb-turn-paused body *,
+html.fb-turn-paused body *::before,
+html.fb-turn-paused body *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  #fbTurn { padding-top: 68px; padding-bottom: 12px; }
+  #fbTurn .fb-turn-phone { height: 30dvh; }
+  #fbTurn .fb-turn-friend { height: 86px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fbTurn .fb-turn-device { animation: none; transform: rotate(90deg); }
+}
+
+/* Give tablet portrait a taller playing field while preserving large answers. */
+@media (orientation: portrait) and (min-width: 600px) {
+  #fb .fb-field-wrap { flex: 1 1 auto; }
+  #fb .fb-banner { top: 12px; font-size: 22px; }
+}

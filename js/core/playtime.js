@@ -25,6 +25,7 @@
   };
   function tick() {
     var p = A.Store && A.Store.active && A.Store.active(); if (!p || document.hidden) return;
+    if (A.PassTime && A.PassTime.paused()) return;
     var d = load(), k = kid(d, p.id); k.ms += TICK; store(d);
   }
   setInterval(tick, TICK);

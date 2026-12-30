@@ -61,6 +61,24 @@
 
   window.__football = { G: G, F: F };
 
+  /* Phones held upright show a turn card. Tablets keep playing in portrait. */
+  var turnQuery = window.matchMedia('(orientation: portrait) and (max-width: 599.98px)');
+  var tabletQuery = window.matchMedia('(orientation: portrait) and (min-width: 600px)');
+  function phoneUpright() { return window.innerHeight > window.innerWidth && window.innerWidth < 600; }
+  function turnBlocked() { return turnPaused || phoneUpright(); }
+  var turnPaused = false, turnPausedAt = 0, turnPausedTotal = 0;
+  var gameStarted = false, leavingGame = false;
+  var pendingWaits = [], deferredActions = [];
+  var sweepStep = null, sweepSuspended = false;
+  var flightStep = null, flightRaf = 0;
+  var answerDragCancels = [];
+  var lastSpeech = null, resumeSpeech = null;
+
+  function gameNow() {
+    return (turnPaused ? turnPausedAt : performance.now()) - turnPausedTotal;
+  }
+  A.PassTime = { now: gameNow, paused: function () { return turnPaused; } };
+
   function save() {
     try { if (A.Store && A.Store.save) A.Store.save(); } catch (e) {}
   }
@@ -71,6 +89,8 @@
 
   function speakText(text, kind) {
     if (!text) return;
+    lastSpeech = { text: text, kind: kind };
+    if (turnPaused) { resumeSpeech = lastSpeech; return; }
     try {
       if (V && V.say) {
         V.say(Array.isArray(text) ? text : [{ text: text }], { kind: kind || 'prompt', bubble: false });
@@ -87,20 +107,46 @@
     } catch (e) {}
   }
 
+  function armWait(w) {
+    if (turnPaused) return;
+    w.started = performance.now();
+    w.id = setTimeout(function () {
+      if (turnPaused) return;
+      pendingWaits = pendingWaits.filter(function (x) { return x !== w; });
+      w.resolve();
+    }, w.remaining);
+    G.timers.push(w.id);
+  }
+
   function wait(ms) {
     return new Promise(function (resolve) {
-      var id = setTimeout(resolve, FAST ? Math.min(ms, 40) : ms);
-      G.timers.push(id);
+      var w = { resolve: resolve, remaining: FAST ? Math.min(ms, 40) : ms, id: 0, started: 0 };
+      pendingWaits.push(w);
+      armWait(w);
     });
+  }
+
+  function afterWait(ms, fn) {
+    wait(ms).then(function () { whenPlaying(fn); });
+  }
+
+  function whenPlaying(fn) {
+    if (leavingGame) return;
+    if (turnPaused) deferredActions.push(fn);
+    else fn();
   }
 
   function clearTimers() {
     G.timers.forEach(clearTimeout);
     G.timers = [];
+    pendingWaits = [];
+    deferredActions = [];
+    sweepSuspended = false;
     if (G.rafId) { cancelAnimationFrame(G.rafId); G.rafId = 0; }
   }
 
   function goHome() {
+    leavingGame = true;
     clearTimers();
     if (A.returnFromSecret) return A.returnFromSecret();
     if (A.go) A.go('index.html#games');
@@ -174,6 +220,7 @@
     else homeBtn.addEventListener('click', goHome);
 
     document.getElementById('fbSpeak').addEventListener('click', function () {
+      if (turnBlocked()) return;
       sfx('pop');
       if (G.phase === 'question' && G.q) readCard();
       else if (G.phase === 'aim_tap') speakText('Tap a target to throw the football!', 'tap');
@@ -182,6 +229,135 @@
     });
 
     bindFieldPointer();
+  }
+
+  /* In tablet portrait, extend the playing field down the available space.
+     Only the drawing changes; targets and throwing keep their game coordinates. */
+  var tabletView = null;
+  var ballView = { x: F.ORIGIN.x, y: F.ORIGIN.y, rot: null };
+
+  function fieldView() {
+    if (!tabletQuery.matches) return null;
+    var wrap = document.getElementById('fbFieldWrap');
+    if (!wrap) return null;
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return null;
+    var height = Math.round(1180 * h / w);
+    if (height <= 470) return null;
+    var top = Math.round(80 * 1180 / w);
+    return { height: height, top: top, k: (height - 4 - top) / 370, key: w + 'x' + h };
+  }
+  function viewY(y) {
+    return tabletView ? tabletView.top + (y - 48) * tabletView.k : y;
+  }
+  function inverseY(y) {
+    return tabletView ? 48 + (y - tabletView.top) / tabletView.k : y;
+  }
+  function attr(el, name, value) { if (el) el.setAttribute(name, value); }
+  function num(el, name) { return parseFloat(el.getAttribute(name)) || 0; }
+
+  function positionBall() {
+    var ball = document.getElementById('fbBall');
+    if (!ball) return;
+    ball.setAttribute('transform', 'translate(' + ballView.x + ' ' + viewY(+ballView.y) + ')' +
+      (ballView.rot == null ? '' : ' rotate(' + ballView.rot + ')'));
+  }
+
+  function layoutTabletField(svg) {
+    tabletView = fieldView();
+    svg.setAttribute('viewBox', tabletView ? '0 0 1180 ' + tabletView.height : '0 0 1180 420');
+    if (!tabletView) return;
+    var k = tabletView.k;
+    var friendScale = Math.min(2.05, Math.max(1.2, k * 0.9));
+
+    Array.prototype.forEach.call(svg.children, function (el) {
+      var tag = el.tagName.toLowerCase();
+      if (tag === 'defs') {
+        var clip = el.querySelector('rect');
+        attr(clip, 'y', viewY(num(clip, 'y')));
+        attr(clip, 'height', num(clip, 'height') * k);
+      } else if (tag === 'image' || tag === 'rect') {
+        attr(el, 'y', viewY(num(el, 'y')));
+        attr(el, 'height', num(el, 'height') * k);
+      } else if (tag === 'line') {
+        attr(el, 'y1', viewY(num(el, 'y1')));
+        attr(el, 'y2', viewY(num(el, 'y2')));
+      } else if (tag === 'text') {
+        if (el.hasAttribute('transform')) {
+          var cy = viewY(250);
+          attr(el, 'y', cy);
+          attr(el, 'transform', 'rotate(90 1102 ' + cy + ')');
+          attr(el, 'font-size', 64);
+        } else {
+          attr(el, 'y', tabletView.top + 44);
+          attr(el, 'font-size', 32);
+        }
+      } else if (tag === 'g') {
+        if (el.id === 'fbThrower') {
+          var size = Math.min(176, 114 * friendScale);
+          var x = 18;
+          var y = viewY(F.ORIGIN.y) - size * 0.55;
+          var im = el.querySelector('image'), pill = el.querySelector('rect'), label = el.querySelector('text');
+          attr(im, 'x', x); attr(im, 'y', y); attr(im, 'width', size); attr(im, 'height', size);
+          attr(pill, 'x', x + size / 2 - 75); attr(pill, 'y', y + size + 6);
+          attr(pill, 'width', 150); attr(pill, 'height', 38); attr(pill, 'rx', 19);
+          attr(label, 'x', x + size / 2); attr(label, 'y', y + size + 33); attr(label, 'font-size', 25);
+        } else if (el.id === 'fbAimGroup') {
+          var points = [];
+          for (var a = -60; a <= 60; a += 10) {
+            var rad = a * Math.PI / 180;
+            points.push((F.ORIGIN.x + Math.cos(rad) * 135).toFixed(1) + ' ' +
+              viewY(F.ORIGIN.y + Math.sin(rad) * 135).toFixed(1));
+          }
+          attr(el.querySelector('path'), 'd', 'M ' + points.join(' L '));
+        } else if (el.id === 'fbBall') {
+          var ballImage = el.querySelector('image');
+          attr(ballImage, 'x', -38); attr(ballImage, 'y', -38);
+          attr(ballImage, 'width', 76); attr(ballImage, 'height', 76);
+        } else if (el.id === 'fbFlickLineWrap' || el.id === 'fbFx') {
+          // Dynamic drawing applies the tablet coordinates itself.
+        } else if (el.classList.contains('fb-target-hit')) {
+          var t = G.targets.filter(function (target) { return target.id === el.getAttribute('data-target'); })[0];
+          if (!t) return;
+          var ts = Math.min(1.5, friendScale);
+          var cy2 = viewY(t.y);
+          var r = t.r * ts;
+          el.querySelectorAll('circle').forEach(function (c) {
+            attr(c, 'cy', cy2);
+            attr(c, 'r', num(c, 'r') * ts);
+          });
+          var fsize = 84 * friendScale;
+          var fy = cy2 + r + 8;
+          var labelH = 36;
+          var bottom = tabletView.height - 22;
+          if (fy + fsize + 2 + labelH > bottom) fsize = Math.max(84, bottom - fy - 2 - labelH);
+          var pillY = fy + fsize + 2;
+          var line = el.querySelector('line');
+          attr(line, 'y1', cy2 + r - 4); attr(line, 'y2', fy + 24);
+          var texts = el.querySelectorAll('text');
+          attr(texts[0], 'y', cy2 - r - 15); attr(texts[0], 'font-size', 25);
+          attr(texts[0], 'stroke-width', 6);
+          var image = el.querySelector('image');
+          attr(image, 'x', t.x - fsize / 2); attr(image, 'y', fy);
+          attr(image, 'width', fsize); attr(image, 'height', fsize);
+          var name = el.querySelector('rect');
+          attr(name, 'x', t.x - 76); attr(name, 'y', pillY);
+          attr(name, 'width', 152); attr(name, 'height', labelH); attr(name, 'rx', 18);
+          attr(texts[1], 'y', pillY + 26); attr(texts[1], 'font-size', 24);
+        } else if (el.querySelector('line')) {
+          if (el.getAttribute('stroke') === '#ffd23f') {
+            // Keep the goal post's proportions.
+            attr(el, 'transform', 'translate(0 ' + (tabletView.top - 48) + ')');
+          } else {
+            Array.prototype.forEach.call(el.querySelectorAll('line'), function (line) {
+              attr(line, 'y1', viewY(num(line, 'y1')));
+              attr(line, 'y2', viewY(num(line, 'y2')));
+            });
+          }
+        }
+      }
+    });
+    drawAimGraphics();
   }
 
   function renderField() {
@@ -278,6 +454,10 @@
       '</g>' +
       '<g id="fbFx"></g>';
 
+    ballView = { x: F.ORIGIN.x, y: F.ORIGIN.y, rot: null };
+    layoutTabletField(svg);
+    if (tabletView) positionBall();
+
     // Tap target handlers in tap mode
     if (G.phase === 'aim_tap') {
       Array.prototype.forEach.call(svg.querySelectorAll('.fb-target-hit'), function (el) {
@@ -292,6 +472,7 @@
   }
 
   function readCard() {
+    if (turnBlocked()) return;
     A.PassPractice.listen(G.q);
     speakText(G.q.say || G.q.prompt, 'tap');
   }
@@ -335,7 +516,7 @@
 
       var qCard = document.getElementById('fbQCard');
       qCard.addEventListener('click', function () {
-        if (G.phase !== 'question') return;
+        if (turnBlocked() || G.phase !== 'question') return;
         G.qCardSelected = true;
         qCard.classList.add('selected');
         readCard();
@@ -402,6 +583,7 @@
   }
 
   function bindAnswerInteractions() {
+    answerDragCancels = [];
     var qCard = document.getElementById('fbQCard');
     var btns = app.querySelectorAll('.fb-ans');
     Array.prototype.forEach.call(btns, function (btn) {
@@ -466,10 +648,14 @@
 
       btn.addEventListener('pointerup', function (ev) { finishPointer(ev, false); });
       btn.addEventListener('pointercancel', function (ev) { finishPointer(ev, true); });
+      answerDragCancels.push(function () {
+        if (dragState) finishPointer({ pointerId: dragState.id }, true);
+      });
     });
   }
 
   function submitAnswer(idx, btnEl) {
+    if (turnBlocked()) return;
     if (G.phase !== 'question' || !G.q) return;
     var ok = (idx === G.q.answer);
     var firstTry = Object.keys(G.missedChoices).length === 0;
@@ -488,7 +674,7 @@
       setBanner('Great play! Time to throw!', 'good');
       speakText('Great play! Time to throw!');
       G.qSeq++;
-      wait(420).then(function () {
+      afterWait(420, function () {
         if (G.phase !== 'answered') return;
         enterThrowPhase();
       });
@@ -531,6 +717,7 @@
     var speed = F.sweepSpeedFor(G.track, G.hitStreak, G.missStreak);
 
     function step(ts) {
+      if (turnPaused) { sweepSuspended = true; G.rafId = 0; return; }
       var dt = Math.min(0.05, (ts - G.lastTs) / 1000);
       G.lastTs = ts;
 
@@ -550,7 +737,9 @@
         G.rafId = 0;
       }
     }
-    G.rafId = requestAnimationFrame(step);
+    sweepStep = step;
+    if (turnPaused) { sweepSuspended = true; G.rafId = 0; }
+    else G.rafId = requestAnimationFrame(step);
   }
 
   function drawAimGraphics() {
@@ -560,13 +749,16 @@
     var rad = ang * Math.PI / 180;
     var nx = F.ORIGIN.x + Math.cos(rad) * 135;
     var ny = F.ORIGIN.y + Math.sin(rad) * 135;
+    ny = viewY(ny);
+    if (needle) needle.setAttribute('y1', tabletView ? viewY(F.ORIGIN.y) : F.ORIGIN.y);
     if (needle) { needle.setAttribute('x2', nx.toFixed(1)); needle.setAttribute('y2', ny.toFixed(1)); }
     if (tip) { tip.setAttribute('cx', nx.toFixed(1)); tip.setAttribute('cy', ny.toFixed(1)); }
 
     if (G.phase === 'aim_dist') {
       var distPx = G.distNorm * F.MAX_DIST;
       var dx = F.ORIGIN.x + Math.cos(rad) * distPx;
-      var dy = F.ORIGIN.y + Math.sin(rad) * distPx;
+        var dy = viewY(F.ORIGIN.y + Math.sin(rad) * distPx);
+        if (dl) dl.setAttribute('y1', viewY(F.ORIGIN.y));
       var dl = document.getElementById('fbDistLine');
       var dd = document.getElementById('fbDistDot');
       if (dl) { dl.setAttribute('x2', dx.toFixed(1)); dl.setAttribute('y2', dy.toFixed(1)); dl.setAttribute('opacity', '0.95'); }
@@ -580,6 +772,7 @@
   }
 
   function lockCurrentSweep() {
+    if (turnBlocked()) return;
     if (G.phase === 'aim_angle') {
       sfx('pop');
       G.lockedAngle = G.angleDeg;
@@ -607,6 +800,15 @@
     var svg = document.getElementById('fbSvg');
     if (!svg) return { x: 590, y: 210 };
     var rect = svg.getBoundingClientRect();
+    if (tabletView) {
+      var matrix = svg.getScreenCTM();
+      if (matrix) {
+        var point = svg.createSVGPoint();
+        point.x = clientX; point.y = clientY;
+        point = point.matrixTransform(matrix.inverse());
+        return { x: point.x, y: inverseY(point.y) };
+      }
+    }
     var sx = 1180 / Math.max(1, rect.width);
     var sy = 420 / Math.max(1, rect.height);
     // Account for preserveAspectRatio="xMidYMid meet"
@@ -641,7 +843,7 @@
         var flWrap = document.getElementById('fbFlickLineWrap');
         if (flWrap) {
           flWrap.innerHTML =
-            '<line x1="' + F.ORIGIN.x + '" y1="' + F.ORIGIN.y + '" x2="' + pt.x.toFixed(1) + '" y2="' + pt.y.toFixed(1) + '" stroke="#ffd23f" stroke-width="5" stroke-dasharray="8 8" stroke-linecap="round"/>' +
+            '<line x1="' + F.ORIGIN.x + '" y1="' + viewY(F.ORIGIN.y) + '" x2="' + pt.x.toFixed(1) + '" y2="' + viewY(pt.y).toFixed(1) + '" stroke="#ffd23f" stroke-width="5" stroke-dasharray="8 8" stroke-linecap="round"/>' +
             '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="12" fill="#ff8f3f" stroke="#ffffff" stroke-width="3"/>';
         }
       }
@@ -676,19 +878,25 @@
       var startX = F.ORIGIN.x;
       var startY = F.ORIGIN.y;
       var dur = FAST ? 80 : 560;
-      var t0 = performance.now();
+      var t0 = gameNow();
       var arcH = Math.min(130, 55 + Math.abs(endX - startX) * 0.1);
 
       function frame(ts) {
-        var p = Math.min(1, (ts - t0) / dur);
+        flightRaf = 0;
+        if (leavingGame) return;
+        if (turnPaused) return;
+        var p = Math.min(1, (gameNow() - t0) / dur);
         var x = startX + (endX - startX) * p;
         var y = startY + (endY - startY) * p - Math.sin(p * Math.PI) * arcH;
         var rot = -25 + p * 60;
-        ball.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + rot.toFixed(1) + ')');
-        if (p < 1) requestAnimationFrame(frame);
-        else resolve();
+        ballView = { x: x, y: y, rot: rot.toFixed(1) };
+        if (tabletView) positionBall();
+        else ball.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + rot.toFixed(1) + ')');
+        if (p < 1) flightRaf = requestAnimationFrame(frame);
+        else { flightStep = null; resolve(); }
       }
-      requestAnimationFrame(frame);
+      flightStep = frame;
+      if (!turnPaused) flightRaf = requestAnimationFrame(frame);
     });
   }
 
@@ -702,12 +910,13 @@
       var r = 34 + (i % 3) * 24;
       var x = cx + Math.cos(a) * r;
       var y = cy + Math.sin(a) * r;
-      dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="7" fill="' + colors[i % colors.length] + '"/>';
+      dots += '<circle cx="' + x.toFixed(1) + '" data-y="' + y.toFixed(1) + '" cy="' + viewY(y).toFixed(1) + '" r="7" fill="' + colors[i % colors.length] + '"/>';
     }
     fx.innerHTML = dots;
   }
 
   function launchThrow(mode, params) {
+    if (turnBlocked()) return;
     if (G.phase === 'flying' || G.phase === 'td' || G.phase === 'done') return;
     G.phase = 'flying';
     var d = F.ensureData(P);
@@ -716,7 +925,8 @@
     renderPanel();
     sfx('pop');
 
-    animateBallFlight(res.endX, res.endY).then(function () {
+    animateBallFlight(res.endX, res.endY).then(function () { whenPlaying(finishThrow); });
+    function finishThrow() {
       if (res.hit && res.target) {
         d.hits++;
         G.hitStreak++;
@@ -738,7 +948,7 @@
         var msg = 'Catch by ' + F.friendName(res.target.friend) + '! +' + res.target.yards + ' yards!';
         setBanner(msg, 'good');
         speakText(msg);
-        wait(950).then(startNextQuestion);
+        afterWait(950, startNextQuestion);
       } else {
         // Gentle miss: ball stays where it is, earned throw is NOT lost!
         G.hitStreak = 0;
@@ -747,11 +957,11 @@
         sfx('oops');
         setBanner('Incomplete, try again!', 'oops');
         speakText('Incomplete, try again! Aim right for a target!');
-        wait(850).then(function () {
+        afterWait(850, function () {
           enterThrowPhase();
         });
       }
-    });
+    }
   }
 
   function handleTouchdown() {
@@ -769,7 +979,7 @@
     setBanner('TOUCHDOWN!', 'td');
     speakText('Touchdown! Way to go!');
 
-    wait(1500).then(function () {
+    afterWait(1500, function () {
       if (G.drive < G.totalDrives) {
         G.drive++;
         G.down = 1;
@@ -807,6 +1017,7 @@
     app.appendChild(ov);
 
     document.getElementById('fbAgain').addEventListener('click', function () {
+      if (turnBlocked()) return;
       if (ov.parentNode) ov.parentNode.removeChild(ov);
       resetGame();
     });
@@ -853,9 +1064,39 @@
     startNextQuestion();
   }
 
+  function syncFieldLayout() {
+    if (!gameStarted || leavingGame) return;
+    var next = fieldView();
+    var oldKey = tabletView ? tabletView.key : '';
+    var newKey = next ? next.key : '';
+    if (oldKey === newKey) return;
+    var savedBall = ballView;
+    var fx = document.getElementById('fbFx');
+    var savedFx = fx ? fx.innerHTML : '';
+    renderField();
+    if (G.phase === 'flying') {
+      ballView = savedBall;
+      positionBall();
+    }
+    fx = document.getElementById('fbFx');
+    if (fx && savedFx) {
+      fx.innerHTML = savedFx;
+      Array.prototype.forEach.call(fx.querySelectorAll('circle'), function (c) {
+        c.setAttribute('cy', viewY(num(c, 'data-y')).toFixed(1));
+      });
+    }
+  }
+
+  function watchFieldLayout() {
+    var wrap = document.getElementById('fbFieldWrap');
+    if (wrap && window.ResizeObserver) {
+      new ResizeObserver(function () { syncFieldLayout(); }).observe(wrap);
+    }
+  }
+
   // Keyboard support: 1-4 answer, Space/Enter throw/lock, R read aloud
   document.addEventListener('keydown', function (ev) {
-    if (ev.repeat || document.getElementById('slSecretEnd')) return;
+    if (turnBlocked() || ev.repeat || document.getElementById('slSecretEnd')) return;
     if (ev.key === ' ' || ev.key === 'Enter') {
       if (ev.target.closest('button')) return;
       if (ev.target.id === 'fbQCard') {
@@ -882,7 +1123,235 @@
     }
   });
 
+  var turnOverlay = null, turnInert = [], turnFocus = null, turnSpeechToken = 0;
+
+  function turnRecording() {
+    var text = 'Turn me sideways!';
+    if (!V || !V.lessonParts) return null;
+    var parts = V.lessonParts(text);
+    var lines = A.VoiceLines && A.VoiceLines.all || [];
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].text === text) { parts = [lines[i].id]; break; }
+    }
+    return parts;
+  }
+
+  function narrateTurn(kind) {
+    if (!turnPaused || !V || !V.hasRecording) return;
+    var token = ++turnSpeechToken;
+    var parts = turnRecording();
+    if (!parts) return;
+    V.hasRecording(parts).then(function (yes) {
+      if (!yes || !turnPaused || leavingGame || token !== turnSpeechToken) return;
+      var settings = A.Store.settings;
+      if (!settings.voice || settings.muteAll) return;
+      V.say(parts, { kind: kind, bubble: false, recordedOnly: true });
+      var replay = document.getElementById('fbTurnSpeak');
+      if (replay && A.Talk.allows('tap')) replay.hidden = false;
+    }).catch(function (e) { console.warn(e); });
+  }
+
+  function buildTurnOverlay() {
+    if (turnOverlay) return;
+    turnOverlay = document.createElement('div');
+    turnOverlay.id = 'fbTurn';
+    turnOverlay.setAttribute('role', 'dialog');
+    turnOverlay.setAttribute('aria-modal', 'true');
+    turnOverlay.setAttribute('aria-label', 'Turn me sideways!');
+    turnOverlay.tabIndex = -1;
+    var friend = A.ROOT + 'assets/picnic/friends/' + G.throwerId + '/happy_512.webp';
+    turnOverlay.innerHTML =
+      '<button type="button" class="fb-pill fb-home fb-turn-home" id="fbTurnHome" aria-label="Home">' +
+        '<img src="' + A.ROOT + 'art/ui/home-128.webp" alt="" draggable="false">' +
+      '</button>' +
+      '<div class="fb-turn-card">' +
+        '<div class="fb-title fb-turn-title">Picnic Pass</div>' +
+        '<h1>Turn me sideways!</h1>' +
+        '<div class="fb-turn-picture" aria-hidden="true">' +
+          '<svg class="fb-turn-phone" viewBox="0 0 320 250">' +
+            
+            '<path d="M65 92 C83 30 224 20 259 91" fill="none" stroke="#4a3b6b" stroke-width="20" stroke-linecap="round"/>' +
+            '<path d="M65 92 C83 30 224 20 259 91" fill="none" stroke="#ffb84d" stroke-width="12" stroke-linecap="round"/>' +
+            '<path d="M232 78 L270 110 L278 60 Z" fill="#ffb84d" stroke="#4a3b6b" stroke-width="5" stroke-linejoin="round"/>' +
+            '<g class="fb-turn-device">' +
+              '<rect x="116" y="66" width="88" height="152" rx="17" fill="#4a3b6b"/>' +
+              '<rect x="123" y="78" width="74" height="126" rx="7" fill="#bfe8fa"/>' +
+              '<path d="M123 133 H197 V197 Q197 204 190 204 H130 Q123 204 123 197 Z" fill="#74cf62"/>' +
+              '<path d="M145 133 V204 M174 133 V204" stroke="#fffdf5" stroke-width="3" opacity=".85"/>' +
+              '<circle cx="181" cy="119" r="10" fill="#f7c95c"/>' +
+              '<path d="M151 72 H169" stroke="#fffdf5" stroke-width="4" stroke-linecap="round"/>' +
+              '<circle cx="160" cy="211" r="2.5" fill="#fffdf5"/>' +
+            '</g>' +
+          '</svg>' +
+          '<div class="fb-turn-sequence">' +
+            '<svg viewBox="0 0 300 112">' +
+              '<rect x="17" y="8" width="56" height="94" rx="12" fill="#4a3b6b"/>' +
+              '<rect x="23" y="17" width="44" height="76" rx="5" fill="#bfe8fa"/>' +
+              '<path d="M23 55 H67 V93 H23Z" fill="#74cf62"/>' +
+              '<path d="M111 55 H163 M143 35 L164 55 L143 75" fill="none" stroke="#e8742a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<rect x="190" y="25" width="102" height="62" rx="12" fill="#4a3b6b"/>' +
+              '<rect x="199" y="31" width="84" height="50" rx="5" fill="#74cf62"/>' +
+              '<path d="M220 31 V81 M241 31 V81 M262 31 V81" stroke="#fffdf5" stroke-width="3"/>' +
+            '</svg>' +
+          '</div>' +
+          '<img class="fb-turn-friend" src="' + friend + '" alt="" draggable="false">' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="fb-pill fb-speak fb-turn-speak" id="fbTurnSpeak" aria-label="Read aloud" hidden>' +
+        '<svg width="26" height="24" viewBox="0 0 30 28" aria-hidden="true"><path d="M3 10 H9 L17 3 V25 L9 18 H3 Z" fill="#5aa9f0"/><path d="M21 8 Q25 14 21 20" stroke="#5aa9f0" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 4 Q31 14 24 24" stroke="#5aa9f0" stroke-width="3" fill="none" stroke-linecap="round"/></svg>' +
+      '</button>';
+    // Attach outside the body so other game dialogs cannot make Home inert.
+    document.documentElement.appendChild(turnOverlay);
+    document.getElementById('fbTurnHome').addEventListener('click', function () {
+      sfx('tap');
+      try { if (V && V.stop) V.stop(); } catch (e) {}
+      goHome();
+    });
+    document.getElementById('fbTurnSpeak').addEventListener('click', function () { narrateTurn('tap'); });
+    var img = turnOverlay.querySelector('.fb-turn-friend');
+    img.addEventListener('error', function () {
+      var fallback = FR + 'strawberry/happy_512.webp';
+      if (img.getAttribute('src') !== fallback) img.src = fallback;
+    });
+  }
+
+  function syncTurn() {
+    if (leavingGame) return;
+    var on = phoneUpright();
+    if (on === turnPaused) return;
+    turnPaused = on;
+    if (on) {
+      turnPausedAt = performance.now();
+      pendingWaits.forEach(function (w) {
+        clearTimeout(w.id);
+        w.remaining = Math.max(0, w.remaining - (turnPausedAt - w.started));
+      });
+      if (G.rafId) {
+        cancelAnimationFrame(G.rafId);
+        G.rafId = 0;
+        sweepSuspended = true;
+      }
+      if (flightRaf) { cancelAnimationFrame(flightRaf); flightRaf = 0; }
+
+      answerDragCancels.forEach(function (cancel) { cancel(); });
+      G.flick = null;
+      var flWrap = document.getElementById('fbFlickLineWrap');
+      if (flWrap) flWrap.innerHTML = '';
+      document.querySelectorAll('.fb-drag-ghost').forEach(function (el) { el.remove(); });
+
+      try {
+        if (V) {
+          if (gameStarted && V.isPending && V.isPending()) resumeSpeech = lastSpeech;
+          if (V.pauseForTurn) V.pauseForTurn();
+          else if (V.stop) V.stop();
+        }
+      } catch (e) {}
+
+      buildTurnOverlay();
+      turnFocus = document.activeElement;
+      turnInert = [];
+      Array.prototype.forEach.call(document.body.children, function (el) {
+        if (el.tagName === 'SCRIPT') return;
+        turnInert.push({ el: el, inert: el.inert });
+        el.inert = true;
+      });
+      document.documentElement.classList.add('fb-turn-paused');
+      turnOverlay.hidden = false;
+      turnOverlay.focus({ preventScroll: true });
+      narrateTurn('prompt');
+    } else {
+      var pausedMs = performance.now() - turnPausedAt;
+      turnPausedTotal += pausedMs;
+      if (turnOverlay) turnOverlay.hidden = true;
+      document.documentElement.classList.remove('fb-turn-paused');
+      turnInert.forEach(function (x) { x.el.inert = x.inert; });
+      turnInert = [];
+      turnSpeechToken++;
+      try {
+        var replayButton = document.getElementById('fbTurnSpeak');
+        if (replayButton && !replayButton.hidden && V && V.stop) V.stop();
+        if (replayButton) replayButton.hidden = true;
+      } catch (e) {}
+
+      if (!gameStarted) {
+        gameStarted = true;
+        resetGame();
+      } else {
+        pendingWaits.forEach(armWait);
+        if (sweepSuspended && sweepStep) {
+          sweepSuspended = false;
+          G.lastTs = performance.now();
+          G.rafId = requestAnimationFrame(sweepStep);
+        }
+        if (flightStep && !flightRaf) flightRaf = requestAnimationFrame(flightStep);
+        var actions = deferredActions;
+        deferredActions = [];
+        actions.forEach(function (fn) { whenPlaying(fn); });
+        if (resumeSpeech) {
+          var said = resumeSpeech;
+          resumeSpeech = null;
+          speakText(said.text, said.kind);
+        }
+      }
+      A.emit && A.emit('pass:resume', { ms: pausedMs });
+      if (turnFocus && turnFocus.isConnected && !turnFocus.inert && turnFocus.focus) turnFocus.focus({ preventScroll: true });
+      turnFocus = null;
+    }
+  }
+
+  ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'mousedown', 'mouseup', 'mousemove',
+   'click', 'dblclick', 'auxclick', 'touchstart', 'touchmove', 'touchend', 'touchcancel',
+   'keydown', 'keyup', 'keypress', 'contextmenu', 'wheel', 'dragstart'].forEach(function (name) {
+    window.addEventListener(name, function (ev) {
+      syncTurn();
+      if (!turnPaused) return;
+      var inside = turnOverlay && turnOverlay.contains(ev.target);
+      var control = inside && ev.target.closest ? ev.target.closest('#fbTurnHome, #fbTurnSpeak') : null;
+      if (name === 'keydown' || name === 'keyup' || name === 'keypress') {
+        ev.stopImmediatePropagation();
+        if (name === 'keydown' && !ev.repeat) {
+          var home = document.getElementById('fbTurnHome');
+          if (ev.key === 'Tab') {
+            ev.preventDefault();
+            var replay = document.getElementById('fbTurnSpeak');
+            if (document.activeElement === home && replay && !replay.hidden) replay.focus();
+            else home.focus();
+          } else if (control && (ev.key === 'Enter' || ev.key === ' ')) {
+            ev.preventDefault();
+            control.click();
+          } else {
+            ev.preventDefault();
+          }
+        } else if (ev.cancelable) ev.preventDefault();
+        return;
+      }
+      if (!control) {
+        // Stop game handlers, while still allowing the shared audio unlock on touch.
+        if ((name === 'pointerdown' || name === 'touchend') && A.Audio && A.Audio.unlock) {
+          try { A.Audio.unlock(); } catch (e) {}
+        }
+        ev.stopImmediatePropagation();
+        if (ev.cancelable) ev.preventDefault();
+      } else if (name === 'pointerdown' && A.Audio && A.Audio.unlock) {
+        try { A.Audio.unlock(); } catch (e) {}
+      }
+    }, { capture: true, passive: false });
+  });
+
+
   // Boot!
   buildShell();
-  resetGame();
+  if (phoneUpright()) syncTurn();
+  else {
+    gameStarted = true;
+    resetGame();
+  }
+  watchFieldLayout();
+  function orientationChanged() {
+    syncTurn();
+    syncFieldLayout();
+  }
+  window.addEventListener('resize', orientationChanged);
+  window.addEventListener('orientationchange', orientationChanged);
+  if (turnQuery.addEventListener) turnQuery.addEventListener('change', orientationChanged);
 })(window.Arcade);

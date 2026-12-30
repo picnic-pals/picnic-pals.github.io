@@ -69,7 +69,11 @@
   }
 
   // Picnic Pass adds one to its saved hits count each time a pass is caught
+  A.on('pass:resume', function (d) {
+    if (readyAt && !ended) readyAt += d.ms;
+  });
   setInterval(function () {
+    if (A.PassTime && A.PassTime.paused()) return;
     labelHome();
     var n = hits();
     if (n > lastHits) { catches += n - lastHits; showBanner(); if (catches >= ROUND && !readyAt) readyAt = Date.now() + 1400; }
