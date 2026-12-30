@@ -188,9 +188,17 @@
   /* ---------------- Native Grade 3 Curriculum ---------------- */
   var G3_TOPICS = ['g3_muldiv', 'g3_equiv', 'g3_round3', 'g3_frac', 'g3_missing'];
 
+  function fractionPair(cards) {
+    return cards.map(c=>c.label).sort().join('|');
+  }
   function nextG3Topic(g) {
     if (!g.g3Bag || !g.g3Bag.length) {
       g.g3Bag = shuffle(g, G3_TOPICS);
+      // Move one existing comparison forward without changing deck balance.
+      if (g.flips === 1 && g.prof && A.PracticeEvidence?.skillChecks?.(g.prof,'fraction').due) {
+        g.g3Bag.splice(g.g3Bag.indexOf('g3_frac'),1);
+        g.g3Bag.push('g3_frac');
+      }
       // Keep the first flip and showdown as comparisons without losing a skill.
       var blocked = g.flips === 1 ? 4 : 0;
       if (g.g3Bag[blocked] === 'g3_missing') {
@@ -516,11 +524,14 @@
     var built, key;
     if (g.band.id === 'g3') {
       var topic = opts.topic || nextG3Topic(g);
+      var evidence = A.PracticeEvidence;
+      var review = topic === 'g3_frac' && g.prof && evidence?.skillChecks?.(g.prof,'fraction').due;
       for (var i = 0; i < 10; i++) {
         built = buildG3Round(g, !g.showdown, topic);
         key = built.questionType === 'missing'
           ? ('missing:' + built.missingQ.prompt)
           : (g.rule + ':' + built.cards.map(function (c) { return c.label; }).join(':'));
+        if (review && evidence.fingerprint(fractionPair(built.cards)) === review.fractionPair) continue;
         if (g.recent.indexOf(key) < 0) break;
       }
       g.recent.push(key); if (g.recent.length > 20) g.recent.shift();
@@ -655,6 +666,7 @@
     }
     if (g.prof && A.PracticeEvidence && A.PracticeEvidence.record && !g.band.toddler) {
       A.PracticeEvidence.record(g.prof, 'foodfight', g.skillId || 'ff:compare', g.itemKey || 'flip', ok, {
+        fractionPair: g.skillId === 'ff:g3:frac' ? fractionPair(g.cards) : null,
         help: usedHint || isRetry,
         retry: !!isRetry,
         level: bandLevelNum(g)
