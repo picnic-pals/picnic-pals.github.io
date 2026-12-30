@@ -475,7 +475,7 @@
     if (!boardStarred) { boardStarred = true; st.sessions = (st.sessions || 0) + 1; try { A.Store.earnStars(P, 1, 'bakeshop'); } catch (e) {} }
     persist();
     var plates = st.board.slice(0, K.BOARD).map(function (id) { return '<div class="bs-plate filled"><img src="' + Art.treatSrc(id) + '" alt=""></div>'; }).join('');
-    openCard('<img class="bs-win-friend" src="' + friendImg((G.order && G.order.friend) || P.blob, 'cheering') + '" alt="">' +
+    openCard('<img class="bs-win-friend" src="' + friendImg((G.order && G.order.friend) || P.blob, A.Blobs.moment((G.order && G.order.friend) || P.blob, 'win', 'cheering')) + '" alt="">' +
       '<h2>The bakery made every treat!</h2><div class="bs-plates">' + plates + '</div>' +
       '<p class="bs-ls-text">Every friend got their order on time.</p>' +
       '<div class="bs-cardbtns"><button type="button" class="bs-btn2" id="bsWinHome">Home</button>' +
@@ -488,6 +488,17 @@
   function startOrder() {
     pose = 'front';
     K.nextOrder(G, P);
+    var arriving = G.order;
+    if (arriving && A.Blobs) {
+      A.Blobs.preload(arriving.friend);
+      pose = A.Blobs.moment(arriving.friend, 'greet', 'front');
+      if (pose === 'waving') setTimeout(function () {
+        if (G.order !== arriving || pose !== 'waving') return;
+        pose = 'front';
+        var im = $('#bsTicket .bs-tk-friend');
+        if (im) im.src = friendImg(arriving.friend, pose);
+      }, 1800);
+    }
     persist();
     render();
     speakOrder();

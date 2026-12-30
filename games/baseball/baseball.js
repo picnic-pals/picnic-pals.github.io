@@ -1142,7 +1142,17 @@
     return throwPitch().then(function () {
       FX.crack(); swing(true, z.k);
       setExpr(batter, z.k === 'hr' || z.k === 'tr' ? 'cheer' : 'happy');
-      if (z.k === 'hr' || z.k === 'tr') { setExpr(pitcher, 'oops'); B.anim(pitcher.firstChild, 'hop', 450); }
+      if (z.k === 'hr' || z.k === 'tr') {
+        if (pitcher) B.express(pitcher.querySelector('svg.blob'), 'bonus', 'oops');
+        B.anim(pitcher.firstChild, 'hop', 450);
+      }
+      if (z.k === 'hr' && batter && B.moment(pl.P.blob, 'bonus') === 'surprised') {
+        var hrBatter = batter, hrSvg = hrBatter.querySelector('svg.blob');
+        B.express(hrSvg, 'bonus', 'cheer');
+        setTimeout(function () {
+          if (hrSvg.isConnected && hrSvg.classList.contains('x-surprised')) setExpr(hrBatter, 'cheer');
+        }, 900 / SPEED);
+      }
       var dir = A.rnd(0, 2), side = dir - 1, to, peak, ms, sc, fOpt = {};
       if (z.k === 'sg') { var gr = Math.random() < .5; to = { x: 800 + side * A.pick([210, 310]), y: gr ? 482 : 452 }; peak = gr ? 28 : 96; ms = gr ? 640 : 720; sc = .7; fOpt = gr ? { hops: 3 } : { bounce: 26 }; }
       else if (z.k === 'db') { to = { x: 800 + side * (side ? 460 : 0) + (side ? 0 : A.pick([-130, 130])), y: 396 }; peak = 265; ms = 880; sc = .55; fOpt = { bounce: 42 }; }
@@ -1370,7 +1380,7 @@
       ? (fireworks(isStarlightMode() ? 8 : 4), crowd(true, true), showCinematic({
           kicker: isStarlightMode() ? 'STARLIGHT CHAMPIONSHIP' : 'BALLGAME!',
           title: (res[0] && res[0].pl ? res[0].pl.name : 'Slugger') + ' shines!',
-          art: res[0] && res[0].pl ? blobOf(res[0].pl, { expr: 'cheer' }) : '',
+          art: res[0] && res[0].pl ? blobOf(res[0].pl, { expr: B.moment(res[0].pl.P.blob, 'win', 'cheer') }) : '',
           ms: 1850
         }))
       : wait(900);

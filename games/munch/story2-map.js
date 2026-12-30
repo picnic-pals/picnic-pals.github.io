@@ -672,11 +672,11 @@
     }
     return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '" data-hero="' + A.esc(heroId) + '">' +
       '<img class="s2-faceoff-bg" alt="" src="' + src + '">' +
-      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, 'oops') + '" style="' + heroStyle + '"></div>';
+      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, A.Blobs.moment(heroId, 'challenge', 'oops')) + '" style="' + heroStyle + '"></div>';
   }
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow
-    if (rematch) return '<img class="s2-portrait" alt="' + A.esc(pl.boss) + ' is ready for a rematch" src="' + S2.artURL(pl, 'portrait_rematch') + '"><div class="s2-vs"><img class="s2-reveal-hero" alt="" src="' + img(heroId, 'happy') + '"><img class="s2-reveal-boss" alt="' + A.esc(pl.boss) + '" src="' + S2.artURL(pl, 'portrait_rematch') + '"></div>';
+    if (rematch) return '<img class="s2-portrait" alt="' + A.esc(pl.boss) + ' is ready for a rematch" src="' + S2.artURL(pl, 'portrait_rematch') + '"><div class="s2-vs"><img class="s2-reveal-hero" alt="" src="' + img(heroId, A.Blobs.moment(heroId, 'challenge', 'happy')) + '"><img class="s2-reveal-boss" alt="' + A.esc(pl.boss) + '" src="' + S2.artURL(pl, 'portrait_rematch') + '"></div>';
     var sil = S2.artURL(pl, 'portrait');
     return '<div class="s2-reveal-frame">' +
       '<div class="s2-sil-wrap"><img class="s2-reveal-sil" alt="A silhouette is waiting" src="' + sil + '"></div>' +
