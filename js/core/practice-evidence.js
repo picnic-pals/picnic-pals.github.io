@@ -65,10 +65,15 @@
   // Keep the original item, skill and response format for the assessment record.
   function fact(text){
     const q=String(text).replace(/^What[’']s /i,'').replace(/\s/g,'').replace('−','-');
+    const product=/^([1-9]|10)[×x*]([1-9]|10)=?\??$/.exec(q);
+    if(product){
+      const [a,b]=product.slice(1).map(Number);
+      return {topic:'Multiply',key:Math.min(a,b)+'×'+Math.max(a,b)};
+    }
     const bond=/^([1-9])\+\?=10$/.exec(q);
     if(bond)return {topic:'Number bonds',key:'bond:'+bond[1]};
-    const gap=/^([1-9])\+\?=(\d{1,2})$/.exec(q);
-    if(gap && +gap[2]>+gap[1] && +gap[2]<=20)
+    const gap=/^([1-9]\d?)\+\?=(100|\d{1,2})$/.exec(q);
+    if(gap && +gap[2]>+gap[1] && +gap[2]<=100)
       return {topic:'Missing addend',key:'gap:'+gap[1]+':'+gap[2]};
     const m=/^(\d{1,2})([+-])(\d{1,2})=?\??$/.exec(q);
     if(!m)return null;
@@ -77,6 +82,29 @@
     const x=Math.min(a,b),y=Math.max(a,b);
     const topic=x===y?'Doubles':y===10 && x>0?'Place value':y<10 && x+y>10?'Make Ten':'Add';
     return {topic,key:x+'+'+y};
+  }
+  // Keep regrouping, operation and response format separate. Factor pairs
+  // share a strategy only when they have a table in common.
+  function strategies(link){
+    if(!link || channel(link.topic)!=='math' || link.topic==='Match')return [];
+    const {topic,key}=link;
+    if(topic==='Multiply'){
+      const [x,y]=key.split('×').map(Number);
+      return x===1 ? ['identity'] : [...new Set([x,y])].map(n=>'table-'+n);
+    }
+    if(topic==='Number bonds')return ['bond'];
+    const gap=topic==='Missing addend';
+    const [a,b]=gap ? key.split(':').slice(1).map(Number) : key.split(/[+-]/).map(Number);
+    if(!Number.isInteger(a)||!Number.isInteger(b))return [];
+    const minus=key.includes('-');
+    const total=gap ? b : minus ? a : a+b;
+    const cross=gap ? b%10<a%10 : minus ? a%10<b%10 : a%10+b%10>=10;
+    const range=total<=10?'10':total<=20?'20':total<=100?'100':'above100';
+    return [range+(cross?'-cross':'-direct')];
+  }
+  function related(row,item){
+    return row.topic===item.topic && Array.isArray(row.strategies) &&
+      Array.isArray(item.strategies) && row.strategies.some(k=>item.strategies.includes(k));
   }
   // Recognizing a true equation and producing its answer are separate tasks.
   function match(text){
@@ -99,12 +127,33 @@
   // A choice suggests a useful check. It cannot establish why a child missed.
   function arithmeticCue(link,value){
     if(!link || link.topic==='Match' || !/^\d+$/.test(String(value)))return null;
+    const nChoice=Number(value);
+    if(link.topic==='Multiply'){
+      const [a,b]=link.key.split('×').map(Number);
+      if(nChoice===a*b)return null;
+      if(nChoice===a+b)return {pattern:'sum',text:'That is the sum. Count '+a+' equal groups of '+b+'.'};
+      if(Math.abs(nChoice-a*b)===b)return {pattern:'groups',text:'Check the number of groups. Each group has '+b+'.'};
+      return null;
+    }
+    if(link.topic==='Missing addend'){
+      const [,start,end]=link.key.split(':').map(Number);
+      if(nChoice===end-start)return null;
+      return {pattern:nChoice===start||nChoice===end?'given':'gap',
+        text:'Count up from '+start+' to '+end+'. How many steps did you take?'};
+    }
     const m=/^(\d+)([+-])(\d+)$/.exec(link.key);
     const bond=/^bond:([1-9])$/.exec(link.key);
     if(!m&&!bond)return null;
     const x=Number((m||bond)[1]), minus=m?.[2]==='-';
     const y=bond?10:+m[3], total=bond?10-x:minus?x-y:x+y, n=+value;
-    if(n===total || total>20 || x>20 || y>20)return null;
+    if(n===total)return null;
+    if(total>20 || x>20 || y>20){
+      if(!minus && x%10+y%10>=10 && n===total-10)
+        return {pattern:'carry',text:'Ten ones make another ten. Add it to the tens.'};
+      if(minus && x%10<y%10 && n===total+10)
+        return {pattern:'borrow',text:'You used one ten for the ones. Count the tens left.'};
+      return null;
+    }
     if(bond && n===x)return {pattern:'start',text:'Those dots were there first. Count the empty spaces.'};
     if(minus && n===y)return {pattern:'removed',text:'That many went away. Count what is left.'};
     if(link.topic==='Doubles' && n===x)return {pattern:'row',text:'That is one group. Add another group of '+x+'.'};
@@ -211,7 +260,7 @@
     const rows=linked(p,subject);
     // Arcade rounds lose their local lists on reload. Keep rotating the
     // child's recent facts even if this is the only game they play.
-    const arcade=['munch','baseball','football','bubble'].includes(game);
+    const arcade=['munch','baseball','football','bubble','math'].includes(game);
     const focus=new Map();
     if(subject==='math'){
       for(const topic of new Set(rows.slice(-12).filter(r=>r.pattern).map(r=>r.topic))){
@@ -246,6 +295,27 @@
     }
     const local=new Set(arcade ? rows.filter(r=>r.game===game && r.day===today)
       .slice(-10).map(r=>r.link) : []);
+    // A fresh example after a miss in another game. Replaying the model,
+    // even with the operands reversed, cannot close the need.
+    const needs=[], later=[];
+    if(subject==='math'){
+      const seen=new Set();
+      for(const row of rows){
+        if(!row.strategies)continue;
+        if(!row.ok || row.help){
+          if(row.game!==game)needs.push(row);
+        }else if(!seen.has(row.link)){
+          for(let i=needs.length-1;i>=0;i--)if(related(needs[i],row))needs.splice(i,1);
+          if(row.game!==game && row.day<today)later.push(row);
+        }
+        // A single opportunity per strategy per day. Keep any scheduled
+        // exact-item review and any current errors ahead of these checks.
+        if(row.day===today){
+          for(let i=later.length-1;i>=0;i--)if(related(later[i],row))later.splice(i,1);
+        }
+        seen.add(row.link);
+      }
+    }
     const due=new Map();
     for(const i of latest.values()){
       const r=rows[i];
@@ -253,7 +323,7 @@
       due.set(r.link,Math.max(i,due.get(r.link)??-1));
     }
     return {
-      due:focus.size>0 || due.size>0 || review.size>0,
+      due:focus.size>0 || due.size>0 || review.size>0 || needs.length>0 || later.length>0,
       rank(item){
         if(!item || channel(item.topic)!==subject)return 0;
         const key=fingerprint(item.key);
@@ -268,6 +338,11 @@
         // Preserve delayed review and the game's own teaching overrides.
         if(local.has(key) && !review.has(id))return -.25;
         if(check && !rows.some(r=>r.link===key))return .75;
+        if((needs.length || later.length) && !rows.some(r=>r.link===key)){
+          const candidate={topic:item.topic,strategies:strategies(item)};
+          if(needs.some(row=>related(row,candidate)))return .65;
+          if(later.some(row=>related(row,candidate)))return .35;
+        }
         return review.has(id)?0.5:0;
       },
       // Keep the game's preferred order and random tie breaking.
@@ -319,11 +394,14 @@
     }
     const linked=row.topic && row.link!=null;
     if(row.skill==='spelling' && row.level>=9 && !linked)return null;
+    // This unit mixes multiplication, division and unknown factors.
+    if(row.skill==='third:facts' && !linked)return null;
     const same=prior.filter(x=>x.isAcademic!==false).filter(x=>linked ? x.topic===row.topic && x.link!=null :
       x.game===row.game && x.skill===row.skill && x.level===row.level);
     const repeated=x=>linked ? x.link===row.link : x.item===row.item;
     if(same.some(repeated))return null;
-    const wins=same.filter(x=>{
+    const wins=same.filter((x,i)=>{
+      if(row.strategies && (!related(x,row) || same.slice(0,i).some(y=>y.link===x.link)))return false;
       if(!x.ok || !A.Evidence.classify(x).independent)return false;
       // Reading an initial sound and changing a vowel are distinct tasks.
       if(row.topic==='Read' || row.topic==='Spell'){
@@ -354,6 +432,8 @@
     if(link && enabled(p) && p.levels?.[channel(link.topic)]!=='off'){
       row.link=fingerprint(link.key);
       row.topic=link.topic;
+      const groups=strategies(link);
+      if(groups.length)row.strategies=groups;
       if(game==='hoops' && skill==='spelling' && level>=2 && !help && !retry){
         const chunks=A.Hoops?.chunks?.(item,level,ok?item:choice);
         if(chunks?.length && (ok || typeof choice==='string'))row.chunks=chunks;

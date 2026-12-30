@@ -582,7 +582,22 @@
     if (!wantSentence) {
       const math=player?.levels?.math;
       const mathTrack=['pk','k'].includes(math)?'pk':['1','2','3'].includes(String(math))?'g'+math:track;
-      return makeMathQ(mathTrack,player?.levels?.reading==='off'?seq:Math.floor(seq/2));
+      const index=player?.levels?.reading==='off'?seq:Math.floor(seq/2);
+      const E=A.PracticeEvidence;
+      if(!E || !player || !['g1','g2','g3'].includes(mathTrack) ||
+         player.guest || math==='off' || !A.Ladder?.on(player))return makeMathQ(mathTrack,index);
+      // Keep this play's track and operation. Native cards have no ladder
+      // pick and therefore must never be reported as curriculum answers.
+      const plan=E.planner(player,'football','math');
+      const draw=()=>{
+        const q=makeMathQ(mathTrack,index);
+        q.link=E.fact(q.prompt.replace('___','?'));
+        q.mathTrack=mathTrack;
+        return q;
+      };
+      const first=draw();
+      if(!plan || (!plan.due && plan.rank(first.link)>=0))return first;
+      return plan.best([first,...Array.from({length:7},draw)],q=>q.link)[0];
     }
     // A reading placement can differ from the throwing controls and math.
     const reading=player?.levels?.reading;

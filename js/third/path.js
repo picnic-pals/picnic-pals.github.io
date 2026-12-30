@@ -190,14 +190,20 @@
         if(done)return;
         done=true;A.Voice.stop();
         const ok=v===q.answer;
-        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,{help,listened,clock});
+        // Only the product prompt. Missing factors and quotients have their own goals.
+        const link=u.id==='facts' ? A.PracticeEvidence?.fact(q.text) : null;
+        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,
+          {help,listened,clock,link,choice:v});
         score(p,u,i,ok?(help?'help':'right'):'miss');
         grid.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer)b.classList.add('main');});
         hint.hidden=true;
         body.querySelectorAll(':scope > button').forEach(b=>b.hidden=true);
         feedback.textContent=(ok?'You got it. ':'Let’s work it out. ')+q.answer+' · '+q.why;
         const s=record(p,u.id);
-        if(!ok && u.coach){
+        const cue=!ok && link && A.PracticeEvidence.arithmeticCue(link,v);
+        if(cue){
+          feedback.textContent=cue.text+' '+q.why;
+        }else if(!ok && u.coach){
           feedback.textContent=u.coach(i,Number(v))+' '+q.why;
         }else if(!ok)el('p',u.teach);
         btn('Next problem',()=>question(u,s.next),body,'main').focus();

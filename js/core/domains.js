@@ -72,7 +72,7 @@
       // A previous miss or model on this item makes it practice, not
       // transfer. Allow older successes to rotate back into small decks.
       if(prior.slice(-3).some(same) || prior.some(y=>same(y)&&!solo(y)))return false;
-      if(x.comparison && !x.retention)return false;
+      if((x.comparison || x.strategies) && !x.retention)return false;
       if(x.skill==='spelling' && x.level>=9 && !(x.retention && x.chunks?.length))return false;
       const earlier=prior.filter(y=>solo(y)&&y.day<x.day&&!same(y));
       return new Set(earlier.map(y=>y.skill+'|'+y.item)).size>=3;

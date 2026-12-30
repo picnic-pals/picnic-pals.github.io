@@ -175,6 +175,8 @@
       }
       if(x.game==='puzzle')label=A.Domains.domain(x.skill)||'Puzzle';
       if(x.skill==='trail:context')label='Word Hunt · Grade '+x.level;
+      if(x.game==='football' && x.skill.startsWith('pass:') && x.topic)
+        label=({Multiply:'Multiplication',Add:'Addition',Subtract:'Subtraction'})[x.topic] || x.topic;
       if(x.skill==='pass:sentence')label='Sentence practice · Grade '+x.level;
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.skill.startsWith('word:story')) label='Reading comprehension';

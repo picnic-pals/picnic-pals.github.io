@@ -130,6 +130,16 @@
       noteSentenceVoice(q,'tap');
     },
     record(p,q,ok,retry,index){
+      if(q.mathTrack && q.link){
+        if(p.guest || !L.on(p) || p.levels?.math==='off')return;
+        const choice=q.choices[index]?.label;
+        const cue=!ok && E.arithmeticCue(q.link,choice);
+        if(cue)q.hint=cue.text;
+        E.record(p,'football','pass:'+q.link.topic,q.link.key,ok,{
+          link:q.link,level:q.mathTrack,choice,retry,help:!!(retry||q.assisted)
+        });
+        return;
+      }
       if(!q.sentenceTrack)return adaptive.record(p,q,ok,retry,index);
       if(!p.guest && q.sentenceLevel && L.on(p) && p.levels?.reading!=='off'){
         E.record(p,'football','pass:sentence',q.id,ok,{level:q.sentenceLevel,

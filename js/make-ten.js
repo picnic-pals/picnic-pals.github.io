@@ -134,7 +134,36 @@
     }
     return fresh[0] ?? candidates[0];
   }
-  A.PicnicProblems={comparisonHint,comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
+  const makeTenPairs=[[7,5],[8,6],[6,7],[9,5],[8,8],[5,7],[9,8],[6,9],[4,8],[7,9],[8,4],[5,9],[9,3],[7,7],[8,9]];
+  const pairKey=([x,y])=>Math.min(x,y)+'+'+Math.max(x,y);
+  // Fill out the single-digit bridge facts, without adding reversed duplicates.
+  for(let x=9;x>=6;x--)for(let y=2;y<x;y++){
+    if(x+y>10 && !makeTenPairs.some(p=>pairKey(p)===pairKey([x,y])))makeTenPairs.push([x,y]);
+  }
+  const starts=[8,7,9,6,5,10,7,9,10,8,6,10,9,8,7,10,9,6];
+  const takeAway=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3];
+  // Append only. Previously saved examples keep their indices.
+  for(let n=5;n<=10;n++)for(let take=1;take<n;take++){
+    if(starts.some((v,i)=>v===n && takeAway[i]===take))continue;
+    starts.push(n);
+    takeAway.push(take);
+  }
+  function basketExamples(mode){
+    const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6],[2,3],[3,5],[4,2],[3,3],[2,5],[4,6]];
+    // Use only existing visual limits: up to five baskets, six per basket.
+    if(mode===0){
+      for(let count=2;count<=5;count++)for(let size=2;size<=6;size++){
+        if(!examples.some(([a,b])=>a===count && b===size))examples.push([count,size]);
+      }
+    }
+    return examples;
+  }
+  // Return copies for offline curriculum audits, never the live deck arrays.
+  function factDecks(){
+    return {bridge:makeTenPairs.map(p=>p.slice()),subtract:starts.map((n,i)=>[n,takeAway[i]]),
+      multiply:basketExamples(0)};
+  }
+  A.PicnicProblems={factDecks,comparisonHint,comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
   A.makeTenTile = function () {
     var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
@@ -196,7 +225,7 @@
     if (document.getElementById('makeTen')) return;
     var dialog = A.el('<dialog id="makeTen" aria-labelledby="tenTitle"><header><h2 id="tenTitle">Make Ten</h2><button>Close</button></header><div class="sum"></div><div class="model"></div><p aria-live="polite"></p><footer></footer></dialog>');
     var model = dialog.querySelector('.model'), actions = dialog.querySelector('footer');
-    var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8],[5,7],[9,8],[6,9],[4,8],[7,9],[8,4],[5,9],[9,3],[7,7],[8,9]], round = 0, a, b, moved, timer;
+    var pairs = makeTenPairs, round = 0, a, b, moved, timer;
     (trail ? trail.mount || document.getElementById('s2map') : document.getElementById(retry?'game':'games')).appendChild(dialog);
     dialog.querySelector('button').onclick = function () { dialog.close(); };
     function closeOnEscape(e) {
@@ -250,7 +279,7 @@
        hint:'Count only the spaces you need to fill.',
        explain:n=>n+' and '+(10-n)+' are partners that make ten.',
        picture:(n,k)=>frame(n,k,10-n-k), alt:(n,k)=>n+' to start, '+k+' added, '+(10-n-k)+' empty.'},
-      {name:'Subtraction', icon:'8 − 3', values:[8,7,9,6,5,10,7,9,10,8,6,10,9,8,7,10,9,6], verb:'Take one',
+      {name:'Subtraction', icon:'8 − 3', values:starts, verb:'Take one',
        question:n=>n+' − 3 = ?', answer:n=>n-3, steps:()=>3,
        intro:'Take away three dots. How many will be left?',
        hint:'Count back three steps from the starting number.',
@@ -262,12 +291,12 @@
        hint:'Make two equal groups. Count both groups together.',
        explain:n=>'Two groups of '+n+' make '+2*n+'.',
        picture:(n,k)=>row(n,0,0)+row(0,k,n-k), alt:(n,k)=>n+' on top and '+k+' below.'},
-      {name:'Place value', icon:'10 + 4', values:[4,6,2,8,3,7,5,9], verb:'Add one',
-       question:n=>'1 ten + '+n+' ones', answer:n=>10+n, steps:n=>n,
+      {name:'Place value', icon:'10 + 4', values:[4,6,2,8,3,7,5,9,1], verb:'Add one',
+       question:n=>'1 ten + '+n+(n===1?' one':' ones'), answer:n=>10+n, steps:n=>n,
        intro:'The full frame is one ten. Add the extra ones below it.',
        hint:'Start at ten and count on once for each extra one.',
-       explain:n=>'One ten and '+n+' ones make '+(10+n)+'.',
-       picture:(n,k)=>frame(10,0,0)+row(0,k,n-k), alt:(n,k)=>'One ten and '+k+' ones.'}
+       explain:n=>'One ten and '+n+(n===1?' one':' ones')+' make '+(10+n)+'.',
+       picture:(n,k)=>frame(10,0,0)+row(0,k,n-k), alt:(n,k)=>'One ten and '+k+(k===1?' one.':' ones.')}
     ];
     function dots(g,o,e) {
       return '<i class="green"></i>'.repeat(g)+'<i class="orange"></i>'.repeat(o)+'<i></i>'.repeat(e);
@@ -441,8 +470,15 @@
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.
     function baskets(mode, round, solo, retrying=false) {
-      const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6],[2,3],[3,5],[4,2],[3,3],[2,5],[4,6]];
+      const examples=basketExamples(mode);
       round%=examples.length;
+      if(mode===0 && solo && !retrying){
+        const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'math','math');
+        if(plan){
+          const order=examples.map((_,i)=>(i+round)%examples.length);
+          round=plan.best(order,i=>E.fact(examples[i].join('×')))[0];
+        }
+      }
       const [groups,size]=examples[round];
       const total=groups*size;
       const sharing=mode===1, packing=mode===2;
@@ -541,18 +577,19 @@
         });
       }
       function ask() {
-        const note=observe(title,expression,!solo,retrying);
+        const link=mode===0 ? A.PracticeEvidence?.fact(expression) : null;
+        const note=observe(title,expression,!solo,retrying,link);
         actions.replaceChildren();
         prompt(question);
         const distractor=mode===0?groups+size:sharing?groups:size;
         const options=[target,target+1,distractor===target || distractor===target+1?target-1:distractor];
         A.shuffle(options).forEach(value=>button(value,()=>{
-          note(value===target);
+          note(value===target,value);
           if(trail)trail.answer(value===target);
           if(value!==target) neededHint=true;
           signal(value===target?'correct':'miss');
           if(value===target) return trail ? finish() : meaning();
-          prompt(clue[mode]);
+          prompt(A.PracticeEvidence?.arithmeticCue(link,value)?.text || clue[mode]);
         },'choice'));
         if(solo) helpButton('Help me',()=>baskets(mode,round,false,neededHint));
       }
@@ -568,7 +605,6 @@
       button(sharing?'Give one to each':'Fill one basket',step,'primary');
       helpButton('Show me',()=>{watching=true;actions.replaceChildren();draw();timer=setInterval(step,950);});
     }
-    const takeAway=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3];
     function factFor(l,i){
       const n=l.values[i];
       return A.PracticeEvidence?.fact(l.name==='Place value'?'10+'+n:
@@ -1037,7 +1073,6 @@
     }
     function equation(text) { dialog.querySelector('.sum').textContent = text; }
     const shown=new Set();
-    const pairKey=([x,y])=>Math.min(x,y)+'+'+Math.max(x,y);
     let makeRetry=false;
     function start() {
       makeRetry=false;
