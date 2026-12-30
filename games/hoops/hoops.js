@@ -316,9 +316,9 @@
       img.alt = '';
       img.src = ICONS + o.pic;
       card.appendChild(img);
-    } else if (o.w === 'six' || o.w === 'ten') {
+    } else if (o.w === 'six' || o.w === 'ten' || (o.stage === 13 && (o.w === 'two' || o.w === 'eight' || o.w === 'one'))) {
       var number = document.createElement('strong');
-      number.textContent = o.w === 'six' ? '6' : '10';
+      number.textContent = { six: '6', ten: '10', two: '2', eight: '8', one: '1' }[o.w];
       card.appendChild(number);
     }
     var clue = document.createElement('span');

@@ -759,10 +759,45 @@
     ["snuggle",null,"Cuddle up close to feel warm and safe."],
     ["handle",null,"The part of a door you hold to open it."]
   ] };
-  // spelling-levels: the ladder goes up to stage 13 (stages 12-13 arrive in phase 3). TOPST is the highest stage that
+  // spelling-levels phase 3: stage 13, sound-alike words.
+  STAGES[13] = { id: 13, name: "Sound-alike words", words: [
+    ["sea","scenery/water_wave","A large body of salty water with waves.","see"],
+    ["see","body/eyes","Use your eyes to look at something.","sea"],
+    ["two",null,"The number after one.","too"],
+    ["too",null,"Another word for also or as well.","two"],
+    ["blue","picture_words/colors/blue_balloon","The color of a clear sky.","blew"],
+    ["blew","picture_words/words2/blew","The wind pushed the autumn leaves along yesterday.","blue"],
+    ["hear","body/ear","Listen to a sound with your ears.","here"],
+    ["here","picture_words/words2/here","In this spot, close to me.","hear"],
+    ["night","picture_words/words/moon","The dark time when we go to sleep.","knight"],
+    ["knight","picture_words/words2/knight","A fighter in armor from an old castle story.","night"],
+    ["eight",null,"The number that comes after seven.","ate"],
+    ["ate",null,"Finished a meal yesterday.","eight"],
+    ["piece",null,"One part cut from a bigger whole.","peace"],
+    ["peace",null,"A quiet time with no fighting.","piece"],
+    ["our",null,"Belonging to me and my friends.","hour"],
+    ["hour",null,"A length of time with sixty minutes.","our"],
+    ["there",null,"In that place, farther away from me.","their"],
+    ["their",null,"Belonging to those other kids.","there"],
+    ["buy",null,"Pay money to get something from a store.","bye"],
+    ["bye",null,"What you say when you leave a friend.","buy"],
+    ["one",null,"The first number you count.","won"],
+    ["won","ui/trophy","Finished in first place in a contest.","one"],
+    ["right",null,"The opposite of left.","write"],
+    ["write","objects/pen","Put words on paper with a pen.","right"],
+    ["new",null,"Just made or bought, not used before.","knew"],
+    ["knew",null,"Understood something yesterday.","new"],
+    ["no",null,"The opposite of yes.","know"],
+    ["know",null,"Be sure of a fact or understand it.","no"],
+    ["wear",null,"Have clothes or shoes on your body.","where"],
+    ["where",null,"The question word for asking about a place.","wear"],
+    ["break",null,"Snap something into parts by accident.","brake"],
+    ["brake","picture_words/words2/brake","The pedal you press to stop a car.","break"]
+  ] };
+  // spelling-levels: the ladder goes up to stage 13. TOPST is the highest stage that
   // has words, so nobody is sent to a stage that does not exist yet. PLAYST is the highest stage a word can be played from.
   var MAXST = 13, BY = {};
-  STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; if (x[3]) o.end = x[3]; BY[o.w] = o; return o; }); });
+  STAGES.forEach(function (s) { if (!s) return; s.words = s.words.map(function (x) { var o = { w: x[0], pic: x[1] ? 'art/icons/' + x[1] + '.png' : null, clue: x[2], stage: s.id }; if (x[3]) { if (s.id === 13) o.pair = x[3]; else o.end = x[3]; } BY[o.w] = o; return o; }); });
   var TOPST = STAGES.reduce(function (m, s) { return s && s.words.length ? Math.max(m, s.id) : m; }, 1);
   function playStage(st) { return Math.max(1, Math.min(TOPST, st | 0 || 1)); }
   function clipFiles() { var M = window.ARCADE_TTS_MANIFEST; return (M && M.files) || {}; }
