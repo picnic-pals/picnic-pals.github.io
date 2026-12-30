@@ -30,6 +30,16 @@ const {chromium}=require('playwright');
         }
       }
       const story=(n,m,a,b,kind='small')=>C.compareStory(n,m,n-m,a,b,kind,false);
+      const repeat=kid();
+      for(const [a,b,kind] of [['cups','plates','large'],['spoons','forks','small'],
+          ['ducks','frogs','difference'],['apples','pears','large']]){
+        record(repeat,'math',story(10,6,a,b,kind),true);
+      }
+      checks.push(!E.comparisonPlan(repeat).readyForTwoSteps, Arcade.Domains.floor(repeat)===0,
+        E.report(repeat,'math:compare:large','math').distinct===1);
+      for(const [n,m,kind] of [[9,4,'small'],[8,3,'difference'],[12,5,'large']])
+        record(repeat,'math',story(n,m,'cups','plates',kind),true);
+      checks.push(E.comparisonPlan(repeat).readyForTwoSteps,Arcade.Domains.floor(repeat)===3);
       const one=story(10,6,'cups','plates');
       const two=story(9,4,'spoons','forks');
       record(learner,'math',one,true);

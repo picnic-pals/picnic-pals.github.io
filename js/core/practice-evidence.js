@@ -44,8 +44,8 @@
       x.skill+'|'+String(x.level??0).split('/')[0];
     const key=group(row);
     const past=p.learn.trailPast ||= [];
-    const {skill,game,item,ok,help,comparison,sequence,day,level,topic,link,listened}=row;
-    past.push({skill,game,item,ok,help,comparison,sequence,day,level,topic,link,listened});
+    const {skill,game,item,ok,help,comparison,quantities,scene,sequence,day,level,topic,link,listened}=row;
+    past.push({skill,game,item,ok,help,comparison,quantities,scene,sequence,day,level,topic,link,listened});
     const max=key==='comparison'?20:12;
     let n=0;
     for(let i=past.length-1;i>=0;i--){
@@ -484,10 +484,10 @@
     const first=rows.filter(x=>!x.retry && A.Evidence.classify(x).academic).slice(-20);
     const solo=first.filter(x=>A.Evidence.classify(x).independent);
     const correct=solo.filter(x=>x.ok).length, n=solo.length;
-    const distinct=new Set(solo.filter(x=>x.ok).map(x=>x.item)).size;
+    const distinct=new Set(solo.filter(x=>x.ok).map(exampleKey)).size;
     const timed=solo.filter(x=>x.ok && x.ms!=null);
     const recent=timed.slice(-5), earlier=timed.slice(0,-5);
-    const ratio=earlier.length>=8 && new Set(recent.map(x=>x.item)).size>=4 && new Set(timed.map(x=>x.item)).size>=6
+    const ratio=earlier.length>=8 && new Set(recent.map(exampleKey)).size>=4 && new Set(timed.map(exampleKey)).size>=6
       ? median(recent.map(x=>x.ms))/median(earlier.map(x=>x.ms)) : null;
     const last=first.slice(-2), helped=first.length-n;
     let next='observe';
@@ -505,7 +505,8 @@
     const listening=first.filter(x=>x.listened);
     const laterDay=solo.some(x=>x.ok && x.retention);
     const otherGame=solo.some(x=>x.ok && x.transfer);
-    return {laterDay,otherGame,listening:listening.length,listeningCorrect:listening.filter(x=>x.ok).length,correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
+    const pairs=new Set(solo.filter(x=>x.ok && x.quantities!=null).map(x=>x.quantities)).size;
+    return {pairs,laterDay,otherGame,listening:listening.length,listeningCorrect:listening.filter(x=>x.ok).length,correct,independent:n,helped,retries:rows.filter(x=>x.retry).length,distinct,ratio,next};
   }
   // Reconstruct reviews from dated first attempts, including older saves.
   // Calendar gaps of 1, 2 and 4 days give checks on days 1, 3 and 7.
@@ -545,6 +546,11 @@
     return first?.row || null;
   }
   // Only fingerprints are saved. The question, names and answer stay in memory.
+  // New characters or a different sentence order do not change the math.
+  // Older profiles without a quantity fingerprint keep their item key.
+  function exampleKey(x){
+    return x.quantities==null ? x.item : 'pair:'+x.quantities;
+  }
   function comparisonStamp(q){
     return {quantities:fingerprint([q.big,q.small]),scene:fingerprint([q.largeName,q.smallName])};
   }
@@ -612,11 +618,11 @@
     const solo=windowRows.filter((x,i)=>x.ok&&!x.help &&
       !windowRows.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
     const readyForTwoSteps=!revisit && !overdue && !needsSupport &&
-      new Set(solo.map(x=>x.item)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
+      new Set(solo.map(exampleKey)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
     // Use the specific cue again only after two matching independent errors.
     const pattern=model && last.pattern && last.pattern===related.at(-2)?.pattern ? last.pattern : null;
     return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={freshComparison,followUp,contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={exampleKey,freshComparison,followUp,contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

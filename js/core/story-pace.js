@@ -2,17 +2,22 @@
 // the way. No progress, timers or mastery are written by this planner.
 (function(A){
   'use strict';
+  function matches(skill,focus){
+    if(focus==='sounds')return /^word:(first|middle|last)$/.test(skill);
+    return focus.endsWith(':') ? skill.startsWith(focus) : skill===focus;
+  }
+  function key(x){
+    return x.quantities==null ? x.skill+'|'+x.item : A.PracticeEvidence.exampleKey(x);
+  }
   function plan(p,game,focus){
     const E=A.PracticeEvidence;
     // Longer-term retention is handled by the existing review scheduler.
     // After a gap, start with a normal set instead of a stale pace decision.
-    const rows=E.recent(p).filter(x=>x.game===game &&
-      (focus==='sounds' ? /^word:(first|middle|last)$/.test(x.skill) :
-        focus.endsWith(':') ? x.skill.startsWith(focus) : x.skill===focus)).slice(-10);
+    const rows=E.recent(p).filter(x=>x.game===game && matches(x.skill,focus)).slice(-10);
     const solo=x=>x.ok&&!x.help;
     const recent=rows.slice(-4);
     const support=recent.length>=2 && recent.filter(x=>!solo(x)).length>=2;
-    const distinct=new Set(rows.filter(solo).map(x=>x.skill+'|'+x.item)).size;
+    const distinct=new Set(rows.filter(solo).map(key)).size;
     const days=new Set(rows.filter(solo).map(x=>x.day)).size;
     // Speed can corroborate independent success on comparable items. Never
     // transfer a clock between subjects or add practice because of slow work.
@@ -26,7 +31,7 @@
       hoops:support||A.Age.little(p)?8:reinforce?12:9,
       munch:reinforce?3:2
     }[game];
-    return {count,support,secure,reinforce};
+    return {focus,count,support,secure,reinforce};
   }
 
   function lesson(p,game,topic){
@@ -43,9 +48,12 @@
   function finish(p,game,pace,solved){
     if(!pace || solved<pace.count-2)return false;
     const n=pace.secure?2:3;
-    const last=A.PracticeEvidence.trailHistory(p).filter(x=>x.game===game&&!x.retry).slice(-n);
-    return last.length===n && last.every(x=>x.ok&&!x.help) &&
-      new Set(last.map(x=>x.skill+'|'+x.item)).size===n;
+    // Require first attempts from this set. A previous lesson or a
+    // different topic cannot supply a missing check at the boundary.
+    if(solved<n)return false;
+    const last=A.PracticeEvidence.recent(p).filter(x=>x.game===game).slice(-n);
+    return last.length===n && last.every(x=>matches(x.skill,pace.focus) && x.ok&&!x.help) &&
+      new Set(last.map(key)).size===n;
   }
   A.StoryPace={plan,lesson,finish};
 })(window.Arcade);

@@ -730,7 +730,7 @@
         const recent=(A.PracticeEvidence?.recent(p)||[]).filter(x=>x.skill.startsWith('math:') || x.comparison || x.skill==='trail:reason' || x.skill==='third:steps').slice(-8);
         const independent=recent.filter(x=>x.ok&&!x.help);
         const struggling=recent.slice(-3).filter(x=>!x.ok||x.help).length>=2;
-        const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key) || (key==='math:compare:' && x.comparison)).map(x=>x.item)).size>=3;
+        const ready=key=>new Set(independent.filter(x=>x.skill.startsWith(key) || (key==='math:compare:' && x.comparison)).map(A.PracticeEvidence.exampleKey)).size>=3;
         const add=bridge ? i===worlds[1][0] : ST.gameOf(p,i)!=='slugger';
         const arithmetic=boss?'missing':add?'a_ndbl':'s_noX';
         const floor=ready('math:compare:')||ready('math:Two steps')||ready('trail:reason')||ready('third:steps')?arithmetic:

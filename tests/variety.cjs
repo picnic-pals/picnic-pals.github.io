@@ -111,9 +111,9 @@ const assert=require('node:assert/strict');
       verify(parts.every(x=>x.id && Arcade.Voice.ttsFor(x.id)) && Arcade.Voice.text(parts)===text,text);
     }
     const bank=Arcade.PicnicProblems, texts=new Set();
-    for(let sequence=0;sequence<252;sequence++){
+    for(let sequence=0;sequence<504;sequence++){
       for(const missing of ['large','small','difference'])for(const fewer of [false,true]){
-        if(sequence>=154 && missing!=='large')continue;
+        if(sequence>=308 && missing!=='large')continue;
         const q=bank.comparisonCard({sequence,missing,fewer});
         const {small,extra,big,largeName}=q;
         verify(q.answer===({large:big,small,difference:extra})[missing]&&big===small+extra,q.text);
@@ -126,7 +126,7 @@ const assert=require('node:assert/strict');
         hasAudio('Match '+small+' pairs. The '+extra+' extra '+largeName+' make the difference.');
       }
     }
-    verify(texts.size===1120,'Comparison coverage '+texts.size);
+    verify(texts.size===2240,'Comparison coverage '+texts.size);
     for(const missing of ['large','small','difference'])for(const level of [0,1]){
       for(let i=0;i<50;i++){
         const q=C.wordProblem(level,null,missing), {a,b,ans,comparison}=q.wp;
