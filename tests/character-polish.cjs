@@ -21,7 +21,7 @@ const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('
   }
   for (const f of friends) assert.equal(fs.readdirSync(path.join(root, 'assets/picnic/wear/layers', f)).length, 32, f + ' has 32 layer files');
   // locked main friends art untouched
-  const flock = fs.readFileSync('/workspace/kids-games/_incoming/characters/locked/LOCKED.md', 'utf8');
+  const flock = fs.readFileSync(path.join(__dirname, 'fixtures/character-polish/friends-LOCKED.md'), 'utf8');
   let fok = 0;
   for (const line of flock.split('\n')) {
     const m = line.match(/([\w/.-]+\.webp)/), h = line.match(/\b([0-9a-f]{64})\b/);
@@ -32,7 +32,7 @@ const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('
   }
   assert.equal(fok, 240, 'checked 240 locked friend files');
 
-  const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || process.env.CHROME || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined) });
   try {
     const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true });
     const page = await ctx.newPage();
@@ -83,6 +83,25 @@ const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('
     await page.waitForTimeout(1200);
     assert.equal(await page.evaluate(() => document.querySelector('#frCards .frcard[data-id="banana"]').classList.contains('pal-tap')), false, 'tap reaction ends');
     assert.equal(await save(), s0, 'tapping a friend in My Friends leaves friend, outfit, held, color and unlocks unchanged');
+
+    // Keyboard navigation keeps a visible focus indicator on My Friends.
+    await page.locator('#frCards .frcard[data-id="mochi"]').focus();
+    await page.keyboard.press('Shift+Tab');
+    const focused = await page.evaluate(() => {
+      const e = document.activeElement, c = getComputedStyle(e);
+      return { inside: !!e.closest('#frCards'), visible: e.matches(':focus-visible'), outline: c.outlineStyle, width: parseFloat(c.outlineWidth), color: c.outlineColor };
+    });
+    assert.ok(focused.inside && focused.visible, 'My Friends is reachable with Tab: ' + JSON.stringify(focused));
+    assert.equal(focused.outline, 'solid');
+    assert.ok(focused.width >= 4);
+    assert.equal(focused.color, 'rgb(23, 74, 133)', 'keyboard focus has a high-contrast outline');
+
+    await page.reload(); await boot();
+    const savedProfile = await page.evaluate(() => {
+      const m = JSON.parse(localStorage.getItem('blobArcade.data')).profiles.find(p => p.name === 'Trial');
+      return m && { blob: m.blob, outfit: m.outfit, held: m.held };
+    });
+    assert.deepEqual(savedProfile, { blob: 'watermelon', outfit: 'partyhat', held: 'bow' }, 'returning player keeps friend, hat and held item');
 
     const rm = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, reducedMotion: 'reduce', storageState: await ctx.storageState() });
     const rp = await rm.newPage();

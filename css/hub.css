@@ -1428,3 +1428,15 @@ body:has(#friends.on) .friend-bubble { bottom: 6px; }
    Slightly shorter tile art lets 4 full rows fit, with the next row starting below the fold. */
 html.stage-on[data-stage="portrait"] #games.fpb .tile .scene { aspect-ratio: 16 / 8.6; }
 html.stage-on[data-stage="portrait"] #games.fpb .tiles { padding-bottom: 4px; }
+
+/* character-polish: clear keyboard focus inside the scrolling My Friends book. */
+#frCards .frcard { scroll-margin-block: 12px; }
+#frCards .frcard:focus-visible { outline: 4px solid #174a85; outline-offset: -5px; }
+
+/* Keep the grown-up button off the Dress Up and My Friends panels in landscape. */
+html.stage-on[data-stage="landscape"]:not([data-short]):has(#closet.on, #friends.on) .gear {
+  width: 60px; height: 60px; min-width: 60px; min-height: 60px;
+}
+html.stage-on[data-stage="landscape"]:not([data-short]):has(#closet.on, #friends.on) #hubMusic {
+  right: 80px;
+}
