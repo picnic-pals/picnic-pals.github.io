@@ -424,6 +424,7 @@
         var h = heldSay; heldSay = null;
         if (!h || sayN !== n0) return;   // the game has already said something newer: never replay a stale line
         if (soundBlocked()) { heldSay = h; armHold(); return; }
+        if (A.PassTime && A.PassTime.paused()) { heldSay = h; return; }
         say(h.parts, h.opts);
       }, 0);
     }
@@ -453,6 +454,7 @@
       // Keep requests, prompts, answer feedback and listening games audible.
       if (pl.tier === 'speech' && useTts() && !opts.force && !opts.picked &&
           kind === 'chatter' && S().deviceChatter === false) return;
+      if (opts.recordedOnly && (pl.tier !== 'own' && pl.tier !== 'tts')) return;
       if (pl.tier === 'speech') return speak(pl.segs[0].text, tok);
       // group consecutive clip segments; speak the (rare, mix-only) missing ones in between
       var chain = Promise.resolve(), run = [], pend = [];
@@ -473,6 +475,13 @@
   };
   A.Voice = {
     say: say, stop: stop, text: textOf, log: LOG, lessonParts:lessonParts,
+    hasRecording: function (parts) {
+      return plan(parts).then(function (pl) {
+        return (pl.tier === 'own' || pl.tier === 'tts') && pl.segs.length > 0 && pl.segs.every(function (seg) { return !!seg.url; });
+      });
+    },
+    isPending: function () { return speaking || !!heldSay; },
+    pauseForTurn: function () { sayN++; heldSay = null; stop(); speaking = false; },
     // say the allowed pieces of [[parts, kind], ...] in one go (e.g. a miss: 'Oops' (chatter) + the fact (answer))
     sayMix: function (list, opts) {
       var parts = Talk.pick(list), all = list.reduce(function (a, x) { return x && x[0] ? a.concat(x[0]) : a; }, []);

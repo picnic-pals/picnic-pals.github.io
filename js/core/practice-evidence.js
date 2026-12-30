@@ -10,11 +10,12 @@
 
   // Start only once controls are ready and narration has finished. Discard
   // interrupted samples instead of guessing how long the interruption lasted.
-  function clock(){
-    const epoch=interruption, start=performance.now();
+  function clock(now){
+    const time=typeof now==='function'?now:()=>performance.now();
+    const epoch=interruption, start=time();
     if(document.hidden) return null;
     return ()=>{
-      const ms=Math.round(performance.now()-start);
+      const ms=Math.round(time()-start);
       return epoch===interruption && !document.hidden && ms>=250 && ms<=60000 ? ms : null;
     };
   }

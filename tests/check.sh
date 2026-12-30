@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/.."
-export TEST_URL=http://127.0.0.1:8056/
-python3 -m http.server 8056 --bind 127.0.0.1 >/dev/null 2>&1 &
+# Pick a free port so another checkout using 8056 does not interfere.
+TEST_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+export TEST_URL=http://127.0.0.1:$TEST_PORT/
+python3 -m http.server "$TEST_PORT" --bind 127.0.0.1 >/dev/null 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 for attempt in {1..50}; do
@@ -63,3 +65,5 @@ node tests/bubble-pace.cjs
 node tests/friend-storybook.cjs
 node tests/navigation.cjs
 node tests/story-welcome.cjs
+node tests/games-refresh.cjs
+node tests/football-emoji.cjs

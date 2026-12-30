@@ -94,7 +94,7 @@
   const adaptive={
     shown(q,automatic){
       if(automatic && q.kind==='reading' && A.Store.settings.voice)q.listened=true;
-      if(q.skill&&!automatic&&!q.assisted)q.clock=E.clock();
+      if(q.skill&&!automatic&&!q.assisted)q.clock=E.clock(A.PassTime ? A.PassTime.now : undefined);
     },
     listen(q){
       if(!q.skill||!A.Store.settings.voice||!A.Talk.allows('tap'))return;
