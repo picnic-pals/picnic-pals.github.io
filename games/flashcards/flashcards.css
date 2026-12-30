@@ -194,3 +194,43 @@ html[data-stage="landscape"] .pstk { top: 276px; }
 /* title deck uses the locked card art */
 .fc-deck i { background: url('../../art/flashcards/flashcards_B_card_frame_wood.png') center / 100% 100% no-repeat; border: 0; box-shadow: none; }
 .fc-deck i:nth-child(2) { background-image: url('../../art/flashcards/flashcards_B_card_frame_wood.png'); }
+
+/* Portrait: paint the same wooden frame inside a thinner layout border so
+   the original-size numbers and equations are not clipped. */
+html[data-stage="portrait"] .fc-ans {
+  border-width: 3px;
+  border-image-width: 16px;
+  padding: 0;
+}
+html[data-stage="portrait"] .fc-ans span { transform: none; }
+html[data-stage="portrait"] .fc-card .face,
+html[data-stage="portrait"] .fc-card .face.back {
+  border-width: 0;
+  border-image-width: 18px;
+  padding: 24px 18px 18px;
+}
+html[data-stage="portrait"] .fc-ans.right::before,
+html[data-stage="portrait"] .fc-ans.show::before,
+html[data-stage="portrait"] .fc-ans.miss::before { inset: 11px; }
+html[data-stage="portrait"] .fc-ans.right::after,
+html[data-stage="portrait"] .fc-ans.show::after,
+html[data-stage="portrait"] .fc-ans.miss::after {
+  top: 12px; right: 12px; width: 25px; height: 25px; font-size: 20px;
+}
+
+/* The portrait stage is only 400px wide. Put Pancake in the free header space. */
+html[data-stage="portrait"] #fcHeaderFriend {
+  left: 218px; top: 0; width: 66px; height: 66px;
+}
+
+/* One continuous picnic scene behind the stage, including the areas outside it. */
+html:has(#fc)[data-stage="portrait"],
+html:has(#fc)[data-stage] body {
+  background: #a9683d;
+}
+@media not all and (width: 1280px) and (height: 800px) {
+  html:has(#fc) .stage-frame {
+    background: #a9683d url('../../art/flashcards/flashcards_B_background.jpg') center / cover no-repeat;
+  }
+  html:has(#fc).stage-on .stage-scale #fc { background: transparent; }
+}

@@ -627,3 +627,57 @@ button.fb-pill:active,
     background-position: center top;
   }
 }
+
+/* Responsive wooden tray: preserve the original tap-target widths and give
+   portrait questions enough vertical room. */
+@media (max-width: 860px) and (min-height: 600px) {
+  .fb-panel {
+    height: auto; min-height: 380px;
+    padding: 22px 12px 12px;
+    border-width: 4px;
+    border-image-width: 20px;
+    gap: 12px;
+  }
+  .fb-panel:not(:has(.fb-qcard)) { min-height: 270px; justify-content: center; }
+  .fb-qcard { padding: 14px 14px 10px; }
+  .fb-answers { flex: 1 0 auto; grid-auto-rows: minmax(68px, 1fr); }
+  .fb-ans { border-width: 4px; border-image-width: 14px; }
+}
+@media (max-width: 560px) and (min-height: 481px) {
+  .fb-panel {
+    height: auto; min-height: 330px;
+    padding: 20px 10px 10px;
+    border-width: 4px;
+    border-image-width: 16px;
+    gap: 10px;
+  }
+  .fb-panel:not(:has(.fb-qcard)) { min-height: 280px; justify-content: center; }
+  .fb-qcard { padding: 10px 10px 6px; }
+  .fb-answers { flex: 1 0 auto; grid-auto-rows: minmax(60px, 1fr); }
+  .fb-ans { border-width: 4px; border-image-width: 12px; padding: 4px 10px; }
+}
+@media (max-height: 480px) {
+  .fb-panel { border-width: 3px; border-image-width: 12px; }
+  .fb-ans { border-width: 3px; border-image-width: 10px; }
+}
+@media (max-width: 860px) and (min-height: 600px), (max-width: 560px) and (min-height: 481px), (max-height: 480px) {
+  .fb-ans.right::before, .fb-ans.wrong::before { inset: 3px; }
+}
+
+/* Keep the question and answers inside the wooden rim without shrinking them. */
+@media (max-width: 860px) and (min-height: 600px) {
+  #fb { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); }
+  .fb-panel { padding: 22px 18px 16px; }
+}
+@media (max-width: 560px) and (min-height: 481px) {
+  #fb { padding-left: max(2px, env(safe-area-inset-left)); padding-right: max(2px, env(safe-area-inset-right)); }
+  .fb-panel { padding: 20px 14px 13px; }
+  .fb-top { margin-left: 4px; margin-right: 4px; }
+  .fb-field-wrap { margin-left: 4px; margin-right: 4px; }
+}
+@media (max-height: 480px) {
+  #fb { padding-left: max(3px, env(safe-area-inset-left)); padding-right: max(3px, env(safe-area-inset-right)); }
+  .fb-panel { padding-left: 15px; padding-right: 15px; border-image-width: 10px; }
+  .fb-top, .fb-field-wrap { margin-left: 5px; margin-right: 5px; }
+  .fb-qcard { padding-top: 6px; padding-bottom: 2px; }
+}

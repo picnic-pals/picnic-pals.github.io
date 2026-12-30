@@ -115,3 +115,17 @@ body { background: url('../../art/tiny/tiny_C_background.jpg') center / cover no
   .ask { max-width: 100%; }
   .asktxt { max-width: 100%; min-width: 0; overflow-wrap: anywhere; text-align: center; }
 }
+
+/* Keep the prompt and host clear of the existing corner controls. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .tbar { padding-right: 88px; }
+  .ask { margin-top: 48px; width: 100%; }
+  .pal { flex: none; }
+  .cue:empty { display: none; }
+  .cue { flex: none; }
+  .asktxt { text-align: center; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .asktxt { padding-top: 3px; padding-bottom: 3px; }
+  .ask { max-width: 100%; padding-left: 72px; padding-right: 72px; box-sizing: border-box; }
+}
