@@ -1,0 +1,66 @@
+/* Picnic Pals character personality (character polish phase 2).
+   Idle loops and tap reactions use CSS transforms only, on the <svg class="blob"> itself, so the
+   existing .bob animations (breathe, hop, jump, dance) keep working underneath.
+   Paused while offscreen (.pal-off) or while the tab is hidden (html.pal-hidden). */
+.blob.food.blob-strawberry, .blob.food.blob-mochi, .blob.food.blob-banana, .blob.food.blob-cupcake,
+.blob.food.blob-pretzel, .blob.food.blob-pancake, .blob.food.blob-watermelon, .blob.food.blob-cookie {
+  transform-origin: 50% 92%;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.blob.food.blob-strawberry { animation-name: pal-idle-jammy;  animation-duration: 4.6s; animation-delay: 0s; }
+.blob.food.blob-mochi      { animation-name: pal-idle-dora;   animation-duration: 5.4s; animation-delay: -1.3s; }
+.blob.food.blob-banana     { animation-name: pal-idle-peel;   animation-duration: 6.2s; animation-delay: -2.6s; }
+.blob.food.blob-cupcake    { animation-name: pal-idle-sprinkles; animation-duration: 4.9s; animation-delay: -3.4s; }
+.blob.food.blob-pretzel    { animation-name: pal-idle-twist;  animation-duration: 6.8s; animation-delay: -0.8s; }
+.blob.food.blob-pancake    { animation-name: pal-idle-maple;  animation-duration: 5.8s; animation-delay: -4.1s; }
+.blob.food.blob-watermelon { animation-name: pal-idle-mellie; animation-duration: 4.4s; animation-delay: -2.0s; }
+.blob.food.blob-cookie     { animation-name: pal-idle-chip;   animation-duration: 6.5s; animation-delay: -5.0s; }
+
+/* Jammy: light bounce */
+@keyframes pal-idle-jammy { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-3%); } 90% { transform: translateY(0) scale(1.02, .98); } }
+/* Dora: slow squishy breathing */
+@keyframes pal-idle-dora { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, .975); } }
+/* Peel: gentle sway */
+@keyframes pal-idle-peel { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+/* Sprinkles: tiny frosting bob */
+@keyframes pal-idle-sprinkles { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.8%); } }
+/* Twist: slow thoughtful tilt */
+@keyframes pal-idle-twist { 0%, 40%, 100% { transform: rotate(0); } 60%, 80% { transform: rotate(-3deg); } }
+/* Maple: slow cozy breathing */
+@keyframes pal-idle-maple { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, .985) translateY(.5%); } }
+/* Mellie: bouncy sway */
+@keyframes pal-idle-mellie { 0%, 100% { transform: rotate(-1.5deg); } 30% { transform: translateY(-2.5%) rotate(0); } 50% { transform: rotate(1.5deg); } 75% { transform: translateY(-1.5%); } }
+/* Chip: small side-to-side shuffle */
+@keyframes pal-idle-chip { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.5%) rotate(-1deg); } 75% { transform: translateX(1.5%) rotate(1deg); } }
+
+/* Tap reactions, under 1 second. The class goes on the tapped button/friend, so a re-render can't lose it mid-way
+   and the room's expression swaps (which rewrite the svg class) don't cancel it. */
+.pal-tap svg.blob.food { animation-duration: .8s; animation-iteration-count: 1; animation-timing-function: ease-out; animation-delay: 0s; }
+.pal-tap svg.blob.food.blob-strawberry { animation-name: pal-tap-jammy; }
+.pal-tap svg.blob.food.blob-mochi      { animation-name: pal-tap-dora; animation-duration: .85s; }
+.pal-tap svg.blob.food.blob-banana     { animation-name: pal-tap-peel; animation-duration: .9s; }
+.pal-tap svg.blob.food.blob-cupcake    { animation-name: pal-tap-sprinkles; }
+.pal-tap svg.blob.food.blob-pretzel    { animation-name: pal-tap-twist; }
+.pal-tap svg.blob.food.blob-pancake    { animation-name: pal-tap-maple; animation-duration: .9s; }
+.pal-tap svg.blob.food.blob-watermelon { animation-name: pal-tap-mellie; }
+.pal-tap svg.blob.food.blob-cookie     { animation-name: pal-tap-chip; }
+
+@keyframes pal-tap-jammy { 0% { transform: none; } 30% { transform: translateY(-12%) scale(.96, 1.05); } 55% { transform: translateY(0) scale(1.06, .94); } 75% { transform: translateY(-4%); } 100% { transform: none; } }
+@keyframes pal-tap-dora { 0% { transform: none; } 20% { transform: scale(1.12, .86); } 40% { transform: scale(.92, 1.1); } 60% { transform: scale(1.06, .95); } 80% { transform: scale(.98, 1.02); } 100% { transform: none; } }
+@keyframes pal-tap-peel { 0% { transform: none; } 25% { transform: rotate(-9deg) skewX(4deg); } 50% { transform: rotate(8deg) skewX(-4deg); } 75% { transform: rotate(-3deg); } 100% { transform: none; } }
+@keyframes pal-tap-sprinkles { 0% { transform: none; } 30% { transform: rotate(-8deg) translateY(-6%); } 60% { transform: rotate(8deg) translateY(-2%); } 100% { transform: none; } }
+@keyframes pal-tap-twist { 0% { transform: none; } 25% { transform: rotate(6deg) translateY(2%); } 50% { transform: rotate(-4deg); } 75% { transform: rotate(2deg); } 100% { transform: none; } }
+@keyframes pal-tap-maple { 0% { transform: none; } 30% { transform: scale(1.08, .9); } 55% { transform: translateY(-6%) scale(.97, 1.04); } 80% { transform: scale(1.03, .97); } 100% { transform: none; } }
+@keyframes pal-tap-mellie { 0% { transform: none; } 25% { transform: scale(1.08, .9); } 50% { transform: translateY(-14%) scale(.95, 1.06) rotate(3deg); } 75% { transform: translateY(0) scale(1.1, .88); } 100% { transform: none; } }
+@keyframes pal-tap-chip { 0% { transform: none; } 30% { transform: translateY(-9%) rotate(-5deg); } 55% { transform: translateY(0) scale(1.05, .95) rotate(3deg); } 75% { transform: translateX(2%); } 100% { transform: none; } }
+
+/* pause when offscreen or hidden */
+.pal-off svg.blob.food, svg.blob.food.pal-off, html.pal-hidden .blob.food { animation-play-state: paused; }
+
+/* reduced motion: no idle loops and no tap movement */
+@media (prefers-reduced-motion: reduce) {
+  .blob.food.blob-strawberry, .blob.food.blob-mochi, .blob.food.blob-banana, .blob.food.blob-cupcake,
+  .blob.food.blob-pretzel, .blob.food.blob-pancake, .blob.food.blob-watermelon, .blob.food.blob-cookie,
+  .pal-tap svg.blob.food { animation: none !important; }
+}
