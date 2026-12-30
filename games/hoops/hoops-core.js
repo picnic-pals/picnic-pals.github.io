@@ -1114,6 +1114,16 @@
     if (stage != null) { alt = shuffle(patternAlts(w, stage).filter(function (c) { return w.indexOf(c) < 0 && cand.indexOf(c) < 0; })); cand = alt.concat(cand); }
     'aeiou'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
     'tnrdpmbclghfs'.split('').forEach(function (c) { if (w.indexOf(c) < 0 && cand.indexOf(c) < 0) cand.push(c); });
+    // Stage 13: when the sound-alike partner has the same length, offer its letters too,
+    // so the child has to use the clue. Only the requested spelling is accepted.
+    if (stage === 13 && BY[w] && BY[w].stage === 13 && BY[w].pair && BY[w].pair.length === w.length) {
+      var remaining = w.split('');
+      BY[w].pair.split('').forEach(function (c) {
+        var i = remaining.indexOf(c);
+        if (i >= 0) remaining.splice(i, 1);
+        else if (have.length + extra.length < Math.max(need, MAX_TILES)) extra.push(c);
+      });
+    }
     while (have.length + extra.length < need && cand.length) extra.push(cand.shift());
     return shuffle(have.concat(extra));
   }
