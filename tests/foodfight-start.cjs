@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const A={Age:{band:()=> 'g3'}};
 global.window={Arcade:A};
+require('../js/core/storage.js');
 require('../js/core/progress.js');
 require('../games/foodfight/foodfight-core.js');
 

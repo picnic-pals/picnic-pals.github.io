@@ -49,3 +49,11 @@ A linked first attempt adds an optional topic and item fingerprint to the existi
 Addition in either order shares a key. Subtraction keeps the order, and missing parts have their own keys. Matching an equation in Chomp Champ cannot clear an unsolved calculation. Recognizing a word, supplying a missing letter and spelling a whole word are tracked separately. Bubble Pop contributes one result on a completed spelling or its first miss. A clue replay flags assistance. Gameplay points, shot outcomes and response times from other formats do not contribute to the ranking.
 
 Two distinct consecutive independent misses in a compatible topic can open the corresponding Math Picnic lesson with a model. Story keeps the planned topic and follows a model with a different independent example. Three different independent successes in the latest four eligible tries, with the last correct, can open a new Free Play topic unaided with Help me available. These are provisional teaching choices. They do not confer mastery. Test changes with tests/cross-game.cjs and the full browser suite.
+
+### Arithmetic follow-ups
+
+Within an eligible slot, a miss or a model in another game can bring forward an unseen example. After an independent success, another game can check a related example on a later day. A scheduled exact review still has priority. These preferences never change the assigned level. The first attempt records a strategy tag alongside the existing local item fingerprint. Reversing a sum or product reuses that fingerprint.
+
+Addition, subtraction and missing addends distinguish number range and crossing a ten. Composing a teen number from ten and ones stays separate. Multiplication uses a shared times table, with multiplication by one treated separately. The Grade 3 fact-family deck contributes product questions only. It keeps its own order and assessment rules. Built-in Picnic Pass cards from Grades 1–3 contribute arithmetic practice without a second curriculum score or a reaction-time measurement.
+
+The family summary needs two different independent examples of a compatible strategy before reporting use in another game or on a later day. Earlier saves without strategy tags still support exact-item rotation. Guided answers, retries and previously modeled facts cannot establish the new evidence.

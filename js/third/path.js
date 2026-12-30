@@ -178,26 +178,32 @@
       reset(u.name);
       show(q);
       const clock=u.subject==='Math' ? A.PracticeEvidence?.clock() : null;
-      let help=false,done=false;
+      let help=false,done=false,listened=false;
       const grid=el('div','','trailGrid');
       const feedback=el('p','','explain');feedback.setAttribute('aria-live','polite');
       const hint=btn('Help me',()=>{signal('help-used');help=true;feedback.textContent=u.coach?u.coach(i):u.teach;});
       if(u.subject==='Reading')btn('Read aloud with help',()=>{
-        signal('help-used');help=true;feedback.textContent='Listening practice · this answer will count as helped.';
+        signal('help-used');listened=help=true;feedback.textContent='Listening practice · this answer will count as helped.';
         A.Voice.say([{text:(q.model||'')+' '+q.text}]);
       }).dataset.readHelp='true';
       A.shuffle(q.choices.slice()).forEach(v=>btn(v,function(){
         if(done)return;
         done=true;A.Voice.stop();
         const ok=v===q.answer;
-        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,{help,clock});
+        // Only the product prompt. Missing factors and quotients have their own goals.
+        const link=u.id==='facts' ? A.PracticeEvidence?.fact(q.text) : null;
+        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,
+          {help,listened,clock,link,choice:v});
         score(p,u,i,ok?(help?'help':'right'):'miss');
         grid.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer)b.classList.add('main');});
         hint.hidden=true;
         body.querySelectorAll(':scope > button').forEach(b=>b.hidden=true);
         feedback.textContent=(ok?'You got it. ':'Let’s work it out. ')+q.answer+' · '+q.why;
         const s=record(p,u.id);
-        if(!ok && u.coach){
+        const cue=!ok && link && A.PracticeEvidence.arithmeticCue(link,v);
+        if(cue){
+          feedback.textContent=cue.text+' '+q.why;
+        }else if(!ok && u.coach){
           feedback.textContent=u.coach(i,Number(v))+' '+q.why;
         }else if(!ok)el('p',u.teach);
         btn('Next problem',()=>question(u,s.next),body,'main').focus();

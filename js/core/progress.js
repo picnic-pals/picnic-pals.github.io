@@ -24,7 +24,7 @@
     shortDays: 3, longDays: 7, warmShort: 2, warmLong: 5, warmLongNeed: 4, reviewEvery: 3 };
   // games on the shared rule: min / max step, where a brand-new player starts, and the old saved field (seeded once)
   var DEF = {
-    hoops: { min: 1, max: 8, start: 1, seed: function (p) { var d = p.games && p.games.hoops; return d && d.stage; } },
+    hoops: { min: 1, max: 13, start: 1, seed: function (p) { var d = p.games && p.games.hoops; return d && d.stage; } },
     racers: { min: 0, max: 2, start: 0, seed: function (p) { var d = p.games && p.games.racers; return d && d.tier; } },
     pancake: { min: 0, max: 3, start: 0, seed: function (p) { var d = p.games && p.games.pancake; return d && d.tier; } },
     packer: { min: 0, max: 2, start: 0, seed: function () { return null; } },
@@ -69,8 +69,10 @@
     o = o || {}; d = d || { min: 0, max: 99 };
     if (!Array.isArray(r.recent)) r.recent = [];
     var out = { change: null, ease: false, lvl: r.lvl };
-    if (o.hint && !ok) return out;                                  // a hinted miss: not counted
-    var v = ok ? (o.hint ? .5 : 1) : 0;
+    const evidence=A.Evidence.classify(o);
+    if(!evidence.academic || evidence.retry)return out;
+    if (evidence.help && !ok) return out;                                  // a hinted miss: not counted
+    var v = ok ? (evidence.help ? .5 : 1) : 0;
     r.recent.push(v); if (r.recent.length > Math.max(CFG.upWin, CFG.downWin)) r.recent.shift();
     r.since = (r.since || 0) + 1;
     r.missRun = ok ? 0 : (r.missRun || 0) + 1;
@@ -124,10 +126,12 @@
   function answer(p, id, ok, o) {
     o = o || {};
     var r = rec(p, id); if (!r) return { change: null, ease: false, lvl: 0 };
+    const evidence=A.Evidence.classify(o);
+    if(!evidence.academic || evidence.retry)return {change:null,ease:false,lvl:r.lvl};
     var d = DEF[id] || { min: 0, max: 99 }, w = r.warm, out;
     r.n = (r.n || 0) + 1; r.lastAt = now();
     if (w) {
-      w.n++; if (ok) w.ok += o.hint ? .5 : 1;
+      w.n++; if (ok) w.ok += evidence.help ? .5 : 1;
       r.missRun = ok ? 0 : (r.missRun || 0) + 1;
       out = { change: null, ease: r.missRun === CFG.easeRun, lvl: r.lvl, warm: w.kind };
       if (w.kind === 'short' && w.n >= CFG.warmShort) { r.warm = null; out.warmDone = true; }
@@ -164,7 +168,7 @@
   function level(p, id) { var r = rec(p, id); return r ? r.lvl : 0; }
 
   /* ---------------- My Stars: how far the player has come in each game (reads each game's own save; never changes it) ---------------- */
-  var HOOPS_ST = ['Short vowels', 'Blends', 'Consonant teams', 'Silent e', 'Vowel teams', 'Vowels with r', 'ou, ow, oo, oi', 'Longer words'];
+  var HOOPS_ST = ['Short vowels', 'Blends', 'Consonant teams', 'Silent e', 'Vowel teams', 'Vowels with r', 'ou, ow, oo, oi', 'Longer words', 'Word endings', 'Compound words', 'Soft c and g', '-le words', 'Sound-alike words'];
   var CLOCK_LV = ["O'clock", 'Half past', 'Quarters', '5 minutes'];
   function T(id, fb) { return (A.TITLES && A.TITLES[id]) || fb; }
   function gm(p, id) { return (p && p.games && p.games[id]) || null; }
@@ -194,7 +198,7 @@
     var mt = mathTrack(p);
     var mu = gm(p, 'munch'); if (mu && (mu.rounds || 0) > 0) add({ id: 'munch', name: T('munch', 'Chomp Champ'), bar: mt ? (mt.at + 1) / mt.of : 0, label: mt ? mt.name : '' });
     var bb = gm(p, 'baseball'); if (bb && (bb.games || 0) > 0) add({ id: 'baseball', name: T('baseball', 'Snack Slugger'), bar: mt ? (mt.at + 1) / mt.of : 0, label: mt ? mt.name : '' });
-    var ho = gm(p, 'hoops'); if (ho && ((ho.words || 0) > 0 || (ho.rounds || 0) > 0)) { var hb = Math.max(recBest(p, 'hoops') || 0, ho.stage || 1); add({ id: 'hoops', name: T('hoops', 'Spelling Basketball'), dots: 8, at: hb, cur: hb - 1, label: HOOPS_ST[hb - 1] || ('Stage ' + hb) }); }
+    var ho = gm(p, 'hoops'); if (ho && ((ho.words || 0) > 0 || (ho.rounds || 0) > 0)) { var hb = Math.max(recBest(p, 'hoops') || 0, ho.stage || 1); add({ id: 'hoops', name: T('hoops', 'Spelling Basketball'), dots: 13, at: hb, cur: hb - 1, label: HOOPS_ST[hb - 1] || ('Stage ' + hb) }); }
     var bk = gm(p, 'bakeshop'); if (bk && (bk.sessions || 0) > 0 && bk.v >= 2) { var bt = Math.max(0, Math.min(3, bk.top | 0)); add({ id: 'bakeshop', name: T('bakeshop', 'Bake Shop Clock'), dots: 4, at: bt + 1, cur: bt, label: CLOCK_LV[bt] }); }
     var sd = gm(p, 'stand'); if (sd && ((sd.customers || 0) > 0 || (sd.days || 0) > 0)) { var ss = steps(p, sd), tot = A.Stand && A.Stand.STEPS ? Object.keys(A.Stand.STEPS).length : Math.max(ss.open, 1); add({ id: 'stand', name: T('stand', 'Lemonade Stand'), bar: Math.min(1, (ss.m + 1) / Math.max(1, tot)), label: ss.m ? ss.m + (ss.m === 1 ? ' step learned' : ' steps learned') : 'Getting started' }); }
     var bp = gm(p, 'bubble'); if (bp && ((bp.rounds || 0) > 0 || (bp.pops || 0) > 0)) { var bs = steps(p, bp), bt2 = A.Bubble && A.Bubble.STEPS ? Object.keys(A.Bubble.STEPS).length : Math.max(bs.open, 1); add({ id: 'bubble', name: T('bubble', 'Bubble Pop'), bar: Math.min(1, (bs.m + 1) / Math.max(1, bt2)), label: bs.m ? bs.m + (bs.m === 1 ? ' step learned' : ' steps learned') : 'Getting started' }); }

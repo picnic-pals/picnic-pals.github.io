@@ -91,25 +91,60 @@
     return card;
   }
   A.Football.setQuestionProvider(provide);
-  A.PassPractice={
+  const adaptive={
     shown(q,automatic){
+      if(automatic && q.kind==='reading' && A.Store.settings.voice)q.listened=true;
       if(q.skill&&!automatic&&!q.assisted)q.clock=E.clock();
     },
     listen(q){
       if(!q.skill||!A.Store.settings.voice||!A.Talk.allows('tap'))return;
       q.clock=null;
-      if(q.kind==='reading')q.assisted=true;
+      if(q.kind==='reading')q.listened=q.assisted=true;
     },
     record(p,q,ok,retry,index){
       if(!q.skill||p.guest)return;
-      const help=q.assisted||retry;
+      const evidence=A.Evidence.classify({assisted:q.assisted,guided:q.guided,listened:q.listened,retry});
+      const help=evidence.help;
       const ms=help?null:q.clock?.()??null;
       const choice=q.choices[index]?.label;
       const cue=!ok && E.arithmeticCue(q.link,choice);
       if(cue)q.hint=cue.text;
-      E.record(p,'football',q.skill,q.item,ok,{help,retry,choice,link:q.link,level:q.level,clock:()=>ms});
-      if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,level:q.level,ms,hint:help,guided:q.guided,
+      E.record(p,'football',q.skill,q.item,ok,{...evidence,choice,link:q.link,level:q.level,clock:()=>ms});
+      if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,level:q.level,ms,...evidence,guided:q.guided,
         review:q.review,choices:q.choices.length});
+    }
+  };
+  // Built-in sentence cards have no ladder step. Keep their attempts out
+  // of curriculum scoring, while still reporting assistance to families.
+  function noteSentenceVoice(q,kind){
+    if(A.Store.settings.voice && !A.Store.settings.muteAll && A.vol.voice()>0 && A.Talk.allows(kind))
+      q.narrated=true;
+  }
+  A.PassPractice={
+    shown(q,automatic){
+      if(!q.sentenceTrack)return adaptive.shown(q,automatic);
+      if(automatic)noteSentenceVoice(q,'prompt');
+    },
+    listen(q){
+      if(!q.sentenceTrack)return adaptive.listen(q);
+      noteSentenceVoice(q,'tap');
+    },
+    record(p,q,ok,retry,index){
+      if(q.mathTrack && q.link){
+        if(p.guest || !L.on(p) || p.levels?.math==='off')return;
+        const choice=q.choices[index]?.label;
+        const cue=!ok && E.arithmeticCue(q.link,choice);
+        if(cue)q.hint=cue.text;
+        E.record(p,'football','pass:'+q.link.topic,q.link.key,ok,{
+          link:q.link,level:q.mathTrack,choice,retry,help:!!(retry||q.assisted)
+        });
+        return;
+      }
+      if(!q.sentenceTrack)return adaptive.record(p,q,ok,retry,index);
+      if(!p.guest && q.sentenceLevel && L.on(p) && p.levels?.reading!=='off'){
+        E.record(p,'football','pass:sentence',q.id,ok,{level:q.sentenceLevel,
+          retry,help:!!(retry||q.assisted||q.narrated),listened:!!q.narrated});
+      }
     }
   };
 })(window.Arcade);

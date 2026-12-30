@@ -926,7 +926,7 @@
     if (i === q.answer) {
       if (el) el.classList.add('right');
       if (q.skill && A.Curriculum && A.Curriculum.recordAnswer && !P.guest) {
-        A.Curriculum.recordAnswer(P, q.skill, true, { hint: q.misses > 0 });
+        A.Curriculum.recordAnswer(P, q.skill, true, { retry: q.misses > 0 });
       }
       if (!q.misses && K.noteAnswer) K.noteAnswer(P, q, true);   // progress-1213: first try right (shared step rule)
       var res = K.applyCorrect(P, G);

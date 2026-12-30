@@ -666,21 +666,24 @@
     if (st.choices) n = st.choices;   // ladder1121: a 2-choice guided item after 3 misses in a row
     // Prefer an unseen pitch. For a small bank keep the least recently
     // played candidate instead of accepting a random repeat after retries.
+    const E=A.PracticeEvidence;
+    // Only replace a normal, independent word-problem pitch. Preserve the
+    // child's level, number of options, stretch, review and guided rounds.
+    const focus=st.skill.id==='wordprob' && !stretch && !G.missLast &&
+      !pl.round.review && !pl.round.hint && !pl.round.guided && !pl.round.tierHint &&
+      !st.hard && !st.tier && !st.review && !st.hint && !st.guided && !st.tierHint &&
+      E?.comparisonReview(pl.P,'baseball');
     const pool = new Map();
-    const wanted = !st.hard && !st.tier && coach ? (stretch ? 9 : 5) : 1;
+    const wanted = !focus && !st.hard && !st.tier && coach ? (stretch ? 9 : 5) : 1;
     for (let draw=0; draw<wanted+8 && pool.size<wanted; draw++) {
-      const candidate = Q.make(st.skill, st.level, { choices:n, hard:st.hard, tier:st.tier || 0 });
+      const makePitch=()=>Q.make(st.skill,st.level,{choices:n,hard:st.hard,tier:st.tier || 0,comparison:focus});
+      const candidate=focus ? E.freshComparison(pl.P,focus,makePitch,q=>q.comparisonStory) : makePitch();
       const key = itemKey(candidate);
       if (!G.recent.includes(key)) pool.set(key,candidate);
       else if (!q || G.recent.indexOf(key) < G.recent.indexOf(itemKey(q))) q = candidate;
     }
     let cands = Array.from(pool.values());
-    const E=A.PracticeEvidence;
     if(cands.length>1 && !stretch && !G.missLast && !st.review && !st.hint && !st.guided && !st.tierHint){
-      // Prefer a fresh comparison already in this pitch's eligible pool.
-      const focus=st.skill.id==='wordprob' && E?.comparisonReview(pl.P,'baseball');
-      const matches=focus && cands.filter(q=>q.comparison===focus);
-      if(matches?.length)cands=matches;
       const plan=E?.planner(pl.P,'baseball',C.subjectOf(st.skill));
       if(plan)cands=plan.best(cands,E.question);
     }
@@ -863,6 +866,11 @@
     var pr = $('#passReady'); if (pr) pr.hidden = true;
     var ag = $('#passAgain'); if (ag) { ag.hidden = true; }
   }
+  // Latch support at dispatch. Muting the voice after a question was
+  // spoken cannot turn that attempt back into independent reading.
+  function noteNarration(q,kind,parts){
+    if((q.rc || q.passage) && parts?.length && parts!==q.sayAuto && S.voice && !S.muteAll && A.Talk.allows(kind))q.listened=true;
+  }
   function enterPassageRead(q, fromAsk) {
     ensurePassUI();
     G.phase = 'pass-read';
@@ -877,6 +885,7 @@
     $('#passAgain').hidden = true;
     $('#sign').classList.remove('done');
     var say = q.sayPass || q.say;
+    noteNarration(q,'tap',say);
     V.stop();
     Promise.race([V.say(say, { kind: 'tap', bubble: false }), wait(8000)]).then(function () {});
     if (window.__bbPassRead) window.__bbPassRead(q);
@@ -897,6 +906,7 @@
     G.accept = true; G.busy = false; G.voiceDone = false; G.qT0 = G.qShown = Date.now();
     var my = G.pitchN;
     var say = A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.sayAuto || q.say;
+    noteNarration(q,q.listen?'listen':'prompt',say);
     V.stop();
     Promise.race([V.say(say, { kind: q.listen ? 'listen' : 'prompt', bubble: false }), wait(6000)]).then(function () {
       if (G.pitchN === my && !G.voiceDone) { G.voiceDone = true; G.qT0 = Date.now(); }
@@ -960,7 +970,9 @@
     renderQuestion(q);
     G.accept = true; G.busy = false; G.voiceDone = false; G.qT0 = G.qShown = Date.now(); $('#shot').innerHTML = S.bbClock > 0 ? ((A.Icons ? A.Icons.html('⏱', { size: 28, decorative: true, cls: 'pp-pic', slot: 'bb:shot' }) : '⏱') + ' ' + S.bbClock) : '';
     var my = G.pitchN;
-    const spoken=V.say(A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.say, { kind: q.listen ? 'listen' : 'prompt' });
+    const parts=A.ReadAloud ? A.ReadAloud.auto(bat().P, q) : q.say;
+    noteNarration(q,q.listen?'listen':'prompt',parts);
+    const spoken=V.say(parts, { kind: q.listen ? 'listen' : 'prompt' });
     Promise.resolve(spoken).then(()=>{
       if(G.pitchN===my && G.accept && !q.listen && !q.passage && !G.repeatedPrompt)
         G.practiceClock=A.PracticeEvidence?.clock();
@@ -980,19 +992,20 @@
     var q = G.q, pl = bat(), ok = i === q.answer, e = elapsed();
     // v2p2b: answer time (from when the question finished being read) feeds the step fast-skip; a retry after a hint is hinted
     const assisted=!!(q.retry || q.ladderHint || q.tierShow || q.guided);
-    const measured=assisted || A.Age.little(pl.P) ? null : G.practiceClock?.() ?? null;
+    const evidence=A.Evidence.classify({assisted,retry:q.retry,listened:q.listened});
+    const measured=evidence.help || A.Age.little(pl.P) ? null : G.practiceClock?.() ?? null;
     A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
       choice:q.choices[i]?.label,link:A.PracticeEvidence.question(q), level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
       sequence:q.rc ? Number(q.rc.split('_')[2]) : null,
-      help:assisted || (q.rc && A.ReadAloud?.on(pl.P)), retry:q.retry, clock:()=>measured, comparison:q.comparison
+      ...evidence, clock:()=>measured, comparison:q.comparison, story:q.comparisonStory
     });
-    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), level:q.level, retry:!!q.retry, ms: measured, hint: assisted, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
+    pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), level:q.level, ...evidence, ms: measured, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
     if(!ok && !q.retry && A.PracticeEvidence)
       q.choiceCue=A.PracticeEvidence.arithmeticCue(A.PracticeEvidence.question(q),q.choices[i]?.label)?.text;
     if (!ok && !q.retry && !pl.P.guest) { if (!q.hint) bbHint(q); if ((A.picnicFact && A.picnicFact(q)) || q.hint && (q.skill==='wordprob' || q.story || q.meta?.id?.startsWith('g2_bb_') || q.bonus || (A.Steps && A.Steps.STEPS[q.skill]) || /How many|Count the/.test(String(q.text || '')))) G.retry = { q: q, who: pl, lvl: (G.missRun = (G.missRun || 0) + 1) >= 2 ? 2 : 1 }; }
     if (ok && !q.retry) G.missRun = 0;
-    if (q.atLevel && !assisted) { if (ok) pl.hr++; else pl.hw++; }
+    if (q.atLevel && evidence.independent) { if (ok) pl.hr++; else pl.hw++; }
     if (!q.stretch && !assisted && !q.review) { G.recentAt.push(ok); if (G.recentAt.length > 10) G.recentAt.shift(); }
     if (!q.retry) G.missLast = !ok;
     if (ok) {
@@ -1413,7 +1426,7 @@
     if (UI.cardOpen || A.Parent.isOpen() || A.$('#gate') || A.$('.overlay.on')) return;
     var k = e.key;
     if (k === 'm' || k === 'M') { M.toggle(); musicBtn(); return; }
-    if (k === 'r' || k === 'R') { G.practiceClock=null; G.repeatedPrompt=true; if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); } return; }
+    if (k === 'r' || k === 'R') { G.practiceClock=null; G.repeatedPrompt=true; if (G.q) { var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); noteNarration(G.q,'tap',parts); V.say(parts, { kind: 'tap', bubble: false }); } return; }
     if (k === 'n' || k === 'N') { e.preventDefault(); SFX.tap(); setStadiumMode(isStarlightMode() ? 'day' : 'starlight'); return; }
     if ((k === ' ' || k === 'Enter' || k === 'Escape') && _cineSkip) { e.preventDefault(); skipCinematic(); return; }
     if (k === 'Escape') { e.preventDefault(); UI.confirm({ title: 'Stop this game?', sub: 'You can play again any time.', yes: 'Stop', no: 'Keep playing' }).then(function (y) { if (y) { V.stop(); M.stop(); if (A.returnFromSecret) return A.returnFromSecret(); location.href = STORYB ? MAPURL : 'index.html'; } }); return; }
@@ -1428,7 +1441,7 @@
   $('#musicBtn').addEventListener('click', function () { M.toggle(); musicBtn(); });
   var stadiumBtn = $('#stadiumBtn');
   if (stadiumBtn) stadiumBtn.addEventListener('click', function () { SFX.tap(); setStadiumMode(isStarlightMode() ? 'day' : 'starlight'); });
-  $('#speakBtn').addEventListener('click', function () { G.practiceClock=null; G.repeatedPrompt=true; if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); V.say(parts, { kind: 'tap', bubble: false }); });
+  $('#speakBtn').addEventListener('click', function () { G.practiceClock=null; G.repeatedPrompt=true; if (!G.q) return; var parts = G.phase === 'pass-read' ? (G.q.sayPass || G.q.say) : (G.q.sayAuto || G.q.say); noteNarration(G.q,'tap',parts); V.say(parts, { kind: 'tap', bubble: false }); });
   // instant-start-1209: solo opens straight on the field; 2 Players is one tap away here
   var twoBtn = $('#twoBtn');
   if (twoBtn) { if (TWO || STORYB) twoBtn.hidden = true; else twoBtn.addEventListener('click', function () { V.stop(); M.stop(); SFX.tap(); A.Store.save(); location.href = 'index.html?menu=partner'; }); }

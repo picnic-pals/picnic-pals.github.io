@@ -12,6 +12,7 @@ for attempt in {1..50}; do
 done
 kill -0 "$server"
 curl -fsS "$TEST_URL" >/dev/null
+node tests/mastery-integrity.cjs
 node tests/foodfight-start.cjs
 node tests/foodfight-2.cjs
 node tests/hoops-2.cjs
@@ -38,6 +39,8 @@ node tests/new-player.cjs
 node tests/natural-placement.cjs
 node tests/phonics.cjs
 node tests/spelling.cjs
+node tests/spelling-levels.cjs
+node tests/spelling-pairs.cjs
 node tests/family.cjs
 node tests/retention.cjs
 node tests/story-review.cjs
@@ -52,7 +55,10 @@ node tests/world-faceoffs.cjs
 node tests/starts.cjs
 node tests/evidence.cjs
 node tests/cross-game.cjs
+node tests/comparison-bridges.cjs
+node tests/arithmetic-bridges.cjs
 node tests/football.cjs
+node tests/connected-decks.cjs
 node tests/bubble-pace.cjs
 node tests/friend-storybook.cjs
 node tests/navigation.cjs
