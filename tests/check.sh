@@ -55,6 +55,7 @@ node tests/world-faceoffs.cjs
 node tests/starts.cjs
 node tests/evidence.cjs
 node tests/cross-game.cjs
+node tests/comparison-bridges.cjs
 node tests/football.cjs
 node tests/connected-decks.cjs
 node tests/bubble-pace.cjs

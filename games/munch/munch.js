@@ -187,7 +187,8 @@
       if (!TWO && !hard && pl.round.skill.id==='wordprob' && R?.wp &&
           !pl.round.tier && !pl.round.hint && !pl.round.guided && !pl.round.review) {
         const focus=A.PracticeEvidence?.comparisonReview(pl.P,'munch');
-        if(focus && R.wp.comparison!==focus)R=C.wordProblem(pl.round.level,null,focus);
+        if(focus)R=A.PracticeEvidence.freshComparison(pl.P,focus,
+          ()=>C.wordProblem(pl.round.level,null,focus),r=>r.wp.story);
       }
       if (R && A.MunchSteady && A.MunchSteady.band) R = A.MunchSteady.band(R, { skill: pl.round.skill && pl.round.skill.id });   // munch-polish-1210: one board, one size band (number sentences)
       if (STORY && SR && !SR.ch && A.Story2 && A.Story2.placeOfStop(SR.i)===0) {
@@ -838,7 +839,7 @@
         link:pl.correct+pl.wrong!==1 ? null : equationBoard(pl.round,pl.rule) ? A.PracticeEvidence.match(cell.label) :
           pl.round.skill.id==='cvc' ? A.PracticeEvidence.word(pl.rule.target) : null,
         level:pl.round.level||0, sequence:pl.rule.rc ? Number(pl.rule.rc.split('_')[2]) : null,
-        ...evidence, comparison:pl.rule.wp?.comparison
+        ...evidence, comparison:pl.rule.wp?.comparison, story:pl.rule.wp?.story, choice:pl.rule.wp?.comparison ? cell.label : null
       });
     if (A.Book && pl.rule && A.Book.munchBoard) { try { A.Book.munchBoard(pl.P, pl.rule, !!cell.ok); } catch (e) {} }   // sticker book evidence: library / generator boards
     var f = pl.round && pl.round.first; if (f && !repeated && f.length < 10) f.push({ ok: !!cell.ok, ms: ms, help: helped, timed: timed && o.ms!=null });   // fast-track evidence

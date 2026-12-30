@@ -164,14 +164,14 @@
     const seen=new Set(), lines=[];
     for(const x of rows.slice().reverse()){
       if(x.retry || x.isAcademic===false)continue;
-      const key=JSON.stringify([x.game,x.skill]);
+      const key=JSON.stringify([x.game,x.skill,x.comparison]);
       if(seen.has(key)) continue;
       seen.add(key);
       const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
       let label=unit?.name || C().byId[x.skill]?.name || String(x.skill).replace(/^math:/,'');
-      if(x.skill.startsWith('math:compare:')){
+      if(x.comparison || x.skill.startsWith('math:compare:')){
         const target={large:'Find the larger group',small:'Find the smaller group',difference:'Find the difference'};
-        label=target[x.skill.split(':')[2]] || 'Compare groups';
+        label=target[x.comparison || x.skill.split(':')[2]] || 'Compare groups';
       }
       if(x.game==='puzzle')label=A.Domains.domain(x.skill)||'Puzzle';
       if(x.skill==='trail:context')label='Word Hunt · Grade '+x.level;
@@ -179,7 +179,8 @@
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.skill.startsWith('word:story')) label='Reading comprehension';
       else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
-      const stats=evidence.report(p,x.skill,x.game,x.level);
+      const attempts=x.skill==='wordprob' ? rows.filter(r=>r.comparison===x.comparison) : rows;
+      const stats=evidence.report(p,x.skill,x.game,x.level,attempts);
       const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
       const notes=[];
       if(stats.laterDay)notes.push('Solved a different problem on a later day without help.');

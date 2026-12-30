@@ -304,6 +304,19 @@
   // and response format. An exact replay is not evidence of generalization.
   function followUp(prior,row){
     if(!row.ok || !A.Evidence.classify(row).independent)return null;
+    // A changed answer order, new game or new nouns alone don't demonstrate
+    // generalization. Older rows without comparable quantities cannot certify it.
+    if(row.comparison){
+      if(row.quantities==null || row.scene==null)return null;
+      const same=prior.filter(x=>x.comparison===row.comparison && x.isAcademic!==false);
+      if(same.some(x=>x.quantities===row.quantities))return null;
+      const wins=same.filter((x,i)=>x.ok && A.Evidence.classify(x).independent &&
+        !same.slice(0,i).some(y=>y.quantities===x.quantities) &&
+        x.quantities!=null && x.scene!=null && x.scene!==row.scene);
+      const transfer=wins.some(x=>x.game!==row.game);
+      const retention=wins.some(x=>x.day<row.day);
+      return transfer || retention ? {transfer,retention} : null;
+    }
     const linked=row.topic && row.link!=null;
     if(row.skill==='spelling' && row.level>=9 && !linked)return null;
     const same=prior.filter(x=>x.isAcademic!==false).filter(x=>linked ? x.topic===row.topic && x.link!=null :
@@ -351,7 +364,22 @@
         if(cue)row.pattern=cue.pattern;
       }
     }
-    if(['large','small','difference'].includes(comparison)) row.comparison=comparison;
+    if(['large','small','difference'].includes(comparison)){
+      row.comparison=comparison;
+      const q=options.story;
+      if(q?.missing===comparison){
+        Object.assign(row,comparisonStamp(q));
+        // Mirror Math Picnic's feedback cues without saving the selected number.
+        if(!ok && !help && !retry && /^\d+$/.test(String(choice))){
+          const n=Number(choice);
+          const otherOp=comparison==='large' ? Math.abs(q.extra-q.small) :
+            q.big+(comparison==='small'?q.extra:q.small);
+          if([q.small,q.big,q.extra].includes(n))row.pattern='given';
+          else if(n===otherOp)row.pattern='operation';
+          else if(Math.abs(n-q.answer)===1)row.pattern='near';
+        }
+      }
+    }
     if(['given','operation','near'].includes(pattern)) row.pattern=pattern;
     if(Number.isSafeInteger(sequence)) row.sequence=sequence;
     const check=followUp(list.slice(-61,-1),row);
@@ -418,7 +446,9 @@
         // Reading IDs are shared across games. For comparisons, use the
         // original problem fingerprint rather than the selected answer.
         const repeated=subject==='reading' ? row.sequence===state.row.sequence :
-          row.item===state.row.item;
+          row.quantities!=null && state.row.quantities!=null ?
+            row.quantities===state.row.quantities || row.scene===state.row.scene :
+            row.item===state.row.item;
         if(repeated)continue;
         if(state.stage===2)pending.delete(key);
         else pending.set(key,{due:now+(state.stage===0?2:4),stage:state.stage+1,row});
@@ -433,17 +463,50 @@
     }
     return first?.row || null;
   }
+  // Only fingerprints are saved. The question, names and answer stay in memory.
+  function comparisonStamp(q){
+    return {quantities:fingerprint([q.big,q.small]),scene:fingerprint([q.largeName,q.smallName])};
+  }
+  function freshComparison(p,kind,draw,story=card=>card){
+    if(!enabled(p) || p.levels?.math==='off')return draw(0);
+    const recentCards=recent(p).filter(x=>x.comparison===kind && x.quantities!=null).slice(-5);
+    const last=recentCards.at(-1);
+    if(!last)return draw(0);
+    let best,score=-1;
+    for(let i=0;i<12;i++){
+      const card=draw(i), stamp=comparisonStamp(story(card));
+      const rank=4*(stamp.quantities!==last.quantities)+2*(stamp.scene!==last.scene)+
+        Number(!recentCards.some(x=>x.quantities===stamp.quantities));
+      if(rank>score){best=card;score=rank;}
+      if(rank===7)break;
+    }
+    return best;
+  }
   const comparisonKind=x=>x.comparison || (x.skill.startsWith('math:compare:') && x.skill.split(':').pop());
   // Revisit the relationship in a different game, only inside a
   // word-problem slot. Never transfer reaction times between games.
+  function pendingComparison(rows,game){
+    // One outstanding need per unknown. A different comparison cannot
+    // discharge it. A guided answer never closes a need.
+    const pending=new Map();
+    for(const row of rows){
+      const kind=comparisonKind(row);
+      if(!row.ok || row.help){
+        pending.delete(kind);
+        pending.set(kind,row);
+      }else pending.delete(kind);
+    }
+    return [...pending.values()].reverse().find(row=>row.game!==game && row.day===A.today());
+  }
   function comparisonReview(p,game){
     if(!enabled(p)||p.levels?.math==='off')return null;
-    const rows=recent(p);
-    const last=rows.findLast(x=>x.comparison || x.skill.startsWith('math:compare:'));
-    if(!last)return null;
-    if(!last.ok || last.help)return last.game===game ? null : comparisonKind(last);
-    const plan=comparisonPlan(p);
-    return plan.overdue ? plan.missing : null;
+    const rows=recent(p).filter(comparisonKind);
+    if(!rows.length)return null;
+    const today=pendingComparison(rows,game);
+    if(today)return comparisonKind(today);
+    const due=spacedReview(p,'math',comparisonKind);
+    if(due)return comparisonKind(due);
+    return null;
   }
   function comparisonPlan(p){
     const kinds=['large','small','difference'];
@@ -451,7 +514,8 @@
     const local=trailHistory(p).filter(x=>x.game==='math' && x.skill.startsWith('math:compare:'));
     const sequence=(local.at(-1)?.sequence ?? local.length-1)+1;
     const kind=x=>x.comparison || x.skill.split(':').pop();
-    const last=rows.at(-1);
+    const pending=enabled(p) && p.levels?.math!=='off' && pendingComparison(rows);
+    const last=pending || rows.at(-1);
     const revisit=last && (!last.ok || last.help);
     const due=spacedReview(p,'math',comparisonKind);
     const overdue=due && (!revisit || last.day!==A.today()) && kind(due);
@@ -473,5 +537,5 @@
     return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
       fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
   }
-  A.PracticeEvidence={followUp,contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={freshComparison,followUp,contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);

@@ -327,7 +327,8 @@
       const plan=A.PracticeEvidence.comparisonPlan(A.Store.active());
       const {sequence:index,missing}=plan;
       clearLesson('Compare groups');
-      const q=comparisonCard(plan);
+      const q=A.PracticeEvidence.freshComparison(A.Store.active(),missing,
+        offset=>comparisonCard({...plan,sequence:index+offset}));
       const {small,extra,big}=q;
       const key='math:compare:'+missing, player=A.Store.active();
       let help=false,retry=false;
@@ -418,7 +419,7 @@
         const pattern=ok ? null : value===given || value===small || value===big ? 'given' :
           value===wrong ? 'operation' : 'near';
         A.PracticeEvidence.record(player,'math',key,q.text,ok,{
-          help:help||retry,retry,clock,comparison:missing,pattern,sequence:index
+          help:help||retry,retry,clock,comparison:missing,story:q,pattern,sequence:index
         });
         A.Store.save();signal(ok?'correct':'miss');
         if(trail)trail.answer(ok);

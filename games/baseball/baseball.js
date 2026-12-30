@@ -666,21 +666,24 @@
     if (st.choices) n = st.choices;   // ladder1121: a 2-choice guided item after 3 misses in a row
     // Prefer an unseen pitch. For a small bank keep the least recently
     // played candidate instead of accepting a random repeat after retries.
+    const E=A.PracticeEvidence;
+    // Only replace a normal, independent word-problem pitch. Preserve the
+    // child's level, number of options, stretch, review and guided rounds.
+    const focus=st.skill.id==='wordprob' && !stretch && !G.missLast &&
+      !pl.round.review && !pl.round.hint && !pl.round.guided && !pl.round.tierHint &&
+      !st.hard && !st.tier && !st.review && !st.hint && !st.guided && !st.tierHint &&
+      E?.comparisonReview(pl.P,'baseball');
     const pool = new Map();
-    const wanted = !st.hard && !st.tier && coach ? (stretch ? 9 : 5) : 1;
+    const wanted = !focus && !st.hard && !st.tier && coach ? (stretch ? 9 : 5) : 1;
     for (let draw=0; draw<wanted+8 && pool.size<wanted; draw++) {
-      const candidate = Q.make(st.skill, st.level, { choices:n, hard:st.hard, tier:st.tier || 0 });
+      const makePitch=()=>Q.make(st.skill,st.level,{choices:n,hard:st.hard,tier:st.tier || 0,comparison:focus});
+      const candidate=focus ? E.freshComparison(pl.P,focus,makePitch,q=>q.comparisonStory) : makePitch();
       const key = itemKey(candidate);
       if (!G.recent.includes(key)) pool.set(key,candidate);
       else if (!q || G.recent.indexOf(key) < G.recent.indexOf(itemKey(q))) q = candidate;
     }
     let cands = Array.from(pool.values());
-    const E=A.PracticeEvidence;
     if(cands.length>1 && !stretch && !G.missLast && !st.review && !st.hint && !st.guided && !st.tierHint){
-      // Prefer a fresh comparison already in this pitch's eligible pool.
-      const focus=st.skill.id==='wordprob' && E?.comparisonReview(pl.P,'baseball');
-      const matches=focus && cands.filter(q=>q.comparison===focus);
-      if(matches?.length)cands=matches;
       const plan=E?.planner(pl.P,'baseball',C.subjectOf(st.skill));
       if(plan)cands=plan.best(cands,E.question);
     }
@@ -994,7 +997,7 @@
     A.PracticeEvidence?.record(pl.P,'baseball',q.skill,itemKey(q),ok,{
       choice:q.choices[i]?.label,link:A.PracticeEvidence.question(q), level:[q.level||0,q.choices.length,q.hard||q.stretch?1:0].join('/'),
       sequence:q.rc ? Number(q.rc.split('_')[2]) : null,
-      ...evidence, clock:()=>measured, comparison:q.comparison
+      ...evidence, clock:()=>measured, comparison:q.comparison, story:q.comparisonStory
     });
     pl.pitches++; var sig = C.recordAnswer(pl.P, q.skill, ok, { key: itemKey(q), level:q.level, ...evidence, ms: measured, review:!!q.review, tierHint: !!q.tierShow, guided: !!q.guided, choices: q.choices ? q.choices.length : null });
     if (sig && sig.speedy) pl.speedy = true;
