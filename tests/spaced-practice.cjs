@@ -6,6 +6,7 @@ const assert=require('node:assert/strict');
   try{
     const page=await browser.newPage();
     await page.goto(process.env.TEST_URL);
+    await page.addScriptTag({url:'/games/munch/trail-practice.js'});
     const problems=await page.evaluate(()=>{
       const A=Arcade, E=A.PracticeEvidence, G=A.Grade1Words, original=A.today;
       const errors=[];
@@ -80,6 +81,51 @@ const assert=require('node:assert/strict');
         check(G.nextStory(p,0)===63,'rotate older quantity example');
         day=15;
         check(!place(p),'expired evidence');
+        // Same-session practice, a different game alone and a new noun
+        // are each insufficient. Only the affected relationship is held.
+        day=0;p=kid();
+        const card=(big,small,a,b)=>A.Curriculum.compareStory(big,small,big-small,a,b,'small',false);
+        const attempt=(q,ok,game='math',opts={})=>E.record(p,game,
+          game==='math'?'math:compare:small':'wordprob',q.text,ok,{comparison:'small',story:q,...opts});
+        const miss=card(10,6,'spoons','forks');
+        attempt(miss,false);
+        attempt(card(8,5,'cups','plates'),true);
+        for(const k of ['large','difference','small','large'])
+          E.record(p,'math','math:compare:'+k,'other'+k,true,{comparison:k});
+        const waiting=()=>E.comparisonChecks(p).waiting.has('small');
+        check(waiting()&&!E.comparisonPlan(p).readyForTwoSteps,'same day is practice');
+        day=1;p=JSON.parse(JSON.stringify(p));
+        const numbers=card(10,6,'pears','apples'), nouns=card(9,5,'spoons','forks');
+        const fresh=card(9,5,'ducks','frogs');
+        check(E.freshComparison(p,'small',i=>[numbers,nouns,fresh][i]||fresh)===fresh,'avoid original quantities and scene');
+        attempt(numbers,true,'baseball');
+        attempt(nouns,true,'munch');
+        check(waiting()&&!due(p),'no credit or repeated scheduling on a replay');
+        day=2;
+        attempt(fresh,true,'baseball',{help:true});
+        attempt(fresh,true,'munch');
+        check(waiting(),'switching games cannot launder a model');
+        day=4;
+        check(E.comparisonReview(p,'munch')==='small','late return');
+        attempt(card(12,4,'pears','apples'),true,'munch');
+        check(!waiting() && E.comparisonChecks(p).confirmed.get('small')?.game==='munch','independent later check');
+        check(!E.comparisonChecks(kid()).confirmed.size,'no profile leakage');
+        day=0;p=kid();
+        math(p,1,false);
+        E.record(p,'baseball','wordprob','pitch',false,{comparison:'large'});
+        day=1;
+        check(E.comparisonReview(p,'math')==='large' && E.comparisonReview(p,'baseball')==='small','cross-game tie');
+        day=0;p=kid();
+        read(p,8,false);
+        for(const id of [12,2,9,10])read(p,id,true);
+        const level=()=>A.TrailPractice.plan(p).level;
+        check(level()===0,'same session cannot skip location recall');
+        day=1;
+        E.record(p,'baseball','comprehension','rc_0_20',true,{sequence:20,level:'0/4/0',listened:true});
+        check(level()===0,'narration does not clear location recall');
+        day=2;
+        E.record(p,'baseball','comprehension','rc_0_27',true,{sequence:27,level:'0/4/0'});
+        check(level()===1,'later independent reading can advance');
       }finally{A.today=original;}
       return errors;
     });

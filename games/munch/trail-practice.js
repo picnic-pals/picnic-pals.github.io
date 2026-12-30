@@ -101,7 +101,11 @@
       (fluent||practiced('cvc')||reading>=2||stories.length>0||
        (startReading?.ready && phonics.at(-1)?.skill!=='begsound'));
     const reviewStory=recovering('word:story1',x=>x.skill==='word:story0');
-    const level=ready('word:story0')&&!reviewStory?1:0;
+    // Do not skip a pending first recall check by leaving its passage
+    // bank. Keep established readers at their current level after a slip.
+    const firstCheck=!stories.some(x=>x.skill==='word:story1') &&
+      A.Grade1Words?.readingChecks(p,0,'word').waiting.size;
+    const level=ready('word:story0')&&!reviewStory&&!firstCheck?1:0;
     const guide=openingHelp || A.PracticeEvidence.lessonSupport(p,topic) ||
       (support('math:'+topic)&&!recent('math:'+topic).at(-1)?.help);
     return {topic,guide,

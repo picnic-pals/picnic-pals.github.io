@@ -511,10 +511,12 @@
   // Reconstruct reviews from dated first attempts, including older saves.
   // Calendar gaps of 1, 2 and 4 days give checks on days 1, 3 and 7.
   // A late visit moves the remaining checks forward rather than stacking them.
-  function spacedReview(p,subject,identify){
-    if(!enabled(p) || p.levels?.[subject]==='off')return null;
+  function reviewState(p,subject,identify,game,readingLevel){
+    const pending=new Map(), confirmed=new Map(), waiting=new Set();
+    const result={due:null,waiting,confirmed};
+    if(!enabled(p) || p.levels?.[subject]==='off')return result;
     const day=date=>Date.parse(date)/86400000;
-    const today=day(A.today()), pending=new Map();
+    const today=day(A.today());
     let used=false;
     for(const row of recent(p)){
       const key=identify(row);
@@ -523,27 +525,47 @@
       const due=state && now>=state.due;
       if(due && now===today)used=true;
       if(!row.ok){
-        pending.set(key,{due:now+1,stage:0,row});
-      }else if(due && !row.help){
-        // Reading IDs are shared across games. For comparisons, use the
-        // original problem fingerprint rather than the selected answer.
-        const repeated=subject==='reading' ? row.sequence===state.row.sequence :
+        pending.set(key,{due:now+1,stage:0,row,seen:new Set()});
+        waiting.add(key);
+        confirmed.delete(key);
+      }else if(due){
+        // A second look at today's model cannot substitute for recall.
+        // A miss restarts the schedule. Other help leaves the check open.
+        const id=subject==='reading'?row.sequence:exampleKey(row);
+        const turn=now+'|'+id;
+        if(state.seen.has(turn))continue;
+        state.seen.add(turn);
+        if(!A.Evidence.classify(row).independent)continue;
+        const fresh=subject==='reading' ?
+          (readingLevel==null ? row.sequence!==state.row.sequence :
+            A.Grade1Words.sameReadingTask(readingLevel,row.sequence,state.row.sequence)) :
           row.quantities!=null && state.row.quantities!=null ?
-            row.quantities===state.row.quantities || row.scene===state.row.scene :
-            row.item===state.row.item;
-        if(repeated)continue;
+            row.quantities!==state.row.quantities && row.scene!==state.row.scene :
+            row.item!==state.row.item;
+        if(!fresh)continue;
+        waiting.delete(key);
+        confirmed.set(key,row);
         if(state.stage===2)pending.delete(key);
-        else pending.set(key,{due:now+(state.stage===0?2:4),stage:state.stage+1,row});
+        else pending.set(key,{due:now+(state.stage===0?2:4),stage:state.stage+1,row,seen:new Set()});
       }
     }
-    if(used)return null;
-    // Only one scheduled prompt per day in this activity. Natural practice
-    // can still supply evidence. Break ties in order of the original misses.
+    if(used)return result;
+    // Prefer a change of game only on a tie. Never delay an older review
+    // or require the child to leave a game to complete a check.
     let first;
     for(const state of pending.values()){
-      if(state.due<=today && (!first || state.due<first.due))first=state;
+      if(state.due>today)continue;
+      if(!first || state.due<first.due ||
+         (state.due===first.due && game && first.row.game===game && state.row.game!==game))first=state;
     }
-    return first?.row || null;
+    result.due=first?.row || null;
+    return result;
+  }
+  function spacedReview(p,subject,identify){
+    return reviewState(p,subject,identify).due;
+  }
+  function comparisonChecks(p,game){
+    return reviewState(p,'math',comparisonKind,game);
   }
   // Only fingerprints are saved. The question, names and answer stay in memory.
   // New characters or a different sentence order do not change the math.
@@ -559,13 +581,17 @@
     const recentCards=recent(p).filter(x=>x.comparison===kind && x.quantities!=null).slice(-5);
     const last=recentCards.at(-1);
     if(!last)return draw(0);
+    // The last card may be a same-day recovery, not the original miss.
+    const due=spacedReview(p,'math',x=>x.comparison===kind && kind);
+    const anchor=due?.comparison===kind && due.quantities!=null ? due : last;
     let best,score=-1;
     for(let i=0;i<12;i++){
       const card=draw(i), stamp=comparisonStamp(story(card));
-      const rank=4*(stamp.quantities!==last.quantities)+2*(stamp.scene!==last.scene)+
+      const rank=8*(stamp.quantities!==anchor.quantities && stamp.scene!==anchor.scene)+
+        4*(stamp.quantities!==last.quantities)+2*(stamp.scene!==last.scene)+
         Number(!recentCards.some(x=>x.quantities===stamp.quantities));
       if(rank>score){best=card;score=rank;}
-      if(rank===7)break;
+      if(rank===15)break;
     }
     return best;
   }
@@ -591,7 +617,7 @@
     if(!rows.length)return null;
     const today=pendingComparison(rows,game);
     if(today)return comparisonKind(today);
-    const due=spacedReview(p,'math',comparisonKind);
+    const due=comparisonChecks(p,game).due;
     if(due)return comparisonKind(due);
     return null;
   }
@@ -604,25 +630,26 @@
     const pending=enabled(p) && p.levels?.math!=='off' && pendingComparison(rows);
     const last=pending || rows.at(-1);
     const revisit=last && (!last.ok || last.help);
-    const due=spacedReview(p,'math',comparisonKind);
+    const checks=comparisonChecks(p,'math'), due=checks.due;
     const overdue=due && (!revisit || last.day!==A.today()) && kind(due);
     const missing=overdue || (!last ? kinds[0] : revisit ? kind(last) : kinds[(kinds.indexOf(kind(last))+1)%3]);
     const related=rows.filter(x=>kind(x)===missing);
     const model=!!(revisit && !last.ok && (last.help || related.at(-2)?.ok===false));
     const next=recommendation(p,'math:compare:'+missing,'math').next;
-    const harder=!overdue && !revisit && (next==='probe' || next==='stretch');
+    const canStretch=!checks.waiting.has(missing) && !overdue && !revisit;
+    const harder=canStretch && (next==='probe' || next==='stretch');
     const needsSupport=['hint','model','check prerequisite'].includes(next);
     // A corrected retry cannot clear a gap. Sample every unknown before adding
     // a second operation, including the smaller group and the difference.
     const windowRows=rows.slice(-5);
     const solo=windowRows.filter((x,i)=>x.ok&&!x.help &&
       !windowRows.slice(i+1).some(y=>kind(y)===kind(x)&&(!y.ok||y.help)));
-    const readyForTwoSteps=!revisit && !overdue && !needsSupport &&
+    const readyForTwoSteps=!checks.waiting.size && !revisit && !overdue && !needsSupport &&
       new Set(solo.map(exampleKey)).size>=4 && kinds.every(k=>solo.some(x=>kind(x)===k));
     // Use the specific cue again only after two matching independent errors.
     const pattern=model && last.pattern && last.pattern===related.at(-2)?.pattern ? last.pattern : null;
     return {sequence,missing,model,pattern,readyForTwoSteps,overdue:!!overdue,easier:!!revisit || needsSupport,harder,
-      fewer:overdue || revisit || needsSupport ? false : next==='stretch' || sequence%6>=3};
+      fewer:canStretch && !needsSupport && (next==='stretch' || sequence%6>=3)};
   }
-  A.PracticeEvidence={exampleKey,freshComparison,followUp,contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
+  A.PracticeEvidence={reviewState,comparisonChecks,exampleKey,freshComparison,followUp,contrastIndex,soundFocus,arithmeticCue,mathFocus,spacedReview,wordFingerprint:fingerprint,fact,match,word,question,planner,lessonSupport,familiar,fingerprint,record,report,recommendation,history,trailHistory,recent,reset,clock,interrupt,comparisonReview,comparisonPlan,get interruptCount(){return interruption;}};
 })(window.Arcade);
