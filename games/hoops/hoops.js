@@ -344,6 +344,7 @@
       fitRoomy();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (card.isConnected) fitRoomy(); });
     }
+    else card.classList.add('sb-pic-earlier');
     UI.onTap(card, sayWord);
   }
 
@@ -463,9 +464,14 @@
         fi2.setAttribute('data-pose', 'front');
       } else {
         addPlayer(cx0 + v(0, 22), py + picS2 / 2 - plSize / 2 + 8, plSize, 'idle');
-        var fi3 = I('friend', BAN + 'front_512.webp', 'sb-friend', cx0 + cw - peSize - v(0, 20), py + picS2 / 2 - peSize / 2 + 10, peSize, peSize);
+        // Tablet portrait: stack Peel above the speaker in the right-hand space.
+        var rightStart = cxm + picS2 / 2 + 5, rightEnd = cx0 + cw - v(0, 16);
+        var rightCenter = (rightStart + rightEnd) / 2;
+        var speakerY3 = py + picS2 - spk2 + 4;
+        var friendSize3 = Math.max(40, Math.min(peSize, Math.floor(rightEnd - rightStart), Math.floor(speakerY3 - (py - 6) - 12)));
+        var fi3 = I('friend', BAN + 'front_512.webp', 'sb-friend', rightCenter - friendSize3 / 2, py - 6, friendSize3, friendSize3);
         fi3.setAttribute('data-pose', 'front');
-        var sk3 = E('speaker', 'sb-speak', cxm + picS2 / 2 + v(0, 14), py + picS2 - spk2 + 4, spk2, spk2, SPK, null, 'button');
+        var sk3 = E('speaker', 'sb-speak', rightCenter - spk2 / 2, speakerY3, spk2, spk2, SPK, null, 'button');
         sk3.setAttribute('aria-label', 'Hear the word again'); UI.onTap(sk3, sayWord);
       }
 

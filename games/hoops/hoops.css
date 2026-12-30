@@ -366,3 +366,6 @@ body.sb-page.st-starlight-round .sl-game-card .sb-sl-cake-img {
  #sb .sb-pic-wrap.sb-pic-roomy:has(img) { flex-direction: row; gap: 8px; }
  #sb .sb-pic-wrap.sb-pic-roomy:has(img) span { flex: 1 1 0; width: auto; }
 }
+
+/* Earlier stages: keep clues inside the card without shrinking picture clues. */
+#sb .sb-pic-wrap.sb-pic-earlier > span { box-sizing: border-box; padding: 0 8px 6px; overflow-wrap: break-word; }
