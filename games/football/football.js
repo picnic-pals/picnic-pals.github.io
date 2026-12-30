@@ -247,24 +247,10 @@
 
     svg.innerHTML =
       '<defs>' +
-        '<linearGradient id="fbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8ff"/><stop offset="1" stop-color="#d8f1ff"/></linearGradient>' +
-        '<linearGradient id="fbEz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9fc0"/><stop offset="1" stop-color="#ff86ae"/></linearGradient>' +
+        '<clipPath id="fbEndzoneClip"><rect x="1024" y="48" width="156" height="372"/></clipPath>' +
       '</defs>' +
-      '<rect x="0" y="0" width="1180" height="48" fill="url(#fbSky)"/>' +
-      '<circle cx="1115" cy="24" r="18" fill="#ffe066" stroke="#f2c230" stroke-width="3"/>' +
-      '<rect x="0" y="28" width="1180" height="24" fill="#6fcf6a"/>' +
-      '<g fill="#5cbf5e" stroke="#4aa84e" stroke-width="2">' +
-        '<circle cx="48" cy="34" r="18"/><circle cx="130" cy="30" r="22"/><circle cx="220" cy="36" r="17"/><circle cx="310" cy="30" r="20"/>' +
-        '<circle cx="640" cy="30" r="22"/><circle cx="760" cy="36" r="18"/><circle cx="960" cy="30" r="20"/><circle cx="1040" cy="35" r="17"/>' +
-      '</g>' +
-      '<rect x="380" y="14" width="220" height="32" rx="6" fill="#f6e3c5" stroke="#d9bd93" stroke-width="3"/>' +
-      '<rect x="392" y="20" width="196" height="10" rx="4" fill="#ff8fb1" opacity="0.85"/>' +
-      '<rect x="0" y="48" width="1180" height="372" fill="#74cf62"/>' +
-      '<g fill="#6cc65a">' +
-        '<rect x="0" y="48" width="96" height="372"/><rect x="192" y="48" width="96" height="372"/><rect x="384" y="48" width="96" height="372"/>' +
-        '<rect x="576" y="48" width="96" height="372"/><rect x="768" y="48" width="96" height="372"/><rect x="960" y="48" width="64" height="372"/>' +
-      '</g>' +
-      '<rect x="1024" y="48" width="156" height="372" fill="url(#fbEz)"/>' +
+      '<image href="' + A.ROOT + 'art/football/football_A_field_grass_day.jpg" x="0" y="48" width="1180" height="372" preserveAspectRatio="xMidYMid slice"/>' +
+      '<image href="' + A.ROOT + 'art/football/football_A_endzone.jpg" x="1024" y="48" width="156" height="372" preserveAspectRatio="xMidYMid slice" clip-path="url(#fbEndzoneClip)"/>' +
       '<g stroke="#ffffff" stroke-width="2.5" opacity="0.35">' +
         '<line x1="1024" y1="100" x2="1180" y2="100"/><line x1="1024" y1="150" x2="1180" y2="150"/><line x1="1024" y1="200" x2="1180" y2="200"/>' +
         '<line x1="1024" y1="250" x2="1180" y2="250"/><line x1="1024" y1="300" x2="1180" y2="300"/><line x1="1024" y1="350" x2="1180" y2="350"/>' +

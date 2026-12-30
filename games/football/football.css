@@ -5,7 +5,7 @@ html, body.fb-page {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #74cf62;
+  background: #6fbf5a url('../../art/football/football_A_stadium_background_tall.jpg') center -220px / 1280px auto no-repeat;
   font-family: "Fredoka Arcade", "Fredoka", system-ui, -apple-system, sans-serif;
   color: #4a3b6b;
   touch-action: manipulation;
@@ -18,7 +18,7 @@ html, body.fb-page {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #9fd8ff 0%, #d8f1ff 18%, #74cf62 18%, #68c156 100%);
+  background: #6fbf5a url('../../art/football/football_A_stadium_background_tall.jpg') center -220px / 1280px auto no-repeat;
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   box-sizing: border-box;
   gap: 8px;
@@ -140,7 +140,7 @@ button.fb-pill:active,
   position: relative;
   border-radius: 22px;
   overflow: hidden;
-  background: linear-gradient(180deg, #9fd8ff 0%, #d8f1ff 16%, #74cf62 16%, #74cf62 100%);
+  background: transparent; border-color: transparent;
   box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.55);
   touch-action: none;
 }
@@ -206,9 +206,12 @@ button.fb-pill:active,
   flex: 0 0 auto;
   height: 224px;
   border-radius: 26px;
-  background: #fffdf5;
-  border: 4px solid #ffd28a;
-  box-shadow: 0 5px 0 #e8b768;
+  background: none;
+  border-style: solid;
+  border-width: 26px;
+  border-image: url('../../art/football/football_A_panel_wooden_tray.png') 34 fill / 26px stretch;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 5px rgba(40,25,15,.3));
   display: flex;
   align-items: stretch;
   padding: 14px 16px;
@@ -220,8 +223,8 @@ button.fb-pill:active,
 .fb-qcard {
   flex: 0 0 36%;
   border-radius: 20px;
-  background: #eef7ff;
-  border: 3px solid #b9dcff;
+  background: rgba(255,253,245,.92);
+  border: 4px solid #d9a066;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -322,9 +325,11 @@ button.fb-pill:active,
 
 .fb-ans {
   border-radius: 20px;
-  background: #fff;
-  border: 4px solid #c9b2ff;
-  box-shadow: 0 4px 0 #b49bf0;
+  background: none;
+  border-style: solid;
+  border-width: 18px;
+  border-image: url('../../art/football/football_button_orange.png') 40 fill / 18px stretch;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -597,4 +602,28 @@ button.fb-pill:active,
 @media(max-height:500px){
   .fb-clue {width:34px;height:34px}
   .fb-qcard:has(.fb-clue,.fb-dots) .fb-prompt {font-size:16px}
+}
+
+/* Sunny Orchard Stadium: distinct answer feedback above the orange button art. */
+.fb-ans { position: relative; }
+.fb-ans.right::before, .fb-ans.wrong::before {
+  content: ''; position: absolute; inset: -12px;
+  border-radius: 12px; pointer-events: none; box-sizing: border-box;
+}
+.fb-ans.right::before { background: #e6fbef; border: 4px solid #239b62; }
+.fb-ans.wrong::before { background: #f3effa; border: 3px dashed #8b78a8; }
+.fb-ans > span, .fb-ans > img { position: relative; z-index: 1; }
+.fb-ans.right::after, .fb-ans.wrong::after {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  z-index: 2; font: 800 22px/1 system-ui, sans-serif; pointer-events: none;
+}
+.fb-ans.right::after { content: '✓'; color: #177a49; }
+.fb-ans.wrong::after { content: '×'; color: #6f3f61; }
+
+/* Keep the stadium visible across smaller and taller screens. */
+@media not all and (width: 1280px) and (height: 800px) {
+  html, body.fb-page, #fb {
+    background-size: max(100vw, calc(100dvh * 1.6)) auto;
+    background-position: center top;
+  }
 }
