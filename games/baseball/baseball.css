@@ -1487,3 +1487,16 @@ html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt {
   padding-right: calc(var(--t, 60px) + 12px);
   box-sizing: border-box;
 }
+
+/* The Grade 2 clock wrapper must shrink with its SVG in the top bar.
+   A fixed 140px wrapper leaves the top of the dial outside short screens. */
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic .g2-clock {
+  display: block;
+  width: calc(var(--bar) - 16px);
+  height: calc(var(--bar) - 16px);
+}
+html.stage-on[data-stage-wide][data-stage="landscape"] .sign .qpic .g2-clock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
