@@ -100,6 +100,7 @@
     stand_bg: ART + 'stand_bg_portrait.webp',
     stand_bg_portrait: ART + 'stand_bg_portrait.webp',
     stand_bg_landscape: ART + 'stand_bg_landscape.webp',
+    stand_bg_sunny: ART + 'pancake_A_background_sunny_stand.png',
     griddle: ART + 'griddle.webp',
     plate: ART + 'plate.webp',
     friend_plate: ART + 'friend_plate.webp',
