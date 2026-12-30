@@ -18,6 +18,14 @@
     var c = (A.FoodData && A.FoodData.cast || []).filter(function (f) { return f.id === id; })[0];
     return (c && c.name) || (A.Blobs && A.Blobs.byId && A.Blobs.byId[id] && A.Blobs.byId[id].name) || 'Friend';
   }
+  function moment(id, name, fallback) { return A.Blobs ? A.Blobs.moment(id, name, fallback) : fallback; }
+  function orderPose() {
+    var o = G.order;
+    if (!o) return 'front';
+    if (o.boss) return moment(o.friend, 'challenge', 'thinking');
+    if (G.timerOn && P.age != null && P.age >= 6 && !G.band.toddler && !(A.toddler && A.toddler(P))) return moment(o.friend, 'timed', 'front');
+    return moment(o.friend, 'greet', 'front');
+  }
   function friendImg(id, ex) {
     return A.ROOT + 'assets/picnic/friends/' + id + '/' + (ex || 'front') + '_256.webp';
   }
@@ -394,7 +402,7 @@
     document.body.classList.add('pk-won');
     $('#pkContent').innerHTML =
       '<div class="pk-win pk-win-card card">' +
-        '<img class="pk-winart" src="' + friendImg(last, 'cheering') + '" alt="">' +
+        '<img class="pk-winart" src="' + friendImg(last, moment(last, 'win', 'cheering')) + '" alt="">' +
         '<h2>What a picnic!</h2>' +
         '<p>You packed every order, even the big one. Your picnic looks wonderful.</p>' +
         '<div class="pk-winbtns"><button class="pk-action" id="pkAgain">Play again</button>' +
@@ -467,6 +475,17 @@
     busy = false; pose = G.i >= G.nFriend ? 'thinking' : 'front'; nudgeText = '';
     if (G.phase === 'win') { renderWin(); return; }
     K.nextOrder(G, P, opt || {});
+    if (G.order) {
+      pose = orderPose();
+      var greetingOrder = G.order, initialPose = pose;
+      if (A.Blobs) A.Blobs.preload(G.order.friend);
+      if (initialPose === 'waving' || initialPose === 'nervous') setTimeout(function () {
+        if (G.order !== greetingOrder || G.phase !== 'order' || pose !== initialPose) return;
+        pose = 'front';
+        var im = $('#pkCard .pk-avatar > img');
+        if (im) im.src = friendImg(G.order.friend, pose);
+      }, 2000);
+    }
     renderOrder();
     startTimer();
     pokeIdle();
@@ -514,7 +533,7 @@
     showOrder: function (order, basket) {
       G.order = order; G.basket = basket || K.fillPre(order.pre || {});
       G.phase = 'order'; G.friend = order.friend; G.done = !!order.boss;
-      pose = order.boss ? 'thinking' : 'front'; nudgeText = '';
+      pose = orderPose(); nudgeText = '';
       renderOrder();
     },
     layoutBasket: layoutBasket,

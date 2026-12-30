@@ -555,7 +555,7 @@
   A.StarsBubble = { open: openStars, wire: wireStars };
   function renderGames() {
     me = A.Store.active(); if (!me) return go('players');
-    $('#meAv').innerHTML = B.forProfile(me); $('#meAv').setAttribute('style', B.backdrop(me.color)); $('#meAv').classList.add('bd'); setHi($('#meHi'), me.name); $('#meStars').textContent = me.stars;
+    $('#meAv').innerHTML = B.forProfile(me, { expr: B.moment(me.blob, 'greet', 'idle') }); B.preload(me.blob); $('#meAv').setAttribute('style', B.backdrop(me.color)); $('#meAv').classList.add('bd'); setHi($('#meHi'), me.name); $('#meStars').textContent = me.stars;
     // design1 (2026-10-22): no "Next friend" / "Next prize" bars (unlocks are a surprise). Only the weekly play-days goal stays.
     // batch1 (plan P1): the weekly play-days bar is gone too (a days-per-week target is pressure); no goal bars at all
     var gl = $('#goal'), lg = weekGoal(me), ng = $('#nextGoal');
@@ -721,7 +721,7 @@
     me = A.Store.active(); if (!me) return go('players');
     if (!wantsMode(me)) return go('games');
     $('#modeBook').hidden=!Object.keys(me.stickers||{}).length && !Object.keys(me.book?.got||{}).length;
-    $('#modeAv').innerHTML = B.forProfile(me); $('#modeAv').setAttribute('style', B.backdrop(me.color)); $('#modeAv').classList.add('bd'); setHi($('#modeHi'), me.name); $('#modeStars').textContent = me.stars; wireStars();
+    $('#modeAv').innerHTML = B.forProfile(me, { expr: B.moment(me.blob, 'greet', 'idle') }); B.preload(me.blob); $('#modeAv').setAttribute('style', B.backdrop(me.color)); $('#modeAv').classList.add('bd'); setHi($('#modeHi'), me.name); $('#modeStars').textContent = me.stars; wireStars();
     var ST = A.Story, R = ST.run(me), sd = ST.data(me), sub = $('#modeStorySub');
     sub.textContent = sd.finished ? 'You finished it! Play again' : (R.stop ? 'Stop ' + (Math.min(R.stop, ST.mainCount() - 1) + 1) + ' on ' + ST.WORLD : ST.WORLD + ' adventure');
   }

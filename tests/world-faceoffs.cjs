@@ -74,7 +74,7 @@ const {chromium}=require('playwright');
           const a=ref[orientation],label=[id,hero,width,height].join(' ');
           assert.equal(view.file,a.file,label);
           assert.deepEqual(view.size,a.size,label);
-          assert.ok(view.pose.includes('/'+hero+'/oops_'),label);
+          assert.ok(view.pose.includes('/'+hero+'/'+(hero==='strawberry'?'brave':'oops')+'_'),label);
           assert.deepEqual(view.anchor,[a.hero.anchor[0],a.hero.ground_y,a.hero.recommended_height],label);
           assert.ok(Math.abs(view.ratio-a.size[0]/a.size[1])<.012,label);
           assert.ok(view.focused && view.controls,label+' focus and controls '+JSON.stringify(view));

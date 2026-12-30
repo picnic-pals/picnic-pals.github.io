@@ -67,8 +67,38 @@
   // expression → pose picture. Parent animation classes: .happy → happy, .dance → cheering, .chomp → munching, .wobble → oops
   var POSE = { idle: 'front', front: 'front', happy: 'happy', cheer: 'cheering', cheering: 'cheering', chomp: 'munching', munch: 'munching', munching: 'munching',
     sad: 'sad', oops: 'oops', think: 'thinking', thinking: 'thinking', sleepy: 'sleepy', dreamy: 'sleepy', love: 'happy', wink: 'happy', silly: 'happy',
+    surprised: 'surprised', brave: 'brave', nervous: 'nervous', waving: 'waving', proud: 'proud',
     wow: 'cheering', starry: 'cheering', bat: 'batting', batting: 'batting', kick: 'kicking', kicking: 'kicking' };
   var BASE_POSES = ['front', 'happy', 'cheering', 'oops', 'sad', 'munching', 'sleepy', 'thinking'];
+  // These expressions exist only for the eight main friends. Everyone else keeps an existing pose.
+  var EXTRA_POSES = ['surprised', 'brave', 'nervous', 'waving', 'proud'];
+  var EXTRA_FRIENDS = ['strawberry', 'mochi', 'banana', 'cupcake', 'pretzel', 'pancake', 'watermelon', 'cookie'];
+  var FALLBACK = { surprised: 'cheering', brave: 'happy', nervous: 'front', waving: 'happy', proud: 'cheering' };
+  var MOMENTS = { greet: 'waving', bonus: 'surprised', win: 'proud', challenge: 'brave', timed: 'nervous' };
+  function canon(id) { var c = BY[id] || BY[OLD[id]] || CAST[0]; return c ? c.id : id; }
+  function resolvePose(id, pose, fallback) {
+    var c = canon(id);
+    if (EXTRA_POSES.indexOf(pose) >= 0 && EXTRA_FRIENDS.indexOf(c) < 0) return fallback || FALLBACK[pose];
+    return pose;
+  }
+  // Presentation only: choose the picture for a moment without changing game state.
+  function moment(id, name, fallback) {
+    var pose = MOMENTS[name] || 'front';
+    return resolvePose(id, pose, fallback);
+  }
+  function posesFor(id) {
+    var all = (FD.poses || BASE_POSES).slice();
+    return all.filter(function (p) { return EXTRA_POSES.indexOf(p) < 0 || EXTRA_FRIENDS.indexOf(canon(id)) >= 0; });
+  }
+  var warm = {};
+  function preload(id, px) {
+    id = canon(id);
+    if (EXTRA_FRIENDS.indexOf(id) < 0 || typeof Image === 'undefined') return;
+    EXTRA_POSES.forEach(function (p) {
+      var url = artUrl(id, p, px || 256);
+      if (!warm[url]) { warm[url] = new Image(); warm[url].src = url; }
+    });
+  }
   var ROOT = (function () { var sc = document.currentScript; return sc && sc.src ? sc.src.replace(/js\/core\/blobs\.js(\?.*)?$/, '') : ''; })();
   var WD = A.WearData || { hats: {}, items: {}, hand: {} };
   function wearUrl(kind, id, px) { return ROOT + 'assets/picnic/wear/' + kind + '/' + id + '_' + (px || 256) + '.webp'; }
@@ -131,7 +161,7 @@
   }
   // a held item from theme/held on the per-pose hand anchor (held.json); upright items (balloon) ignore the pose lean
   function heldFor(c, itemId, pose, px, tint, zoom) {
-    var it = WD.items[itemId], a = it && (WD.hand[c.id] || {})[pose]; if (!a) return '';
+    var it = WD.items[itemId], hands = WD.hand[c.id] || {}, a = it && (hands[pose] || (EXTRA_POSES.indexOf(pose) >= 0 ? hands.front : null)); if (!a) return '';
     var art = itemId === 'balloon' && tint && (WD.balloonTints || []).indexOf(tint) >= 0 ? 'balloon_' + tint : itemId;
     var k = f3(a[3] / it.ppu), ang = it.upright ? it.rot : a[2] + it.rot;
     return '<g class="acc held held-' + itemId + '" transform="translate(' + a[0] + ' ' + a[1] + ') rotate(' + ang + ') scale(' + (a[4] ? -k : k) + ' ' + k + ')">' + (zoom > 1 ? '<g transform="scale(' + zoom + ')">' : '') + '<image href="' + wearUrl('held', art, px) + '" x="' + (-it.grip[0]) + '" y="' + (-it.grip[1]) + '" width="' + it.size + '" height="' + it.size + '"/>' + (zoom > 1 ? '</g>' : '') + '</g>';
@@ -142,24 +172,63 @@
   function svg(o) {
     o = o || {};
     var c = BY[o.blob] || BY[OLD[o.blob]] || CAST[0], id = 'b' + (uid++) + '_', px = o.hi ? 512 : 256;
-    var expr = o.expr || 'idle', main = POSE[expr] || 'front', outfit = OUTFIT_BY[o.outfit] || OUTFITS[0], held = OUTFIT_BY[o.held];
+    var expr = o.expr || 'idle';
+    expr = resolvePose(c.id, expr);
+    var main = POSE[expr] || 'front', outfit = OUTFIT_BY[o.outfit] || OUTFITS[0], held = OUTFIT_BY[o.held];
     if (outfit.held) { held = held && held.held ? held : outfit; outfit = OUTFITS[0]; }
     if (held && !held.held) held = null;
     var poses = BASE_POSES.indexOf(main) < 0 ? BASE_POSES.concat([main]) : BASE_POSES;
     var s = '<svg class="blob food x-' + expr + ' blob-' + c.id + (held ? ' holding' : '') + '" viewBox="-16 -26 152 152" overflow="visible" aria-hidden="true" focusable="false"><g class="bob">';
     poses.forEach(function (p) {
       var hat = outfit.art ? hatFor(c, outfit.art, p, px) : outfit.id !== 'none' ? accFor(c, outfit.id, p, id + p, o) : '';
-      var hold = held && (WD.hand[c.id] || {})[p] ? heldFor(c, held.held, p, px, o.balloon, o.heldZoom) : '';
+      var extra = EXTRA_POSES.indexOf(p) >= 0;
+      var overlay = extra && held ? heldFor(c, held.held, p, px, o.balloon, o.heldZoom) : '';
+      var hold = !extra && held && (WD.hand[c.id] || {})[p] ? heldFor(c, held.held, p, px, o.balloon, o.heldZoom) : '';
       // layer order (theme/held/README): <pose>_body, the item, <pose>_hand, then the hat
       var body = hold ? '<image href="' + wearUrl('layers/' + c.id, p + '_body', px) + '" x="-16" y="-26" width="152" height="152"/>' + hold +
         '<image href="' + wearUrl('layers/' + c.id, p + '_hand', px) + '" x="-16" y="-26" width="152" height="152"/>'
-        : '<image href="' + artUrl(c.id, p, px) + '" x="-16" y="-26" width="152" height="152"/>';
+        : '<image href="' + artUrl(c.id, p, px) + '" x="-16" y="-26" width="152" height="152"/>' + overlay;
       s += '<g class="pz pz-' + p + '">' + body + hat + '</g>';
     });
     return s + '</g></svg>';
   }
   // the picture of one pose (for <img> use)
-  function art(id, pose, px) { var c = BY[id] || BY[OLD[id]] || CAST[0]; return artUrl(c.id, POSE[pose] || pose || 'front', px); }
+  function art(id, pose, px) { var c = BY[id] || BY[OLD[id]] || CAST[0]; pose = resolvePose(c.id, pose); return artUrl(c.id, POSE[pose] || pose || 'front', px); }
+  // Change an existing SVG friend's expression. New expressions are added only when first needed.
+  function express(sv, momentName, fallback) {
+    if (!sv) return '';
+    var id = '';
+    Array.prototype.forEach.call(sv.classList, function (k) { if (k.indexOf('blob-') === 0) id = k.slice(5); });
+    var pose = moment(id, momentName, fallback);
+    if (!sv.querySelector('.pz-' + pose) && EXTRA_POSES.indexOf(pose) >= 0) {
+      var front = sv.querySelector('.pz-front');
+      if (front) {
+        var g = front.cloneNode(true), first = front.querySelector('image');
+        var href = first ? (first.getAttribute('href') || '') : '';
+        var px = /_(512)\.webp/.test(href) ? 512 : 256;
+        g.setAttribute('class', 'pz pz-' + pose);
+        var img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+        img.setAttribute('href', artUrl(id, pose, px));
+        img.setAttribute('x', '-16'); img.setAttribute('y', '-26'); img.setAttribute('width', '152'); img.setAttribute('height', '152');
+        Array.prototype.slice.call(g.children).forEach(function (ch) {
+          if (ch.tagName.toLowerCase() === 'image') ch.remove();
+        });
+        g.insertBefore(img, g.firstChild);
+        Array.prototype.forEach.call(g.querySelectorAll('[id]'), function (el) {
+          var old = el.id, next = old.replace(/front$/, pose);
+          if (old === next) return;
+          el.id = next;
+          Array.prototype.forEach.call(g.querySelectorAll('[clip-path]'), function (u) {
+            if (u.getAttribute('clip-path') === 'url(#' + old + ')') u.setAttribute('clip-path', 'url(#' + next + ')');
+          });
+        });
+        front.parentNode.appendChild(g);
+      }
+    }
+    Array.prototype.slice.call(sv.classList).forEach(function (k) { if (/^x-/.test(k)) sv.classList.remove(k); });
+    sv.classList.add('x-' + pose);
+    return pose;
+  }
 
   // Grumbly: the gentle optional wanderer cloud from Mochi Munch v1 (not a playable blob)
   function grumbly() {
@@ -171,7 +240,7 @@
 
   A.Blobs = {
     CAST: CAST, byId: BY, OLD_IDS: OLD, STARTERS: FD.starters, ORDER: FD.order, POSE: POSE, art: art, artUrl: artUrl, COLORS: COLORS, colorById: COLOR_BY, OUTFITS: OUTFITS, outfitById: OUTFIT_BY, HATS: OUTFITS.filter(function (o) { return !o.held; }), HELD: [{ id: 'none', name: 'Empty paws' }].concat(OUTFITS.filter(function (o) { return o.held; })), BALLOON_COLORS: BALLOON_COLORS, wearUrl: wearUrl,
-    svg: svg, star5: star5, grumbly: grumbly, backdrop: backdrop,
+    svg: svg, EXTRA_POSES: EXTRA_POSES, posesFor: posesFor, resolvePose: resolvePose, moment: moment, express: express, preload: preload, star5: star5, grumbly: grumbly, backdrop: backdrop,
     forProfile: function (p, extra) { var o = { blob: p.blob, color: p.color, outfit: p.outfit, held: p.held, balloon: p.balloon }; for (var k in extra || {}) o[k] = extra[k]; return svg(o); },
     // play a one-shot animation class on a wrapper element (hop, chomp, happy, wobble, squish, jump)
     anim: function (el, cls, ms) {

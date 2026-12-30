@@ -67,3 +67,4 @@ node tests/navigation.cjs
 node tests/story-welcome.cjs
 node tests/games-refresh.cjs
 node tests/football-emoji.cjs
+node tests/friends-refresh.cjs
