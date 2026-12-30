@@ -316,9 +316,9 @@
       img.alt = '';
       img.src = ICONS + o.pic;
       card.appendChild(img);
-    } else if (o.w === 'six' || o.w === 'ten') {
+    } else if (o.w === 'six' || o.w === 'ten' || (o.stage === 13 && (o.w === 'two' || o.w === 'eight' || o.w === 'one'))) {
       var number = document.createElement('strong');
-      number.textContent = o.w === 'six' ? '6' : '10';
+      number.textContent = { six: '6', ten: '10', two: '2', eight: '8', one: '1' }[o.w];
       card.appendChild(number);
     }
     var clue = document.createElement('span');
@@ -327,6 +327,24 @@
     var size = clamp(Math.round(width * (o.pic ? .077 : .095)), 15, 27);
     card.style.fontSize = size + 'px';
     while (size > 13 && card.scrollHeight > card.clientHeight) card.style.fontSize = (--size) + 'px';
+    // New stages: keep the clue and picture comfortably inside the card, including after fonts load.
+    if (o.stage >= 10) {
+      card.classList.add('sb-pic-roomy');
+      var fitRoomy = function () {
+        size = clamp(Math.round(width * (o.pic ? .077 : .095)), 15, 27);
+        card.style.fontSize = size + 'px';
+        var range = document.createRange(); range.selectNodeContents(clue);
+        while (size > 13) {
+          var cr = card.getBoundingClientRect(), tr = range.getBoundingClientRect(), inset = H <= 500 ? 2 : 8;
+          if (card.scrollHeight <= card.clientHeight && tr.left >= cr.left + inset && tr.right <= cr.right - inset &&
+              tr.top >= cr.top + inset && tr.bottom <= cr.bottom - inset) break;
+          card.style.fontSize = (--size) + 'px';
+        }
+      };
+      fitRoomy();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (card.isConnected) fitRoomy(); });
+    }
+    else card.classList.add('sb-pic-earlier');
     UI.onTap(card, sayWord);
   }
 
@@ -446,9 +464,14 @@
         fi2.setAttribute('data-pose', 'front');
       } else {
         addPlayer(cx0 + v(0, 22), py + picS2 / 2 - plSize / 2 + 8, plSize, 'idle');
-        var fi3 = I('friend', BAN + 'front_512.webp', 'sb-friend', cx0 + cw - peSize - v(0, 20), py + picS2 / 2 - peSize / 2 + 10, peSize, peSize);
+        // Tablet portrait: stack Peel above the speaker in the right-hand space.
+        var rightStart = cxm + picS2 / 2 + 5, rightEnd = cx0 + cw - v(0, 16);
+        var rightCenter = (rightStart + rightEnd) / 2;
+        var speakerY3 = py + picS2 - spk2 + 4;
+        var friendSize3 = Math.max(40, Math.min(peSize, Math.floor(rightEnd - rightStart), Math.floor(speakerY3 - (py - 6) - 12)));
+        var fi3 = I('friend', BAN + 'front_512.webp', 'sb-friend', rightCenter - friendSize3 / 2, py - 6, friendSize3, friendSize3);
         fi3.setAttribute('data-pose', 'front');
-        var sk3 = E('speaker', 'sb-speak', cxm + picS2 / 2 + v(0, 14), py + picS2 - spk2 + 4, spk2, spk2, SPK, null, 'button');
+        var sk3 = E('speaker', 'sb-speak', rightCenter - spk2 / 2, speakerY3, spk2, spk2, SPK, null, 'button');
         sk3.setAttribute('aria-label', 'Hear the word again'); UI.onTap(sk3, sayWord);
       }
 
@@ -572,7 +595,7 @@
     G.W.clock=null;
     var sk = app.querySelector('.sb-speak');
     if (sk) { sk.classList.remove('talk'); void sk.offsetWidth; sk.classList.add('talk'); }
-    var parts = [K.wordPart(G.W.w)];
+    var parts = [K.wordPart(G.W.w)].concat(K.cluePart(G.W.o));
     if (G.W.hint && G.view === 'spell') { var si = G.sel >= 0 && G.box[G.sel] == null ? G.sel : firstEmpty(); if (si >= 0) parts.push(K.letterPart(G.W.w[si])); }
     G.log.push({ ev: 'say', w: G.W.w, n: parts.length });
     return say(parts, 'listen');
@@ -1320,7 +1343,7 @@
     G.W = K.nextWord(P, R); return beginSpell();
   }
   function beginSpell() {
-    var W0 = G.W; G.letters = K.tiles(W0.w, null, W0.stage || (W0.o && W0.o.stage) || 1); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
+    var W0 = G.W; G.letters = K.tiles(W0.w, null, W0.stage || (W0.o && W0.o.stage) || 1, P); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
     G.log.push({ ev: 'word', w: W0.w, hint: !!W0.hint, bonus: !!W0.bonus, stage: W0.stage, idx: G.R.idx });
     renderSpell();
     stageIn();
@@ -1330,10 +1353,23 @@
     // Exclude the read-aloud, feedback animation and the entire shot. If
     // typing began during speech or the word was replayed, skip timing.
     const E=A.PracticeEvidence, epoch=E?.interruptCount;
-    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
+    // spelling-levels: a hinted retry of an ending word shows "hop + ing" and says the rule. First tries never show the base word.
+    var ending = W0.hint && !W0.bonus && W0.o ? K.endingHint(W0.o) : null;
+    if (ending) showEndingChip(ending.chip);
+    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(K.cluePart(W0.o)).concat(ending ? [ending.say] : []).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
     if(meadow && E && !W0.hint && !W0.bonus)Promise.resolve(playback).then(()=>{
       if(G.W===W0 && !W0.started && !W0.replayed && epoch===E.interruptCount)W0.clock=E.clock();
     });
+  }
+  function showEndingChip(text) {
+    var old = app.querySelector('.sb-ending-chip'); if (old) old.remove();
+    var chip = document.createElement('div');
+    chip.className = 'sb-ending-chip'; chip.textContent = text;
+    chip.setAttribute('role', 'status');
+    // Sit inside the bottom edge of the word card, so the chip never covers the speaker, boxes or tiles.
+    var card = app.querySelector('.sb-pic-wrap');
+    if (card) { card.appendChild(chip); chip.style.left = '50%'; chip.style.top = '0px'; chip.style.bottom = 'auto'; chip.style.transform = 'translate(-50%, -50%)'; }
+    else app.appendChild(chip);
   }
   function endRound() {
     var R = G.R; if (R.done) return; G.view = 'end';

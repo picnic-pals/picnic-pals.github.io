@@ -162,7 +162,7 @@ body.sb-page.st-starlight-round .sl-game-card .sb-sl-cake-img {
 #sb .sb-card { position: absolute; background: rgba(255,250,242,.95); border-radius: 30px; box-shadow: 0 0 0 5px #fff inset, 0 8px 0 rgba(107,68,35,.15), 0 12px 24px rgba(59,45,85,.15); pointer-events: none; z-index: 3; }
 #sb.sb-starlight .sb-card { background: rgba(255, 251, 240, .96); box-shadow: 0 0 0 4px #ffe596 inset, 0 8px 0 rgba(120, 88, 28, .42), 0 14px 28px rgba(8, 6, 26, .48); }
 #sb .sb-pic { z-index: 4; object-fit: contain; filter: drop-shadow(0 5px 10px rgba(59,45,85,.14)); }
-#sb .sb-pic-wrap {
+#sb .sb-pic-wrap { overflow: visible;
   position: absolute; z-index: 5; cursor: pointer; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 8px 10px; border: none; border-radius: 22px; color: #392a52;
@@ -350,3 +350,22 @@ body.sb-page.st-starlight-round .sl-game-card .sb-sl-cake-img {
     90% {transform:translate(9%,6%) scale(.31)}
   }
 }
+
+/* spelling-levels: "hop + ing" chip on the hinted retry of an ending word */
+#sb .sb-ending-chip { position: absolute; transform: translateX(-50%); z-index: 6; padding: 4px 14px; border-radius: 999px;
+  background: #fff7df; box-shadow: 0 0 0 3px #f2be42 inset, 0 3px 0 #c99220; color: #4c2f04; font-weight: 800;
+  font-size: clamp(16px, 2.6vw, 26px); white-space: nowrap; pointer-events: none; }
+
+/* spelling-levels phase 2: extra room inside the clue card for the new stages */
+#sb .sb-pic-wrap.sb-pic-roomy { padding: 12px 16px; gap: 4px; }
+#sb .sb-pic-wrap.sb-pic-roomy img { margin-top: 2px; }
+#sb .sb-pic-wrap.sb-pic-roomy span { overflow-wrap: break-word; }
+@media (max-height: 500px) {
+ #sb .sb-pic-wrap.sb-pic-roomy { padding: 6px 12px; gap: 2px; }
+ #sb .sb-pic-wrap.sb-pic-roomy img { margin-top: 0; flex: 0 0 88px; width: 88px; height: 100%; }
+ #sb .sb-pic-wrap.sb-pic-roomy:has(img) { flex-direction: row; gap: 8px; }
+ #sb .sb-pic-wrap.sb-pic-roomy:has(img) span { flex: 1 1 0; width: auto; }
+}
+
+/* Earlier stages: keep clues inside the card without shrinking picture clues. */
+#sb .sb-pic-wrap.sb-pic-earlier > span { box-sizing: border-box; padding: 0 8px 6px; overflow-wrap: break-word; }
