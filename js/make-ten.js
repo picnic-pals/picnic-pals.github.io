@@ -213,7 +213,8 @@
         if(solved===trail.count) dialog.close();
         else {
           const p=A.Store.active();
-          const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved);
+          const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved,
+            groupPractice?'groups':trail.pace.focus);
           // Only a clean run earns the final two-step application. A model
           // or correction gets a fresh problem in the same format first.
           if(groupPractice && transfer && solved===trail.count-1 && A.TrailCards?.reason3){

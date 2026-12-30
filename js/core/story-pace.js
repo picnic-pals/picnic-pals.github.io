@@ -3,6 +3,9 @@
 (function(A){
   'use strict';
   function matches(skill,focus){
+    // A single basket set deliberately alternates the three unknowns
+    // for equal groups before its final application.
+    if(focus==='groups')return /^math:(Multiply|Share equally|Make groups)$/.test(skill);
     if(focus==='sounds')return /^word:(first|middle|last)$/.test(skill);
     return focus.endsWith(':') ? skill.startsWith(focus) : skill===focus;
   }
@@ -45,14 +48,14 @@
 
   // Ask for a transfer example only after distinct unassisted successes.
   // One helped answer or error keeps the next example on familiar ground.
-  function finish(p,game,pace,solved){
-    if(!pace || solved<pace.count-2)return false;
+  function finish(p,game,pace,solved,focus=pace?.focus){
+    if(!pace || !focus || solved<pace.count-2)return false;
     const n=pace.secure?2:3;
     // Require first attempts from this set. A previous lesson or a
     // different topic cannot supply a missing check at the boundary.
     if(solved<n)return false;
     const last=A.PracticeEvidence.recent(p).filter(x=>x.game===game).slice(-n);
-    return last.length===n && last.every(x=>matches(x.skill,pace.focus) && x.ok&&!x.help) &&
+    return last.length===n && last.every(x=>matches(x.skill,focus) && x.ok&&!x.help) &&
       new Set(last.map(key)).size===n;
   }
   A.StoryPace={plan,lesson,finish};
