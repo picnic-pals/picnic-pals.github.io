@@ -248,10 +248,10 @@
   var G1_SENTENCES = [
     { id: 'g1_s1', kind: 'sentence', prompt: 'The bunny ___ over the fence.', ask: 'Pick the missing word.', say: 'The bunny blank over the fence. Pick the missing word.', hint: 'Look for an action word that tells how a bunny moves.', answer: 'hops', choices: ['hops', 'blue', 'under', 'happy'] },
     { id: 'g1_s2', kind: 'sentence', prompt: 'Jammy ___ a big red ball.', ask: 'Pick the missing word.', say: 'Jammy blank a big red ball. Pick the missing word.', hint: 'Pick the word that tells what Jammy does with the ball.', answer: 'throws', choices: ['throws', 'sunny', 'table', 'soft'] },
-    { id: 'g1_s3', kind: 'verb', prompt: 'Which word is an action word (verb)?', ask: 'Pick the verb.', say: 'Which word is an action word? Pick the verb.', hint: 'An action word is something you can do with your body.', answer: 'jump', choices: ['jump', 'chair', 'apple', 'green'] },
-    { id: 'g1_s4', kind: 'verb', prompt: 'Which word is an action word (verb)?', ask: 'Pick the verb.', say: 'Which word is an action word? Pick the verb.', hint: 'Can you do this word on the field?', answer: 'run', choices: ['run', 'cloud', 'hat', 'round'] },
+    { id: 'g1_s3', kind: 'verb', prompt: 'Which word tells what a player can do?', ask: 'Pick the verb.', say: 'Which word tells what a player can do? Pick the verb.', hint: 'An action word is something you can do with your body.', answer: 'jump', choices: ['jump', 'chair', 'apple', 'green'] },
+    { id: 'g1_s4', kind: 'verb', prompt: 'Which word is an action word (verb)?', ask: 'Pick the verb.', say: 'Which word is an action word? Pick the verb.', hint: 'Can you do this word on the field?', answer: 'run', choices: ['run', 'cloud', 'hat', 'purple'] },
     { id: 'g1_s5', kind: 'sentence', prompt: 'The puppy ___ its fluffy tail.', ask: 'Pick the missing word.', say: 'The puppy blank its fluffy tail. Pick the missing word.', hint: 'What does a happy puppy do with its tail?', answer: 'wags', choices: ['wags', 'tall', 'shoe', 'pink'] },
-    { id: 'g1_s6', kind: 'verb', prompt: 'Which word is an action word (verb)?', ask: 'Pick the verb.', say: 'Which word is an action word? Pick the verb.', hint: 'Pick the word that tells something you can do.', answer: 'clap', choices: ['clap', 'grass', 'milk', 'slow'] }
+    { id: 'g1_s6', kind: 'verb', prompt: 'Which word is an action word (verb)?', ask: 'Pick the verb.', say: 'Which word is an action word? Pick the verb.', hint: 'Pick the word that tells something you can do.', answer: 'clap', choices: ['clap', 'grass', 'sunny', 'tiny'] }
   ];
 
   var G2_SENTENCES = [
@@ -398,6 +398,152 @@
     };
   }
 
+  // Each entry is a whole sentence. Keep distractors plausible but give
+  // the child just one grammatical answer in the requested tense.
+  function sentence(bank,band,prompt,choices,hint,ask) {
+    bank.push({id:band+'_s'+(bank.length+1),kind:'sentence',prompt:prompt,
+      ask:ask,say:prompt.replace('___','blank')+' '+ask,hint:hint,answer:choices[0],choices:choices});
+  }
+  const pictures=new Map(PK_SENTENCES.flatMap(q=>q.choices.map(c=>[c.label,c])));
+  for(const [prompt,a,b,c,hint] of [
+    ['The ___ rings at school.','bell','cup','hat','Listen for a ringing sound.'],
+    ['I turn a page in my ___.','book','car','sock','Find something you read.'],
+    ['The ___ flies on a string.','kite','duck','car','Look for a toy that needs wind.'],
+    ['I pull a ___ onto my foot.','sock','hat','bell','Think about getting dressed.'],
+    ['The ___ takes the whole class to school.','bus','bee','bed','It has many seats.'],
+    ['I pour milk into a ___.','cup','book','kite','Look for something to drink from.'],
+    ['The ___ barks at the gate.','dog','duck','fish','Listen for a woof.'],
+    ['A ___ has fins to swim.','fish','bee','dog','Which one lives underwater?'],
+    ['We buckle up in the ___.','car','bed','cup','Think about a seat belt.'],
+    ['The ___ has feathers and a bill.','duck','dog','frog','Which one can quack?'],
+    ['A ___ keeps my head warm.','hat','cup','bus','Which one fits on your head?'],
+    ['The ___ makes honey.','bee','frog','duck','Think of a buzzing hive.']
+  ])PK_SENTENCES.push({id:'pk_s'+(PK_SENTENCES.length+1),prompt,ask:'Pick the missing word.',
+    say:prompt.replace('___','blank')+' Pick the missing word.',hint,answer:a,choices:[a,b,c].map(x=>pictures.get(x))});
+
+  for(const [prompt,a,b,c,hint] of [
+    ['I peel a yellow ___ for a snack.','banana','pencil','tent','Find a curved fruit.'],
+    ['A ___ shows the trail to camp.','map','sock','rose','Look for a drawing of places.'],
+    ['Our ___ has long strings to strum.','guitar','balloon','door','Which one makes music?'],
+    ['The ___ has black and white fur and eats bamboo.','panda','pig','lion','Look for dark patches around the eyes.'],
+    ['I wash my hands with water and ___.','soap','milk','popcorn','Find something that makes bubbles.'],
+    ['The ___ can unlock a door.','key','map','sock','What fits in a lock?'],
+    ['A ___ has a shell and walks slowly.','turtle','tiger','worm','Look for a hard back.'],
+    ['The ___ tastes sour and is yellow.','lemon','banana','pear','Find the fruit in lemonade.'],
+    ['At night we camp in a ___.','tent','shell','door','Which shelter can we pack?'],
+    ['I tap a nail with a ___.','hammer','leaf','balloon','Look for a tool with a handle.'],
+    ['A ___ blasts off into space.','rocket','penguin','guitar','Find a vehicle with a fiery tail.'],
+    ['The ___ has stripes and roars.','tiger','panda','ladybug','Think of a big cat.'],
+    ['We use a ___ to draw on paper.','pencil','pizza','shell','Look for a tool with a point.'],
+    ['The ___ can hop and has a pouch.','kangaroo','seal','penguin','Where does a joey ride?'],
+    ['We squeeze red juice from a ripe ___.','tomato','lemon','banana','Look for a red fruit.'],
+    ['The ___ shines with many colors after rain.','rainbow','moon','door','Look for colored bands in the sky.'],
+    ['A ___ has spots on its red wings.','ladybug','worm','monkey','Which little insect can fly?'],
+    ['My ___ helps me smell the flowers.','nose','foot','tooth','What do you sniff with?'],
+    ['The ___ grows on a tree branch.','leaf','soap','pig','Find the green part of a tree.'],
+    ['A ___ sticks to the metal on our fridge.','magnet','pear','pencil','Which object pulls on iron?'],
+    ['I open the ___ to walk inside.','door','window','lock','Find the tall entrance to a house.'],
+    ['A ___ is a bird that swims but cannot fly.','penguin','turtle','dolphin','Which one has feathers?']
+  ])PK_SENTENCES.push({id:'pk_s'+(PK_SENTENCES.length+1),prompt,ask:'Pick the missing word.',
+    say:prompt.replace('___','blank')+' Pick the missing word.',hint,answer:a,
+    choices:[a,b,c].map(label=>({label,img:'art/icons/picture_words/words/'+label+'.png'}))});
+
+  // One subject or several, mixed with choices about meaning.
+  for(const [i,[one,many,base,verb,past,end]] of [
+    ['Pip','The pals','pack','packs','packed','a lunch'],
+    ['Bloop','The kids','kick','kicks','kicked','the ball'],
+    ['Jammy','The friends','pick','picks','picked','red berries'],
+    ['A bird','Two birds','sing','sings','sang','at dawn'],
+    ['The pup','The dogs','dig','digs','dug','in the sand'],
+    ['A frog','The frogs','jump','jumps','jumped','over a log'],
+    ['The duck','Three ducks','swim','swims','swam','to the dock'],
+    ['The fan','The fans','wave','waves','waved','a flag'],
+    ['A runner','The runners','run','runs','ran','up the hill'],
+    ['The chef','The cooks','make','makes','made','soup'],
+    ['The coach','Two players','blow','blows','blew','a whistle'],
+    ['The goalie','The twins','catch','catches','caught','the ball'],
+    ['The bear','Two bears','eat','eats','ate','some grapes'],
+    ['A mouse','The mice','hide','hides','hid','under a leaf'],
+    ['The baker','The helpers','bring','brings','brought','fresh rolls'],
+    ['The kitten','Two kittens','sleep','sleeps','slept','in the shade'],
+    ['A child','Three children','ride','rides','rode','to the park']
+  ].entries()){
+    const single=i%2===0, who=single?one:many;
+    sentence(G1_SENTENCES,'g1',who+' ___ '+end+'.',[single?verb:base,single?base:verb,past],
+      single?'In the present, try “he” or “she”.':'In the present, try “they”.','Pick the present tense.');
+    sentence(G2_SENTENCES,'g2','Yesterday, '+(single?many:one).replace(/^The /,'the ').replace(/^A /,'a ').replace(/^Two /,'two ').replace(/^Three /,'three ')+' ___ '+end+'.',
+      [past,base,verb,'will '+base],'Yesterday means the action already happened.','Pick the past tense.');
+    sentence(G3_SENTENCES,'g3',(single?many:one)+' ___ '+end+' every day.',
+      [single?base:verb,single?verb:base,'to '+base,'will '+base],
+      single?'Present tense for a group. Try “they”.':'Present tense for one. Try “she” or “he”.','Choose the simple present.');
+  }
+  function fill(bank,band,rows){
+    for(const [prompt,good,x,y,hint] of rows)
+      sentence(bank,band,prompt,[good,x,y],hint,'Which word fits?');
+  }
+  fill(G1_SENTENCES,'g1',[
+    ['I use my ears to ___.','hear','smell','see','Think about a sound.'],
+    ['The ball rolled ___ the hill to the bottom.','down','up','over','Where is the bottom?'],
+    ['It is dark. Turn ___ the lamp so I can see.','on','off','under','We need light.'],
+    ['An ice cube feels ___.','cold','hot','fuzzy','Think about frozen water.'],
+    ['To cut the paper, use ___.','scissors','socks','cups','What has two blades?'],
+    ['Pip is thirsty. Pip needs a ___.','drink','nap','pen','Think of water.'],
+    ['A baby cat is a ___.','kitten','puppy','cub','Which animal meows?'],
+    ['Birds build a ___ for their eggs.','nest','kite','hat','Picture twigs in a tree.'],
+    ['A fish lives ___ the water.','in','above','beside','Fish use gills to breathe.'],
+    ['A wheel is ___.','round','square','flat-sided','Which shape rolls smoothly?'],
+    ['A snail moves very ___.','slowly','quickly','loudly','Think about a race with a rabbit.'],
+    ['We put our shoes on our ___.','feet','ears','knees','Where do your toes go?'],
+    ['We dry our hands with a ___.','towel','fork','bell','Which soaks up water?'],
+    ['The opposite of tall is ___.','short','high','big','Think of a low plant beside a tree.'],
+    ['The opposite of open is ___.','shut','wide','empty','Think about closing a door.'],
+    ['At night I see stars in the ___.','sky','soil','grass','Look up.'],
+    ['We smell flowers with our ___.','noses','eyes','hands','How do you sniff?']
+  ]);
+  fill(G2_SENTENCES,'g2',[
+    ['One mouse hid. Two ___ ran.','mice','mouses','mouse','The whole word changes for more than one.'],
+    ['One leaf fell. Three ___ stayed.','leaves','leafs','leaf','The last sound changes to a v.'],
+    ['One child reads. Two ___ listen.','children','childs','child','This plural ends in ren.'],
+    ['I washed both ___.','feet','foot','foots','Think about a pair of shoes.'],
+    ['A fox ran past two ___.','boxes','boxs','box','Add an extra syllable after x.'],
+    ['One puppy met two ___.','puppies','puppys','puppy','Change the final y before adding the ending.'],
+    ['The runners tied ___ shoes.','their','there','they','Who owns the shoes?'],
+    ['The picnic is over ___.','there','their','they','We are pointing to a place.'],
+    ['Pip and I packed. ___ are ready.','We','She','He','Include the speaker and Pip.'],
+    ['The dog wagged ___ tail.','its','it','they','Whose tail is it?'],
+    ['We ate ___ we were hungry.','because','but','or','Give the reason we ate.'],
+    ['Do you want milk ___ water? Pick one.','or','but','so','Show a choice.'],
+    ['The sun set, ___ we lit a lamp.','so','or','unless','Show what happened as a result.'],
+    ['Pip is taller ___ Bloop.','than','then','when','Compare their heights.'],
+    ['Two birds ___ on the fence now.','are','is','was','More than one bird is there.'],
+    ['Yesterday I ___ at the park.','was','am','were','Think about the past with “I”.'],
+    ['Tomorrow we ___ to the lake.','will go','went','gone','The trip has not happened yet.']
+  ]);
+  fill(G3_SENTENCES,'g3',[
+    ['Of all five paths, this one is the ___.','shortest','shorter','more short','Compare one path with all the others.'],
+    ['This melon is heavier ___ that one.','than','then','when','Two weights are being compared.'],
+    ['The runner moved ___ to avoid a puddle.','quickly','quickness','quicken','Describe how the runner moved.'],
+    ['The crowd cheered ___ after the catch.','loudly','loudness','cheers','Which word describes the cheering?'],
+    ['Neither of the two bags ___ empty.','is','are','be','Think of each bag separately.'],
+    ['Each of the players ___ a turn.','gets','get','getting','Each refers to one at a time.'],
+    ['The basket of apples ___ heavy.','is','are','be','Find the subject before “of”.'],
+    ['Pip and Jammy ___ waiting by the gate.','are','is','am','Two people make a plural subject.'],
+    ['Bloop has ___ the last goal.','scored','score','scores','Use the form that follows “has”.'],
+    ['The birds have ___ south.','flown','flew','fly','Think of the forms fly, flew, flown.'],
+    ['By noon, we had ___ the meal.','eaten','ate','eat','Use the form that follows “had”.'],
+    ['Pip carried an umbrella ___ rain was likely.','because','unless','but','Explain why Pip carried it.'],
+    ['We stayed dry ___ it rained.','although','so','or','Show a surprising contrast.'],
+    ['We cannot play ___ the field dries.','until','during','so','We must wait for something to happen.'],
+    ['The kite belongs to us. It is ___.','ours','our','us','Use a word that can stand alone.'],
+    ['Jammy gave the map to Pip and ___.','me','I','my','Try saying it without Pip.'],
+    ['The team packed ___ own snacks.','its','it','itself','Choose the form showing ownership.']
+  ]);
+  // Alternate targeted grammar and context instead of a 17-question block.
+  for(const bank of [G1_SENTENCES,G2_SENTENCES,G3_SENTENCES]){
+    const block=bank.splice(6);
+    for(let i=0;i<17;i++)bank.push(block[i],block[i+17]);
+  }
+
   function formatSentenceQ(raw) {
     var ch = shuffle(raw.choices.map(function (c) {
       return typeof c === 'string' ? { label: c } : { label: c.label, img: c.img };
@@ -409,14 +555,14 @@
       kind: raw.kind || 'sentence',
       prompt: raw.prompt,
       ask: raw.ask,
-      say: raw.say,
+      say: [{id:'pass_'+raw.id,text:raw.say}],
       hint: raw.hint,
       choices: ch,
       answer: idx
     };
   }
 
-  function builtInQuestion(track, seq) {
+  function builtInQuestion(track, seq, player) {
     if (track === 'tod') {
       return {
         id: 'tod_tap',
@@ -431,10 +577,38 @@
     }
     // Alternate sentence structure and math (sentence first so it shines right away)
     var wantSentence = (seq % 2 === 0);
-    if (!wantSentence) return makeMathQ(track, Math.floor(seq / 2));
+    if(player?.levels?.reading==='off')wantSentence=false;
+    else if(player?.levels?.math==='off')wantSentence=true;
+    if (!wantSentence) {
+      const math=player?.levels?.math;
+      const mathTrack=['pk','k'].includes(math)?'pk':['1','2','3'].includes(String(math))?'g'+math:track;
+      return makeMathQ(mathTrack,player?.levels?.reading==='off'?seq:Math.floor(seq/2));
+    }
+    // A reading placement can differ from the throwing controls and math.
+    const reading=player?.levels?.reading;
+    if (['pk','k'].includes(reading)) track='pk';
+    else if (['1','2','3'].includes(String(reading))) track='g'+reading;
     var bank = track === 'pk' ? PK_SENTENCES : track === 'g1' ? G1_SENTENCES : track === 'g2' ? G2_SENTENCES : G3_SENTENCES;
-    var item = bank[Math.floor(seq / 2) % bank.length];
-    return formatSentenceQ(item);
+    // The provider consumes some reading slots. Advance only when this
+    // particular sentence is attempted, even across restarts and reloads.
+    const cursor=player?.games?.football?.sentences?.[track];
+    const index=Number.isSafeInteger(cursor) && cursor>=0 ? cursor%bank.length : 0;
+    const q=formatSentenceQ(bank[index]);
+    q.sentenceTrack=track;
+    // Only the sentence strand supplies its own readiness evidence.
+    // A recent struggle on closely related reading can offer a clue.
+    const level=track==='pk'?0:Number(track[1]);
+    q.sentenceLevel=level;
+    if(level && !player?.guest && A.Ladder?.on(player) && A.Domains && A.PracticeEvidence){
+      const recent=A.PracticeEvidence.recent(player);
+      const local=recent.filter(r=>r.skill==='pass:sentence' && r.level===level);
+      const latest=local.at(-1);
+      const related=recent.filter(r=>['trail:context','trail:vocab'].includes(r.skill) && r.level===level);
+      const evidence=latest ? local : related;
+      q.assisted=!evidence.at(-1)?.help && A.Domains.profile(evidence).supported;
+    }
+    q.nextSentence=(index+1)%bank.length;
+    return q;
   }
 
   function nextQuestion(player, state) {
@@ -448,11 +622,15 @@
         console.warn('Picnic Pass custom questionProvider error, falling back:', e);
       }
     }
-    return builtInQuestion(track, seq);
+    return builtInQuestion(track, seq, player);
   }
 
-  function recordAnswer(p, ok) {
+  function recordAnswer(p, ok, question) {
     var d = ensureData(p);
+    if (question?.sentenceTrack) {
+      if (!d.sentences || typeof d.sentences!=='object' || Array.isArray(d.sentences)) d.sentences={};
+      d.sentences[question.sentenceTrack]=question.nextSentence;
+    }
     d.recent.push(ok ? 1 : 0);
     if (d.recent.length > 12) d.recent = d.recent.slice(-12);
     if (ok) {

@@ -715,7 +715,8 @@
       else compare();
     }
     // Edits are exploration. Only Check goes through the normal evidence path.
-    function buildAnswer(strip,submit){
+    function buildAnswer(strip,submit,unit='inch'){
+      const plural={inch:'inches',foot:'feet',centimeter:'centimeters','hand span':'hand spans'}[unit];
       const bridge=strip && trail.world==='lagoon';
       const cookies=trail.world==='caves';
       const box=A.el('<div class="bossBuild"></div>');
@@ -733,7 +734,7 @@
       actions.append(box);
       let entry='',last=null;
       function paint(){
-        value.textContent=strip?(entry||'0')+(entry==='1'?' inch':' inches'):entry||'—';
+        value.textContent=strip?(entry||'0')+' '+(entry==='1'?unit:plural):entry||'—';
         if(strip)units.innerHTML='<i></i>'.repeat(Number(entry));
         if(cookies){
           units.innerHTML='<b>10</b>'.repeat(Math.floor(Number(entry)/10))+
@@ -757,9 +758,9 @@
           });
         }
       }else if(strip){
-        if(bridge)key('+ 5','Add five inches',s=>Number(s)>5?s:String(Number(s)+5));
-        key('+ 1','Add one inch',s=>String(Math.min(10,Number(s)+1)));
-        key('− 1','Remove one inch',s=>Number(s)>1?String(Number(s)-1):'');
+        if(bridge)key('+ 5','Add five '+plural,s=>Number(s)>5?s:String(Number(s)+5));
+        key('+ 1','Add one '+unit,s=>String(Math.min(10,Number(s)+1)));
+        key('− 1','Remove one '+unit,s=>Number(s)>1?String(Number(s)-1):'');
       }else{
         for(const digit of '1234567890')
           key(digit,digit,s=>s.length<2?String(Number(s+digit)):s);
@@ -909,7 +910,7 @@
       if(trail.boss && topic==='geometry' && ['hills','peaks'].includes(trail.world)){
         shapeGame(q,submit);
       }else if(trail.boss && (solved || trail.count===1) && ['measure','reason'].includes(topic)){
-        buildAnswer(topic==='measure' && level<3,submit);
+        buildAnswer(topic==='measure' && level<3,submit,q.unit);
       }else A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>submit(value),'choice'));
       helpButton('Help me',hint);
       if(guide && !solved)hint();
