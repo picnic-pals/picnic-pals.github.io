@@ -1,5 +1,6 @@
 /* Tiny Picnic (toddler mode): very big targets, calm slow motion, no flashing */
-body { background: linear-gradient(#fff6e8, #ffe9f1); }
+/* Spring Garden Deck */
+body { background: url('../../art/tiny/tiny_C_background.jpg') center / cover no-repeat; }
 #tiny { display: flex; flex-direction: column; align-items: center; height: 100vh; height: 100dvh; padding: 12px 16px 20px; box-sizing: border-box; gap: 8px; }
 .tbar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tbar::before { content: ''; width: 84px; }   /* keeps the dots centred now that Home sits in the corner */
@@ -20,11 +21,11 @@ body { background: linear-gradient(#fff6e8, #ffe9f1); }
 .cue:empty { display: none; }
 .cuepic img { width: clamp(90px, 15vmin, 130px); height: auto; display: block; background: #fff; border-radius: 28px; padding: 8px; box-shadow: 0 0 0 5px #ffd6e3; }
 .cueswatch { display: block; width: 100px; height: 100px; border-radius: 50%; box-shadow: 0 0 0 6px #fff, 0 6px 0 6px #0001; }
-.asktxt { font-size: 28px; color: var(--ink2); margin: 0; max-width: 240px; font-weight: 700; }
+.asktxt { font-size: 28px; color: var(--ink2); margin: 0; max-width: 240px; font-weight: 700; background: rgba(255,253,245,.88); padding: 8px 22px; border-radius: 26px; box-shadow: 0 4px 0 rgba(120,80,50,.18); max-width: none; }
 .tgrid { flex: 1; width: 100%; max-width: 980px; display: grid; gap: clamp(14px, 3vmin, 28px); align-content: center; justify-content: center; grid-template-columns: repeat(3, minmax(150px, 280px)); }
 .tgrid.n4 { grid-template-columns: repeat(4, minmax(140px, 230px)); }
 @media (orientation: portrait) { .tgrid, .tgrid.n4 { grid-template-columns: repeat(2, minmax(150px, 300px)); } .tgrid.n3 .ttile:last-child { grid-column: 1 / span 2; justify-self: center; width: 50%; } }
-.ttile { min-width: 140px; min-height: 140px; aspect-ratio: 1; border: 0; border-radius: 40px; background: #fff; box-shadow: 0 8px 0 #f0d9e4, 0 14px 30px #4a3b6b1a; cursor: pointer; display: grid; place-items: center; padding: 12px; transition: transform .5s ease, opacity .6s ease; }
+.ttile { min-width: 140px; min-height: 140px; aspect-ratio: 1; border: 0; border-radius: 40px; background: url('../../art/tiny/tiny_C_card_frame_napkin.png') center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 10px 8px rgba(60,40,30,.28)); cursor: pointer; display: grid; place-items: center; padding: 12px; transition: transform .5s ease, opacity .6s ease; }
 .ttile:focus-visible { outline: 6px solid #8fb8ff; outline-offset: 4px; }
 .tart { width: 100%; height: 100%; display: grid; place-items: center; }
 .tart img, .tart svg { width: 82%; height: 82%; object-fit: contain; }
@@ -93,4 +94,24 @@ body { background: linear-gradient(#fff6e8, #ffe9f1); }
   body:has(#tiny) .friend-bubble.on { transform: none; }
   body:has(#tiny) .friend-bubble .fb-friend { width: 44px; height: 44px; }
   body:has(#tiny) .friend-bubble .fb-say { margin-bottom: 0; font-size: 16px; padding: 6px 12px; }
+}
+
+/* Feedback stays distinct on the napkin cards. */
+.ttile.yay, .ttile.giggle { position: relative; }
+.ttile.yay::after, .ttile.giggle::after {
+  position: absolute; inset: 9%; border-radius: 15%; pointer-events: none;
+  display: flex; align-items: flex-start; justify-content: flex-end;
+  font: 800 clamp(22px, 4vmin, 36px)/1 system-ui, sans-serif;
+}
+.ttile.yay::after {
+  content: '✓'; border: 6px solid #239b62; box-sizing: border-box;
+  color: #177a49; padding: 6px; background: rgba(225,248,230,.35);
+}
+.ttile.giggle::after {
+  content: ''; border: 4px dashed #d99a18; box-sizing: border-box;
+  background: rgba(255,244,210,.25);
+}
+@media (max-width: 600px) {
+  .ask { max-width: 100%; }
+  .asktxt { max-width: 100%; min-width: 0; overflow-wrap: anywhere; text-align: center; }
 }

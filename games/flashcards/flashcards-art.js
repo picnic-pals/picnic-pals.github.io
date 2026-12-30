@@ -7,7 +7,8 @@
   var FILES = {
     basketBack: 'basket_back.png', basketFront: 'basket_front.png', basketEmpty: 'basket_0.png',   // locked picnic-packer basket layers (512x384); the foods go between them
     tray: 'pick_tray.webp', sceneA: 'scene_pink.webp', sceneB: 'scene_blue.webp',                   // blanket pink and blue (the mint blanket is not used: low contrast)
-    cardFront: 'flashcard_front.png', cardBack: 'flashcard_back.png', sticker: 'picnic_sticker.png',
+    cardFront: 'flashcard_front.png', cardBack: 'flashcard_back.png',   /* title deck */
+    picnicTable: 'flashcards_B_background.jpg', picnicTableCard: 'flashcards_B_card_frame_wood.png', sticker: 'picnic_sticker.png',
     tenFrame: 'ten/frame.png', dotRed: 'ten/dot_red.png', dotYellow: 'ten/dot_yellow.png'
   };
   // the basket picture is 1024x768 at full size: [centre x, bottom y, size] for the 6 fixed spots (pick 1..6), drawn in DRAW order (from pick_order: basket.py)

@@ -1,6 +1,6 @@
 /* Picnic Pals — Flash Cards. Fixed design stage: portrait 400x720, landscape 1024x640 (js/core/stage.js scales it). No emoji; code-drawn UI. */
 html, body { margin: 0; height: 100%; background: #f6d6df; color: #5b4d7a; font: 800 18px/1.25 system-ui, sans-serif; }
-#fc { box-sizing: border-box; height: 100%; height: 100dvh; margin: 0; position: relative; overflow: hidden; background: #f6d6df url('../../art/flashcards/bg.webp') center / cover no-repeat; -webkit-user-select: none; user-select: none; }
+#fc { box-sizing: border-box; height: 100%; height: 100dvh; margin: 0; position: relative; overflow: hidden; background: url('../../art/flashcards/flashcards_B_background.jpg') center / cover no-repeat; -webkit-user-select: none; user-select: none; }
 html.stage-on .stage-scale #fc { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
 #fc img { -webkit-user-drag: none; }
 
@@ -67,7 +67,7 @@ html[data-stage="landscape"] .cheer { width: 210px; }
 
 .fc-answers { width: 352px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .fc-ans { position: relative; height: 84px; border: 3px solid #3b2d55; border-radius: 20px; background: #fff; color: #3b2d55; font-size: 46px; font-weight: 800; box-shadow: 0 5px 0 #3b2d5540; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; overflow: hidden; }
-.fc-ans::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: repeating-linear-gradient(90deg, #e8665a 0 9px, #f6c3bd 9px 18px); border-bottom: 3px solid #c9504a; }
+.fc-ans::before { display: none; content: ''; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: repeating-linear-gradient(90deg, #e8665a 0 9px, #f6c3bd 9px 18px); border-bottom: 3px solid #c9504a; }
 .fc-ans:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #3b2d5540; }
 .fc-ans:disabled { cursor: default; }
 .fc-ans.right, .fc-ans.show { background: #e3f6ec; } .fc-ans.right::before, .fc-ans.show::before { background: repeating-linear-gradient(90deg, #4fb67c 0 9px, #bfe9d1 9px 18px); border-bottom-color: #3a9a64; }
@@ -155,13 +155,42 @@ html[data-stage="landscape"] .pstk { top: 276px; }
 .fc-go { min-height: max(68px, calc(48px / var(--stage-scale, 1))); }
 .fc-next { min-height: max(46px, calc(48px / var(--stage-scale, 1))); }
 .pk { min-height: max(0px, calc(46px / var(--stage-scale, 1))); }
-/* hide hairline seams where the card art's 9 slices meet (the card art is flat colour in the middle) */
-.fc-card .face { background: linear-gradient(#fff, #fff) no-repeat 22px 22px / calc(100% - 44px) calc(100% - 44px); }
-.fc-card .face.back { background-image: linear-gradient(#eef6ff, #eef6ff); }
+/* Picnic Table: shared wooden frame for the question, its back and the answers. */
+.fc-card .face, .fc-card .face.back, .fc-ans {
+  border-style: solid; border-width: 24px;
+  border-image: url('../../art/flashcards/flashcards_B_card_frame_wood.png') 26 fill / 24px stretch;
+  background: none; box-shadow: none;
+  filter: drop-shadow(0 8px 6px rgba(50,30,20,.30));
+}
+/* Keep the wooden artwork and put distinct feedback inside it. */
+.fc-ans.right::before, .fc-ans.show::before, .fc-ans.miss::before {
+  display: block; inset: -8px; height: auto; border-radius: 12px;
+  pointer-events: none; box-sizing: border-box;
+}
+.fc-ans.right::before, .fc-ans.show::before {
+  background: rgba(227,246,236,.94); border: 6px solid #239b62;
+}
+.fc-ans.miss::before {
+  background: rgba(255,244,210,.95); border: 5px dashed #c9820a;
+}
+.fc-ans.right, .fc-ans.show { color: #17643e; }
+.fc-ans.miss { color: #805000; }
+.fc-ans span { position: relative; z-index: 1; }
+.fc-ans.right::after, .fc-ans.show::after, .fc-ans.miss::after {
+  position: absolute; top: -3px; right: -3px; z-index: 2;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 800 24px/1 system-ui, sans-serif; pointer-events: none;
+}
+.fc-ans.right::after, .fc-ans.show::after { content: '✓'; background: #239b62; color: #fff; }
+.fc-ans.miss::after { content: '×'; background: #c9820a; color: #fff; }
+
+#fcHeaderFriend { position: absolute; left: 760px; top: 0; width: 104px; height: 104px; object-fit: contain; z-index: 25; pointer-events: none; }
+
 .fc-pick { background: #fffdf6; }
 .fc-go { white-space: nowrap; }
 .fc-ans span { display: block; transform: translateY(7px); }
 
 /* title deck uses the locked card art */
-.fc-deck i { background: url('../../art/flashcards/flashcard_front.png') center / 100% 100% no-repeat; border: 0; box-shadow: none; }
-.fc-deck i:nth-child(2) { background-image: url('../../art/flashcards/flashcard_back.png'); }
+.fc-deck i { background: url('../../art/flashcards/flashcards_B_card_frame_wood.png') center / 100% 100% no-repeat; border: 0; box-shadow: none; }
+.fc-deck i:nth-child(2) { background-image: url('../../art/flashcards/flashcards_B_card_frame_wood.png'); }
