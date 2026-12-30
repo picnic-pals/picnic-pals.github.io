@@ -355,3 +355,14 @@ body.sb-page.st-starlight-round .sl-game-card .sb-sl-cake-img {
 #sb .sb-ending-chip { position: absolute; transform: translateX(-50%); z-index: 6; padding: 4px 14px; border-radius: 999px;
   background: #fff7df; box-shadow: 0 0 0 3px #f2be42 inset, 0 3px 0 #c99220; color: #4c2f04; font-weight: 800;
   font-size: clamp(16px, 2.6vw, 26px); white-space: nowrap; pointer-events: none; }
+
+/* spelling-levels phase 2: extra room inside the clue card for the new stages */
+#sb .sb-pic-wrap.sb-pic-roomy { padding: 12px 16px; gap: 4px; }
+#sb .sb-pic-wrap.sb-pic-roomy img { margin-top: 2px; }
+#sb .sb-pic-wrap.sb-pic-roomy span { overflow-wrap: break-word; }
+@media (max-height: 500px) {
+ #sb .sb-pic-wrap.sb-pic-roomy { padding: 6px 12px; gap: 2px; }
+ #sb .sb-pic-wrap.sb-pic-roomy img { margin-top: 0; flex: 0 0 88px; width: 88px; height: 100%; }
+ #sb .sb-pic-wrap.sb-pic-roomy:has(img) { flex-direction: row; gap: 8px; }
+ #sb .sb-pic-wrap.sb-pic-roomy:has(img) span { flex: 1 1 0; width: auto; }
+}

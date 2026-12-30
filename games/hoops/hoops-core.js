@@ -707,7 +707,7 @@
     ["princess",null,"A king's or queen's daughter."],
     ["space",null,"Where astronauts travel beyond the moon."],
     ["voice",null,"The sound you make when you speak or sing."],
-    ["giant","picture_words/words2/giant","A huge make-believe person, taller than a house."],
+    ["giant","picture_words/words2/giant","A huge person from a story, taller than a house."],
     ["cage","picture_words/words2/cage","A home with bars for some pet birds."],
     ["page",null,"One side of a sheet in a book."],
     ["magic",null,"Wonderful tricks pulled out of a hat."],

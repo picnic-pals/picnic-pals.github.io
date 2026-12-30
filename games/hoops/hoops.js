@@ -327,6 +327,23 @@
     var size = clamp(Math.round(width * (o.pic ? .077 : .095)), 15, 27);
     card.style.fontSize = size + 'px';
     while (size > 13 && card.scrollHeight > card.clientHeight) card.style.fontSize = (--size) + 'px';
+    // New stages: keep the clue and picture comfortably inside the card, including after fonts load.
+    if (o.stage >= 10) {
+      card.classList.add('sb-pic-roomy');
+      var fitRoomy = function () {
+        size = clamp(Math.round(width * (o.pic ? .077 : .095)), 15, 27);
+        card.style.fontSize = size + 'px';
+        var range = document.createRange(); range.selectNodeContents(clue);
+        while (size > 13) {
+          var cr = card.getBoundingClientRect(), tr = range.getBoundingClientRect(), inset = H <= 500 ? 2 : 8;
+          if (card.scrollHeight <= card.clientHeight && tr.left >= cr.left + inset && tr.right <= cr.right - inset &&
+              tr.top >= cr.top + inset && tr.bottom <= cr.bottom - inset) break;
+          card.style.fontSize = (--size) + 'px';
+        }
+      };
+      fitRoomy();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (card.isConnected) fitRoomy(); });
+    }
     UI.onTap(card, sayWord);
   }
 
