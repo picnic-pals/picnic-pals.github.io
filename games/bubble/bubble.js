@@ -208,7 +208,7 @@
     }
     if (!ok) {
       b.bounce = (b.x > fw() / 2 ? 1 : -1) * 1.2; b.vy *= .6; b.el.classList.remove('boing'); void b.el.offsetWidth; b.el.classList.add('boing');
-      A.Audio.sfx('boing'); friendPose('happy', 'giggle'); var ev = B.record(P, t, { ok: false, ms: ms }, G.R); field.classList.add('hint');
+      A.Audio.sfx('boing'); friendPose('happy', 'giggle'); var ev = B.record(P, t, { ok: false, ms: ms, letter: b.c.cls === 'letter' ? b.c.v : null }, G.R); field.classList.add('hint');
       // batch1 (plan: shortcut fix, from age 5): a wrong pop lets one right bubble float away, so popping everything is slower than looking
       if (B.escapeOk && B.escapeOk(P)) { var esc = G.bubbles.filter(function (q) { return !q.gone && !q.golden && q !== b && B.matches(t, q.c); }).sort(function (x, y) { return x.y - y.y; })[0]; if (esc) { esc.vy = Math.max(esc.vy * 4, 260); esc.el.classList.add('escape'); G.res.escaped = (G.res.escaped || 0) + 1; } }
       say(['bp_giggle'], 'chatter').then(function () { if (G.t === t) say(t.say); });

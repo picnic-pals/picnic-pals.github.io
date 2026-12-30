@@ -142,14 +142,16 @@
     return /^[bcdfghjklmnpqrstvwxyz][aeiou][bcdfghjklmnpqstvwxz]$/.test(w);
   }
   function markSound(p,row,target,choice,contrast){
-    const spell=row.game==='hoops' && row.skill==='spelling' && row.level===1;
+    const spell=(row.game==='hoops' && row.skill==='spelling' && row.level===1) ||
+      (row.game==='bubble' && row.skill==='e_spell');
+    const letter=row.game==='bubble' && row.skill==='e_missing';
     const blank=['word:first','word:middle','word:last'].indexOf(row.skill);
-    if(!spell && !(row.game==='word' && blank>=0))return;
+    if(!spell && !letter && !(row.game==='word' && blank>=0))return;
     if(!shortWord(target) || row.help || row.retry)return;
     if(!row.ok){
       const i=contrastIndex(target,choice,blank);
       // Store just the position and expected letter, never the child's guess.
-      if(i>=0)row.sound=i+target[i];
+      if(i>=0 && (!letter || i===contrast))row.sound=i+target[i];
       return;
     }
     // Only close needs this item actually tested. A modeled word or an
@@ -341,7 +343,7 @@
         const chunks=A.Hoops?.chunks?.(item,level,ok?item:choice);
         if(chunks?.length && (ok || typeof choice==='string'))row.chunks=chunks;
       }
-      if(link.topic==='Read'||link.topic==='Spell')markSound(p,row,item,choice,contrast);
+      if(link.topic==='Read'||link.topic==='Spell'||link.topic==='Letter')markSound(p,row,item,choice,contrast);
       if(!ok && !help && !retry){
         const cue=arithmeticCue(link,choice);
         if(cue)row.pattern=cue.pattern;

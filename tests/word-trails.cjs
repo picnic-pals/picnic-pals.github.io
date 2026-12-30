@@ -44,6 +44,13 @@ const assert=require('node:assert/strict');
       if(rounds.length!==2 || rounds[0].puzzle.topic!=='context' || rounds[1].puzzle.topic!==topic ||
           rounds.some(r=>r.count!==2))failures.push(['boss',k,rounds]);
     }
+    const cumulative=JSON.parse(JSON.stringify(p));
+    for(const w of ['hat','mat'])E.record(cumulative,'word','word:first',w,true);
+    const mixed=T.rescue(cumulative,1);
+    if(!mixed.some(r=>r.game==='word')||mixed.reduce((n,r)=>n+r.count,0)!==4)
+      failures.push('cumulative reading round');
+    cumulative.levels={reading:'off'};
+    if(T.rescue(cumulative,1).some(r=>r.game==='word'))failures.push('reading disabled');
     const copy=JSON.parse(JSON.stringify(p));
     for(let n=0;n<4;n++)E.record(copy,'puzzle','trail:context','word'+n,true,{level:1});
     if(T.rescue(copy,1)[0].count!==1)failures.push('short review');

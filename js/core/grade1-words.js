@@ -449,6 +449,23 @@
       }
       return matches.find(id=>id!==lastStory[L]) ?? matches[0] ?? fresh[0];
     }
+    // A familiar word can ease the transition into an unseen passage.
+    // Keep the selected reading level, review order and comprehension score.
+    if(!checking && p && !p.guest && p.levels?.reading!=='off' && A.Ladder?.on(p)){
+      const E=A.PracticeEvidence;
+      const rows=E.recent(p).slice(-12);
+      const after=rows.findLastIndex(r=>readingRow(r,L));
+      const wins=new Set(rows.slice(after+1).filter(r=>r.ok && !r.help && r.link!=null &&
+        ['word','hoops','bubble'].includes(r.game) && ['Read','Spell','Letter'].includes(r.topic)).map(r=>r.link));
+      if(wins.size){
+        for(const id of fresh.slice(0,10)){
+          const [text,,answer]=G.RC[L][id];
+          const answerWords=String(answer).toLowerCase().match(/[a-z]+/g)||[];
+          const words=text.toLowerCase().match(/[a-z]+/g)||[];
+          if(words.some(w=>w.length>=3 && !answerWords.includes(w) && wins.has(E.wordFingerprint(w))))return id;
+        }
+      }
+    }
     return fresh[0];
   };
   // One deck per level for this play session. No new saved player data.
