@@ -552,3 +552,8 @@ assert.ok(focus.matches('lace') && !focus.matches('page') && !focus.matches('cit
 assert.deepEqual(K.chunks('city',11,'coty'),[]);
 assert.equal(K.spellingCue('city','sity',11),'C sounds like S');
 console.log('Upper spelling evidence, coaching and later-day retention passed');
+const disabled={levels:{reading:'off'}};
+day='2026-12-28';
+attempt(disabled,'sea');
+day='2026-12-29';
+assert.ok(!attempt(disabled,'brake').retention);
