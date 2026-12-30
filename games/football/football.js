@@ -802,7 +802,7 @@
     clearTimers();
     var castIds = [G.throwerId].concat(G.receiverIds);
     var castImgs = castIds.map(function (id) {
-      return '<img src="' + friendUrl(id, 'cheering') + '" alt="' + A.esc(F.friendName(id)) + '" draggable="false">';
+      return '<img src="' + friendUrl(id, A.Blobs.moment(id, 'win', 'cheering')) + '" alt="' + A.esc(F.friendName(id)) + '" draggable="false">';
     }).join('');
 
     var ov = document.createElement('div');

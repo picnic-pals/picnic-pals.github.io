@@ -214,6 +214,10 @@
       var f = { b: b, el: el, x: p0.x + (Math.random() * 30 - 15), y: p0.y, tx: 0, ty: 0, st: 'idle', until: Date.now() + 600 + Math.random() * 2400, dir: 1, seat: null, expr: 'idle', bio: F.BIO[b] || { speed: 1, napP: .1, likes: [] } };
       el.addEventListener('click', function (e) { e.stopPropagation(); if (D.on || Date.now() < gestureUntil) return; tapFriend(f, e); });
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tapFriend(f, null); } });
+      if (b === P.blob && B.moment(b, 'greet', 'idle') === 'waving') {
+        f.st = 'react'; f.until = Date.now() + 2500;
+        B.express(el.querySelector('svg.blob'), 'greet', 'idle'); f.expr = 'waving';
+      }
       $('#friendsL').appendChild(el); FR.push(f); placeFriend(f);
     });
   }
@@ -802,7 +806,7 @@
     return new Promise(function (resolve) {
       var old = $('#rdemo'); if (old) old.remove();
       var ov = A.el('<div class="overlay on rdemo roomintro" id="rdemo" role="dialog" aria-modal="true" aria-label="How to play"><div class="card"><h2>' + A.esc(P.name) + "'s Picnic Spot</h2>" +
-        '<div class="dstage" aria-hidden="true"><img class="dbg" src="' + BG + '" alt="" draggable="false"><div class="dpal">' + B.forProfile(P, { expr: 'happy' }) + '</div>' +
+        '<div class="dstage" aria-hidden="true"><img class="dbg" src="' + BG + '" alt="" draggable="false"><div class="dpal">' + B.forProfile(P, { expr: B.moment(P.blob, 'greet', 'happy') }) + '</div>' +
         '<div class="dtray"><span class="dchip c1">' + ART.svg('plant_tall', 'thumb') + '</span><span class="dchip">' + ART.svg('beanbag_pink', 'thumb') + '</span><span class="dchip">' + ART.svg('lamp_star', 'thumb') + '</span></div>' +
         '<div class="ditem">' + ART.svg('plant_tall', 'thumb') + '</div><div class="dhand"><img src="../../art/icons/chrome/tap_cue.png" alt="" draggable="false"></div></div>' +
         '<p class="dsay"><span class="s1">Tap to pick</span><span class="s2">Drag it where you want!</span></p>' +
