@@ -23,10 +23,23 @@
     _set: function (id, ms) { var d = load(), k = kid(d, id); k.ms = ms; if (k.brk > ms) k.brk = 0; store(d); },   // tests
     showing: function () { return !!document.querySelector('#ptStop, #ptBreak'); }
   };
+  // Picnic Pass uses the performance timeline minus time spent on the
+  // rotation card. Keep the last active sample through any paused ticks.
+  var lastPass = performance.now();
+  document.addEventListener('visibilitychange', function () {
+    if (A.PassTime) lastPass = A.PassTime.now();
+  });
   function tick() {
-    var p = A.Store && A.Store.active && A.Store.active(); if (!p || document.hidden) return;
-    if (A.PassTime && A.PassTime.paused()) return;
-    var d = load(), k = kid(d, p.id); k.ms += TICK; store(d);
+    var p = A.Store && A.Store.active && A.Store.active();
+    var elapsed = TICK;
+    if (A.PassTime) {
+      var now = A.PassTime.now();
+      if (p && !document.hidden && A.PassTime.paused()) return;
+      elapsed = Math.max(0, Math.round(now) - Math.round(lastPass));
+      lastPass = now;
+    }
+    if (!p || document.hidden || !elapsed) return;
+    var d = load(), k = kid(d, p.id); k.ms += elapsed; store(d);
   }
   setInterval(tick, TICK);
 

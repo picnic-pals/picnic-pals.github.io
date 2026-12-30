@@ -140,12 +140,19 @@ const ages = [2, 4, 5, 6, 7, 8, 9];
     const built = [];
     const tracks = ['pk', 'g1', 'g2', 'g3'];
     for (const track of tracks) {
-      for (let seq = 0; seq < 24; seq++) {
-        const q = A.Football.nextQuestion({ age: track === 'pk' ? 4 : track === 'g1' ? 6 : track === 'g2' ? 7 : 9 }, { track, qSeq: seq });
+      const player = { guest: true, games: {} };
+      const positions = new Set();
+      for (let seq = 0; seq < 80; seq++) {
+        const q = A.Football.nextQuestion(player, { track, qSeq: seq });
         if (!q || !q.choices || q.choices.length < 2) continue;
         const shown = show(q);
+        if (q.sentenceTrack && shown) {
+          positions.add(q.nextSentence);
+          A.Football.recordAnswer(player, true, q);
+        }
         if (shown) built.push(Object.assign({ track, seq, kind: q.kind }, shown));
       }
+      if (positions.size !== 40) throw Error(track + ' rendered ' + positions.size + ' sentence positions');
     }
     return { cards, built, seenSkills, bands };
   }, { phonics, math, ages });

@@ -5,6 +5,35 @@ const http = require('http');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
+// Simulate a pause across a tick and a shorter pause between ticks.
+// The active clock stops on the rotation card, including while the
+// parent tracker is waiting for its next five-second sample.
+function checkPlayTime() {
+  let tick, active = 0, paused = false;
+  const Arcade = { today: () => 'test', Store: { active: () => ({ id: 'test' }) } };
+  const storage = new Map();
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root, 'js/core/playtime.js'), 'utf8'), {
+    window: { Arcade }, performance: { now: () => active },
+    document: { hidden: false, addEventListener() {} },
+    localStorage: { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) },
+    setInterval(fn, ms) { assert.equal(ms, 5000); tick = fn; }
+  });
+  Arcade.PassTime = { now: () => active, paused: () => paused };
+  active = 1350;
+  paused = true;
+  tick();
+  tick();
+  assert.equal(storage.size, 0, 'no writes while waiting for rotation');
+  paused = false;
+  active += 1350;
+  tick();
+  assert.equal(Arcade.PlayTime.used('test'), 2700, 'retain active time on both sides of rotation');
+  active += 800;
+  tick();
+  assert.equal(Arcade.PlayTime.used('test'), 3500, 'exclude a pause between samples');
+}
+checkPlayTime();
+
 const games = {
   tiny: { selector: '.ttile', age: 4 },
   flashcards: { selector: '.fc-ans', age: 6 },
