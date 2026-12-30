@@ -482,7 +482,7 @@
       if (initialPose === 'waving' || initialPose === 'nervous') setTimeout(function () {
         if (G.order !== greetingOrder || G.phase !== 'order' || pose !== initialPose) return;
         pose = 'front';
-        var im = $('#pkCard .pk-avatar img');
+        var im = $('#pkCard .pk-avatar > img');
         if (im) im.src = friendImg(G.order.friend, pose);
       }, 2000);
     }

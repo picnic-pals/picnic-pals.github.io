@@ -254,7 +254,7 @@
     say(['bp_storm_ask']);
     var oldEnough = P.age != null && P.age >= 6 && !(A.toddler && A.toddler(P));
     if (oldEnough) friendPose(moment(HOST, 'timed', 'front'));
-    return UI.confirm({ title: 'Bubble storm!', sub: 'Want to pop as many as you can, super fast? No stress: it is just a bonus.', yes: "Let's pop! 🌪️", no: 'No thanks', cls: 'rushask', art: '<div class="rushart">' + (oldEnough && moment(HOST, 'timed', 'front') === 'nervous' ? '<img class="storm-pal" src="' + img(HOST, 'nervous') + '" alt="" draggable="false" style="width:88px;height:88px;object-fit:contain;vertical-align:middle">' : '') + '🌪️🫧</div>' }).then(function (yes) {
+    return UI.confirm({ title: 'Bubble storm!', sub: 'Want to pop as many as you can, super fast? No stress: it is just a bonus.', yes: "Let's pop! 🌪️", no: 'No thanks', cls: 'rushask', art: '<div class="rushart">' + (oldEnough && moment(HOST, 'timed', 'front') === 'nervous' ? '<img class="storm-pal" src="' + img(HOST, 'nervous') + '" alt="" draggable="false" style="display:block;margin:0 auto;width:120px;height:120px;object-fit:contain">' : '🌪️🫧') + '</div>' }).then(function (yes) {
       if (!yes) return endRound();
       G.res.stormTried = true; G.storm = { on: true, n: 0, left: 15000 }; G.t = B.makeTarget(P, G.R); G.t.need = 99; showTarget(); say(['bp_storm_go'].concat(G.t.say));
       var bar = $('#stormBar'); bar.classList.add('on'); var i = bar.querySelector('i'); i.style.transition = 'none'; i.style.width = '100%'; void i.offsetWidth; i.style.transition = 'width 15s linear'; i.style.width = '0%';
