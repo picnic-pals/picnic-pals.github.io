@@ -57,3 +57,11 @@ Within an eligible slot, a miss or a model in another game can bring forward an 
 Addition, subtraction and missing addends distinguish number range and crossing a ten. Composing a teen number from ten and ones stays separate. Multiplication uses a shared times table, with multiplication by one treated separately. The Grade 3 fact-family deck contributes product questions only. It keeps its own order and assessment rules. Built-in Picnic Pass cards from Grades 1–3 contribute arithmetic practice without a second curriculum score or a reaction-time measurement.
 
 The family summary needs two different independent examples of a compatible strategy before reporting use in another game or on a later day. Earlier saves without strategy tags still support exact-item rotation. Guided answers, retries and previously modeled facts cannot establish the new evidence.
+
+### Later checks after a missed comparison or reading question
+
+Story uses the existing 14-day window of first attempts. A miss schedules a check on the next visit at least one calendar day later. Independent checks move the next interval to two days, then four. A late visit shifts the next interval forward. A new miss restarts the interval. No extra level, tap, or game switch is required.
+
+Within that window, same-day recovery cannot open two-step comparison problems or move a reader out of the first passage bank for the first time. An independent later check clears that particular hold. All ordinary readiness checks still apply. A comparison needs new numbers and a different scene when both records contain fingerprints. Old records use the item key. A reading check needs another passage at the same level with the same question type and a different answer. A retry, narrated reading answer, or same-day replay of a supported example cannot serve as that check.
+
+The oldest eligible review comes first. At equal due dates a task from another game is preferred when the destination is known. A due attempt uses the scheduled slot even when it needs help. Ordinary questions can still provide independent evidence. Family notes describe the most recent unresolved miss or later check for the displayed task. They do not confer mastery. Review state is derived from each profile's existing bounded history and expires with it.

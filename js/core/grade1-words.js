@@ -412,12 +412,15 @@
     return x.skill==='word:story'+L || (x.skill==='comprehension' &&
       String(x.level).split('/')[0]===String(L) && Number.isInteger(x.sequence));
   }
-  G.readingReview=function(p,L){
+  G.readingChecks=function(p,L,game){
+    return A.PracticeEvidence.reviewState(p,'reading',x=>readingRow(x,L) && G.readingSkill(L,x.sequence),game,L);
+  };
+  G.readingReview=function(p,L,game){
     if(!p || p.guest || !A.Ladder?.on(p) || p.levels?.reading==='off' || !A.PracticeEvidence)return;
     const E=A.PracticeEvidence;
     const last=E.recent(p).findLast(x=>readingRow(x,L));
     if(last && last.day===A.today() && !last.ok && G.readingSkill(L,last.sequence))return last;
-    return E.spacedReview(p,'reading',x=>readingRow(x,L) && G.readingSkill(L,x.sequence));
+    return G.readingChecks(p,L,game).due;
   };
   G.sameReadingTask=function(L,id,previous){
     const skill=G.readingSkill(L,id);
@@ -429,7 +432,7 @@
   }
   G.nextStory=function(p,L){
     const pool=G.storyDeck(L), past=recentStories(p,L);
-    const review=G.readingReview(p,L), last=past.at(-1), prior=past.at(-2);
+    const review=G.readingReview(p,L,'word'), last=past.at(-1), prior=past.at(-2);
     // Resume the normal route after a focused example, even if that check
     // was difficult too. Do not chain a run of the same question type.
     const checking=prior?.ok===false && G.sameReadingTask(L,last.sequence,prior.sequence);
