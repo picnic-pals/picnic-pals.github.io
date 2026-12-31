@@ -260,6 +260,29 @@ async function setup(page, age, skill) {
       await ctx.close();
     }
 
+
+    // ---- Bubble Pop: read-aloud button about 46 px, question card and bubbles on screen ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(url);
+      await setup(p, 6);
+      await p.goto(url + 'games/bubble/index.html');
+      await p.waitForTimeout(1800);
+      const tag = 'bubble ' + w + 'x' + h;
+      const sp = await p.evaluate(() => Math.round(document.getElementById('sayBtn').getBoundingClientRect().width));
+      if (sp < 42 || sp > 50) problems.push(tag + ': speaker is ' + sp + ' px');
+      const found = await p.evaluate(audit, { question: '#target', choices: '#noSuchChoice', controls: '#homeBtn, #sayBtn, #howtoBtn' });
+      for (const f of found) problems.push(tag + ': ' + f);
+      const scroll = await p.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1);
+      if (scroll) problems.push(tag + ': page scrolls');
+      for (const e of errors) problems.push(tag + ': page error ' + e);
+      await ctx.close();
+    }
+
   } finally {
     await browser.close();
   }

@@ -194,3 +194,14 @@ html.stage-on body.b2-on #bubble .target.b2-storm .ask { white-space: normal; ma
 /* storm offer art: keep both drawn icons inside the art box on small screens */
 .rushart { display: flex; align-items: center; justify-content: center; }
 .rushart .b2-ico { width: 44%; height: auto; max-width: 76px; margin: 0 2%; }
+
+/* KG-94: read-aloud button about 46 screen px (it was up to 98 px on iPad), centred in its old spot beside the gear. */
+html.stage-on #bubble .sayagain {
+  width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: calc(46px / var(--stage-scale, 1)) !important; min-height: calc(46px / var(--stage-scale, 1)) !important;
+}
+html.stage-on #bubble .sayagain { border-width: min(3px, calc(2.5px / var(--stage-scale, 1))); }
+html.stage-on #bubble .sayagain::before { width: 56%; height: 56%; }
+html.stage-on #bubble .sayagain img { width: 56%; height: 56%; object-fit: contain; }
+html.stage-on #bubble .sayagain { top: calc(8px + (60px - 46px / var(--stage-scale, 1)) / 2) !important; }
+html.stage-on[data-stage="landscape"] #bubble .sayagain { top: calc(8px + (var(--tap-big, 60px) - 46px / var(--stage-scale, 1)) / 2) !important; }
