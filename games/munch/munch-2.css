@@ -717,3 +717,176 @@ html.munch2 body.munch2.two #game#game #board .actor.p1 .holder, html.munch2 bod
   top: 40% !important; height: 44% !important;
 }
 html.munch2 body.munch2.two #game#game #hearts .sc { margin: 0 5px; }
+
+/* Fit-on-screen polish: speaker 44-48px, question card sized to text, straight highlights,
+   readable landscape phone equations/explanations, and non-overlapping coaching hints. */
+html body #game .hl,
+html body.munch2 .hl {
+  transform: none !important;
+}
+
+/* Speaker button: ~46px rendered on screen across phone portrait, iPad, and desktop; compact on short landscape phones. */
+html body.munch2 #game#game #speakBtn,
+html.munch2 body.munch2.m2-portrait #game#game #speakBtn,
+html.munch2 body.munch2.m2-short #game#game #speakBtn {
+  width: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
+  height: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
+  min-width: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
+  min-height: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
+  padding: 0 !important;
+}
+html body.munch2 #game#game #speakBtn svg {
+  width: 58% !important;
+  height: 58% !important;
+}
+
+/* Question card sized to its text (except two-player which uses a 2-column grid). */
+html body.munch2:not(.two) #game#game #rule {
+  width: fit-content !important;
+  max-width: 100% !important;
+  justify-self: center !important;
+  min-height: 52px !important;
+  padding: 5px 8px 5px 16px !important;
+}
+html body.munch2:not(.two) #game#game #ruleTxt {
+  flex: 0 1 auto !important;
+}
+html.munch2 body.munch2.m2-portrait:not(.two) #game#game #rule {
+  min-height: 48px !important;
+  padding: 5px 8px 5px 14px !important;
+}
+
+/* Keep step hints (like ten-frames) compact and side-by-side so they don't crush the board. */
+html body.munch2 #game#game #ruleTxt .hint.st {
+  display: block !important;
+  margin-top: 3px !important;
+}
+html body.munch2 #game#game #ruleTxt .hint.st .st-hint {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px 10px !important;
+}
+html body.munch2 #game#game #ruleTxt .hint.st .st-rows {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html body.munch2 #game#game #ruleTxt .hint.st .st-f {
+  display: inline-grid !important;
+  margin: 0 !important;
+}
+html.munch2 body.munch2.m2-short #game#game #ruleTxt .hint.st,
+html.munch2 body.munch2.m2-short #game#game #ruleTxt .hint.st .st-hint {
+  font-size: 16px !important;
+  gap: 3px 8px !important;
+}
+
+/* Short landscape phones: tighten chrome so plates, equations, and explanations get maximum room. */
+html.munch2 body.munch2.m2-short #game#game.screen.on {
+  padding: 6px 14px !important;
+  gap: 4px 12px !important;
+  --m2-btn: 54px;
+}
+html.munch2 body.munch2.m2-short #game#game #rule {
+  min-height: 48px !important;
+  padding: 3px 8px 3px 14px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #ruleTxt {
+  font-size: 24px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #timer {
+  height: 28px !important;
+  max-height: 28px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #timerTxt {
+  font-size: 18px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #m2Combo {
+  height: 28px !important;
+  font-size: 18px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #m2Toggle {
+  font-size: 18px !important;
+}
+html.munch2 body.munch2.m2-short #game#game .bottom {
+  height: 60px !important;
+  min-height: 60px !important;
+  max-height: 60px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #munchBtn {
+  font-size: 28px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #bubble {
+  font-size: 21px !important;
+}
+html.munch2 body.munch2.m2-short #game#game #boardWrap {
+  padding: 2px !important;
+}
+
+/* Readable .why ("x plus y is z!") helper line on tried tiles, especially on short landscape phones. */
+html body.munch2 #game#game #board .cell .why {
+  font-size: max(13px, calc(var(--cs) * .16));
+  line-height: 1.12;
+  padding: 2px 4px;
+}
+html.munch2 body.munch2.m2-short #game#game #board .cell .why {
+  font-size: max(18px, calc(var(--cs) * .21));
+  line-height: 1.08;
+  padding: 2px 4px;
+}
+html body.munch2 #game#game #board .cell.here .st-eq {
+  line-height: 1.05 !important;
+}
+
+/* Dock the shared coaching hint bubble (.diag-hint) over the bottom speech-bubble bar so it never covers the board or question card. */
+html.munch2 body.munch2 .diag-hint {
+  position: fixed !important;
+  left: var(--m2-toast-x, 50%) !important;
+  top: var(--m2-toast-y, 92%) !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: var(--m2-toast-w, auto) !important;
+  max-width: var(--m2-toast-w, 94%) !important;
+  min-height: var(--m2-toast-h, auto) !important;
+  max-height: calc(var(--m2-toast-h, 76px) + 12px) !important;
+  box-sizing: border-box !important;
+  padding: 4px 12px !important;
+  border-radius: 18px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px 10px !important;
+  text-align: center !important;
+  overflow: hidden !important;
+  background: #fffdf3 !important;
+  animation: none !important;
+  z-index: 65 !important;
+}
+html.munch2 body.munch2 .diag-hint .dh-t {
+  display: inline-block !important;
+  font-size: 15px !important;
+  line-height: 1.15 !important;
+  margin: 0 !important;
+}
+html.munch2 body.munch2 .diag-hint .diag {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px 8px !important;
+  font-size: 14px !important;
+  line-height: 1.15 !important;
+}
+html.munch2 body.munch2 .diag-hint .diag p {
+  margin: 0 !important;
+}
+html.munch2 body.munch2.m2-short .diag-hint .dh-t {
+  font-size: 19px !important;
+}
+html.munch2 body.munch2.m2-short .diag-hint .diag {
+  font-size: 18px !important;
+}

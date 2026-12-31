@@ -132,13 +132,13 @@
     var portrait = isPortrait();
     var aspect = portrait ? 720 / 1280 : 1280 / 720;
     var short = body.classList.contains('m2-short');
-    var topFrac = portrait ? .267 : .264, botFrac = portrait ? .762 : .820;
+    var topFrac = portrait ? .267 : .264, botFrac = portrait ? .625 : .820;
     var coverH = Math.max(H, W / aspect);
-    var desiredH = (bh + (portrait ? 24 : 32)) / (botFrac - topFrac);
-    var zoomLimit = short ? 1.08 : portrait ? 1.16 : 1.12;
+    var desiredH = (bh + (portrait ? 16 : 32)) / (botFrac - topFrac);
+    var zoomLimit = short ? 1.08 : portrait ? 1.56 : 1.12;
     var ih = Math.max(coverH, Math.min(desiredH, coverH * zoomLimit));
     var iw = ih * aspect;
-    var centerFrac = portrait ? .51 : .532;
+    var centerFrac = portrait ? .535 : .532;
     var ix = bx + bw / 2 - iw * centerFrac;
     var iy = by + bh / 2 - ih * (topFrac + botFrac) / 2;
         ix = Math.min(0, Math.max(W - iw, ix));
@@ -156,6 +156,7 @@
       var scale = portrait ? Math.min(v.w / 400, v.h / 720) : Math.min(v.w / 1024, v.h / 640);
       root.style.setProperty('--m2-stage-w', (v.w / scale) + 'px');
       root.style.setProperty('--m2-stage-h', (v.h / scale) + 'px');
+      root.style.setProperty('--m2-scale', String(scale));
       body.classList.toggle('m2-tablet', portrait && v.w >= 600);
     }
     body.classList.toggle('m2-short', !portrait && v.h <= 500);
@@ -244,7 +245,7 @@
     var ratio = isPortrait() ? 1.18 : 1.45;
     if (o.little) ratio = 1.12;
     if (!isPortrait()) {
-      var share = body.classList.contains('m2-short') ? .60 : .72;
+      var share = body.classList.contains('m2-short') ? .70 : .74;
       avail = Math.min(avail, Math.floor((game.offsetWidth * share - o.gap * (o.cols - 1)) / o.cols));
     }
     return Math.max(Math.min(o.cw, Math.max(20, avail)), Math.min(avail, Math.round(o.cs * ratio)));
@@ -276,11 +277,12 @@
     });
     entries.forEach(function (e) {
       var here = e.c.classList.contains('here');
-      var side = Math.max(two ? 10 : 12, e.w * .10);
+      var tried = !!e.c.querySelector('.why');
+      var side = Math.max(two ? 12 : 16, e.w * (two || tried ? .14 : here ? .26 : .22));
       var availW = Math.max(8, e.w - side);
-      var availH = Math.max(8, here ? e.h * .32 : e.c.querySelector('.why') ? e.h * .43 : e.h * .65);
-      var max = Math.min(here ? 34 : 46, e.h * (here ? .28 : .43));
-      var size = Math.min(max, e.natural ? 30 * availW / e.natural : max, availH / 1.15);
+      var availH = Math.max(8, here ? e.h * .34 : tried ? e.h * .45 : e.h * .66);
+      var max = Math.min(here ? 38 : 48, e.h * (here ? .32 : .44));
+      var size = Math.min(max, e.natural ? 30 * availW / e.natural : max, availH / 1.12);
       size = Math.max(4, Math.floor(size * 2) / 2);
       e.eq.style.setProperty('--m2-eq', size + 'px');
       e.eq.style.width = '100%';
