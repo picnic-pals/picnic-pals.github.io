@@ -605,3 +605,14 @@ html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-k-op
   #srV5Rotate { background: #fef0cf; }
   #srV5Rotate img { width: 100%; height: auto; aspect-ratio: 864 / 1152; object-fit: contain; }
 }
+
+/* Reduced motion: no speed lines or dust in the still cutaway. */
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] #racers .sr-track:has(.sr-v4-cut.reduced) .sr-whoosh,
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] #racers .sr-track:has(.sr-v4-cut.reduced) .sr-ov-boost,
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut.reduced .sr-v4-dust {
+  display: none !important;
+}
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut.reduced .sr-v4-road,
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut.reduced .sr-v4-fore {
+  animation: none;
+}

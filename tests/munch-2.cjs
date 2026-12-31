@@ -202,9 +202,10 @@ async function progress(page) {
     const page = s.page;
     await expectedArt(page, false);
     assert.equal(await page.evaluate(() => document.body.classList.contains('munch2')), true);
-    assert.deepEqual([...new Set(s.art)], ['meadow-picnic-day.jpg'], 'Only the visible daytime artwork loads initially');
-    const translucent = await page.evaluate(() => getComputedStyle(document.querySelector('#board .cell:not(.here)')).backgroundImage);
-    assert(translucent.includes('rgba'), 'Tiles should be translucent');
+    const initialArt = ['meadow-picnic-day.jpg', 'munch_A_plate_blue.png', 'munch_A_plate_pink.png', 'munch_A_plate_yellow_selected.png'];
+    assert.deepEqual([...new Set(s.art)].sort(), initialArt.slice().sort(), 'Only the visible daytime artwork and picnic plates load initially');
+    const plates = await page.evaluate(() => [...document.querySelectorAll('#board > .cell:not(.here)')].map(c => getComputedStyle(c).backgroundImage));
+    assert(plates.length > 0 && plates.every(bg => /munch_A_plate_(blue|pink)\.png/.test(bg)), 'Tiles should use the locked picnic plates');
 
     for (const [w,h] of SIZES) {
       await page.setViewportSize({ width: w, height: h });

@@ -75,7 +75,6 @@ function startServer(){
    p.on('response',r=>{if(r.status()>=400)p.errors.push(r.status()+' '+r.url());});
    await p.addInitScript(()=>{
     window.__cuts=[];
-    const timers=new Map();
     const original=window.setTimeout;
     window.setTimeout=function(fn,ms,...args){
      if(typeof fn==='function'&&fn.name==='v4EndCut')window.__cutDelay=ms;
@@ -228,7 +227,6 @@ function startServer(){
 
    if(!reduced){
     // Every friend can drive; unknown garage parts use the documented fallbacks without saving them.
-    await p.evaluate(()=>{});
     const friends=await p.evaluate(async drivers=>{
      const bad=[];
      for(const d of drivers){
