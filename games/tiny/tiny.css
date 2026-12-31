@@ -162,3 +162,6 @@ body { background: url('../../art/tiny/tiny_C_background.jpg') center / cover no
   #tiny .tbar .dots i { width: 17px; height: 17px; flex: none; }
   #tiny .tbar .sayagain { margin-right: 0; }
 }
+
+/* fit-audit: read-aloud button about 46 screen px (it was 66-84 px). */
+#tiny .tbar .sayagain, #sayBtn { width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important; min-width: 0 !important; min-height: 0 !important; font-size: calc(24px / var(--stage-scale, 1)); }
