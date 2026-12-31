@@ -84,3 +84,8 @@ html.stage-on[data-stage="landscape"] .ff-table:not(.ff-table-starlight) .ff-mat
 /* fit-audit: read-aloud button about 46 px on screen. */
 html.stage-on #foodfight .ff-header #ffSpeak { width: calc(46px / var(--stage-scale, 1)); height: calc(46px / var(--stage-scale, 1)); min-width: 0; min-height: 0; }
 html.stage-on #foodfight .ff-header #ffSpeak svg { width: 60%; height: 60%; }
+
+/* fit-audit kg94g: on landscape the enlarged placemat art painted over Sunny's name tag; keep the player rows above it. */
+html.stage-on[data-stage="landscape"] .ff-friend-row { z-index: 3; }
+/* fit-audit kg94g: the cards' corner fruit badges reached up into the player avatars; start the cards a little lower. */
+html.stage-on[data-stage="landscape"] .ff-table:not(.ff-table-starlight) .ff-mat { padding-top: 30px; box-sizing: border-box; }
