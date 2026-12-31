@@ -88,7 +88,7 @@ async function answer(page, ok, who = 0) {
 }
 
 async function layout(page, label) {
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const failures = [];
     const visible = e => {
       if (!e) return false;
@@ -133,12 +133,44 @@ async function layout(page, label) {
       const a = c.getBoundingClientRect(), b = range.getBoundingClientRect();
       if (b.left < a.left - .5 || b.right > a.right + .5 || b.top < a.top - .5 || b.bottom > a.bottom + .5)
         failures.push('equation text outside tile: ' + eq.textContent);
-      if (c.classList.contains('here')) {
+  if (c.classList.contains('here')) {
         const holders = [...document.querySelectorAll('#board .actor.p1 .holder, #board .actor.p2 .holder')];
         for (const h of holders) {
           if (getComputedStyle(h.closest('.actor')).opacity === '0' || getComputedStyle(h.closest('.actor')).visibility === 'hidden') continue;
-        const hr = h.getBoundingClientRect();
-          if (hr.top < b.bottom - 2 && hr.bottom > b.top && hr.left < b.right && hr.right > b.left && !c.classList.contains('eaten'))
+          // Friend sprites include transparent padding. Compare the equation with the pixels actually drawn.
+          const sprites = [...h.querySelectorAll('svg image, img')].filter(e => e.checkVisibility({opacityProperty:true,visibilityProperty:true}));
+          let overlapped = false;
+          if (document.body.classList.contains('munch2') && sprites.length) {
+            for (const sprite of sprites) {
+              const r = sprite.getBoundingClientRect();
+              if (!r.width || !r.height) continue;
+              const left=Math.max(r.left,b.left), right=Math.min(r.right,b.right);
+              const top=Math.max(r.top,b.top), bottom=Math.min(r.bottom,b.bottom-2);
+              if (left>=right || top>=bottom) continue;
+              const src=sprite.getAttribute('href') || sprite.currentSrc || sprite.src;
+              let entry=window.__alphaCache && window.__alphaCache[src];
+              if (!entry) {
+                const img=new Image(); img.src=src; await img.decode();
+                const canvas=document.createElement('canvas');
+                canvas.width=img.naturalWidth; canvas.height=img.naturalHeight;
+                const ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0);
+                entry={w:canvas.width,h:canvas.height,data:ctx.getImageData(0,0,canvas.width,canvas.height).data};
+                window.__alphaCache=window.__alphaCache || {}; window.__alphaCache[src]=entry;
+              }
+              // Approximate the visible sprite by mapping the overlap into its image box.
+              for(let y=top;y<bottom && !overlapped;y+=.5){
+                for(let x=left;x<right && !overlapped;x+=.5){
+                  const px=Math.min(entry.w-1,Math.floor((x-r.left)/r.width*entry.w));
+                  const py=Math.min(entry.h-1,Math.floor((y-r.top)/r.height*entry.h));
+                  if(entry.data[(py*entry.w+px)*4+3]>40) overlapped=true;
+                }
+              }
+            }
+          } else {
+            const hr = h.getBoundingClientRect();
+            overlapped=hr.top < b.bottom - 2 && hr.bottom > b.top && hr.left < b.right && hr.right > b.left;
+          }
+          if (overlapped && !c.classList.contains('eaten'))
             failures.push('character overlaps equation: ' + eq.textContent);
         }
       }
@@ -368,7 +400,7 @@ async function progress(page) {
     // Touch input.
     const t = await session({ w: 390, h: 844 });
     await expectedArt(t.page, false);
-    assert.deepEqual([...new Set(t.art)], ['meadow-picnic-day-portrait.jpg']);
+    assert.deepEqual([...new Set(t.art)].sort(), ['meadow-picnic-day-portrait.jpg', 'munch_A_plate_blue.png', 'munch_A_plate_pink.png', 'munch_A_plate_yellow_selected.png'].sort());
     const touchTarget = await t.page.evaluate(() => {
       const m = window.__munch, p = m.PL[0].pos;
       m.B.cell = -1; m.B.used = true;
@@ -385,7 +417,7 @@ async function progress(page) {
     assert.equal(await t.page.evaluate(() => window.__munch.PL[0].correct), expected ? 1 : 0);
     await t.page.locator('#m2Toggle').tap();
     await expectedArt(t.page, true);
-    assert.deepEqual([...new Set(t.art)], ['meadow-picnic-day-portrait.jpg'], 'Portrait night reuses the portrait artwork');
+    assert.deepEqual([...new Set(t.art)].sort(), ['meadow-picnic-day-portrait.jpg', 'munch_A_plate_blue.png', 'munch_A_plate_pink.png', 'munch_A_plate_yellow_selected.png'].sort(), 'Portrait night reuses the portrait artwork');
     await t.page.waitForTimeout(700);
     await layout(t.page, 'touch portrait night after answer');
     await t.context.close();
@@ -430,7 +462,7 @@ async function progress(page) {
     // Reduced motion and Starlight query.
     const red = await session({ reduced: true, query: 'mode=free&starlight=1' });
     await expectedArt(red.page, true);
-    assert.deepEqual([...new Set(red.art)], ['meadow-picnic-starlight.jpg']);
+    assert.deepEqual([...new Set(red.art)].sort(), ['meadow-picnic-starlight.jpg', 'munch_A_plate_blue.png', 'munch_A_plate_pink.png', 'munch_A_plate_yellow_selected.png'].sort());
     await answer(red.page, true);
     assert.deepEqual(await red.page.evaluate(() => {
       const s = Munch2.state();

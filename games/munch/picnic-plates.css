@@ -53,12 +53,6 @@ html body.munch2 #game#game #board > .cell:not(.own):not(.tried):not(.eaten) .st
   text-shadow: 0 0 2px #fffaf0, 0 0 3px #fffaf0, 0 1px 0 #fffaf0 !important;
 }
 
-/* Move the current equation off the upper rim while keeping its size. */
-html body.munch2 #game#game #board > .cell.here:not(.own):not(.tried):not(.eaten):has(.st-eq):not(:has(.why)) > .lbl {
-  top: 11% !important;
-  bottom: auto !important;
-  height: 35% !important;
-}
 /* Shape the hint glow like the plate underneath it. */
 html body.munch2 #game#game #board > .cell.nudge:not(.own):not(.tried):not(.eaten) {
   border-radius: 50% !important;
