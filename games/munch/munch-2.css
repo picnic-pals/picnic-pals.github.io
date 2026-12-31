@@ -896,3 +896,40 @@ html.munch2 body.munch2.m2-short .diag-hint .diag {
 @media (max-width: 599px) {
   html.munch2 body.munch2.two.m2-portrait #game#game #boardWrap { padding-bottom: 120px !important; }
 }
+
+/* fit-audit kg94g: sideways phones, home, Day and ... buttons about 44 px on screen (were 30-33 px). */
+html.munch2 body.munch2.m2-short #game#game.screen.on { --m2-btn: calc(44px / var(--m2-scale, 1)); }
+
+/* fit-audit kg94g: two-player setup on upright screens. The guest cards kept their tall size inside a
+   short tile area and spilled over the title, High scores and the player cards. Lay them out in a row
+   of compact cards so everything stacks without overlap. */
+html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mtiles { flex: 0 0 auto; align-content: flex-start; gap: 8px; padding-top: 4px; }
+html.stage-on[data-stage="portrait"] #menu .mtile.guest { width: 31%; max-width: 200px; min-height: 0; padding: 6px 4px 7px; }
+html.stage-on[data-stage="portrait"] #menu .mtile.guest .ma { max-height: 64px; }
+html.stage-on[data-stage="portrait"] #menu .mtile.guest .ma svg, html.stage-on[data-stage="portrait"] #menu .mtile.guest .ma img { max-height: 64px; width: auto; }
+html.stage-on[data-stage="portrait"] #menu .mtile.guest .mt { font-size: 17px; }
+html.stage-on[data-stage="portrait"] #menu .mtile.guest .ms { font-size: 12px; }
+html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mtile.backt { width: 40%; min-height: 44px; }
+html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mmore { margin-top: 8px; }
+/* fit-audit kg94g: upright phone, the Player 2 card ran off the bottom; tighten the setup spacing. */
+@media (max-width: 599px) {
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) { padding-bottom: 8px; gap: 2px; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mhead { height: auto; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mtile.guest .ma,
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mtile.guest .ma svg,
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mtile.guest .ma img { max-height: 48px; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .mmore { margin-top: 4px; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) #menuScores { min-height: 46px; height: 46px; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .padseats { margin-top: 4px; gap: 6px; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .padseats .seat { padding: 4px 14px; }
+}
+
+/* fit-audit kg94g: upright iPad, the Player 2 card ran off the bottom of the two-player setup. Put the two
+   player cards side by side, with Swap under them, so the setup fits without overlap. */
+@media (min-width: 600px) {
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .padseats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .padseats .seat { min-width: 0; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .padseats .seat.s1 { grid-column: 1; grid-row: 1; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .padseats .seat.s2 { grid-column: 2; grid-row: 1; }
+  html.stage-on[data-stage="portrait"] #menu:has(.mtile.guest) .padseats .swap { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+}

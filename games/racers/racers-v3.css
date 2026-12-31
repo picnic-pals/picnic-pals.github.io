@@ -629,3 +629,12 @@ html.stage-on[data-stage="landscape"][data-racers-v3] body:not(.sr-two) #racers:
 html.stage-on[data-stage="landscape"][data-racers-v3] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard #srCardSpeak svg {
   width: 62% !important; height: 62% !important;
 }
+
+/* fit-audit kg94g: top-bar read-aloud button about 46 px on screen (was 113x90 on desktop, 52x40 on sideways phones). */
+html.stage-on #racers .sr-header #srSpeak {
+  width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: calc(46px / var(--stage-scale, 1)) !important; min-height: calc(46px / var(--stage-scale, 1)) !important;
+  max-width: calc(46px / var(--stage-scale, 1)); max-height: calc(46px / var(--stage-scale, 1));
+  padding: 0 !important; align-self: center;
+}
+html.stage-on #racers .sr-header #srSpeak .pp-icon, html.stage-on #racers .sr-header #srSpeak .pp-emoji, html.stage-on #racers .sr-header #srSpeak svg { width: 58%; height: 58%; }
