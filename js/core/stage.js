@@ -18,7 +18,7 @@
     if (vp.w <= vp.h) {
       /* fit-audit: Snack Slugger on an upright tablet (wider than the 400x720 design) grows the portrait stage sideways
          to the screen's shape, so the game fills the iPad width instead of sitting in a narrow column between side bands. */
-      if (document.documentElement.getAttribute('data-page-title') === 'baseball' && vp.w / vp.h > PORTRAIT.w / PORTRAIT.h + 0.01) {
+      if (/^(baseball|fixit)$/.test(document.documentElement.getAttribute('data-page-title') || '') && vp.w / vp.h > PORTRAIT.w / PORTRAIT.h + 0.01) {
         var tpw = Math.min(600, Math.max(540, Math.round(PORTRAIT.h * vp.w / vp.h))); /* at least 540 so the 2-player partner cards fit in one row */
         if (tpw > PORTRAIT.w) return { w: tpw, h: PORTRAIT.h, portrait: true };
       }

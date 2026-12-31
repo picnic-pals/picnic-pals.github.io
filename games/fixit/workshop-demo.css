@@ -416,3 +416,11 @@ html[data-stage="landscape"] .ws-choice { font-size: max(15px, calc(16px / var(-
 .ws-msg { font-size: max(13px, calc(14px / var(--stage-scale, 1))); }
 .ws-btn, .ws-hint-btn { min-height: calc(44px / var(--stage-scale, 1)); font-size: max(14px, calc(15px / var(--stage-scale, 1))); }
 #wsEntry { min-height: calc(44px / var(--stage-scale, 1)); }
+
+/* KG-94: portrait. The Workshop 2.0 button sat centred over the broken object kids tap.
+   Move it into the empty right end of the top bar, beside the birdhouse meter. */
+html[data-stage="portrait"] #wsEntry {
+  left: auto; right: 8px; transform: none; bottom: auto; top: 4px;
+  height: var(--tap, 60px); padding: 4px 12px; font-size: 15px;
+}
+html[data-stage="portrait"] #wsEntry:active { transform: translateY(2px); }
