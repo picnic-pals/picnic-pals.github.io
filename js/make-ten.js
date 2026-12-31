@@ -887,7 +887,9 @@
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
       const context=topic==='context';
       const q=context?A.WordTrails.next(p,level):A.TrailCoach.nextCard(deck,
-        E.trailHistory(p).filter(x=>x.skill===key&&x.level===level));
+        E.trailHistory(p).filter(x=>x.skill===key&&x.level===level),
+        !guide && E.skillChecks(p,key+':'+level).due,
+        !guide && topic==='geometry' && A.Domains.automatic(p,'math') && A.Domains.floor(p)>=3);
       const index=q.index;
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');

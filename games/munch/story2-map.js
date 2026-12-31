@@ -415,7 +415,7 @@
       root.append(card);
       let chosen;
       for(const path of paths){
-        const btn=A.el('<button type="button"><img alt="" src="'+img(['vocab','context'].includes(path.puzzle.topic)?'strawberry':'blueberry','happy')+'"><span><b>'+path.name+'</b>'+path.task+'</span><strong>'+(path.done?'Replay':'Play')+'</strong></button>');
+        const btn=A.el('<button type="button"><img alt="" src="'+img(['vocab','context'].includes(path.puzzle.topic)?'strawberry':'blueberry','happy')+'"><span><b>'+path.name+'</b>'+(path.due?'Try a new clue. ':'')+path.task+'</span><strong>'+(path.done?'Replay':'Play')+'</strong></button>');
         btn.onclick=()=>{chosen=path;card.close();};
         card.append(btn);
       }

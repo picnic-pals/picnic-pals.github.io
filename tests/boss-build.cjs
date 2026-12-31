@@ -63,7 +63,13 @@ const assert=require('node:assert/strict');
       const A=Arcade,p=A.Store.active(),topic='geometry';
       const prev=A.PracticeEvidence.trailHistory(p).findLast(x=>x.skill==='trail:geometry'&&x.level===level);
       A.storyMath({boss:true,world,puzzle:{topic,level},count:1,answer(){},close(){}});
-      return {answer:A.TrailCards[topic+level][(prev?.sequence??-1)+1].answer,before:p.learn.practice.length};
+      const deck=A.TrailCards[topic+level];
+      const applied=A.Domains.automatic(p,'math') && A.Domains.floor(p)>=3;
+      const index=prev ? deck[prev.sequence].nextIndex : applied ? ({1:12,2:10}[level]??0) : 0;
+      const card=deck[index];
+      if(!document.querySelector('#makeTen .compareStory').textContent.includes(card.text))
+        throw Error('Unexpected '+world+' geometry prompt for grade '+level+' expected '+index);
+      return {answer:card.answer,before:p.learn.practice.length};
     },[world,level]);
     for(const [width,height] of [[320,568],[844,390]]){
       await page.setViewportSize({width,height});

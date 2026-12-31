@@ -44,6 +44,9 @@ const assert=require('node:assert/strict');
       if(rounds.length!==2 || rounds[0].puzzle.topic!=='context' || rounds[1].puzzle.topic!==topic ||
           rounds.some(r=>r.count!==2))failures.push(['boss',k,rounds]);
     }
+    const listener=JSON.parse(JSON.stringify(p));
+    for(const id of [1,2])E.record(listener,'word','word:story0',id,true,{listened:true,sequence:id});
+    if(T.rescue(listener,1).some(r=>r.game==='word'))failures.push('narration counted as reading');
     const cumulative=JSON.parse(JSON.stringify(p));
     for(const w of ['hat','mat'])E.record(cumulative,'word','word:first',w,true);
     const mixed=T.rescue(cumulative,1);

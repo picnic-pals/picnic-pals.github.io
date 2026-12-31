@@ -13,15 +13,19 @@ function voice(id){
 }
 for(const [key,deck] of Object.entries(A.TrailCards)){
   const rows=[],seen=new Set();
+  const tasks=deck.map(q=>JSON.stringify([q.text,q.model,q.answer]));
+  assert.equal(new Set(tasks).size,deck.length,key+' has duplicate tasks');
   if(/^reason[12]$/.test(key))continue;
   const old=/^geometry|^vocab/.test(key)?6:8;
   assert.equal(deck.length,key==='reason3'?48:key.startsWith('vocab')?40:36);
   for(let i=0;i<deck.length;i++){
     const q=A.TrailCoach.nextCard(deck,rows);
-    assert.equal(q.id,'trail_'+key+'_'+i);
+    assert.equal(q.id,'trail_'+key+'_'+q.index);
+    assert.equal(deck[q.index],q);
+    if(i===2 && /^(geometry|vocab)/.test(key))assert.notEqual(q.standard,deck[0].standard);
     rows.push({sequence:q.index,ok:true});
     seen.add(q.id);
-    if(i<old)continue;
+    if(q.index<old)continue;
     voice(q.id);
     assert.equal(new Set([q.answer,...q.wrong]).size,3,q.id);
     assert.ok(q.hint && !/undefined|NaN/.test(q.text));

@@ -24,6 +24,47 @@ const assert=require('node:assert/strict');
   const problems=await page.evaluate(()=>{
     const A=Arcade,D=A.Domains,E=A.PracticeEvidence,T=A.Story2,S=A.Story;
     const issues=[];
+    for(const grade of [1,2,3]){
+      for(const topic of ['geometry','vocab','measure','reason']){
+        const deck=A.TrailCards[topic+grade],C=A.TrailCoach;
+        const kinds=new Set(deck.map(C.strategy));
+        for(const kind of kinds){
+          const child=A.Store.blank('Audit','mochi');child.age=5+grade;A.Store.startByAge(child);
+          const key='trail:'+topic, group=key+':'+grade;
+          const miss=deck.find(q=>C.strategy(q)===kind);
+          const other=deck.find(q=>C.strategy(q)!==kind);
+          const answer=(q,ok,options={})=>E.record(child,'puzzle',key,q.id,ok,{level:grade,sequence:q.index,...options});
+          answer(miss,false);
+          const row=E.history(child).at(-1);
+          row.day=A.today(new Date(Date.now()-86400000));
+          if(other)answer(other,true);
+          const state=()=>E.skillChecks(child,group);
+          if(!state().due || state().waiting.size!==1)issues.push([group,kind,'wrong skill cleared review']);
+          const next=C.nextCard(deck,E.history(child),state().due);
+          if(C.strategy(next)!==kind || next.answer===miss.answer || next===miss)issues.push([group,kind,'targeting']);
+          answer(next,true,{help:true});
+          answer(next,true);
+          if(!state().waiting.size)issues.push([group,kind,'replay']);
+          const fresh=deck.find(q=>C.strategy(q)===kind && q!==next && q!==miss);
+          answer(fresh,true);
+          if(state().waiting.size || !state().confirmed.size)issues.push([group,kind,'independent']);
+        }
+      }
+    }
+    const applied=A.TrailCoach.nextCard(A.TrailCards.geometry2,[],null,true);
+    if(applied.answer!==2 || !applied.text.includes('fewer sides'))issues.push('applied geometry');
+    const mixed=A.Store.blank('Audit','mochi');mixed.age=6;A.Store.startByAge(mixed);
+    T.migrate(mixed);
+    for(const i of T.LEVELS[0])S.data(mixed).stops[S.path(mixed)+':'+i]={passed:true,stars:1};
+    mixed.meadowPaths={reason:true,vocab:true};
+    const r=A.TrailCards.reason1[0];
+    E.record(mixed,'puzzle','trail:reason',r.id,false,{level:1,sequence:0});
+    E.history(mixed).at(-1).day=A.today(new Date(Date.now()-86400000));
+    const alt=A.TrailCards.reason1.find(q=>A.TrailCoach.strategy(q)==='difference');
+    E.record(mixed,'puzzle','trail:reason',alt.id,true,{level:1,sequence:alt.index});
+    if(A.TrailPractice.paths(mixed)[0]?.id!=='reason' ||
+       A.TrailPractice.rescue(mixed).at(-1).puzzle?.topic!=='reason')issues.push('side trail and boss priority');
+
     // Same 40/48, one miss in each possible position. Neither the last
     // nor penultimate miss should keep an otherwise ready child stuck.
     for(const game of ['munch','baseball']){

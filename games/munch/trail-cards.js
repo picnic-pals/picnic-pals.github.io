@@ -33,7 +33,9 @@
   ]);
   // A unit strip, a shifted ruler and a tiled blanket.
   const pairs=[[2,3],[3,4],[1,5],[4,2],[2,6],[3,5],[4,8],[1,7]];
-  add('measure',1,'1.MD.A.2',pairs.map(([a,b])=>[
+  // The ruler has different starting marks. A strip has only its length.
+  // Use nine inches for the second five-inch strip, retaining its clip.
+  add('measure',1,'1.MD.A.2',[3,4,5,2,6,9,8,7].map(b=>[
     'Each tile is one inch long. How long is the strip in inches?',b,b-1,b+1,
     'Count each tile once, from end to end.',[b,1]]));
   add('measure',2,'2.MD.B.6',pairs.map(([a,b])=>[
@@ -477,9 +479,30 @@
     return q.hint;
   }
 
-  function nextCard(deck,rows){
+  // Distribute equal shares and opposites through short sets. Keep saved
+  // indices, audio IDs and the order within each strand stable.
+  for(const deck of Object.values(decks)){
+    if(!['geometry','vocab'].includes(deck[0].topic))continue;
+    const split=deck.findIndex(q=>q.standard!==deck[0].standard);
+    if(split<0)continue;
+    const order=deck.slice(0,split),other=deck.slice(split);
+    for(let i=0;i<other.length;i++){
+      const slot=Math.floor(i*deck.length/other.length)+2;
+      order.splice(slot,0,other[i]);
+    }
+    order.forEach((q,i)=>q.nextIndex=deck.indexOf(order[(i+1)%order.length]));
+  }
+  function nextCard(deck,rows,due,applied=false){
     const last=rows.at(-1), prev=deck[last?.sequence];
-    if(!prev)return deck[0];
+    if(!prev){
+      // Keep the placed grade. Link fluent arithmetic to sides and
+      // corners before asking for a shape name on a new trail.
+      if(applied && deck[0].topic==='geometry'){
+        const index={1:12,2:10}[deck[0].grade];
+        if(index!=null)return deck[index];
+      }
+      return deck[0];
+    }
     const advance=q=>deck[q.nextIndex??(q.index+1)%deck.length];
     const kind=strategy(prev);
     if(!kind)return advance(prev);
@@ -494,12 +517,16 @@
     }
     const prior=rows.at(-2);
     const follow=(!last.ok||last.help) && !(prior && (!prior.ok||prior.help));
+    // Give immediate coaching priority. Then check the missed operation
+    // on a different example, even if another topic was played since.
+    const target=!follow && due && deck[due.sequence];
     let normal,fresh,same;
     for(let q=advance(prev);q!==prev;q=advance(q)){
       if(recent.has(q.index))continue;
       normal ||= q;
       if(!seen.has(q.index))fresh ||= q;
-      if(follow && strategy(q)===kind && q.answer!==prev.answer){
+      const model=follow ? prev : target;
+      if(model && strategy(q)===strategy(model) && q.index!==model.index && q.answer!==model.answer){
         if(!seen.has(q.index))return q;
         same ||= q;
       }

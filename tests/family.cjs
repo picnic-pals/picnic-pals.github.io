@@ -83,6 +83,21 @@ const assert=require('node:assert/strict');
       const summary=await practice.innerText();
       assert.doesNotMatch(summary.split('Take away to 10')[0],/Still to check/);
       assert.match(summary,/Take away to 10[^]*?Still to check/);
+      await p.click('[data-kid="'+second+'"]');
+      await p.addScriptTag({url:'/games/munch/trail-cards.js'});
+      await p.evaluate(()=>{
+        const A=Arcade, kid=A.Store.profiles().find(x=>x.name==='Alex');
+        for(const index of [30,1]){
+          const q=A.TrailCards.geometry1[index];
+          A.PracticeEvidence.record(kid,'puzzle','trail:geometry',q.id,index===1,{level:1,sequence:index});
+        }
+      });
+      await p.click('[data-kid="'+first+'"]');
+      await practice.locator('summary').click();
+      const report=await practice.innerText();
+      assert.match(report,/Shape properties[^]*?1 of 1 correct independently/);
+      assert.match(report,/Equal shares[^]*?0 of 1 correct independently[^]*?Fold a napkin/);
+      assert.ok(await practice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       assert.deepEqual(errors,[]);
       console.log(width,'family summary passed');
     }

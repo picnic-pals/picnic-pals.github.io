@@ -44,8 +44,8 @@
       x.skill+'|'+String(x.level??0).split('/')[0];
     const key=group(row);
     const past=p.learn.trailPast ||= [];
-    const {skill,game,item,ok,help,comparison,quantities,scene,sequence,day,level,topic,link,listened,strategies,chunks,fractionPair}=row;
-    past.push({skill,game,item,ok,help,comparison,quantities,scene,sequence,day,level,topic,link,listened,strategies,chunks,fractionPair});
+    const {skill,game,item,ok,help,comparison,quantities,scene,sequence,day,level,topic,link,listened,strategies,chunks,fractionPair,trailSkill}=row;
+    past.push({skill,game,item,ok,help,comparison,quantities,scene,sequence,day,level,topic,link,listened,strategies,chunks,fractionPair,trailSkill});
     const max=key==='comparison'?20:12;
     let n=0;
     for(let i=past.length-1;i>=0;i--){
@@ -405,6 +405,7 @@
     const repeated=x=>row.fractionPair!=null ? x.fractionPair===row.fractionPair || x.item===row.item : linked ? x.link===row.link : x.item===row.item;
     if(same.some(repeated))return null;
     const wins=same.filter((x,i)=>{
+      if(row.trailSkill && row.trailSkill!==x.trailSkill)return false;
       if(row.strategies && (!related(x,row) || same.slice(0,i).some(y=>y.link===x.link)))return false;
       if(!x.ok || !A.Evidence.classify(x).independent)return false;
       // Reading an initial sound and changing a vowel are distinct tasks.
@@ -430,6 +431,10 @@
     const list=history(p);
     list.push({game,skill,item:fingerprint(item),level,ok,help:!!help,retry:!!retry,ms,day:A.today()});
     const row=list[list.length-1];
+    if(game==='puzzle' && /^trail:(geometry|reason|measure|vocab)$/.test(skill)){
+      const card=A.TrailCards?.[skill.slice(6)+level]?.[sequence];
+      if(card && card.id===item)row.trailSkill=A.TrailCoach.strategy(card);
+    }
     if(skill==='ff:g3:frac' && options.fractionPair)row.fractionPair=fingerprint(options.fractionPair);
     if(listened || options.listened===false)row.listened=listened;
     if(!link && game==='hoops' && skill==='spelling')link=word(item,true);
@@ -577,6 +582,13 @@
   // commuted facts. A spelling pattern stays within its spelling stage.
   function skillKeys(row){
     if(row.skill==='ff:g3:frac' && row.fractionPair!=null)return ['fraction'];
+    // A saved index is safe to interpret only if its stable card ID
+    // still matches the fingerprint. Never guess from the grade alone.
+    if(row.skill.startsWith('trail:')){
+      const card=A.TrailCards?.[row.skill.slice(6)+row.level]?.[row.sequence];
+      const target=row.trailSkill || (card && fingerprint(card.id)===row.item && A.TrailCoach.strategy(card));
+      if(target)return [row.skill+':'+row.level+':'+target];
+    }
     if(row.skill==='trail:vocab' || row.skill==='trail:context')return [row.skill+':'+row.level];
     if(row.game==='hoops' && row.skill==='spelling' && row.link!=null)
       return (row.chunks||[]).map(c=>'spell:'+row.level+':'+c);
@@ -584,7 +596,7 @@
     return [];
   }
   function skillChecks(p,group,game){
-    const subject=group==='fact'||group==='fraction'?'math':'reading';
+    const subject=group==='fact'||group==='fraction'||/^trail:(geometry|reason|measure)/.test(group)?'math':'reading';
     return reviewState(p,subject,r=>skillKeys(r).filter(k=>k===group || k.startsWith(group+':')),
       game,null,r=>r.fractionPair??r.link??r.item);
   }
