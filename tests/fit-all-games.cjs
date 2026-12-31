@@ -340,6 +340,70 @@ async function setup(page, age, skill) {
       }
     }
 
+    // ---- Coloring: upright on phones only; picker friend bubble must not cover the picture cards ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(url);
+      await setup(p, 6);
+      await p.goto(url + 'games/color/index.html');
+      await p.waitForTimeout(1800);
+      const tag = 'color ' + w + 'x' + h;
+      const turn = await p.evaluate(() => { const t = document.getElementById('orientTurn'); return !!(t && t.classList.contains('on')); });
+      const wrong = w > h && h < 600;
+      if (wrong && !turn) problems.push(tag + ': rotate screen missing on sideways phone');
+      if (!wrong && turn) problems.push(tag + ': rotate screen shown where the game should play');
+      if (!turn) {
+        const hit = await p.evaluate(() => {
+          const b = document.querySelector('.friend-bubble.on');
+          if (!b) return 'none';
+          const parts = [...b.children].map(e => e.getBoundingClientRect()).filter(r => r.width > 1);
+          for (const c of document.querySelectorAll('#vPick .cpage')) {
+            const r = c.getBoundingClientRect();
+            for (const q of parts) if (q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) return 'covers ' + (c.innerText || '').trim().slice(0, 20);
+          }
+          return 'ok';
+        });
+        if (hit.startsWith('covers')) problems.push(tag + ': friend bubble ' + hit);
+      }
+      for (const e of errors) problems.push(tag + ': page error ' + e);
+      await ctx.close();
+    }
+
+    // ---- Flashcards, Tiny: read-aloud button about 46 px; Moon: about 48 px, sideways on phones ----
+    for (const g of [{ dir: 'flashcards', speak: '#fcSpeak' }, { dir: 'tiny', speak: '#sayBtn' }, { dir: 'moon', speak: '.mp-spk', go: true }]) {
+      for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+        const touch = w < 1300;
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+        const p = await ctx.newPage();
+        const errors = [];
+        p.on('pageerror', e => errors.push(e.message));
+        await p.goto(url);
+        await setup(p, 6);
+        await p.goto(url + 'games/' + g.dir + '/index.html');
+        await p.waitForTimeout(1800);
+        if (g.go) { await p.evaluate(() => { const b = document.querySelector('.mp-btn'); if (b) b.click(); }); await p.waitForTimeout(2200); }
+        const tag = g.dir + ' ' + w + 'x' + h;
+        const turn = await p.evaluate(() => { const t = document.getElementById('orientTurn'); return !!(t && t.classList.contains('on')); });
+        if (g.dir === 'moon') {
+          const wrong = w < h && w < 600;
+          if (wrong && !turn) problems.push(tag + ': rotate screen missing on upright phone');
+          if (!wrong && turn) problems.push(tag + ': rotate screen shown where the game should play');
+        } else if (turn) problems.push(tag + ': rotate screen shown where the game should play');
+        if (!turn) {
+          const sp = await p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return -1; const r = e.getBoundingClientRect(); return Math.round(Math.max(r.width, r.height)); }, g.speak);
+          if (sp < 42 || sp > 50) problems.push(tag + ': speaker is ' + sp + ' px');
+          const off = await p.evaluate(() => [...document.querySelectorAll('.fc-ans, .ttile, .mp-tile')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 1 && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1); }).length);
+          if (off) problems.push(tag + ': ' + off + ' answer card(s) off screen');
+        }
+        for (const e of errors) problems.push(tag + ': page error ' + e);
+        await ctx.close();
+      }
+    }
+
   } finally {
     await browser.close();
   }
