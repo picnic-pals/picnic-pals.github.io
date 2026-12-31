@@ -17,7 +17,7 @@ for(const [key,deck] of Object.entries(A.TrailCards)){
   assert.equal(new Set(tasks).size,deck.length,key+' has duplicate tasks');
   if(/^reason[12]$/.test(key))continue;
   const old=/^geometry|^vocab/.test(key)?6:8;
-  assert.equal(deck.length,key==='reason3'?48:key.startsWith('vocab')?40:36);
+  assert.equal(deck.length,key==='reason3'||key==='geometry1'?48:key.startsWith('vocab')?40:36);
   for(let i=0;i<deck.length;i++){
     const q=A.TrailCoach.nextCard(deck,rows);
     assert.equal(q.id,'trail_'+key+'_'+q.index);
@@ -29,6 +29,12 @@ for(const [key,deck] of Object.entries(A.TrailCards)){
     voice(q.id);
     assert.equal(new Set([q.answer,...q.wrong]).size,3,q.id);
     assert.ok(q.hint && !/undefined|NaN/.test(q.text));
+    if(q.strip){
+      const {widths,marked}=q.strip;
+      assert.equal(widths.reduce((a,b)=>a+b),4);
+      assert.ok(marked>=0 && marked<widths.length);
+      assert.equal(new Set(widths).size>1,q.answer==='No',q.id);
+    }
     if(q.model){
       const [cols,n,start]=q.model;
       assert.equal(cols*n,q.answer,q.id);
@@ -45,6 +51,20 @@ for(const [key,deck] of Object.entries(A.TrailCards)){
   }
   assert.equal(seen.size,deck.length);
   assert.equal(A.TrailCoach.nextCard(deck,rows).index,0);
+}
+const visual=A.TrailCards.geometry1.filter(q=>q.strip);
+assert.equal(visual.length,12);
+for(const answer of ['Yes','No'])assert.equal(visual.filter(q=>q.answer===answer).length,2);
+const compare=A.TrailCards.reason2.slice(48);
+for(const kind of ['larger','smaller','difference'])assert.equal(compare.filter(q=>q.skill===kind).length,8);
+assert.equal(compare.length,24);
+for(const q of compare){
+  const [first,second]=q.text.match(/\d+/g).map(Number);
+  const a=Math.max(first,second),b=Math.min(first,second);
+  assert.equal(q.answer,q.skill==='larger'?a+b:a-b,q.id);
+  assert.equal(new Set([q.answer,...q.wrong]).size,3,q.id);
+  assert.equal(q.wrong.includes(a),true);
+  voice(q.id);
 }
 for(const track of ['pk','g1','g2','g3']){
   const seen=new Set(), n=40;
@@ -73,6 +93,6 @@ for(const track of ['pk','g1','g2','g3']){
 assert.equal(F.nextQuestion({levels:{reading:'2'}},{track:'g1',qSeq:2}).sentenceTrack,'g2');
 assert.equal(F.nextQuestion({levels:{reading:'off'}},{track:'g1',qSeq:2}).sentenceTrack,undefined);
 assert.equal(F.nextQuestion({levels:{math:'off'}},{track:'g2',qSeq:1}).sentenceTrack,'g2');
-assert.equal(clips.size,476);
+assert.equal(clips.size,512);
 for(const file of clips)assert.ok(fs.statSync('audio/voice-tts/'+file).size>1000,file);
 console.log('Story deck rotation, math models, recorded prompts and saved sentence cycles passed');

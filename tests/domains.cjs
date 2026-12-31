@@ -132,7 +132,8 @@ const assert=require('node:assert/strict');
     for(const grade of [1,2]){
       const deck=A.TrailCards['reason'+grade],seen=new Set();
       let index=0;
-      for(let i=0;i<48;i++){
+      const count=grade===1?48:72;
+      for(let i=0;i<count;i++){
         const q=deck[index];
         seen.add(q.text);
         if(i && q.lessonVoice){
@@ -143,10 +144,10 @@ const assert=require('node:assert/strict');
         }
         index=q.nextIndex;
       }
-      if(seen.size!==48 || index!==0)issues.push('reason rotation '+grade);
+      if(seen.size!==count || index!==0)issues.push('reason rotation '+grade);
     }
     const cards=Object.values(A.TrailCards).flat();
-    if(cards.length!==480)issues.push(cards.length);
+    if(cards.length!==516)issues.push(cards.length);
     for(const q of cards){
       const parts=q.lessonVoice?A.Voice.lessonParts(q.text):[q];
       if(!parts.every(part=>part.id&&A.Voice.ttsFor(part.id))||new Set([q.answer,...q.wrong]).size!==3||!q.standard)issues.push(q.id);
@@ -245,6 +246,6 @@ const assert=require('node:assert/strict');
   await tap('.domainSummary summary');
   assert.match(await page.innerText('.domainSummary'),/Measurement/);
   assert.deepEqual(errors,[]);
-  console.log('Story domains, seven worlds, 480 voiced cards, review, rotation and save passed');
+  console.log('Story domains, seven worlds, 516 voiced cards, review, rotation and save passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1;});

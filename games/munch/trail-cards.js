@@ -425,6 +425,68 @@
     ['A rectangle has eight equal squares. How many cover one fourth?',2,4,1,'Split eight squares into four equal groups.']
   ]);
 
+  // Keep old IDs and audio stable. The strip represents a single whole.
+  // Widths use fourths so unequal slices can be compared side by side.
+  const shares=[
+    ['What part of the sandwich has stripes?','One half','One fourth','One whole','Count all equal parts first. Then count the striped parts.',[2,2],1],
+    ['What part of the berry bar has stripes?','One fourth','One half','One whole','Four equal shares make the whole bar. Count the striped shares.',[1,1,1,1],1],
+    ['Are these two pieces halves?','No','Yes','Cannot tell','Halves must be the same size. Compare the widths.',[1,3],1],
+    ['Two pals share this toast equally. How many pieces does each get?',2,1,4,'Give each pal one piece at a time until all four are shared.',[1,1,1,1],0],
+    ['What part of this wrap is plain?','One half','One fourth','One whole','Compare the plain piece with the striped piece.',[2,2],1],
+    ['The striped pieces are packed. How many fourths are left to pack?',3,1,4,'Each piece is a fourth. Count just the plain pieces.',[1,1,1,1],1],
+    ['Could two pals each take one piece and get the same amount?','Yes','No','Cannot tell','Compare the widths of the two pieces. Would they match if stacked?',[2,2],0],
+    ['How many striped fourths cover half of this cracker?',2,1,4,'Find the middle of the cracker. Count the pieces on the striped side.',[1,1,1,1],2],
+    ['Can these two pieces give each pal the same amount?','No','Yes','Cannot tell','Imagine laying one piece on the other. Would the edges line up?',[3,1],1],
+    ['Which name fits one equal piece of this fruit bar?','A quarter','A half','A whole','A quarter is another name for one of four equal parts.',[1,1,1,1],0],
+    ['Did Pip divide this sandwich into halves?','Yes','No','Cannot tell','Check that there are two pieces and both are the same size.',[2,2],1],
+    ['Pip ate the striped pieces. What fraction of the snack is left?','One fourth','One half','One whole','Count the equal pieces in the whole. Then count the plain pieces.',[1,1,1,1],3]
+  ];
+  for(const [text,answer,x,y,hint,widths,marked] of shares){
+    append('geometry1',text,answer,x,y,hint);
+    Object.assign(decks.geometry1.at(-1),{standard:'1.G.A.3',strip:{widths,marked}});
+  }
+
+  // Rotate unknowns and phrasing while preserving the original two-step IDs.
+  const comparisons=[
+    ['spoons','forks',14,7],['red cups','blue cups',18,6],
+    ['pears','apples',17,9],['plates','bowls',23,8],
+    ['muffins','rolls',27,5],['berries','grapes',32,9],
+    ['napkins','straws',35,16],['carrots','peas',46,18]
+  ];
+  const extra=[];
+  function compare(skill,text,answer,x,y,hint){
+    const deck=decks.reason2;
+    extra.push(deck.length);
+    append('reason2',text,answer,x,y,hint,null,skill);
+  }
+  comparisons.forEach(([more,less,big,gap],i)=>{
+    const small=big-gap;
+    compare('smaller',i%2 ?
+      'We packed '+big+' '+more+'. We packed '+gap+' fewer '+less+' than '+more+'. How many '+less+' did we pack?' :
+      'There are '+gap+' more '+more+' than '+less+'. There are '+big+' '+more+'. How many '+less+' are there?',
+      small,big,big+gap,'Start with the '+big+' '+more+'. Take away the '+gap+' extras to match the '+less+'.');
+    const n=small+4,d=gap+2;
+    compare('larger',i%2 ?
+      'There are '+n+' '+less+'. That is '+d+' fewer than the number of '+more+'. How many '+more+' are there?' :
+      'We need '+d+' more '+more+' than '+less+'. We have '+n+' '+less+'. How many '+more+' do we need?',
+      n+d,n,d,'Match each of the '+n+' '+less+' with one of the '+more+'. Then add the '+d+' extras.');
+    const a=big+5,b=small+2;
+    compare('difference','Pip packed '+a+' '+more+' and '+b+' '+less+'. How many '+(i%2 ?
+      'fewer '+less+' than '+more : 'more '+more+' than '+less)+' did Pip pack?',
+      a-b,a,b,'Match the groups in pairs. Count up from '+b+' to '+a+' to find the number left over.');
+  });
+  // Two old cards, one new card. Vary both the scene and the unknown.
+  const order=[];
+  let index=0;
+  for(let i=0;i<24;i++){
+    for(let j=0;j<2;j++){
+      order.push(index);
+      index=decks.reason2[index].nextIndex;
+    }
+    order.push(extra[(i%8)*3+(i%3)]);
+  }
+  order.forEach((id,i)=>decks.reason2[id].nextIndex=order[(i+1)%order.length]);
+
   // Use the relationship being practiced, not the player's chosen answer,
   // to find a different example. No new player data is needed.
   function strategy(q){
@@ -464,7 +526,7 @@
       if(value===y && q.grade===2)return 'Adding makes a larger group. Which group has fewer?';
       if(value===y)return 'That is the difference. Start with '+x+' and subtract it.';
     }
-    if(kind==='difference' && (value===x || (q.lessonVoice && value===y)))
+    if(kind==='difference' && (value===x || ((q.lessonVoice || q.grade===2) && value===y)))
       return 'That counts a whole group. Pair them up. How many are left without a partner?';
     if(kind==='groups'){
       if(value===x)return 'That is the total in all the bags. Now take away what Pip gave away.';
