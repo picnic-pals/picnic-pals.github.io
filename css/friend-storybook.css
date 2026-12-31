@@ -114,3 +114,7 @@ html[data-room-layout="A"] #room #storybookBtn.alt2 { left: calc(372 * var(--u))
 @media (orientation: portrait) and (min-width: 600px) {
   html[data-room-layout="A"] #room #storybookBtn { left: 57vw; top: calc(13vh + 73vw); width: 40vw; height: 9vw; }
 }
+/* fit-audit: upright iPad, Storybook sits in the lower button row (see games/room/landscape.css) */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] #room #storybookBtn { top: 76.5vh; height: 11vh; }
+}

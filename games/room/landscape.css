@@ -147,3 +147,23 @@ html[data-room-layout="A"] body:has(#room.screen.on) .friend-bubble { left: calc
 @media (orientation: portrait) and (min-width: 600px) {
   html[data-room-layout="A"] body.decor #room #musicBtn { left: auto; right: 2.5vw; top: 2vh; width: 9vw; height: 9vw; }
 }
+
+/* fit-audit: upright iPad. The two button rows sat right under the room and left the bottom third empty.
+   Spread them down toward the caption so the screen is filled, and make the buttons a little taller. */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] #room #shopBtn,
+  html[data-room-layout="A"] #room #decoBtn,
+  html[data-room-layout="A"] #room #trophyBtn,
+  html[data-room-layout="A"] #room #friendBtn { top: 62vh; height: 11vh; }
+  html[data-room-layout="A"] #room #jarBtn,
+  html[data-room-layout="A"] #room #helpBtn,
+  html[data-room-layout="A"] #room #musicBtn,
+  html[data-room-layout="A"] #room #storybookBtn { top: 76.5vh; height: 11vh; }
+  html[data-room-layout="A"] #room #mainBar .rbtn { font-size: max(20px, 2.6vw); }
+  html[data-room-layout="A"] #room #mainBar .rbtn .ri { font-size: 4.4vw; }
+}
+/* keep the round help and music buttons round, centred in the taller lower row */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] #room #helpBtn,
+  html[data-room-layout="A"] #room #musicBtn { top: calc(76.5vh + 5.5vh - 4.5vw); width: 9vw; height: 9vw; }
+}
