@@ -145,6 +145,41 @@
       }
     }
     layoutCan(null);
+    layoutTall();
+  }
+
+  /* fit-audit: upright tablet (tall stage, see stage.js). The locked landscape scene is drawn bigger and moved down,
+     the instruction card goes above the bed and the seed tray sits at the bottom. Scene coordinates stay 1024x640. */
+  var TALL_S = 1.64;
+  function tallStage() {
+    var h = parseFloat(document.documentElement.style.getPropertyValue('--stage-h')) || 640;
+    return h > 700 && window.innerWidth < window.innerHeight;
+  }
+  function tallGeom() {
+    var H = parseFloat(document.documentElement.style.getPropertyValue('--stage-h')) || 640;
+    var s = TALL_S;
+    var left = Math.round(512 - 322 * s);
+    var top = 0; /* scene starts at the top so its sky continues the screen; grass below is continued by CSS */
+    return { H: H, s: s, left: left, top: top, bedTop: top + 276 * s, bedBottom: top + 520 * s };
+  }
+  function layoutTall() {
+    var on = tallStage();
+    document.documentElement.classList.toggle('gd-tall', on);
+    var scene = $('#gdScene');
+    if (!on) {
+      if (scene && scene.dataset.tall) { scene.style.left = scene.style.top = scene.style.width = scene.style.height = scene.style.transform = ''; delete scene.dataset.tall; }
+      return null;
+    }
+    var g = tallGeom();
+    if (scene) {
+      scene.dataset.tall = '1';
+      scene.style.left = px(g.left);
+      scene.style.top = px(g.top);
+      scene.style.width = '1024px';
+      scene.style.height = '640px';
+      scene.style.transform = 'scale(' + g.s + ')';
+    }
+    return g;
   }
 
   function layoutCan() {
@@ -428,6 +463,21 @@
     }
     card.style.right = 'auto';
     card.style.bottom = 'auto';
+    var g = layoutTall();
+    if (g) {
+      var cw = 860, top = 176; /* below the title sign */
+      card.style.left = px((1024 - cw) / 2);
+      card.style.top = px(top);
+      card.style.width = px(cw);
+      var avail = Math.floor(g.bedTop - 28 - top);
+      if (G.question) {
+        var ch = Math.max(300, Math.min(box.h + 40, avail));
+        card.style.height = px(ch);
+        card.style.maxHeight = px(ch);
+      } else {
+        card.style.maxHeight = px(Math.min(300, avail));
+      }
+    }
   }
   function layoutTray() {
     var tray = $('#gdSeeds');
@@ -441,6 +491,14 @@
     tray.style.bottom = 'auto';
     tray.style.top = px(T.top);
     tray.style.height = px(T.h);
+    var g = layoutTall();
+    if (g) {
+      var tw = 960, th = 220;
+      tray.style.left = px((1024 - tw) / 2);
+      tray.style.width = px(tw);
+      tray.style.height = px(th);
+      tray.style.top = px(g.H - th - 50);
+    }
   }
 
   function bindWorld() {
@@ -996,6 +1054,7 @@
   window.addEventListener('resize', function () {
     if ($('#gdScene')) layoutWorld();
     if ($('#gdCard')) layoutCard();
+    if ($('#gdSeeds')) layoutTray();
   });
 
   window.__garden = {
@@ -1017,7 +1076,7 @@
     },
     tapWater: onToddlerTap,
     render: render,
-    layout: function () { layoutWorld(); layoutCard(); },
+    layout: function () { layoutWorld(); layoutCard(); layoutTray(); },
     setCheerMs: function (ms) { cheerMs = ms; hopMs = ms; },
     nameOf: K.nameOf,
     dragActive: function () { return !!drag; },

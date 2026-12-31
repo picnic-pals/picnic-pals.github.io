@@ -14,7 +14,13 @@
   }
   function design(vp) {
     /* A sideways-only game (Garden) sets <html data-stage-lock="landscape">; every other page is unchanged. */
-    if (document.documentElement.getAttribute('data-stage-lock') === 'landscape') return LANDSCAPE;
+    if (document.documentElement.getAttribute('data-stage-lock') === 'landscape') {
+      /* fit-audit: Grow-a-Pal Garden on an upright tablet gets a tall stage the shape of the screen (same 1024 width),
+         so the garden fills the iPad instead of sitting in a thin band between sky-blue bands. Phones keep the landscape stage. */
+      if (document.documentElement.getAttribute('data-page-title') === 'garden' && vp.w < vp.h && Math.min(vp.w, vp.h) >= 600)
+        return { w: LANDSCAPE.w, h: Math.round(LANDSCAPE.w * vp.h / vp.w) };
+      return LANDSCAPE;
+    }
     if (vp.w <= vp.h) {
       /* fit-audit: Snack Slugger on an upright tablet (wider than the 400x720 design) grows the portrait stage sideways
          to the screen's shape, so the game fills the iPad width instead of sitting in a narrow column between side bands. */

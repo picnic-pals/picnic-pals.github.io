@@ -419,3 +419,15 @@ html.stage-on .gd-header #gdSpeak.speak {
   width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
   min-width: calc(46px / var(--stage-scale, 1)) !important; min-height: calc(46px / var(--stage-scale, 1)) !important;
 }
+
+/* fit-audit: Grow-a-Pal Garden on an upright tablet. Tall stage; the landscape scene is scaled up and moved down
+   (inline styles from garden.js), sky above it and grass below it continue the painted background. */
+html.gd-tall body { background: #cbecfd; }
+html.gd-tall .stage-frame { background: linear-gradient(to bottom, #cbecfd 0, #cbecfd 70%, #cbdbaa 70%, #cbdbaa 100%); }
+html.gd-tall #garden { background: linear-gradient(to bottom, #cbecfd 0, #cbecfd 70%, #cbdbaa 70%, #cbdbaa 100%); }
+html.gd-tall .gd-scene { inset: auto; transform-origin: 0 0; overflow: visible; background: transparent; }
+html.gd-tall.stage-on .gd-seeds { align-items: flex-end; gap: 28px; padding-bottom: 26px; }
+html.gd-tall.stage-on[data-stage="landscape"] .gd-seedbtn .pkt { width: 150px; height: 150px; }
+html.gd-tall.stage-on[data-stage="landscape"] .gd-seedbtn { width: 156px; height: 160px; min-width: 156px; min-height: 160px; }
+html.gd-tall.stage-on .gd-seeds::after { height: 34px; border-width: 0 30px; border-image-width: 0 30px; }
+html.gd-tall.stage-on .gd-seeds { padding-bottom: 34px; }

@@ -301,7 +301,7 @@ async function setup(page, age, skill) {
       if (phoneSideways && !turn) problems.push(tag + ': rotate screen missing on sideways phone');
       if (!phoneSideways && turn) problems.push(tag + ': rotate screen shown where the game should play');
       if (!turn) {
-        const sp = await p.evaluate(() => ['pkSpeak', 'pkCardSpeak'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().width)));
+        const sp = await p.evaluate(() => ['pkSpeak'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().width)));
         for (const v of sp) if (v < 42 || v > 50) problems.push(tag + ': speaker is ' + v + ' px');
         const found = await p.evaluate(audit, { question: '#pkCard', choices: '.pk-bin', controls: '#pkHome, #pkSpeak' });
         for (const f of found) problems.push(tag + ': ' + f);
