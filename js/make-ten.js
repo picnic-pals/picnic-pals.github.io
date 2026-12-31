@@ -908,6 +908,19 @@
       }
       story.append(document.createTextNode(q.text));
       model.append(story);
+      if(q.strip){
+        const {widths,marked}=q.strip;
+        const strip=A.el('<div class="shareStrip" role="img"></div>');
+        const parts=widths.map((width,i)=>{
+          const piece=document.createElement('span');
+          piece.style.flex=String(width);
+          if(i<marked)piece.className='striped';
+          strip.append(piece);
+          return (i<marked?'striped':'plain')+' '+(width===3?'wide':width===1 && widths.length===2?'narrow':'equal')+' piece';
+        });
+        strip.setAttribute('aria-label','One whole, left to right: '+parts.join(', '));
+        model.append(strip);
+      }
       if(q.model){
         const [cols,rows,from]=q.model;
         const grid=A.el('<div class="tileGrid" role="img"></div>');
@@ -935,6 +948,7 @@
       function hint(value){
         help=true;
         note.textContent=value==null?q.hint:A.TrailCoach.feedback(q,value);
+        if(q.strip)model.querySelector('.shareStrip').classList.add('comparePieces');
         if(q.model){
           const grid=model.querySelector('.tileGrid');
           grid.classList.add(q.model[1]>1?'countRows':'countSpaces');
