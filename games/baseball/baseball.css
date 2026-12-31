@@ -1538,3 +1538,40 @@ html.stage-on[data-stage-wide][data-stage="landscape"] #sign.bb-pv #qPic.on {
   box-shadow: 0 4px 0 #e7d7b0, 0 8px 18px #0000001f; z-index: 7; box-sizing: border-box;
   display: flex; align-items: flex-end; justify-content: center; gap: 6px;
 }
+
+/* fit-audit: tidy place-value groups */
+#sign.bb-pv #qPic .bb-pvgroups { display: flex !important; flex-wrap: nowrap !important; align-items: flex-end; gap: 14px; padding: 2px; max-width: none; }
+#sign.bb-pv #qPic .bb-pvg { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
+#sign.bb-pv #qPic .bb-pvlab { display: inline-block; font: 800 15px/1.1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #3b2d55; background: #fff1c9; border: 2px solid #f1d58a; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+#sign.bb-pv #qPic .bb-pvitems { display: flex; align-items: flex-end; justify-content: center; }
+#sign.bb-pv #qPic .bb-pvitems-h { display: grid; grid-template-columns: repeat(3, 64px); gap: 5px; align-items: end; }
+#sign.bb-pv #qPic .bb-pvg-h[data-n="1"] .bb-pvitems-h, #sign.bb-pv #qPic .bb-pvg-h[data-n="2"] .bb-pvitems-h, #sign.bb-pv #qPic .bb-pvg-h[data-n="4"] .bb-pvitems-h { grid-template-columns: repeat(2, 64px); }
+#sign.bb-pv #qPic .bb-flat { display: block; width: 64px; height: 64px; min-width: 0; background: none; box-shadow: none; }
+#sign.bb-pv #qPic .bb-pvitems-t { gap: 4px; }
+#sign.bb-pv #qPic .bb-rod { display: block; width: 11px; min-width: 0; height: 64px; background: none; box-shadow: none; }
+#sign.bb-pv #qPic .bb-pvitems-o { display: grid; grid-template-columns: repeat(3, 14px); gap: 4px; align-content: end; min-height: 64px; }
+#sign.bb-pv #qPic .bb-one { display: block; width: 14px; min-width: 0; height: 14px; border-radius: 3px; background: #ffb347; box-shadow: inset 0 0 0 1.5px #c97a12; }
+#sign.bb-pv #qPic .bb-pvg-o[data-n="0"] .bb-pvitems-o, #sign.bb-pv #qPic .bb-pvg-t[data-n="0"] .bb-pvitems-t { min-width: 30px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #sign.bb-pv #qPic.on { left: auto !important; right: 0 !important; transform: none !important; align-items: flex-end; }
+
+/* fit-audit: portrait question card hugs its content; the read-aloud button is a comfortable 46 px, not oversized. */
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt {
+  min-height: 0 !important; display: block;
+  font-size: clamp(24px, 6.2vw, 40px) !important; line-height: 1.15;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qrow { align-items: center; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .speak {
+  width: max(46px, calc(44px / var(--stage-scale, 1))) !important; height: max(46px, calc(44px / var(--stage-scale, 1))) !important;
+  min-width: 0 !important; min-height: 0 !important;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .speak svg { width: 54%; height: 54%; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt { padding-right: calc(max(46px, calc(44px / var(--stage-scale, 1))) + 12px); }
+
+/* fit-audit: read-aloud button is about 46 px on screen at every size (still an easy tap), not oversized on tablets and desktops. */
+html.stage-on[data-stage-wide][data-stage] .sign .speak {
+  width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: 0 !important; min-height: 0 !important;
+}
+html.stage-on[data-stage-wide][data-stage] .sign .speak svg { width: 54%; height: 54%; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt { padding-right: calc(46px / var(--stage-scale, 1) + 10px); }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qrow { min-height: calc(46px / var(--stage-scale, 1)); }

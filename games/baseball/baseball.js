@@ -29,7 +29,12 @@
   function E(h) { return String(h == null ? '' : h).replace(/\p{Extended_Pictographic}\uFE0F?/gu, function (m) { var I = window.Arcade && Arcade.Icons; return (I && I.has && I.has(m)) ? I.html(m, { size: 32, decorative: true, cls: 'pp-pic' }) : ''; }).replace(/\uFE0F/g, ''); }
   var R = A.SluggerRules, $ = A.$, C = A.Curriculum, Q = A.Questions, V = A.Voice, SFX = A.Audio.SFX, UI = A.UI, M = A.Music, B = A.Blobs;
   UI.boot();
-  if (A.Orient && A.Orient.want) A.Orient.want('any');
+  // fit-audit: on phones Snack Slugger plays sideways only. The shared turn screen covers an upright phone and holds the game.
+  // Tablets (short screen side >= 600 px) and desktop keep both orientations.
+  if (A.Orient && A.Orient.want) {
+    var bbPhone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    A.Orient.want(bbPhone ? 'sideways' : 'any');
+  }
   if (A.HowTo) A.HowTo.button('baseball', '#homeBtn');
   var P1 = A.Store.active();
   if (!P1) { location.replace(A.ROOT + 'index.html#players'); return; }
@@ -810,59 +815,149 @@
     });
   }
   /* fit-audit: base-ten block pictures (tens rods, ones cubes, hundreds flats) in the question card.
-     The blocks are a fixed 130px tall, so in the short landscape question bar they spilled out of the top, and in
-     portrait the hundreds flats spilled up over the question text and the toolbar. Keep every block inside a card:
-     landscape shows the blocks in their own card just under the question bar; portrait lets the question card grow
-     downward. Then scale the blocks down only as far as needed to fit the space above the answers. */
+     Redraw the picture as tidy place-value groups (hundreds, then tens, then ones). Every hundred is the same
+     SVG 10x10 flat, so no flat loses its grid lines, and each group carries a small label so it reads at a glance.
+     Landscape: the picture hangs from the question card's bottom-right corner, on the right side of the field,
+     clear of the middle "Inning" banner, the batter and the speech bubble. Portrait (tablets): it sits inside the
+     question card under the text, sized so it does not swallow the card. */
+  function flatSvg() {
+    var g = '';
+    for (var i = 1; i < 10; i++) g += '<path d="M' + (i * 10) + ' 0V100M0 ' + (i * 10) + 'H100"/>';
+    return '<svg class="pv-flat bb-flat" viewBox="0 0 100 100" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="3" fill="#98d7b0" stroke="#2f6b4e" stroke-width="2"/><g stroke="#3f7f60" stroke-width="1.6">' + g + '</g></svg>';
+  }
+  function rodSvg() {
+    var g = '';
+    for (var i = 1; i < 10; i++) g += '<path d="M0 ' + (i * 10) + 'H100"/>';
+    return '<svg class="pv-rod bb-rod" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true"><rect x="6" y="6" width="88" height="988" rx="30" fill="#5aa8ff" stroke="#2f6fb5" stroke-width="12"/><g stroke="#2f6fb5" stroke-width="14">' + g + '</g></svg>';
+  }
+  function buildGroups(pic) {
+    if (pic.querySelector('.bb-pvgroups')) return;
+    var src = pic.querySelector('.pv-pic');
+    if (!src) return;
+    var h = src.querySelectorAll('.pv-flat').length, t = src.querySelectorAll('.pv-rod').length, o = src.querySelectorAll('.pv-one').length;
+    var three = !!src.querySelector('.pv-flat') || src.classList.contains('pv3');
+    function group(kind, n, label, piece) {
+      var inner = '';
+      for (var i = 0; i < n; i++) inner += piece();
+      return '<span class="bb-pvg bb-pvg-' + kind + '" data-n="' + n + '"><span class="bb-pvitems bb-pvitems-' + kind + '">' + inner + '</span><span class="bb-pvlab">' + label + '</span></span>';
+    }
+    var html = '<span class="pv-pic bb-pvgroups' + (three ? ' pv3' : '') + '">';
+    if (three) html += group('h', h, h + (h === 1 ? ' hundred' : ' hundreds'), flatSvg);
+    html += group('t', t, t + (t === 1 ? ' ten' : ' tens'), rodSvg);
+    html += group('o', o, o + (o === 1 ? ' one' : ' ones'), function () { return '<i class="pv-one bb-one"></i>'; });
+    html += '</span>';
+    pic.innerHTML = html;
+  }
   function fitBlocks() {
     var sign = document.getElementById('sign'), pic = document.getElementById('qPic');
     if (!sign || !pic) return;
     var has = pic.classList.contains('on') && !!pic.querySelector('.pv-pic');
     sign.classList.toggle('bb-pv', has);
-    pic.style.zoom = ''; pic.style.left = ''; pic.style.top = '';
+    pic.style.zoom = ''; pic.style.left = ''; pic.style.top = ''; pic.style.right = ''; pic.style.transform = '';
     pic.classList.remove('bb-pv-nowrap');
     if (!has) return;
-    var cards = document.getElementById('cards'), txt = document.getElementById('qTxt');
+    buildGroups(pic);
+    var cards = document.getElementById('cards');
     var sr = sign.getBoundingClientRect();
     var scale = sr.width / (sign.offsetWidth || 1) || 1;
     var land = wideOn();
     var limitB = cards ? cards.getBoundingClientRect().top - 10 * scale : sr.bottom;
-    var hint = sign.querySelector('.bb-hint');
-    var availW, top;
+    var top = sr.bottom + 8 * scale;
     if (land) {
-      var game = document.getElementById('game');
-      availW = (game ? game.offsetWidth : sign.offsetWidth) - 60;
-      top = sr.bottom + 8 * scale;
-      // the "Tricky pitch!" / hit tag hangs just under the bar: start the block card below it
-      var tag = document.getElementById('swingTag');
+      var hint = sign.querySelector('.bb-hint'), tag = document.getElementById('swingTag');
       [tag, hint].forEach(function (t) {
         if (!t || t.hidden || !t.offsetHeight || getComputedStyle(t).display === 'none') return;
         var tr = t.getBoundingClientRect();
         if (tr.height > 2 && tr.bottom + 6 * scale > top) top = tr.bottom + 6 * scale;
       });
-      // centre the block card on the screen, not on the question bar (which sits right of the toolbar)
-      var gr = game ? game.getBoundingClientRect() : sr;
-      pic.style.left = (((gr.left + gr.right) / 2 - sr.left) / scale) + 'px';
+      pic.style.left = 'auto';
+      pic.style.right = '0px';
+      pic.style.transform = 'none';
       pic.style.top = ((top - sr.top) / scale) + 'px';
-    } else {
-      availW = pic.clientWidth || (sign.clientWidth - 28);
-      top = txt ? txt.getBoundingClientRect().bottom + 6 * scale : sr.top;
+      // a tag ("Tricky pitch!", hit / home-run tags) can appear under the bar after the fit: keep the block card below it
+      // when the two would overlap sideways.
+      var pr0 = pic.getBoundingClientRect();
+      [tag, hint].forEach(function (t) {
+        if (!t || t.hidden || !t.offsetHeight || getComputedStyle(t).display === 'none') return;
+        var tr = t.getBoundingClientRect();
+        if (tr.height < 3 || tr.right < pr0.left - 4 || tr.left > pr0.right + 4) return;
+        if (tr.bottom + 6 * scale > pr0.top) {
+          top = tr.bottom + 6 * scale;
+          pic.style.top = ((top - sr.top) / scale) + 'px';
+          pr0 = pic.getBoundingClientRect();
+        }
+      });
     }
-    var availH = (limitB - top) / scale - (land ? 18 : 14);
-    availW = Math.max(80, availW - (land ? 24 : 4));
+    // keep the picture modest: at most ~46% of the field height, and on landscape no wider than the right half
+    var game = document.getElementById('game');
+    var gw = game ? game.getBoundingClientRect().width : sr.width;
+    var availH = (limitB - top) / scale - 14;
+    availH = Math.min(availH, (land ? 0.5 : 0.62) * (limitB - sr.bottom) / scale + (land ? 0 : 40));
+    var availW = land ? Math.min(sr.width + 40, gw * 0.5) : (pic.clientWidth || sign.clientWidth - 28);
+    availW = Math.max(80, availW - 8);
     availH = Math.max(40, availH);
-    function measure() { return { w: pic.scrollWidth, h: pic.scrollHeight, ow: pic.offsetWidth, oh: pic.offsetHeight }; }
-    function scaleFor(nowrap) {
-      pic.classList.toggle('bb-pv-nowrap', nowrap);
-      var m = measure();
-      var w = Math.max(m.w, m.ow), h = Math.max(m.h, m.oh);
-      return Math.min(1, availW / Math.max(1, w), availH / Math.max(1, h));
-    }
-    var sWrap = scaleFor(false), sNow = scaleFor(true);
-    var useNow = sNow >= sWrap;
-    var s = useNow ? sNow : sWrap;
-    pic.classList.toggle('bb-pv-nowrap', useNow);
+    var w = Math.max(pic.scrollWidth, pic.offsetWidth), hh = Math.max(pic.scrollHeight, pic.offsetHeight);
+    var s = Math.min(1, availW / Math.max(1, w), availH / Math.max(1, hh));
     if (s < 0.999) pic.style.zoom = String(Math.max(0.2, Math.floor(s * 100) / 100));
+  }
+  (function () {
+    var tag = document.getElementById('swingTag'), sign = document.getElementById('sign');
+    if (!window.MutationObserver) return;
+    var pending = false;
+    var mo = new MutationObserver(function () {
+      if (pending || !sign || !sign.classList.contains('bb-pv')) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; fitBlocks(); });
+    });
+    if (tag) mo.observe(tag, { attributes: true, childList: true, subtree: true });
+    if (sign) mo.observe(sign, { attributes: true, attributeFilter: ['class'] });
+  })();
+
+  // fit-audit: portrait question text grows or shrinks with the words, preferring one line when it stays readable,
+  // so the card hugs its content instead of leaving a big empty area.
+  function portraitQuestionFit() {
+    if (!portraitOn() || document.body.classList.contains('passage-read') || document.body.classList.contains('passage-ask')) return;
+    var txt = $('#qTxt');
+    if (!txt || !txt.textContent.trim()) return;
+    var scale = wideScale() || 1;
+    var cs = getComputedStyle(txt);
+    var avail = txt.clientWidth - (parseFloat(cs.paddingRight) || 0) - (parseFloat(cs.paddingLeft) || 0);
+    if (avail < 40) return;
+    function lineCount() {
+      var fs = parseFloat(getComputedStyle(txt).fontSize) || 20;
+      var lh = parseFloat(getComputedStyle(txt).lineHeight);
+      if (!(lh > 0)) lh = fs * 1.15;
+      var byH = Math.max(1, Math.round(txt.scrollHeight / lh));
+      var r = document.createRange(); r.selectNodeContents(txt);
+      var tops = [], rects = r.getClientRects();
+      for (var i = 0; i < rects.length; i++) {
+        var rc = rects[i]; if (rc.width < 1 || rc.height < 1) continue;
+        var mid = (rc.top + rc.bottom) / 2, seen = false;
+        for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - mid) < lh * 0.55) { seen = true; break; }
+        if (!seen) tops.push(mid);
+      }
+      return Math.max(byH, tops.length || 1);
+    }
+    function over() { return txt.scrollWidth > txt.clientWidth + 1; }
+    function set(px) { txt.style.setProperty('font-size', px + 'px', 'important'); }
+    var hi = Math.round(64 / scale), lo = Math.max(14, Math.round(20 / scale));
+    var one = 0, two = 0, three = 0, px;
+    for (px = hi; px >= lo; px--) {
+      set(px);
+      var n = lineCount();
+      if (over()) continue;
+      if (n <= 1) { one = px; break; }
+      if (n === 2 && !two) two = px;
+      if (n === 3 && !three) three = px;
+      // keep going down until a one-line size is found
+    }
+    var pick = 0;
+    if (one && one * scale >= 24) pick = one;
+    else if (two) pick = two;
+    else if (one) pick = one;
+    else if (three) pick = three;
+    else pick = lo;
+    set(pick);
   }
   function fitCards() {
     if (wideOn()) { wideFit(); return; }   // slugger-wide-1210: the wide layout fits its own answers and question
@@ -927,7 +1022,7 @@
       fitQuestion();
       if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(document.getElementById('sign') || box);
       fitPictureChoices(); fitBlocks();
-      requestAnimationFrame(function () { fitCards(); fitQuestion(); if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(document.getElementById('sign') || box); fitPictureChoices(); if (wideOn() || portraitOn()) wideFit(); fitPictureChoices(); fitBlocks(); });
+      requestAnimationFrame(function () { fitCards(); fitQuestion(); if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(document.getElementById('sign') || box); fitPictureChoices(); if (wideOn() || portraitOn()) wideFit(); fitPictureChoices(); fitBlocks(); portraitQuestionFit(); });
     });
   }
   function fitQuestion() {
