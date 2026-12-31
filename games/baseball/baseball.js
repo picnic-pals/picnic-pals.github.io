@@ -780,7 +780,22 @@
     if (/^How many\??$/i.test(plain)) txt = 'How many dots?';
     var parts = (A.CountVisual && A.CountVisual.display) ? A.CountVisual.display({ text: txt, pic: q.pic || '' }) : { text: txt, pic: q.pic || '' };
     txt = parts.text;
-    $('#qTxt').innerHTML = txt;
+    // Use the contextual picture from the prompt once. The raw pic can be
+    // an ambiguous emoji or even the spelling of the answer.
+    var prompt = $('#qTxt');
+    prompt.innerHTML = txt;
+    var clue = opt.text == null && q.say && q.say[0] === 'q_cvc_word' && prompt.querySelector('.ea-emo');
+    if (clue) {
+      if (q.target === 'six' || q.target === 'ten') {
+        clue = document.createElement('img');
+        clue.className = 'ea-emo';
+        clue.src = A.ROOT + 'art/icons/picture_words/rhymes/' + q.target + '_numeral.png';
+        clue.alt = q.target === 'six' ? '6' : '10';
+      }
+      parts.pic = clue.outerHTML;
+      prompt.textContent = 'Which word goes with the picture?';
+    }
+    $('#qPic').classList.toggle('word-clue', !!clue);
     var hintRaw = (q.retry || q.ladderHint || q.tierShow) ? (q.hintHtml || q.hint || '') : '';
     if (hintRaw && /cv-set|cv-frame|cv-dice|st-pic|qcoin/.test(String(hintRaw))) hintRaw = (!/cv-set|cv-frame|cv-dice|st-pic/.test(String(q.hint || ''))) ? (q.hint || 'Count the dots.') : 'Count the dots.';
     var hintText = String(hintRaw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
