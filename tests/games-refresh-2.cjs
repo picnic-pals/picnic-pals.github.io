@@ -145,7 +145,8 @@ async function checkTargets(p,game,key,sels){
     await p.waitForTimeout(500);
     await p.evaluate(()=>document.fonts.ready);
     if(game==='foodfight'){
-     if(touch&&width>height){
+     // fit-audit: iPad keeps both orientations; only phones held sideways see the turn card.
+     if(touch&&width>height&&Math.min(width,height)<600){
       assert(await p.locator('#orientTurn').isVisible(),label+' keeps rotation card');
      }else{
       await p.evaluate(()=>{const f=__foodfight;f.G.rule='less';f.forceFlip(15,11,'9 + 6','11');});
