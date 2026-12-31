@@ -234,6 +234,32 @@ async function setup(page, age, skill) {
       await ctx.close();
     }
 
+    // ---- Lemonade Stand: sideways on phones only, iPad portrait plays, read-aloud button about 46 px ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(url);
+      await setup(p, 6);
+      await p.goto(url + 'games/stand/index.html');
+      await p.waitForTimeout(1800);
+      const tag = 'lemonade ' + w + 'x' + h;
+      const turn = await p.evaluate(() => { const t = document.getElementById('orientTurn'); return !!(t && t.classList.contains('on')); });
+      const phoneUpright = w < h && w < 600;
+      if (phoneUpright && !turn) problems.push(tag + ': rotate screen missing on upright phone');
+      if (!phoneUpright && turn) problems.push(tag + ': rotate screen shown where the game should play');
+      if (!turn) {
+        const sp = await p.evaluate(() => Math.round(document.getElementById('sayBtn').getBoundingClientRect().width));
+        if (sp < 42 || sp > 50) problems.push(tag + ': speaker is ' + sp + ' px');
+        const found = await p.evaluate(audit, { question: '.ticket', choices: '.bin', controls: '#homeBtn, #sayBtn' });
+        for (const f of found) problems.push(tag + ': ' + f);
+      }
+      for (const e of errors) problems.push(tag + ': page error ' + e);
+      await ctx.close();
+    }
+
   } finally {
     await browser.close();
   }
