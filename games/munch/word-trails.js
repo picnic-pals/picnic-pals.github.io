@@ -96,7 +96,11 @@
     const planner=E.planner(p,'puzzle','reading');
     const start=((past.at(-1)?.sequence??-1)+1)%deck.length;
     const available=deck.map((_,i)=>(i+start)%deck.length).filter(i=>!recent.has(i));
+    const check=E.skillChecks(p,'trail:context:'+level).due;
     const priority=i=>{
+      // A second sentence with the same missing word is useful practice,
+      // but cannot demonstrate transfer to a different word.
+      if(check && check.sequence===i)return -2;
       const last=past.findLast(x=>x.sequence===i);
       const due=last && (!last.ok||last.help) && last.day!==A.today();
       return due?3:planner?.rank(E.word(deck[i][0]))||0;

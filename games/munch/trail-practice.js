@@ -142,8 +142,9 @@
         puzzle.level=Math.max(1,Math.min(3,start+(struggling?-1:profile.retained&&!profile.due&&!checks.waiting.size&&!checks.due?1:0)));
       }
       const key=k?k+'-'+id:id;
-      return [{id:key,name,task,puzzle,done:!!p.meadowPaths?.[key]}];
-    });
+      const due=A.PracticeEvidence.skillChecks(p,'trail:'+puzzle.topic+':'+puzzle.level).due;
+      return [{id:key,name,task,puzzle,done:!!p.meadowPaths?.[key],due:due?.day}];
+    }).sort((a,b)=>(a.due||'z').localeCompare(b.due||'z'));
   }
 
   function rescue(p,k=0){
@@ -168,7 +169,7 @@
         const practice=plan(p);
         const samples=practice.read ? recent.filter(r=>r.skill==='word:story'+practice.level ||
           (r.skill==='comprehension' && String(r.level).split('/')[0]===String(practice.level))) : practice.sounds;
-        if(new Set(samples.filter(r=>r.ok&&!r.help).map(r=>r.item)).size>=2){
+        if(new Set(samples.filter(r=>r.ok && A.Evidence.classify(r).independent).map(r=>r.item)).size>=2){
           words.count=1;
           set.push({game:'word',count:1});
         }

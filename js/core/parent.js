@@ -166,7 +166,7 @@
     const reading=new Map(), skills=new Map();
     for(const x of rows.slice().reverse()){
       if(x.retry || x.isAcademic===false)continue;
-      const key=JSON.stringify([x.game,x.skill,x.comparison]);
+      const key=JSON.stringify([x.game,x.skill,x.comparison,x.trailSkill,x.trailSkill && x.level]);
       if(seen.has(key)) continue;
       seen.add(key);
       const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
@@ -184,7 +184,7 @@
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.skill.startsWith('word:story')) label='Reading comprehension';
       else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
-      const attempts=x.skill==='wordprob' ? rows.filter(r=>r.comparison===x.comparison) : rows;
+      const attempts=x.trailSkill ? rows.filter(r=>r.trailSkill===x.trailSkill) : x.skill==='wordprob' ? rows.filter(r=>r.comparison===x.comparison) : rows;
       const stats=evidence.report(p,x.skill,x.game,x.level,attempts);
       const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
       const notes=[];
@@ -197,11 +197,22 @@
       }
       const keys=evidence.skillKeys(x);
       if(keys.length){
-        const group=keys[0].split(':')[0];
+        const group=x.skill.startsWith('trail:') ? x.skill : keys[0].split(':')[0];
         if(!skills.has(group))skills.set(group,evidence.skillChecks(p,group));
         checks=skills.get(group);
         focus=keys.find(k=>checks.waiting.has(k)) || keys.find(k=>checks.confirmed.has(k));
         if(group==='fraction')label='Compare fractions';
+      }
+      if(x.trailSkill){
+        const skill=x.trailSkill;
+        const topic={larger:'Find the larger group',smaller:'Find the smaller group',difference:'Find the difference',
+          add:'Add then subtract',sub:'Subtract twice',join:'Add twice',return:'Subtract then add',
+          length:'Measure length',ruler:'Read a ruler',area:'Find area',
+          groups:'Multiply then subtract',lost:'Multiply then subtract',extra:'Multiply then add',
+          share:'Divide then subtract',save:'Subtract then divide'}[skill];
+        if(topic)label=topic;
+        else if(x.skill==='trail:vocab')label=skill.endsWith('.5')?'Opposites':'Word meanings';
+        else if(x.skill==='trail:geometry')label=skill.endsWith('.1')?'Shape properties':'Equal shares';
       }
       const recalled=checks.confirmed.get(focus);
       if(checks.waiting.has(focus))
@@ -219,6 +230,14 @@
       };
       if(comparison && Object.hasOwn(practice,comparison) && (!x.ok || x.help))
         notes.push('Try at home. '+practice[comparison]);
+      else if(x.trailSkill && checks.waiting.has(focus)){
+        const tips={'Equal shares':'Fold a napkin in half. Ask how you can tell the shares are equal.',
+          'Shape properties':'Turn a book sideways. Ask which properties stayed the same.',
+          'Opposites':'Say “The basket is full.” Ask for the opposite of full.',
+          'Word meanings':'Read a sentence together. Ask which words helped explain the new word.',
+          'Read a ruler':'Start at 2 and stop at 7. Count the spaces between the marks.'};
+        if(tips[label])notes.push('Try at home. '+tips[label]);
+      }
       else if(['hint','model','check prerequisite'].includes(stats.next))
         notes.push('Try one together, then let your child try a similar one alone.');
       else if(stats.next==='try unaided')
