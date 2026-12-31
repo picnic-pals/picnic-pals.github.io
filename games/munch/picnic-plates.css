@@ -1,0 +1,48 @@
+/* Chomp Champ — owner-locked Picnic Plates. Story keeps its own scenes. */
+html body.munch2 #game#game #board > .cell:nth-child(odd):not(.here):not(.own):not(.tried):not(.eaten) {
+  background: url("art/plates/munch_A_plate_blue.png") center / 100% 100% no-repeat !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body.munch2 #game#game #board > .cell:nth-child(even):not(.here):not(.own):not(.tried):not(.eaten) {
+  background: url("art/plates/munch_A_plate_pink.png") center / 100% 100% no-repeat !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body.munch2 #game#game #board > .cell.here:not(.own):not(.tried):not(.eaten) {
+  background: url("art/plates/munch_A_plate_yellow_selected.png") center / 100% 100% no-repeat !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body.munch2 #game#game #board > .cell.nudge:not(.own):not(.tried):not(.eaten) {
+  border-color: #fff8cf !important;
+  box-shadow: 0 0 0 3px #f0b936, 0 0 12px 3px #ffe58acc !important;
+}
+html body.munch2 #game#game #board .actor.p1:not(.shared) .holder {
+  transform: scale(1.22);
+  transform-origin: 50% 70%;
+  scale: 1;
+}
+html body.munch2:not(.two) #game#game #board .actor.p1:is(.m2-chomp,.m2-dance,.m2-miss):not(.shared) .holder,
+html body.munch2.two #game#game #board .actor.p1:is(.m2-chomp,.m2-dance,.m2-miss):not(.shared) .holder {
+  scale: 1.22;
+}
+
+html body.menu:has(#menu.screen.on),
+html body.menu:has(#menu.screen.on) .stage-frame {
+  background: url("art/plates/munch_A_menu_sunny_picnic.jpg") center / cover no-repeat !important;
+}
+html body.menu #menu#menu {
+  background: transparent !important;
+}
+html body.menu #menu#menu #menuHi {
+  background: rgba(255,250,240,.9) !important;
+  border-radius: 999px !important;
+  padding: 2px 14px !important;
+  color: #4a3560 !important;
+}
+html body.menu #menu#menu .keys {
+  background: rgba(255,250,240,.82) !important;
+  border-radius: 16px !important;
+  padding: 4px 12px !important;
+}
