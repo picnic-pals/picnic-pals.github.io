@@ -360,6 +360,33 @@
     drawAimGraphics();
   }
 
+  // KG-94: a long thrower name (up to 16 letters) must sit inside its name pill, and the pill inside the field.
+  function fitThrowerPill(svg) {
+    var g = document.getElementById('fbThrower');
+    if (!g || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+    var pill = g.querySelector('rect'), label = g.querySelector('text');
+    if (!pill || !label) return;
+    var len = 0;
+    try { len = label.getComputedTextLength(); } catch (e) { return; }
+    if (!len) return;
+    var vb = svg.viewBox.baseVal;
+    var sr = svg.getBoundingClientRect(), pr = pill.getBoundingClientRect();
+    if (!sr.width || !pr.width) return;
+    var unit = sr.width / vb.width;
+    var attrW = num(pill, 'width');
+    var scaleX = (pr.width / unit) / attrW || 1;
+    var need = (len + 26) / scaleX;
+    var w = Math.max(attrW, need);
+    var cx = num(label, 'x');
+    var x = cx - w / 2;
+    var m = 10;
+    if (x < vb.x + m) x = vb.x + m;
+    if (x + w > vb.x + vb.width - m) x = vb.x + vb.width - m - w;
+    attr(pill, 'width', w.toFixed(1));
+    attr(pill, 'x', x.toFixed(1));
+    if (Math.abs(x + w / 2 - cx) > 0.5) attr(label, 'x', (x + w / 2).toFixed(1));
+  }
+
   function renderField() {
     var svg = document.getElementById('fbSvg');
     if (!svg) return;
@@ -456,6 +483,7 @@
 
     ballView = { x: F.ORIGIN.x, y: F.ORIGIN.y, rot: null };
     layoutTabletField(svg);
+    fitThrowerPill(svg);
     if (tabletView) positionBall();
 
     // Tap target handlers in tap mode
