@@ -729,10 +729,10 @@ html body.munch2 .hl {
 html body.munch2 #game#game #speakBtn,
 html.munch2 body.munch2.m2-portrait #game#game #speakBtn,
 html.munch2 body.munch2.m2-short #game#game #speakBtn {
-  width: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
-  height: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
-  min-width: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
-  min-height: clamp(28px, calc(46px / var(--m2-scale, 1)), 60px) !important;
+  width: clamp(28px, calc(46px / var(--m2-scale, 1)), 90px) !important;
+  height: clamp(28px, calc(46px / var(--m2-scale, 1)), 90px) !important;
+  min-width: clamp(28px, calc(46px / var(--m2-scale, 1)), 90px) !important;
+  min-height: clamp(28px, calc(46px / var(--m2-scale, 1)), 90px) !important;
   padding: 0 !important;
 }
 html body.munch2 #game#game #speakBtn svg {
@@ -889,4 +889,10 @@ html.munch2 body.munch2.m2-short .diag-hint .dh-t {
 }
 html.munch2 body.munch2.m2-short .diag-hint .diag {
   font-size: 18px !important;
+}
+
+/* fit-audit: two players on an upright screen. The picnic basket's handle peeked out from behind the
+   bottom-left tile, so the board sits a little higher on the blanket, above the handle. */
+@media (max-width: 599px) {
+  html.munch2 body.munch2.two.m2-portrait #game#game #boardWrap { padding-bottom: 120px !important; }
 }
