@@ -120,3 +120,7 @@ body.mp-page { -webkit-user-select: none; user-select: none; -webkit-touch-callo
     transition: none !important;
   }
 }
+
+/* fit-audit: read-aloud button about 48 screen px (it was up to 151 px on desktop and 121 px on iPad). */
+.mp-spk { width: calc(48px / var(--stage-scale, 1)) !important; height: calc(48px / var(--stage-scale, 1)) !important; border-width: 3px; }
+.mp-spk svg { width: 58% !important; height: 58% !important; }
