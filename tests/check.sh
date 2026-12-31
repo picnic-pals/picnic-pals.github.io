@@ -71,3 +71,4 @@ node tests/games-refresh-2.cjs
 node tests/football-emoji.cjs
 node tests/friends-refresh.cjs
 node tests/stand-2.cjs
+node tests/character-polish.cjs
