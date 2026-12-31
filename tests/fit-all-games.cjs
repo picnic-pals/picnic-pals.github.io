@@ -404,6 +404,80 @@ async function setup(page, age, skill) {
       }
     }
 
+
+    // ---- Picnic Spot: sideways on phones only; iPad portrait plays, and My things tools sit below the room ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(url);
+      await setup(p, 6);
+      await p.goto(url + 'games/room/index.html');
+      await p.waitForTimeout(1600);
+      const tag = 'room ' + w + 'x' + h;
+      const turn = await p.evaluate(() => { const t = document.getElementById('orientTurn'); return !!(t && t.classList.contains('on')); });
+      const wrong = w < h && w < 600;
+      if (wrong && !turn) problems.push(tag + ': rotate screen missing on upright phone');
+      if (!wrong && turn) problems.push(tag + ': rotate screen shown where the room should play');
+      if (!turn && w < h && w >= 600) {
+        await p.evaluate(async () => { const b = [...document.querySelectorAll('button')].find(e => /Got it/i.test(e.textContent)); if (b) b.click(); await new Promise(r => setTimeout(r, 400)); const d = document.querySelector('#decoBtn'); if (d) d.click(); });
+        await p.waitForTimeout(900);
+        const hit = await p.evaluate(() => {
+          const room = document.getElementById('roomWrap').getBoundingClientRect();
+          const bad = [];
+          for (const id of ['flipBtn', 'awayBtn', 'undoBtn', 'doneBtn']) {
+            const e = document.getElementById(id); if (!e) continue;
+            const r = e.getBoundingClientRect();
+            if (r.width < 2) continue;
+            if (r.left < room.right && r.right > room.left && r.top < room.bottom && r.bottom > room.top) bad.push(id + ' over room');
+            if (r.bottom > innerHeight + 1 || r.right > innerWidth + 1) bad.push(id + ' off screen');
+          }
+          return bad;
+        });
+        for (const x of hit) problems.push(tag + ' decor: ' + x);
+      }
+      for (const e of errors) problems.push(tag + ': page error ' + e);
+      await ctx.close();
+    }
+
+    // ---- Home: on the Story / Free Play choice, the friend bubble must not cover the Free Play title ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(url);
+      await setup(p, 6);
+      await p.goto(url);
+      await p.waitForTimeout(1500);
+      await p.evaluate(async () => {
+        const vis = e => e.getBoundingClientRect().width > 0;
+        const c = t => [...document.querySelectorAll('button,a')].find(e => new RegExp(t).test(e.textContent.trim()) && vis(e));
+        const play = c('^Play!?$'); if (play) play.click();
+        await new Promise(r => setTimeout(r, 1200));
+        const e = c('Play as Trial') || c('Trial'); if (e) e.click();
+        await new Promise(r => setTimeout(r, 1600));
+      });
+      const tag = 'home ' + w + 'x' + h;
+      const hit = await p.evaluate(() => {
+        const mode = document.getElementById('mode');
+        if (!mode || !mode.classList.contains('on')) return 'mode screen not shown';
+        const b = document.querySelector('.friend-bubble.on');
+        const free = document.querySelector('#modeFree .ml');
+        if (!b || !free) return 'ok';
+        const f = free.getBoundingClientRect();
+        for (const q of [...b.children].map(e => e.getBoundingClientRect()).filter(r => r.width > 1))
+          if (q.left < f.right && q.right > f.left && q.top < f.bottom && q.bottom > f.top) return 'bubble covers Free Play';
+        return 'ok';
+      });
+      if (hit !== 'ok') problems.push(tag + ': ' + hit);
+      for (const e of errors) problems.push(tag + ': page error ' + e);
+      await ctx.close();
+    }
+
   } finally {
     await browser.close();
   }
