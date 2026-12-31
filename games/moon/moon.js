@@ -136,7 +136,11 @@
     }
     node.addEventListener('pointerup', function (e) { end(e, false); });
     node.addEventListener('pointercancel', function (e) { end(e, true); });
-    node.addEventListener('click', function (e) { if (e.detail === 0) onPick(node, 'key'); });   // keyboard / switch access
+    // Some touch browsers send a zero-detail click after pointerup. Only
+    // handle clicks without a pointer here (keyboard / switch activation).
+    node.addEventListener('click', function (e) {
+      if (e.detail === 0 && !e.pointerType) onPick(node, 'key');
+    });
   }
   // a tap that changes the screen must not also press the new button that appears under the finger (the browser's click follows the pointerup)
   function tapOnly(node, fn) { UI.onTap(node, function (e) { if (Date.now() - (G.viewAt || 0) < 400) return; fn(e); }); }

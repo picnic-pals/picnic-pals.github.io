@@ -9,12 +9,13 @@ const { chromium } = require('playwright');
     const errors = [];
     p.on('pageerror', e => errors.push(e.message));
     await p.goto(url);
-    await p.evaluate(() => {
+    const trialId = await p.evaluate(() => {
       const S = Arcade.Store, player = S.add('Trial', 'mochi');
       player.age = 7;
       S.settings.muteAll = true;
       S.setActive(player.id);
       S.save();
+      return player.id;
     });
     await p.goto(url + 'games/moon/index.html?fast=1');
     await p.waitForSelector('[data-k=go]');
@@ -44,6 +45,22 @@ const { chromium } = require('playwright');
     await checkMoon(768, 1024);
     await p.tap('.mp-tile[data-id="' + right + '"]');
     await p.waitForFunction(() => __moon.G.log.some(e => e.ev === 'ans' && e.ok));
+
+    // A touch release can also produce a click with detail zero.
+    await p.evaluate(() => {
+      const S = Arcade.Store, little = S.add('Tiny', 'mochi');
+      little.age = 3;
+      little.toddler = 'on';
+      S.setActive(little.id);
+      S.save();
+    });
+    await p.reload();
+    const star = p.locator('.mp-bigstar');
+    await star.tap();
+    assert.equal(await p.evaluate(() => __moon.G.R.taps), 1);
+    await star.press('Enter');
+    assert.equal(await p.evaluate(() => __moon.G.R.taps), 2);
+    await p.evaluate(id => { Arcade.Store.setActive(id); Arcade.Store.save(); }, trialId);
 
     await p.goto(url + 'games/baseball/index.html?mode=solo&speed=6');
     await p.waitForFunction(() => window.__bb?.ready());
