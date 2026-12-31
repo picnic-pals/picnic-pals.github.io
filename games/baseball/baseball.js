@@ -766,6 +766,104 @@
     }
     b.style.fontSize = best + 'px';
   }
+  /* fit-audit: picture answers (dot frames, dice, food groups) must sit fully inside their card.
+     The card is a grid whose column grew to the picture's natural width, so the picture spilled past the card edge.
+     Size each picture to the card's own content box, lay frames out horizontally, and show the numeral beside a
+     count picture so the answer can be read at a glance. Compare answers keep their pictures (the count is the task). */
+  function fitPictureChoices() {
+    var list = A.$$('#cards .bcard');
+    list.forEach(function (b) {
+      var cv = b.querySelector('.cv'), set = cv && cv.querySelector('.cv-set');
+      if (!set) return;
+      b.classList.add('picchoice');
+      var q = G.q || {}, idx = +b.dataset.i, c = (q.choices || [])[idx] || {};
+      var label = String(c.label == null ? '' : c.label).trim();
+      if (/^\d+$/.test(label) && !cv.querySelector('.bb-ansnum')) {
+        var num = document.createElement('b'); num.className = 'bb-ansnum'; num.textContent = label; num.setAttribute('aria-hidden', 'true');
+        cv.insertBefore(num, cv.firstChild);
+      }
+    });
+    list.forEach(function (b) {
+      if (!b.classList.contains('picchoice')) return;
+      var cv = b.querySelector('.cv'), set = cv.querySelector('.cv-set');
+      var cs = window.getComputedStyle(b);
+      var W = b.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      var H = b.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      var num = cv.querySelector('.bb-ansnum');
+      if (num) { var stacked = W < 150; cv.classList.toggle('bb-stack', stacked); W -= stacked ? 0 : num.offsetWidth + 8; if (stacked) H -= num.offsetHeight + 2; }
+      W = Math.max(20, W - 4); H = Math.max(20, H - 4);
+      var dice = !!set.querySelector('.cv-dice'), five = !!set.querySelector('.cv-five') && !set.querySelector('.cv-frame:not(.cv-five)');
+      var F = set.querySelectorAll('.cv-frame').length || 1;
+      set.classList.add('cv-tile'); set.classList.remove('cv-tall'); set.classList.add('cv-wide');
+      // horizontal layouts: five-frame 5x1, ten-frame 5x2, dice 3x3; frames side by side
+      var cols = dice ? 3 : 5, rows = dice ? 3 : (five ? 1 : 2);
+      var gap = 0.35, pad = 0.25, border = 4, setGap = 0.5;
+      var kw = F * (cols + (cols - 1) * gap + 2 * pad) + (F - 1) * setGap, kh = rows + (rows - 1) * gap + 2 * pad;
+      var d = Math.min((W - F * border) / kw, (H - border) / kh, 34);
+      d = Math.max(5, Math.floor(d * 10) / 10);
+      set.style.setProperty('--cv-d', d + 'px');
+      set.style.flexWrap = 'nowrap'; set.style.maxWidth = '100%';
+      var guard = 0;
+      while (guard++ < 20 && d > 5 && (set.offsetWidth > W + 1 || set.offsetHeight > H + 1 || set.scrollWidth > set.offsetWidth + 1)) {
+        d = Math.max(5, Math.floor(d * 9) / 10); set.style.setProperty('--cv-d', d + 'px');
+      }
+    });
+  }
+  /* fit-audit: base-ten block pictures (tens rods, ones cubes, hundreds flats) in the question card.
+     The blocks are a fixed 130px tall, so in the short landscape question bar they spilled out of the top, and in
+     portrait the hundreds flats spilled up over the question text and the toolbar. Keep every block inside a card:
+     landscape shows the blocks in their own card just under the question bar; portrait lets the question card grow
+     downward. Then scale the blocks down only as far as needed to fit the space above the answers. */
+  function fitBlocks() {
+    var sign = document.getElementById('sign'), pic = document.getElementById('qPic');
+    if (!sign || !pic) return;
+    var has = pic.classList.contains('on') && !!pic.querySelector('.pv-pic');
+    sign.classList.toggle('bb-pv', has);
+    pic.style.zoom = ''; pic.style.left = ''; pic.style.top = '';
+    pic.classList.remove('bb-pv-nowrap');
+    if (!has) return;
+    var cards = document.getElementById('cards'), txt = document.getElementById('qTxt');
+    var sr = sign.getBoundingClientRect();
+    var scale = sr.width / (sign.offsetWidth || 1) || 1;
+    var land = wideOn();
+    var limitB = cards ? cards.getBoundingClientRect().top - 10 * scale : sr.bottom;
+    var hint = sign.querySelector('.bb-hint');
+    var availW, top;
+    if (land) {
+      var game = document.getElementById('game');
+      availW = (game ? game.offsetWidth : sign.offsetWidth) - 60;
+      top = sr.bottom + 8 * scale;
+      // the "Tricky pitch!" / hit tag hangs just under the bar: start the block card below it
+      var tag = document.getElementById('swingTag');
+      [tag, hint].forEach(function (t) {
+        if (!t || t.hidden || !t.offsetHeight || getComputedStyle(t).display === 'none') return;
+        var tr = t.getBoundingClientRect();
+        if (tr.height > 2 && tr.bottom + 6 * scale > top) top = tr.bottom + 6 * scale;
+      });
+      // centre the block card on the screen, not on the question bar (which sits right of the toolbar)
+      var gr = game ? game.getBoundingClientRect() : sr;
+      pic.style.left = (((gr.left + gr.right) / 2 - sr.left) / scale) + 'px';
+      pic.style.top = ((top - sr.top) / scale) + 'px';
+    } else {
+      availW = pic.clientWidth || (sign.clientWidth - 28);
+      top = txt ? txt.getBoundingClientRect().bottom + 6 * scale : sr.top;
+    }
+    var availH = (limitB - top) / scale - (land ? 18 : 14);
+    availW = Math.max(80, availW - (land ? 24 : 4));
+    availH = Math.max(40, availH);
+    function measure() { return { w: pic.scrollWidth, h: pic.scrollHeight, ow: pic.offsetWidth, oh: pic.offsetHeight }; }
+    function scaleFor(nowrap) {
+      pic.classList.toggle('bb-pv-nowrap', nowrap);
+      var m = measure();
+      var w = Math.max(m.w, m.ow), h = Math.max(m.h, m.oh);
+      return Math.min(1, availW / Math.max(1, w), availH / Math.max(1, h));
+    }
+    var sWrap = scaleFor(false), sNow = scaleFor(true);
+    var useNow = sNow >= sWrap;
+    var s = useNow ? sNow : sWrap;
+    pic.classList.toggle('bb-pv-nowrap', useNow);
+    if (s < 0.999) pic.style.zoom = String(Math.max(0.2, Math.floor(s * 100) / 100));
+  }
   function fitCards() {
     if (wideOn()) { wideFit(); return; }   // slugger-wide-1210: the wide layout fits its own answers and question
     A.$$('#cards .bcard').forEach(function (b) {
@@ -828,7 +926,8 @@
       fitCards();
       fitQuestion();
       if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(document.getElementById('sign') || box);
-      requestAnimationFrame(function () { fitCards(); fitQuestion(); if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(document.getElementById('sign') || box); if (wideOn() || portraitOn()) wideFit(); });
+      fitPictureChoices(); fitBlocks();
+      requestAnimationFrame(function () { fitCards(); fitQuestion(); if (A.CountVisual && A.CountVisual.fit) A.CountVisual.fit(document.getElementById('sign') || box); fitPictureChoices(); if (wideOn() || portraitOn()) wideFit(); fitPictureChoices(); fitBlocks(); });
     });
   }
   function fitQuestion() {
