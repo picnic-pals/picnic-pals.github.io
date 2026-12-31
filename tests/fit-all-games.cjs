@@ -283,6 +283,33 @@ async function setup(page, age, skill) {
       await ctx.close();
     }
 
+
+    // ---- Picnic Packer: upright on phones only, iPad landscape plays, read-aloud buttons about 46 px ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(url);
+      await setup(p, 6);
+      await p.goto(url + 'games/packer/index.html');
+      await p.waitForTimeout(1800);
+      const tag = 'packer ' + w + 'x' + h;
+      const turn = await p.evaluate(() => { const t = document.getElementById('orientTurn'); return !!(t && t.classList.contains('on')); });
+      const phoneSideways = w > h && h < 600;
+      if (phoneSideways && !turn) problems.push(tag + ': rotate screen missing on sideways phone');
+      if (!phoneSideways && turn) problems.push(tag + ': rotate screen shown where the game should play');
+      if (!turn) {
+        const sp = await p.evaluate(() => ['pkSpeak', 'pkCardSpeak'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().width)));
+        for (const v of sp) if (v < 42 || v > 50) problems.push(tag + ': speaker is ' + v + ' px');
+        const found = await p.evaluate(audit, { question: '#pkCard', choices: '.pk-bin', controls: '#pkHome, #pkSpeak' });
+        for (const f of found) problems.push(tag + ': ' + f);
+      }
+      for (const e of errors) problems.push(tag + ': page error ' + e);
+      await ctx.close();
+    }
+
   } finally {
     await browser.close();
   }
