@@ -874,6 +874,8 @@
       pic.style.right = '0px';
       pic.style.transform = 'none';
       pic.style.top = ((top - sr.top) / scale) + 'px';
+      pic.style.zoom = '';
+      fitBlockLabels(pic, scale, true);
       // a tag ("Tricky pitch!", hit / home-run tags) can appear under the bar after the fit: keep the block card below it
       // when the two would overlap sideways.
       var pr0 = pic.getBoundingClientRect();
@@ -899,6 +901,48 @@
     var w = Math.max(pic.scrollWidth, pic.offsetWidth), hh = Math.max(pic.scrollHeight, pic.offsetHeight);
     var s = Math.min(1, availW / Math.max(1, w), availH / Math.max(1, hh));
     if (s < 0.999) pic.style.zoom = String(Math.max(0.2, Math.floor(s * 100) / 100));
+    fitBlockLabels(pic, scale, land);
+    if (land) {
+      // labels grew: shrink the blocks a little more if the card now runs past the answer row
+      var guard2 = 0, z = parseFloat(pic.style.zoom) || 1;
+      while (guard2++ < 8 && pic.getBoundingClientRect().bottom > limitB && z > 0.3) {
+        z = Math.floor((z - 0.05) * 100) / 100; pic.style.zoom = String(z);
+      }
+      fitBlockLabels(pic, scale, land);
+      // Chrome's zoom also scales the top offset, which pulled the card up over the question bar on short phones.
+      // Nudge it down until it sits fully below the question bar (and any tag under it).
+      var guard3 = 0;
+      while (guard3++ < 12) {
+        var minTop = sr.bottom + 6 * scale;
+        [tag, hint].forEach(function (t) {
+          if (!t || t.hidden || !t.offsetHeight || getComputedStyle(t).display === 'none') return;
+          var tr = t.getBoundingClientRect(), pr = pic.getBoundingClientRect();
+          if (tr.height < 3 || tr.right < pr.left - 4 || tr.left > pr.right + 4) return;
+          if (tr.bottom + 6 * scale > minTop) minTop = tr.bottom + 6 * scale;
+        });
+        var pt = pic.getBoundingClientRect().top;
+        if (pt >= minTop - 0.5) break;
+        var zNow = parseFloat(pic.style.zoom) || 1;
+        var cur = parseFloat(pic.style.top) || 0;
+        pic.style.top = (cur + (minTop - pt) / scale / zNow + 1) + 'px';
+      }
+    }
+  }
+  // fit-audit: the place-value labels ("9 hundreds") stay readable on short sideways phones, where the picture card
+  // is shrunk and the stage is scaled down. Target about 14 screen px, never larger than the blocks around them.
+  function fitBlockLabels(pic, scale, land) {
+    var labs = pic.querySelectorAll('.bb-pvlab');
+    if (!labs.length) return;
+    var z = parseFloat(pic.style.zoom) || 1;
+    var px = 15;
+    if (land) {
+      var want = 14 / Math.max(0.2, scale * z);
+      px = Math.max(15, Math.min(30, Math.round(want)));
+    }
+    for (var i = 0; i < labs.length; i++) {
+      labs[i].style.fontSize = px + 'px';
+      labs[i].style.padding = land && px > 15 ? '3px 10px' : '';
+    }
   }
   (function () {
     var tag = document.getElementById('swingTag'), sign = document.getElementById('sign');
@@ -959,6 +1003,24 @@
     else pick = lo;
     set(pick);
   }
+  // fit-audit: keep a comma or other punctuation glued to the highlighted word before it, so a wrapped line
+  // never starts with a stray ",". Display only; the question text and read-aloud are unchanged.
+  function gluePunctuation(root) {
+    if (!root) return;
+    var kids = Array.prototype.slice.call(root.childNodes);
+    for (var i = 1; i < kids.length; i++) {
+      var n = kids[i], prev = kids[i - 1];
+      if (n.nodeType !== 3 || !/^\s*[,.;:?!]/.test(n.nodeValue || '')) continue;
+      if (prev.nodeType !== 1 || !prev.classList || !prev.classList.contains('hl')) continue;
+      var tail = /^\s*[,.;:?!]+/.exec(n.nodeValue)[0];
+      var span = document.createElement('span');
+      span.className = 'bb-nowrap';
+      root.insertBefore(span, prev);
+      span.appendChild(prev);
+      span.appendChild(document.createTextNode(tail.replace(/^\s+/, '')));
+      n.nodeValue = n.nodeValue.slice(tail.length);
+    }
+  }
   function fitCards() {
     if (wideOn()) { wideFit(); return; }   // slugger-wide-1210: the wide layout fits its own answers and question
     A.$$('#cards .bcard').forEach(function (b) {
@@ -977,6 +1039,7 @@
     // an ambiguous emoji or even the spelling of the answer.
     var prompt = $('#qTxt');
     prompt.innerHTML = txt;
+    gluePunctuation(prompt);
     var clue = opt.text == null && q.say && q.say[0] === 'q_cvc_word' && prompt.querySelector('.ea-emo');
     if (clue) {
       if (q.target === 'six' || q.target === 'ten') {

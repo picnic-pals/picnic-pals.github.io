@@ -1575,3 +1575,6 @@ html.stage-on[data-stage-wide][data-stage] .sign .speak {
 html.stage-on[data-stage-wide][data-stage] .sign .speak svg { width: 54%; height: 54%; }
 html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt { padding-right: calc(46px / var(--stage-scale, 1) + 10px); }
 html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qrow { min-height: calc(46px / var(--stage-scale, 1)); }
+
+/* fit-audit: punctuation glued to the highlighted word before it */
+#qTxt .bb-nowrap { white-space: nowrap; }
