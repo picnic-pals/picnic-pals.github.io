@@ -310,6 +310,36 @@ async function setup(page, age, skill) {
       await ctx.close();
     }
 
+
+    // ---- Bake Shop Clock: upright on phones only; Grow-a-Pal Garden: sideways on phones only; iPad and desktop play both ways ----
+    for (const g of [{ dir: 'bakeshop', name: 'bakeshop', sidewaysPhone: true, speak: 'bsSpeak', q: '.bs-ticket' },
+                     { dir: 'garden', name: 'garden', sidewaysPhone: false, speak: 'gdSpeak', q: '#gdStage' }]) {
+      for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+        const touch = w < 1300;
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+        const p = await ctx.newPage();
+        const errors = [];
+        p.on('pageerror', e => errors.push(e.message));
+        await p.goto(url);
+        await setup(p, 6);
+        await p.goto(url + 'games/' + g.dir + '/index.html');
+        await p.waitForTimeout(1800);
+        const tag = g.name + ' ' + w + 'x' + h;
+        const turn = await p.evaluate(() => { const t = document.getElementById('orientTurn'); return !!(t && t.classList.contains('on')); });
+        const wrong = g.sidewaysPhone ? (w > h && h < 600) : (w < h && w < 600);
+        if (wrong && !turn) problems.push(tag + ': rotate screen missing on phone held the wrong way');
+        if (!wrong && turn) problems.push(tag + ': rotate screen shown where the game should play');
+        if (!turn) {
+          const sp = await p.evaluate((id) => { const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().width) : -1; }, g.speak);
+          if (sp < 42 || sp > 50) problems.push(tag + ': speaker is ' + sp + ' px');
+          const q = await p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return 'missing'; const r = e.getBoundingClientRect(); return (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) ? 'offscreen' : 'ok'; }, g.q);
+          if (q !== 'ok') problems.push(tag + ': question card ' + q);
+        }
+        for (const e of errors) problems.push(tag + ': page error ' + e);
+        await ctx.close();
+      }
+    }
+
   } finally {
     await browser.close();
   }

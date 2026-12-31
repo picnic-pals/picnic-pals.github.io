@@ -1028,3 +1028,13 @@
 
   (A.HowTo && A.HowTo.first ? A.HowTo.first('garden') : Promise.resolve()).then(bootIntoPlay);
 })(window.Arcade);
+
+/* KG-94: on phones Grow-a-Pal Garden plays sideways only (the shared turn screen covers an upright phone).
+   Tablets (short screen side >= 600 px) and desktop keep both orientations. */
+(function () {
+  var A = window.Arcade;
+  if (A && A.Orient && A.Orient.want) {
+    var phone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    A.Orient.want(phone ? 'sideways' : 'any');
+  }
+})();
