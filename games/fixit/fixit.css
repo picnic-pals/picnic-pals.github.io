@@ -248,3 +248,18 @@ html.fx-tap-lg[data-stage="landscape"] .fx-new .fx-card-pic .fx-timg { width: 11
 .fx-secret { position: absolute; left: 10px; right: auto; transform: none; top: 282px; z-index: 3; background: #fff3c4; border: 3px solid #e8b46c; border-radius: 14px; padding: 3px 12px;
   font-weight: 700; color: #4a3424; font-size: 15px; pointer-events: none; white-space: nowrap; }
 html[data-stage="landscape"] .fx-secret { transform: none; right: auto; left: 14px; top: calc(10px + var(--tap, 60px)); }
+
+/* KG-94: read-aloud button about 46 screen px (it was 98 px on iPad portrait and 40 px on phone landscape), top buttons at least 44 px. */
+#fixit .fx-speak {
+  width: calc(46px / var(--stage-scale, 1)); height: calc(46px / var(--stage-scale, 1));
+  min-width: calc(46px / var(--stage-scale, 1)); min-height: calc(46px / var(--stage-scale, 1));
+}
+html.stage-on[data-short] #fxHome,
+html.stage-on[data-short] .fx-header .q1help,
+html.stage-on[data-short] .fx-meter {
+  min-height: calc(44px / var(--stage-scale, 1)); height: calc(44px / var(--stage-scale, 1));
+}
+html.stage-on[data-short] .fx-header .q1help { min-width: calc(44px / var(--stage-scale, 1)); width: calc(44px / var(--stage-scale, 1)); min-height: calc(44px / var(--stage-scale, 1)); height: calc(44px / var(--stage-scale, 1)); }
+/* KG-94: phone landscape. The order text and the tip were 10-14 screen px; keep them readable. */
+html.stage-on[data-short] .fx-otext { font-size: max(23px, calc(17px / var(--stage-scale, 1))); }
+html.stage-on[data-short] .fx-tip { font-size: max(16px, calc(14px / var(--stage-scale, 1))); }

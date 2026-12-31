@@ -173,6 +173,67 @@ async function setup(page, age, skill) {
       if (!turn) problems.push('picnic pass ' + w + 'x' + h + ': rotate screen missing on upright phone');
       await ctx.close();
     }
+    // ---- Picnic Pass: the thrower's name pill holds the whole name and stays inside the field ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      if (w < h && w < 600) continue; // upright phones see the rotate screen
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      await p.goto(url);
+      await setup(p, 6);
+      await p.goto(url + 'games/football/index.html');
+      await p.waitForTimeout(1800);
+      const bad = await p.evaluate(() => {
+        const svg = document.getElementById('fbSvg'), g = document.getElementById('fbThrower');
+        if (!svg || !g) return ['thrower missing'];
+        const pill = g.querySelector('rect').getBoundingClientRect(), text = g.querySelector('text').getBoundingClientRect();
+        const sr = svg.getBoundingClientRect(), out = [];
+        if (text.left < pill.left + 2 || text.right > pill.right - 2) out.push('name spills out of its pill');
+        if (pill.left < sr.left - 1 || pill.right > sr.right + 1) out.push('name pill is cut by the field edge');
+        return out;
+      });
+      for (const b of bad) problems.push('picnic pass ' + w + 'x' + h + ': ' + b);
+      await ctx.close();
+    }
+
+    // ---- Fix-It Shop: read-aloud buttons about 44-48 px, Workshop text readable on phones ----
+    for (const [w, h] of PHONE.concat(BIG, [[768, 1024], [1024, 768]])) {
+      const touch = w < 1300;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(url);
+      await setup(p, 7);
+      await p.goto(url + 'games/fixit/index.html');
+      await p.waitForTimeout(1600);
+      const tag = 'fixit ' + w + 'x' + h;
+      const sp = await p.evaluate(() => { const e = document.getElementById('fxSpeak'); const r = e.getBoundingClientRect(); return Math.round(r.width); });
+      if (sp < 42 || sp > 50) problems.push(tag + ': speaker is ' + sp + ' px');
+      const found = await p.evaluate(audit, { question: '#fxOrder', choices: '#fxTray .fx-tool', controls: '#fxHome, #fxSpeak' });
+      for (const f of found) problems.push(tag + ': ' + f);
+      await p.evaluate(() => { document.getElementById('wsEntry').click(); setTimeout(() => document.querySelector('.ws-mode-card').click(), 700); });
+      await p.waitForTimeout(2000);
+      const ws = await p.evaluate(() => {
+        const out = [];
+        const sp = document.querySelector('.ws-speak');
+        if (sp) { const r = sp.getBoundingClientRect(); if (r.width < 42 || r.width > 50) out.push('workshop speaker is ' + Math.round(r.width) + ' px'); }
+        if (Math.min(window.innerWidth, window.innerHeight) < 600) {
+          for (const sel of ['.ws-ptext', '.ws-choice']) for (const e of document.querySelectorAll(sel)) {
+            const r = e.getBoundingClientRect(); if (!r.width) continue;
+            const px = parseFloat(getComputedStyle(e).fontSize) * (r.height / e.offsetHeight);
+            if (px < 15) out.push('workshop ' + sel + ' text is ' + px.toFixed(1) + ' screen px');
+          }
+        }
+        const pal = document.querySelector('.ws-prompt-pal'), txt = document.querySelector('.ws-ptext');
+        if (pal && txt) { const a = pal.getBoundingClientRect(), b = txt.getBoundingClientRect(); if (a.width && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3) out.push('workshop friend picture covers the question text'); }
+        return out;
+      });
+      for (const f of ws) problems.push(tag + ': ' + f);
+      for (const e of errors) problems.push(tag + ': page error ' + e);
+      await ctx.close();
+    }
+
   } finally {
     await browser.close();
   }
