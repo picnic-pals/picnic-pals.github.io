@@ -1440,3 +1440,8 @@ html.stage-on[data-stage="landscape"]:not([data-short]):has(#closet.on, #friends
 html.stage-on[data-stage="landscape"]:not([data-short]):has(#closet.on, #friends.on) #hubMusic {
   right: 80px;
 }
+
+/* fit-audit: on the Story / Free Play choice, the friend bubble sat over the Free Play title on upright phones and iPads.
+   Leave a strip under the cards and keep the bubble in it. */
+html.stage-on[data-stage="portrait"] body:has(#mode.on) #mode.on { padding-bottom: 104px; }
+html.stage-on[data-stage="portrait"] body:has(#mode.on) .friend-bubble { bottom: 4px; }
