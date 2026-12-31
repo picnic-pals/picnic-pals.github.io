@@ -204,3 +204,9 @@ html[data-room-layout="A"] #shelf .pbody:has(.stgrid) > .pcount.more { display: 
   html[data-room-layout="A"] body.decor #room #undoBtn,
   html[data-room-layout="A"] body.decor #room #doneBtn { top: calc(11vh + 62vw); }
 }
+
+/* fit-audit kg94g: My things on an upright iPad. On tall iPads the tray stopped well above the caption and left
+   empty space under it. Let the tray reach down to just above the caption. */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] body.decor #room #tray { height: max(24vh, calc(80vh - 73vw)); }
+}
