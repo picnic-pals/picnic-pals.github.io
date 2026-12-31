@@ -24,7 +24,8 @@ const assert=require('node:assert/strict');
     };
     await page.goto(base);
     await page.fill('#nkName','Trial');
-    await page.tap('text=Bloop');await page.tap('#nkGo');
+    await page.tap('text=Bloop');await page.tap('#nkAge button[aria-label="Age 6"]');
+    await page.tap('#nkGo');
     await page.evaluate(()=>{
       Arcade.Store.settings.muteAll=true;
       Arcade.Store.active().age=6;

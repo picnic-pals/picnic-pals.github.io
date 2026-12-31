@@ -104,3 +104,17 @@ while(!K.roundOver(r)){
 assert.deepEqual(positions,[0,2,4]);
 assert.equal(r.idx,8);
 console.log(words.length,'spelling words, stage coverage, saved rotations and delayed recall passed');
+
+for(const [word,guess,stage,expected] of [
+  ['cat','cot',1,'Middle vowel: A'], ['ship','chip',3,'Starts with SH'],
+  ['fish','fist',3,'Ends in SH'], ['cake','caks',4,'End with E'],
+  ['boat','boot',5,'Look for OA'], ['boat','baot',5,'Switch these two'],
+  ['boat','coat',5,'Try B here']
+]) assert.equal(K.spellingCue(word,guess,stage),expected);
+
+for(const [stage,w,guess,expected] of [
+  [2,'plant','blant',['pl']], [2,'plant','plank',['nt']], [2,'plant','plint',[]],
+  [3,'catch','cathh',['tch']], [3,'ship','hsip',[]], [3,'ship','chop',[]],
+  [4,'cake','cane',[]], [4,'bike','bake',['i_e']], [4,'fire','firs',[]],
+  [5,'boat','baot',[]], [5,'boat','coat',[]], [5,'rain','rein',['ai']]
+]) assert.deepEqual(K.chunks(w,stage,guess),expected);

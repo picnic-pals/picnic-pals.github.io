@@ -10,8 +10,9 @@ const assert=require('node:assert/strict');
    p.on('pageerror',e=>errors.push(e.message));
    p.on('response',r=>{if(r.status()>=400 && r.url().includes('voice-tts')) errors.push(r.url());});
    await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8061/');
-   await p.click('#bootPlay');
+   await p.locator('#bootPlay').evaluate(button=>{if(window.__brandBoot.isVisible())button.click();});
    await p.fill('#nkName','Trial');
+   await p.tap('#nkAge button[aria-label="Age 6"]');
    await p.tap('#nkGo');
    await p.tap('#modeFree');
    await p.evaluate(()=>{
@@ -86,7 +87,30 @@ const assert=require('node:assert/strict');
     await tap(target);
     await tap('Next word');
    }
-   // A quick visit after all eight decks starts the next rotation.
+   // Verify all new cards in the live dialog without waiting for 204 tap animations.
+   const pairs=await dialog.evaluate(d=>{
+     const out=[];
+     const expected='dog hen bat log jam web bag box rat ten six cub cut dig fog ham hit hop kit mop mud pup rug tap tub mad vet wet tin bid bit cop tan tip rid rob beg lag not got wit yum lid lip lap lad pad pal pat pet pit bud bun hug jug mug nut hut hen jet jog job nod rod rot dot lot pop pod hop zip rip dip rim rib bib bin win wig fig mix wax tax wag tag rag ram dam ham nap gap gas cab lab dab jam web bat fan cap log pen'.split(' ');
+     for(let n=0;n<102;n++){
+       const [base,pattern]=[...d.querySelectorAll('.swapModel span')].map(x=>x.textContent);
+       const answers=[...d.querySelectorAll('section button')];
+       const fits=answers.filter(b=>new RegExp('^'+pattern.replace('_','.')+'$').test(b.textContent));
+       const clue=d.querySelector('p strong').textContent;
+       const target=fits.find(b=>b.textContent===expected[n]);
+       if(!target || fits.length!==2 || !clue.endsWith('?') || clue.toLowerCase().split(/[^a-z]+/).includes(target.textContent))
+         throw Error('Clue or mask: '+base+' '+clue);
+       const key='swap_'+base+'_'+target.textContent;
+       if(!window.ARCADE_TTS_MANIFEST.files[key])throw Error(key);
+       out.push(key);
+       target.click();
+       const next=[...d.querySelectorAll('footer button')].find(b=>b.textContent==='Next word');
+       if(!next)throw Error('Incorrect target '+key);
+       next.click();
+     }
+     return out;
+   });
+   assert.equal(new Set(pairs).size,102);
+   // A quick visit after all 25 sets starts the next rotation.
    await tap('cat');
    assert.match(await dialog.locator('small').innerText(),/floor by the door/);
    await tap('mat');
@@ -97,7 +121,7 @@ const assert=require('node:assert/strict');
    await tap('Close');
    await dialog.waitFor({state:'detached'});
    assert.deepEqual(errors,[]);
-   console.log(width,'48 word changes passed');
+   console.log(width,'150 word changes passed');
   }
  } finally {await browser.close();}
 })();

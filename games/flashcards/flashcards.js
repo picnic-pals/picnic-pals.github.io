@@ -44,7 +44,12 @@
   function updateStrip() { var s = $('.fc-strip', root); if (!s) return; var n = A.el(stripHtml()); s.replaceWith(n); }
 
   /* ---------- screens ---------- */
-  function set(html, cls) { root.className = 'fc-stage ph-' + S.phase + (cls ? ' ' + cls : ''); root.innerHTML = html; }
+  var headerFriend = $('#fcHeaderFriend');
+  headerFriend.src = Art.friend('pancake', 'thinking');
+  function set(html, cls) {
+    root.className = 'fc-stage ph-' + S.phase + (cls ? ' ' + cls : ''); root.innerHTML = html;
+    headerFriend.hidden = S.phase !== 'card' && S.phase !== 'flipped';
+  }
   function renderTitle() {
     S.phase = 'title';
     var c = F.counts(ST), know = c.byBox[3] + c.byBox[4];

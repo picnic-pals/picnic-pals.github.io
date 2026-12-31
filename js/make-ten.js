@@ -49,6 +49,10 @@
   // All parts, totals and differences have matching spoken sentences.
   const amounts=[[5,7],[6,3],[4,6],[8,5],[5,4],[7,3],[9,6],[12,5],[8,6],[13,7],[9,4],
     [4,5],[6,4],[6,7],[7,5],[7,6],[8,4],[8,7],[9,3],[9,5],[12,3],[13,4]];
+  // Only a missing total can use these sums. The other two formats
+  // read the total aloud, and need a recorded sentence for that number.
+  const sums=amounts.concat([[4,3],[4,7],[5,3],[5,6],[6,5],[7,4],[8,3],
+    [9,7],[12,4],[12,6],[12,7],[13,3],[13,5],[13,6]]);
   // A response suggests what to show next, never a permanent learner label.
   function comparisonHint(q,pattern,value){
     if(pattern==='near')return 'Check the last pair. Is there one too many or one too few?';
@@ -64,11 +68,20 @@
     return q.hint;
   }
   function comparisonCard({sequence,missing,fewer,easier,harder}){
-    const pool=amounts.filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
-    const cycle=Math.floor(sequence/(pool.length*pairs.length));
-    // Shift the numbers each cycle so the same unknown isn't tied to the same quantities.
-    const [small,extra]=pool[(sequence+cycle)%pool.length];
-    return A.Curriculum.compareStory(small+extra,small,extra,...pairs[sequence%pairs.length],missing,fewer);
+    const pool=(missing==='large'?sums:amounts).filter(([a,b])=>easier?a+b<=10:harder?a+b>=15:true);
+    // Rotate the object pair on each pass through the numbers, even
+    // when a small practice pool shares a factor with the seven pairs.
+    const cycle=Math.floor(sequence/pool.length);
+    const [small,extra]=pool[sequence%pool.length];
+    const card=A.Curriculum.compareStory(small+extra,small,extra,...pairs[(sequence%pool.length+cycle)%pairs.length],missing,fewer);
+    // Keep the question last. Reuse complete recorded sentences so the
+    // child encounters both "given first" and "relationship first".
+    const pass=Math.floor(cycle/pairs.length);
+    if(!easier && (Math.floor((sequence%pool.length)/3)+pass)%2){
+      const [first,second,ask]=card.text.split('. ');
+      card.text=[second,first,ask].join('. ');
+    }
+    return card;
   }
   // Signed changes let the second event either add to or take from the first result.
   const tasks=[['pick',8,4,-5],['1',14,-6,-3],['2',7,6,-4],
@@ -128,7 +141,36 @@
     }
     return fresh[0] ?? candidates[0];
   }
-  A.PicnicProblems={comparisonHint,comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
+  const makeTenPairs=[[7,5],[8,6],[6,7],[9,5],[8,8],[5,7],[9,8],[6,9],[4,8],[7,9],[8,4],[5,9],[9,3],[7,7],[8,9]];
+  const pairKey=([x,y])=>Math.min(x,y)+'+'+Math.max(x,y);
+  // Fill out the single-digit bridge facts, without adding reversed duplicates.
+  for(let x=9;x>=6;x--)for(let y=2;y<x;y++){
+    if(x+y>10 && !makeTenPairs.some(p=>pairKey(p)===pairKey([x,y])))makeTenPairs.push([x,y]);
+  }
+  const starts=[8,7,9,6,5,10,7,9,10,8,6,10,9,8,7,10,9,6];
+  const takeAway=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3];
+  // Append only. Previously saved examples keep their indices.
+  for(let n=5;n<=10;n++)for(let take=1;take<n;take++){
+    if(starts.some((v,i)=>v===n && takeAway[i]===take))continue;
+    starts.push(n);
+    takeAway.push(take);
+  }
+  function basketExamples(mode){
+    const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6],[2,3],[3,5],[4,2],[3,3],[2,5],[4,6]];
+    // Use only existing visual limits: up to five baskets, six per basket.
+    if(mode===0){
+      for(let count=2;count<=5;count++)for(let size=2;size<=6;size++){
+        if(!examples.some(([a,b])=>a===count && b===size))examples.push([count,size]);
+      }
+    }
+    return examples;
+  }
+  // Return copies for offline curriculum audits, never the live deck arrays.
+  function factDecks(){
+    return {bridge:makeTenPairs.map(p=>p.slice()),subtract:starts.map((n,i)=>[n,takeAway[i]]),
+      multiply:basketExamples(0)};
+  }
+  A.PicnicProblems={factDecks,comparisonHint,comparisonCard,twoStepCard,nextTwoStep,count:tasks.length};
   A.makeTenTile = function () {
     var tile = A.el('<button class="tile" id="tenTile" data-nav><div class="scene"><strong>7 + 5</strong></div><span class="play">Play</span><span class="tn">Math Picnic</span><span class="tsub">Number games</span></button>');
     tile._say = [{text:'Math Picnic'}];
@@ -153,19 +195,33 @@
   function openLesson(retry,trail) {
     let solved=0;
     let basket;
-    function trailNext(next,voice){
+    const jam=trail?.world==='meadow';
+    function trailNext(next,voice,groupPractice=false){
       solved++;
-      basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
-      basket.style.setProperty('--packed',solved);
-      basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
-      dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      if(jam){
+        basket.querySelector('.jamBlob')?.remove();
+        basket.setAttribute('aria-label',solved+' of '+trail.count+' spills cleared');
+        dialog.querySelector('h2').textContent=solved===trail.count?'Path clear!':'Jam cleared · '+solved+'/'+trail.count;
+      }else{
+        basket.insertAdjacentHTML('beforeend',A.Icons.html('food.red_apple',{size:25,decorative:true}));
+        basket.style.setProperty('--packed',solved);
+        basket.setAttribute('aria-label',solved+' of '+trail.count+' snacks packed');
+        dialog.querySelector('h2').textContent=solved===trail.count?'Picnic packed!':'Packed '+solved+' of '+trail.count;
+      }
       A.Audio.sfx('pop');
       A.afterStoryAnswer(dialog,voice,()=>{
         if(solved===trail.count) dialog.close();
         else {
           const p=A.Store.active();
-          const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved);
-          const fresh=transfer && A.TrailPractice.plan(p);
+          const transfer=trail.pace && !trail.changed && A.StoryPace.finish(p,'math',trail.pace,solved,
+            groupPractice?'groups':trail.pace.focus);
+          // Only a clean run earns the final two-step application. A model
+          // or correction gets a fresh problem in the same format first.
+          if(groupPractice && transfer && solved===trail.count-1 && A.TrailCards?.reason3){
+            trail.puzzle={topic:'reason',level:3};
+            return puzzle();
+          }
+          const fresh=!groupPractice && transfer && A.TrailPractice.plan(p);
           if(fresh && fresh.topic!==trail.plan.topic && !fresh.guide){
             trail.changed=true;
             startTopic(fresh);
@@ -177,7 +233,7 @@
     if (document.getElementById('makeTen')) return;
     var dialog = A.el('<dialog id="makeTen" aria-labelledby="tenTitle"><header><h2 id="tenTitle">Make Ten</h2><button>Close</button></header><div class="sum"></div><div class="model"></div><p aria-live="polite"></p><footer></footer></dialog>');
     var model = dialog.querySelector('.model'), actions = dialog.querySelector('footer');
-    var pairs = [[7,5],[8,6],[6,7],[9,5],[8,8],[5,7],[9,8],[6,9],[4,8],[7,9],[8,4],[5,9],[9,3],[7,7],[8,9]], round = 0, a, b, moved, timer;
+    var pairs = makeTenPairs, round = 0, a, b, moved, timer;
     (trail ? trail.mount || document.getElementById('s2map') : document.getElementById(retry?'game':'games')).appendChild(dialog);
     dialog.querySelector('button').onclick = function () { dialog.close(); };
     function closeOnEscape(e) {
@@ -197,6 +253,11 @@
     else {
       dialog.classList.add('trailPack');
       basket=A.el('<div class="trailBasket" role="img" aria-label="Empty picnic basket"></div>');
+      if(jam){
+        dialog.classList.add('jamRescue');
+        basket.setAttribute('aria-label',trail.count+' jam spills');
+        basket.innerHTML='<i class="jamBlob"></i>'.repeat(trail.count);
+      }
       dialog.querySelector('header').prepend(basket);
     }
     dialog.showModal();
@@ -207,8 +268,8 @@
 
 
     function observe(name,item,guided,retry=false,link=null,getClock=null) {
-      return ok=>{
-        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link,clock:getClock?.()});
+      return (ok,choice)=>{
+        A.PracticeEvidence?.record(A.Store.active(),'math','math:'+name,item,ok,{help:guided||retry,retry,link,choice,clock:getClock?.()});
         A.Store.save();
         retry=true;
       };
@@ -226,7 +287,7 @@
        hint:'Count only the spaces you need to fill.',
        explain:n=>n+' and '+(10-n)+' are partners that make ten.',
        picture:(n,k)=>frame(n,k,10-n-k), alt:(n,k)=>n+' to start, '+k+' added, '+(10-n-k)+' empty.'},
-      {name:'Subtraction', icon:'8 − 3', values:[8,7,9,6,5,10,7,9,10,8,6,10,9,8,7,10,9,6], verb:'Take one',
+      {name:'Subtraction', icon:'8 − 3', values:starts, verb:'Take one',
        question:n=>n+' − 3 = ?', answer:n=>n-3, steps:()=>3,
        intro:'Take away three dots. How many will be left?',
        hint:'Count back three steps from the starting number.',
@@ -238,12 +299,12 @@
        hint:'Make two equal groups. Count both groups together.',
        explain:n=>'Two groups of '+n+' make '+2*n+'.',
        picture:(n,k)=>row(n,0,0)+row(0,k,n-k), alt:(n,k)=>n+' on top and '+k+' below.'},
-      {name:'Place value', icon:'10 + 4', values:[4,6,2,8,3,7,5,9], verb:'Add one',
-       question:n=>'1 ten + '+n+' ones', answer:n=>10+n, steps:n=>n,
+      {name:'Place value', icon:'10 + 4', values:[4,6,2,8,3,7,5,9,1], verb:'Add one',
+       question:n=>'1 ten + '+n+(n===1?' one':' ones'), answer:n=>10+n, steps:n=>n,
        intro:'The full frame is one ten. Add the extra ones below it.',
        hint:'Start at ten and count on once for each extra one.',
-       explain:n=>'One ten and '+n+' ones make '+(10+n)+'.',
-       picture:(n,k)=>frame(10,0,0)+row(0,k,n-k), alt:(n,k)=>'One ten and '+k+' ones.'}
+       explain:n=>'One ten and '+n+(n===1?' one':' ones')+' make '+(10+n)+'.',
+       picture:(n,k)=>frame(10,0,0)+row(0,k,n-k), alt:(n,k)=>'One ten and '+k+(k===1?' one.':' ones.')}
     ];
     function dots(g,o,e) {
       return '<i class="green"></i>'.repeat(g)+'<i class="orange"></i>'.repeat(o)+'<i></i>'.repeat(e);
@@ -290,7 +351,7 @@
         // A stronger track starts unaided within the SAME skill. Keep Help me available.
         const E=A.PracticeEvidence;
         const solo=!E.lessonSupport(p,l.name) && (next==='probe'||next==='stretch'||next==='try unaided'||
-          (!recent.length && E.familiar(p,l.name)));
+          E.familiar(p,l.name));
         practice(l,opening(l,recent.length),!solo);
       }));
       topic('Compare groups','More or fewer',compare);
@@ -303,7 +364,8 @@
       const plan=A.PracticeEvidence.comparisonPlan(A.Store.active());
       const {sequence:index,missing}=plan;
       clearLesson('Compare groups');
-      const q=comparisonCard(plan);
+      const q=A.PracticeEvidence.freshComparison(A.Store.active(),missing,
+        offset=>comparisonCard({...plan,sequence:index+offset}));
       const {small,extra,big}=q;
       const key='math:compare:'+missing, player=A.Store.active();
       let help=false,retry=false;
@@ -348,11 +410,35 @@
         dialog.querySelector('p').textContent=text;
         A.Voice.say([{id,text}],{kind:'tap',bubble:false});
       }
-      function guide(){
-        help=true;signal('help-used');showBars(false);prompt(q.hint);
+      function coach(pattern,value){
+        showBars(false);
+        const bars=model.querySelector('.pairedBars');
+        // Model an operation mix-up with the matched objects first.
+        // Leave answer buttons available to children who already see it.
+        if(pattern==='operation' && missing==='large'){
+          bars.classList.add('buildSum');
+          const extras=[...bars.querySelector('.pairLine').querySelectorAll('img')].slice(small);
+          extras.forEach((image,i)=>{
+            image.classList.add('covered');
+            image.style.setProperty('--beat',i*230+'ms');
+          });
+          explore.textContent='Add '+extra+' extras';
+          explore.onclick=()=>{
+            extras.forEach(image=>image.classList.remove('covered'));
+            bars.classList.remove('buildSum');
+            updateControl();
+            prompt(q.hint);
+          };
+        }else if(pattern==='operation'||pattern==='near'){
+          bars.classList.add(missing==='small'?'traceMatched':'traceExtras');
+        }
+        prompt(comparisonHint(q,pattern,value));
       }
-      if(plan.model || (solved===0 && trail?.pace?.support))guide();
-      else {
+      function guide(){
+        help=true;signal('help-used');coach(plan.model?plan.pattern:null);
+      }
+      const startGuided=plan.model || (solved===0 && trail?.pace?.support);
+      if(!startGuided){
         dialog.querySelector('p').textContent='';
         const start=A.PracticeEvidence.interruptCount;
         Promise.resolve(read('prompt')).then(()=>{
@@ -370,14 +456,13 @@
         const pattern=ok ? null : value===given || value===small || value===big ? 'given' :
           value===wrong ? 'operation' : 'near';
         A.PracticeEvidence.record(player,'math',key,q.text,ok,{
-          help:help||retry,retry,clock,comparison:missing,pattern,sequence:index
+          help:help||retry,retry,clock,comparison:missing,story:q,pattern,sequence:index
         });
         A.Store.save();signal(ok?'correct':'miss');
         if(trail)trail.answer(ok);
         if(!ok){
-          retry=true;showBars(false);
+          retry=true;coach(pattern,value);
           if(pattern==='near'||pattern==='operation')equation(q.equation+' = ?');
-          prompt(comparisonHint(q,pattern,value));
           return;
         }
         actions.replaceChildren();showBars(true);
@@ -388,12 +473,20 @@
       },'choice'));
       button('Help me',guide);
       explore=actions.lastElementChild;
-      if(help)updateControl();
+      if(startGuided)guide();
     }
     // Reuse the same picture for three different unknowns. The follow-up
     // changes the numbers and asks what the answer represents.
-    function baskets(mode, round, solo) {
-      const examples=[[3,4],mode===1?[5,4]:[4,5],[2,6],[5,3],[4,4],[3,6],[2,3],[3,5],[4,2],[3,3],[2,5],[4,6]];
+    function baskets(mode, round, solo, retrying=false) {
+      const examples=basketExamples(mode);
+      round%=examples.length;
+      if(mode===0 && solo && !retrying){
+        const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'math','math');
+        if(plan){
+          const order=examples.map((_,i)=>(i+round)%examples.length);
+          round=plan.best(order,i=>E.fact(examples[i].join('×')))[0];
+        }
+      }
       const [groups,size]=examples[round];
       const total=groups*size;
       const sharing=mode===1, packing=mode===2;
@@ -455,9 +548,17 @@
       function finish() {
         actions.replaceChildren();
         equation(expression+' = '+target);
-        prompt([groups+' groups of '+size+' make '+total+' apples in all.',
+        const feedback=prompt([groups+' groups of '+size+' make '+total+' apples in all.',
           total+' apples shared across '+groups+' baskets gives '+size+' apples in each basket.',
           total+' apples packed in groups of '+size+' fill '+groups+' baskets.'][mode]);
+        if(trail){
+          // Count one academic response per snack. Keep the Free Play
+          // follow-up about units outside the Story turn budget.
+          return trailNext(()=>{
+            const next=neededHint || !solo ? mode : (mode+1)%3;
+            baskets(next,round+1,true);
+          },feedback,true);
+        }
         if(sharing){
           prompt('Jammy says, “Everyone gets '+size+' apples!” '+total+' ÷ '+groups+' = '+size+'.');
           dialog.querySelector('p').insertAdjacentHTML('afterbegin','<span class="host cheering" aria-hidden="true">'+A.Blobs.svg({blob:'strawberry',expr:'cheer'})+'</span>');
@@ -484,19 +585,21 @@
         });
       }
       function ask() {
-        const note=observe(title,expression,!solo);
+        const link=mode===0 ? A.PracticeEvidence?.fact(expression) : null;
+        const note=observe(title,expression,!solo,retrying,link);
         actions.replaceChildren();
         prompt(question);
         const distractor=mode===0?groups+size:sharing?groups:size;
         const options=[target,target+1,distractor===target || distractor===target+1?target-1:distractor];
         A.shuffle(options).forEach(value=>button(value,()=>{
-          note(value===target);
+          note(value===target,value);
+          if(trail)trail.answer(value===target);
           if(value!==target) neededHint=true;
           signal(value===target?'correct':'miss');
-          if(value===target) meaning();
-          else prompt(clue[mode]);
+          if(value===target) return trail ? finish() : meaning();
+          prompt(A.PracticeEvidence?.arithmeticCue(link,value)?.text || clue[mode]);
         },'choice'));
-        if(solo) helpButton('Help me',()=>baskets(mode,round,false));
+        if(solo) helpButton('Help me',()=>baskets(mode,round,false,neededHint));
       }
       function step() {
         served.clear();
@@ -510,7 +613,6 @@
       button(sharing?'Give one to each':'Fill one basket',step,'primary');
       helpButton('Show me',()=>{watching=true;actions.replaceChildren();draw();timer=setInterval(step,950);});
     }
-    const takeAway=[3,3,4,2,1,5,2,6,4,5,4,7,2,6,4,8,5,3];
     function factFor(l,i){
       const n=l.values[i];
       return A.PracticeEvidence?.fact(l.name==='Place value'?'10+'+n:
@@ -530,6 +632,8 @@
           hint:'Start at '+l.values[index]+'. Count back '+take+' steps.',
           explain:n=>'Check by adding back. '+(n-take)+' + '+take+' = '+n+'.'};
       }
+      const focus=()=>A.PracticeEvidence?.mathFocus(A.Store.active(),l.name);
+      const following=()=>focus()?opening(l,index+1):(index+1)%l.values.length;
       let clock=null;
       const note=observe(l.name,index,guided,retrying,factFor(l,index),()=>clock);
       const n=l.values[index], answer=l.answer(n);
@@ -556,17 +660,21 @@
         const other={'Number bonds':n,Subtraction:l.steps(n),Doubles:n,'Place value':n}[l.name];
         const distractor=other==null || other===answer || other===answer-1 ? answer+1 : other;
         A.shuffle([answer-1,answer,distractor]).forEach(value=>button(value,function () {
-          note(value===answer);
+          note(value===answer,value);
           retrying=true;
           if(trail)trail.answer(value===answer);
           signal(value!==answer?'miss':'correct');
           if (value!==answer) {
             if(!guided){ k=l.steps(n); draw(); }
-            const specific={'Number bonds':'Those dots were there first. Count the orange dots you added.',
-              Subtraction:'That many went away. Count the dots still here.',
-              Doubles:'That is one row. Count both rows together.',
-              'Place value':'Those are the extra ones. Count the full ten first.'};
-            prompt(value===other?specific[l.name]:l.name==='Number bonds'?'Count just the orange dots.':l.hint);
+            const cue=A.PracticeEvidence?.arithmeticCue(factFor(l,index),value);
+            // Use recorded, picture-specific cues when the model is visible.
+            const visual={
+              start:'Those dots were there first. Count the orange dots you added.',
+              removed:'That many went away. Count the dots still here.',
+              row:'That is one row. Count both rows together.',
+              ones:'Those are the extra ones. Count the full ten first.'
+            };
+            prompt(visual[cue?.pattern] || cue?.text || (l.name==='Number bonds'?'Count just the orange dots.':l.hint));
             return;
           }
           equation(l.name==='Counting' ? String(answer) : l.name==='Place value' ? '10 + '+n+' = '+answer : l.question(n).replace('?',answer));
@@ -574,12 +682,12 @@
           actions.replaceChildren();
           if(trail)return trailNext(()=>{
             const next=A.TrailPractice.plan(A.Store.active());
-            practice(l,(index+1)%l.values.length,!guided && next.topic===l.name && next.guide);
+            practice(l,following(),!guided && next.topic===l.name && next.guide);
           },feedback);
           button(guided?'Try on my own':'Play again',()=>{
             const next=A.PracticeEvidence.recommendation(A.Store.active(),'math','math:'+l.name).next;
             const demonstrate=!guided && !['probe','stretch','try unaided'].includes(next);
-            practice(l,(index+1)%l.values.length,demonstrate);
+            practice(l,following(),demonstrate);
           },'primary');
         },'choice'));
         if (!guided) helpButton('Help me',()=>practice(l,index,true,retrying));
@@ -592,7 +700,14 @@
       }
       if (!guided) return ask();
       draw();
-      prompt(l.intro);
+      const check={
+        start:l.hint, row:l.hint, ones:l.hint,
+        removed:l.intro+' Count the dots that stay.',
+        ten:'Start at ten and count on once for each extra one.',
+        short:l.intro+' Count each dot once.',
+        over:l.intro+' Count each dot once.'
+      }[focus()];
+      prompt(check || l.intro);
       button(l.verb,step,'primary');
       helpButton('Show me',function () {
         actions.replaceChildren();
@@ -605,7 +720,7 @@
       clearLesson('Math Picnic');
       back.hidden=true;
       equation(expression+' = ?');
-      prompt('Want to see '+x+(plus?' plus ':' minus ')+y+' with dots?');
+      prompt(retry.fact.cue || 'Want to see '+x+(plus?' plus ':' minus ')+y+' with dots?');
       helpButton('Show me',demonstrate,'primary');
       button('Try again',()=>dialog.close());
       function demonstrate() {
@@ -637,35 +752,175 @@
     else if(trail)startTopic(trail.plan);
     else menu();
     function startTopic({topic,offset,guide}){
+      const mode=['Multiply','Share equally','Make groups'].indexOf(topic);
+      if(mode>=0)return baskets(mode,offset||0,!(guide || (solved===0 && trail.pace?.support)));
       const lesson=lessons.find(l=>l.name===topic);
       if(lesson)practice(lesson,opening(lesson,offset),guide || (solved===0 && trail.pace?.support));
       else if(topic==='Two steps')twoSteps();
       else compare();
+    }
+    // Edits are exploration. Only Check goes through the normal evidence path.
+    function buildAnswer(strip,submit,unit='inch'){
+      const plural={inch:'inches',foot:'feet',centimeter:'centimeters','hand span':'hand spans'}[unit];
+      const bridge=strip && trail.world==='lagoon';
+      const cookies=trail.world==='caves';
+      const box=A.el('<div class="bossBuild"></div>');
+      const instruction=document.createElement('strong');
+      instruction.textContent=cookies?'Pack the answer in tens and ones.':
+        bridge?'Build a bridge the same length.':strip?'Build a strip of the same length.':'Enter your answer.';
+      const value=document.createElement('output');
+      const keys=A.el('<div class="buildKeys"></div>');
+      const units=A.el('<div class="inchStrip" aria-hidden="true"></div>');
+      box.append(instruction,value);
+      if(bridge)units.classList.add('lemonBridge');
+      if(cookies)units.classList.add('cookieTray');
+      if(strip || cookies)box.append(units);
+      box.append(keys);
+      actions.append(box);
+      let entry='',last=null;
+      function paint(){
+        value.textContent=strip?(entry||'0')+' '+(entry==='1'?unit:plural):entry||'—';
+        if(strip)units.innerHTML='<i></i>'.repeat(Number(entry));
+        if(cookies){
+          units.innerHTML='<b>10</b>'.repeat(Math.floor(Number(entry)/10))+
+            '<i></i>'.repeat(Number(entry)%10);
+        }
+        check.disabled=!entry || entry===last;
+      }
+      function key(text,label,edit){
+        const b=document.createElement('button');
+        b.textContent=text;
+        b.setAttribute('aria-label',label);
+        b.onclick=()=>{entry=edit(entry);paint();};
+        keys.append(b);
+      }
+      if(cookies){
+        for(const change of [10,1,-1,-10]){
+          const n=Math.abs(change);
+          key((change>0?'+':'−')+n,(change>0?'Add ':'Remove ')+n+(n===1?' cookie':' cookies'),s=>{
+            const total=Number(s)+change;
+            return total<0 || total>49?s:total?String(total):'';
+          });
+        }
+      }else if(strip){
+        if(bridge)key('+ 5','Add five '+plural,s=>Number(s)>5?s:String(Number(s)+5));
+        key('+ 1','Add one '+unit,s=>String(Math.min(10,Number(s)+1)));
+        key('− 1','Remove one '+unit,s=>Number(s)>1?String(Number(s)-1):'');
+      }else{
+        for(const digit of '1234567890')
+          key(digit,digit,s=>s.length<2?String(Number(s+digit)):s);
+        key('⌫','Delete last digit',s=>s.slice(0,-1));
+      }
+      button(cookies?'Seal tray':'Check',()=>{
+        last=entry;
+        submit(Number(entry));
+        if(box.isConnected){
+          paint();
+          keys.firstElementChild.focus({preventScroll:true});
+        }
+      },'primary');
+      const check=actions.lastElementChild;
+      paint();
+    }
+    function shapeGame(q,submit){
+      const tower=trail.world==='hills';
+      const options=A.shuffle([q.answer,...q.wrong]);
+      const panel=A.el('<div class="shapeGame"></div>');
+      const title=document.createElement('strong');
+      title.textContent=tower?'Choose a block to stack.':'Pick a pancake to serve.';
+      const tray=A.el('<div class="shapeTray"></div>');
+      panel.append(title,tray);
+      actions.append(panel);
+      function face(value){
+        const label=document.createElement('span');
+        label.textContent=value;
+        const shapes={
+          Circle:'<circle cx="18" cy="18" r="15"/>',
+          Square:'<rect x="4" y="4" width="28" height="28"/>',
+          Rectangle:'<rect x="1" y="9" width="34" height="18"/>',
+          Triangle:'<path d="M18 2L35 33H1Z"/>',
+          Pentagon:'<path d="M18 1L35 14L28 33H8L1 14Z"/>',
+          Hexagon:'<path d="M9 3H27L36 18L27 33H9L0 18Z"/>'
+        };
+        if(shapes[value])label.insertAdjacentHTML('afterbegin',
+          '<svg aria-hidden="true" viewBox="0 0 36 36" fill="currentColor">'+shapes[value]+'</svg>');
+        return label;
+      }
+      function control(text,fn){
+        const b=document.createElement('button');
+        b.textContent=text;
+        b.onclick=fn;
+        tray.append(b);
+        return b;
+      }
+      let selected=-1;
+      if(tower){
+        const block=A.el('<output class="shapeBlock"></output>');
+        function move(by){
+          selected=(selected+by+options.length)%options.length;
+          block.replaceChildren(face(options[selected]));
+        }
+        control('‹',()=>move(-1)).setAttribute('aria-label','Previous block');
+        tray.append(block);
+        control('›',()=>move(1)).setAttribute('aria-label','Next block');
+        move(1);
+      }else{
+        options.forEach((value,i)=>{
+          const cake=control('',()=>{
+            selected=i;
+            for(const other of tray.children)other.setAttribute('aria-pressed',String(other===cake));
+            check.disabled=false;
+          });
+          cake.className='shapeCake';
+          cake.append(face(value));
+          cake.setAttribute('aria-pressed','false');
+        });
+      }
+      button(tower?'Stack':'Serve',()=>submit(options[selected]),'primary');
+      const check=actions.lastElementChild;
+      check.disabled=!tower;
     }
     function puzzle(){
       const p=A.Store.active(),E=A.PracticeEvidence;
       const review=solved===0 && trail.puzzle.review;
       const {topic,level,guide}=review || trail.puzzle;
       const key='trail:'+topic, deck=A.TrailCards[topic+level];
-      const prev=E.trailHistory(p).filter(x=>x.skill===key&&x.level===level).at(-1);
-      const index=((prev?.sequence??-1)+1)%deck.length, q=deck[index];
+      const context=topic==='context';
+      const q=context?A.WordTrails.next(p,level):A.TrailCoach.nextCard(deck,
+        E.trailHistory(p).filter(x=>x.skill===key&&x.level===level),
+        !guide && E.skillChecks(p,key+':'+level).due,
+        !guide && topic==='geometry' && A.Domains.automatic(p,'math') && A.Domains.floor(p)>=3);
+      const index=q.index;
       clearLesson('Picnic Puzzle');
       dialog.classList.add('puzzle');
       dialog.querySelector('h2').textContent=review ? 'Review · 1/'+trail.count :
         A.Domains.labels[topic]+' · '+(solved+1)+'/'+trail.count;
       const story=A.el('<div class="compareStory"></div>');
       const replay=A.el('<button class="compareListen">Listen</button>');
-      const say=()=>A.Voice.say([{id:q.id,text:q.text}],{kind:'tap',bubble:false});
+      const say=()=>A.Voice.say(q.lessonVoice?A.Voice.lessonParts(q.text):[{id:q.id,text:q.text}],{kind:'tap',bubble:false});
       const note=dialog.querySelector('p');
       let help=false,retry=false;
       note.textContent='';
-      if(A.Store.settings.voice && A.Store.settings.ttsClips){
+      if(!context && A.Store.settings.voice && A.Store.settings.ttsClips){
         replay.onclick=say;
         story.append(replay);
         if(A.ReadAloud.on(p))say();
       }
       story.append(document.createTextNode(q.text));
       model.append(story);
+      if(q.strip){
+        const {widths,marked}=q.strip;
+        const strip=A.el('<div class="shareStrip" role="img"></div>');
+        const parts=widths.map((width,i)=>{
+          const piece=document.createElement('span');
+          piece.style.flex=String(width);
+          if(i<marked)piece.className='striped';
+          strip.append(piece);
+          return (i<marked?'striped':'plain')+' '+(width===3?'wide':width===1 && widths.length===2?'narrow':'equal')+' piece';
+        });
+        strip.setAttribute('aria-label','One whole, left to right: '+parts.join(', '));
+        model.append(strip);
+      }
       if(q.model){
         const [cols,rows,from]=q.model;
         const grid=A.el('<div class="tileGrid" role="img"></div>');
@@ -674,7 +929,9 @@
         grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
         for(let i=0;i<rows*cols;i++){
           const tile=document.createElement('span');
-
+          const group=rows>1?Math.floor(i/cols):i;
+          tile.style.setProperty('--count-order',group);
+          if(rows>1 && group%2===0)tile.classList.add('countRow');
           grid.append(tile);
         }
         if(from!=null){
@@ -688,22 +945,34 @@
         }
         model.append(grid);
       }
-      function hint(){
+      function hint(value){
         help=true;
-        note.textContent=q.hint;
+        note.textContent=value==null?q.hint:A.TrailCoach.feedback(q,value);
+        if(q.strip)model.querySelector('.shareStrip').classList.add('comparePieces');
+        if(q.model){
+          const grid=model.querySelector('.tileGrid');
+          grid.classList.add(q.model[1]>1?'countRows':'countSpaces');
+        }
       }
-      A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>{
+      function submit(value){
         const ok=value===q.answer;
-        E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index});
+        E.record(p,'puzzle',key,q.id,ok,{help,retry,level,sequence:index,link:context?E.word(q.answer):null});
         A.Store.save();
         trail.answer(ok);
         signal(ok?'correct':'miss');
-        if(!ok){retry=true;hint();return;}
+        if(!ok){retry=true;hint(value);return;}
         A.Voice.stop();
         actions.replaceChildren();
         note.textContent='You did it! '+q.answer+'. '+q.hint;
-        trailNext(puzzle);
-      },'choice'));
+        const voice=context && A.Store.settings.voice && A.Store.settings.ttsClips ?
+          A.Voice.say([A.Hoops.wordPart(q.answer)],{kind:'prompt',bubble:false}):null;
+        trailNext(puzzle,voice);
+      }
+      if(trail.boss && topic==='geometry' && ['hills','peaks'].includes(trail.world)){
+        shapeGame(q,submit);
+      }else if(trail.boss && (solved || trail.count===1) && ['measure','reason'].includes(topic)){
+        buildAnswer(topic==='measure' && level<3,submit,q.unit);
+      }else A.shuffle([q.answer,...q.wrong]).forEach(value=>button(value,()=>submit(value),'choice'));
       helpButton('Help me',hint);
       if(guide && !solved)hint();
       actions.querySelector('button').focus({preventScroll:true});
@@ -711,7 +980,7 @@
     function twoSteps(){
       const index=nextTwoStep(A.Store.active());
       clearLesson('Two steps');
-      const {id,a,c,first,answer,sum,last,cue}=twoStepCard(index);
+      const {id,a,b,c,first,answer,sum,last,cue}=twoStepCard(index);
       const lines=window.ARCADE_TTS_MANIFEST.lessonLines;
       const line=id=>Object.keys(lines).find(text=>lines[text]==='lagoon_'+id);
       const text=line(id);
@@ -734,7 +1003,23 @@
       dialog.querySelector('p').textContent='';
       function hint(reason=cue){
         help=true;
-        equation(sum+' = '+first+' → '+last+' = ?');
+        const display=dialog.querySelector('.sum');
+        function step(second){
+          const start=second?first:a, change=second?c:b;
+          const title=second?last+' = ?':sum+' = '+first;
+          const dots=A.el('<span class="stepDots" aria-hidden="true"></span>');
+          for(let i=0;i<start+Math.max(0,change);i++){
+            const dot=document.createElement('i');
+            if(i>=start)dot.className='joined';
+            else if(i>=start+change)dot.className='taken';
+            dots.append(dot);
+          }
+          display.replaceChildren((second?'2. ':'1. ')+title,dots);
+          toggle.textContent=second?'See step 1':'See step 2';
+          toggle.onclick=()=>step(!second);
+        }
+        const toggle=actions.lastElementChild;
+        step(reason==='step_one');
         prompt(line(reason));
       }
       A.shuffle([answer,first,a+c]).forEach(value=>button(value,()=>{
@@ -773,8 +1058,8 @@
       el.onclick = fn;
       if (trail && cls==='choice') {
         // A tap or a drop submits once. Dropping elsewhere never scores.
-        el.title='Tap or drag to the basket';
-        el.setAttribute('aria-description','Tap to pack this answer or drag it to the basket.');
+        el.title=jam?'Tap or drag to the jam':'Tap or drag to the basket';
+        el.setAttribute('aria-description',el.title);
         let start,dragged=false;
         const reset=()=>{
           el.style.transform='';
@@ -811,15 +1096,22 @@
       if (actions.firstChild === el) el.focus();
     }
     function equation(text) { dialog.querySelector('.sum').textContent = text; }
+    const shown=new Set();
+    let makeRetry=false;
     function start() {
+      makeRetry=false;
+      shown.clear();
       a = pairs[round][0]; b = pairs[round][1];
       guide();
     }
     function guide() {
+      shown.add(pairKey([a,b]));
       moved = 0;
       actions.replaceChildren();
       draw();
-      prompt(a+' plus '+b+'. Move orange dots to fill the empty spaces.');
+      const focus=A.PracticeEvidence?.mathFocus(A.Store.active(),'Make Ten');
+      const tip=focus==='ten'||focus==='ones'?' Count on from ten using the dots below.':'';
+      prompt(a+' plus '+b+'. Move orange dots to fill the empty spaces.'+tip);
       button('Move one', advance, 'primary');
       helpButton('Show me', function () {
         actions.replaceChildren();
@@ -845,15 +1137,17 @@
       choices(true);
     }
     function choices(guided) {
-      const note=observe('Make Ten',a+'+'+b,guided,false,A.PracticeEvidence?.fact(a+'+'+b));
+      const link=A.PracticeEvidence?.fact(a+'+'+b);
+      const note=observe('Make Ten',a+'+'+b,guided,makeRetry,link);
       var total = a+b;
-      A.shuffle([total-1,total,total+1]).forEach(function (n) {
+      A.shuffle([total-1,total,!guided && total>11?10:total+1]).forEach(function (n) {
         button(n,function () {
-          note(n===total);
+          note(n===total,n);
           signal(n !== total?'miss':'correct');
           if (n !== total) {
             if(!guided){moved=10-a;draw();}
-            prompt('We moved '+(10-a)+' to make ten. Count on from ten using the dots below.');
+            makeRetry=true;
+            prompt(A.PracticeEvidence?.arithmeticCue(link,n)?.text || 'We moved '+(10-a)+' to make ten. Count on from ten using the dots below.');
             return;
           }
           actions.replaceChildren();
@@ -865,7 +1159,14 @@
       });
     }
     function solo() {
-      b = b === pairs[round][1] ? b-1 : pairs[round][1];
+      // A model and its reversed sum are the same example.
+      const [x,y]=pairs[round];
+      const nearby=[[x+1,y-1],[x-1,y+1]].filter(([u,v])=>u<=9 && v<=9);
+      const options=[[x,y-1],...nearby,...pairs].filter(([u,v])=>u+v>10 && u+v!==a+b);
+      const next=options.find(pair=>!shown.has(pairKey(pair)));
+      if(!next)shown.clear();
+      [a,b]=next || options[0];
+      makeRetry=false;
       model.replaceChildren();
       model.removeAttribute('role');
       model.removeAttribute('aria-label');

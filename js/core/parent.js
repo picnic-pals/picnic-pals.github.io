@@ -160,25 +160,90 @@
   function practiceSummary(p) {
     const evidence=A.PracticeEvidence, rows=evidence?.history(p);
     if(!rows?.length) return '';
-    const games={puzzle:'Picnic Puzzle',math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
+    const games={foodfight:'Food Fight',bubble:'Bubble Pop',puzzle:'Picnic Puzzle',math:'Math Picnic',word:'Word Picnic',grade3:'Grade 3',hoops:'Spelling Basketball',football:'Picnic Pass',baseball:'Snack Slugger',munch:'Chomp Champ'};
     const seen=new Set(), lines=[];
+    const comparisons=evidence.comparisonChecks(p);
+    const reading=new Map(), skills=new Map();
     for(const x of rows.slice().reverse()){
-      const key=JSON.stringify([x.game,x.skill]);
+      if(x.retry || x.isAcademic===false)continue;
+      const key=JSON.stringify([x.game,x.skill,x.comparison,x.trailSkill,x.trailSkill && x.level]);
       if(seen.has(key)) continue;
       seen.add(key);
       const unit=A.ThirdUnits?.find(u=>'third:'+u.id===x.skill);
       let label=unit?.name || C().byId[x.skill]?.name || String(x.skill).replace(/^math:/,'');
-      if(x.skill.startsWith('math:compare:')){
+      const comparison=x.comparison || (x.skill.startsWith('math:compare:') && x.skill.split(':')[2]);
+      if(comparison){
         const target={large:'Find the larger group',small:'Find the smaller group',difference:'Find the difference'};
-        label=target[x.skill.split(':')[2]] || 'Compare groups';
+        label=target[comparison] || 'Compare groups';
       }
       if(x.game==='puzzle')label=A.Domains.domain(x.skill)||'Puzzle';
+      if(x.skill==='trail:context')label='Word Hunt · Grade '+x.level;
+      if(x.game==='football' && x.skill.startsWith('pass:') && x.topic)
+        label=({Multiply:'Multiplication',Add:'Addition',Subtract:'Subtraction'})[x.topic] || x.topic;
+      if(x.skill==='pass:sentence')label='Sentence practice · Grade '+x.level;
       if(x.game==='hoops') label='Spelling stage '+x.level;
       if(x.skill.startsWith('word:story')) label='Reading comprehension';
       else if(x.game==='word') label='Change the '+String(x.skill).split(':')[1]+' letter';
-      const stats=evidence.report(p,x.skill,x.game,x.level);
+      const attempts=x.trailSkill ? rows.filter(r=>r.trailSkill===x.trailSkill) : x.skill==='wordprob' ? rows.filter(r=>r.comparison===x.comparison) : rows;
+      const stats=evidence.report(p,x.skill,x.game,x.level,attempts);
       const solo=stats.independent ? stats.correct+' of '+stats.independent+' correct independently' : 'No independent tries yet';
-      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+stats.helped+' with support</p>');
+      const notes=[];
+      let checks=comparisons, focus=comparison;
+      if((x.skill==='comprehension' || /^word:story[01]$/.test(x.skill)) && A.Grade1Words){
+        const level=x.skill==='comprehension'?Number(String(x.level).split('/')[0]):Number(x.skill.at(-1));
+        if(!reading.has(level))reading.set(level,A.Grade1Words.readingChecks(p,level));
+        checks=reading.get(level);
+        focus=A.Grade1Words.readingSkill(level,x.sequence);
+      }
+      const keys=evidence.skillKeys(x);
+      if(keys.length){
+        const group=x.skill.startsWith('trail:') ? x.skill : keys[0].split(':')[0];
+        if(!skills.has(group))skills.set(group,evidence.skillChecks(p,group));
+        checks=skills.get(group);
+        focus=keys.find(k=>checks.waiting.has(k)) || keys.find(k=>checks.confirmed.has(k));
+        if(group==='fraction')label='Compare fractions';
+      }
+      if(x.trailSkill){
+        const skill=x.trailSkill;
+        const topic={larger:'Find the larger group',smaller:'Find the smaller group',difference:'Find the difference',
+          add:'Add then subtract',sub:'Subtract twice',join:'Add twice',return:'Subtract then add',
+          length:'Measure length',ruler:'Read a ruler',area:'Find area',
+          groups:'Multiply then subtract',lost:'Multiply then subtract',extra:'Multiply then add',
+          share:'Divide then subtract',save:'Subtract then divide'}[skill];
+        if(topic)label=topic;
+        else if(x.skill==='trail:vocab')label=skill.endsWith('.5')?'Opposites':'Word meanings';
+        else if(x.skill==='trail:geometry')label=skill.endsWith('.1')?'Shape properties':'Equal shares';
+      }
+      const recalled=checks.confirmed.get(focus);
+      if(checks.waiting.has(focus))
+        notes.push('Still to check on another day with a different example.');
+      else if(recalled && games[recalled.game])
+        notes.push('After a miss, solved a different example independently on a later day in '+A.esc(games[recalled.game])+'.');
+      else if(stats.laterDay)notes.push('Solved a different problem on a later day without help.');
+      if(stats.otherGame)notes.push('Also solved a different problem on this topic in another game without help.');
+      if(comparison && stats.pairs>0)
+        notes.push(stats.pairs+' different number '+(stats.pairs===1?'pair':'pairs')+' solved independently.');
+      const practice={
+        large:'Set out 4 forks. Ask for 3 more spoons than forks. How many spoons are needed?',
+        small:'Set out 7 spoons. There are 3 more spoons than forks. Ask your child to show how many forks there are.',
+        difference:'Line up 7 spoons and 4 forks. Ask your child to pair them and count the spoons left over.'
+      };
+      if(comparison && Object.hasOwn(practice,comparison) && (!x.ok || x.help))
+        notes.push('Try at home. '+practice[comparison]);
+      else if(x.trailSkill && checks.waiting.has(focus)){
+        const tips={'Equal shares':'Fold a napkin in half. Ask how you can tell the shares are equal.',
+          'Shape properties':'Turn a book sideways. Ask which properties stayed the same.',
+          'Opposites':'Say “The basket is full.” Ask for the opposite of full.',
+          'Word meanings':'Read a sentence together. Ask which words helped explain the new word.',
+          'Read a ruler':'Start at 2 and stop at 7. Count the spaces between the marks.'};
+        if(tips[label])notes.push('Try at home. '+tips[label]);
+      }
+      else if(['hint','model','check prerequisite'].includes(stats.next))
+        notes.push('Try one together, then let your child try a similar one alone.');
+      else if(stats.next==='try unaided')
+        notes.push('Let your child try one before offering a hint.');
+      const detail=notes.length?'<br><small>'+notes.join(' ')+'</small>':'';
+      lines.push('<p><b>'+A.esc((games[x.game]||x.game)+' · '+label)+'</b><br>'+solo+' · '+(stats.helped-stats.listening)+' with support'+(stats.listening?' · With narration: '+stats.listeningCorrect+' of '+stats.listening+' correct':'')+detail+'</p>');
       if(lines.length===5) break;
     }
     return '<details class="mixbox practiceEvidence"><summary>Recent practice by game</summary><small>Up to 20 first tries per activity at the most recent difficulty. Guided answers are separate. Retries and arcade scores are excluded.</small>'+lines.join('')+'</details>';
@@ -199,6 +264,14 @@
       '<div><b>' + Object.keys(p.days).length + '</b><span>days played</span></div>' +
       '<div><b>' + A.ago(p.lastPlayed) + '</b><span>last played</span></div></div>';
     h += familySummary(p);
+    const review=Object.entries(p.games?.hoops?.revisit||{})
+      .filter(([word,row])=>/^[a-z]{2,12}$/.test(word)&&Number.isFinite(row?.due))
+      .sort((a,b)=>a[1].due-b[1].due).slice(0,4);
+    if(review.length && p.levels?.reading!=='off'){
+      h+='<div class="mixbox spellingPractice"><b>Spelling to revisit</b><p>'+
+        review.map(([word,row])=>A.esc(word)+(row.recalled?' (one successful review)':'')).join(' · ')+
+        '</p><small>Say each word in a sentence. Ask your child to spell it without seeing it, then check together. Basketball checks spelling again on a later day.</small></div>';
+    }
     const areas=A.Domains?.summary(p)||[];
     if(areas.length){
       h+='<details class="mixbox domainSummary"><summary>Across games · What to practice next</summary>'+

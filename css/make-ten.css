@@ -132,6 +132,18 @@
   @keyframes tracePair {35%,75% {box-shadow:0 0 0 3px currentColor}}
 }
 
+#makeTen.puzzle .shareStrip {
+  display:flex; width:min(176px,75%); height:clamp(32px,7vh,52px);
+  margin:8px auto; border:3px solid #503752; border-radius:9px; overflow:hidden;
+}
+#makeTen.puzzle .shareStrip span {background:#fff2bc; position:relative}
+#makeTen.puzzle .shareStrip span + span::before {
+  content:""; position:absolute; inset:0 auto 0 -1px; width:3px; background:#503752;
+}
+#makeTen.puzzle .shareStrip .striped {
+  background:repeating-linear-gradient(135deg,#9c2854 0 5px,#ffd4de 5px 10px);
+}
+#makeTen.puzzle .shareStrip.comparePieces span {outline:2px dashed #214c40;outline-offset:-5px}
 #makeTen.puzzle .tileGrid {
   display:grid; width:fit-content; margin:8px auto; border:1px solid #195646;
   background:#fff6c7; color:#173f39; position:relative;
@@ -147,8 +159,9 @@
 #makeTen.puzzle:has(.compareStory) footer button.choice {font-size:clamp(17px,3vw,21px);min-height:44px;white-space:normal}
 #makeTen.puzzle .sum:empty,#makeTen.puzzle p:empty {display:none}
 @media (max-height:540px) and (orientation:landscape){
-  #makeTen.puzzle .model:has(.tileGrid) {display:flex;align-items:center;gap:16px;padding-right:12px}
+  #makeTen.puzzle .model:has(.shareStrip,.tileGrid) {display:flex;align-items:center;gap:16px;padding-right:12px}
   #makeTen.puzzle .compareStory {flex:1}
+  #makeTen.puzzle .shareStrip {flex:none;width:124px}
   #makeTen.puzzle .tileGrid {flex:none}
   #makeTen.puzzle footer {gap:5px}
 }
@@ -158,3 +171,60 @@
 #makeTen .coverExtras strong,
 #makeTen .coverPairs b {visibility:hidden}
 #makeTen .pairedBars img.covered {animation:none}
+
+/* Keep the relevant group highlighted until the child tries again. */
+#makeTen .pairedBars.traceMatched b,
+#makeTen .pairedBars.traceExtras strong,
+#makeTen .pairedBars.buildSum b {outline:3px solid #17635a;outline-offset:1px;animation:none}
+#makeTen .pairedBars.buildSum strong {opacity:.45;animation:none}
+#makeTen .stepDots {display:grid;grid-template-columns:repeat(10,13px);gap:4px;width:max-content;margin:6px auto}
+#makeTen .stepDots i {height:13px;background:#176658;border-radius:50%}
+#makeTen .stepDots .joined {border-radius:3px;background:#a74313}
+#makeTen .stepDots .taken {background:linear-gradient(135deg,transparent 40%,#782433 41% 58%,transparent 59%),#eed4d4;outline:1px solid #782433}
+
+/* Boss rounds: build a length or enter a total before checking it. */
+#makeTen.puzzle .bossBuild {flex:1 0 100%;font-size:17px}
+#makeTen .bossBuild output {display:inline-block;margin-left:8px;color:#135c49;font-weight:900;font-size:21px}
+#makeTen .buildKeys {display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:5px auto}
+#makeTen.puzzle .buildKeys button {flex:0 0 44px;padding:0;min-height:44px;font-size:19px}
+#makeTen.puzzle .inchStrip + .buildKeys button {flex-basis:84px}
+#makeTen .inchStrip {display:flex;justify-content:center;min-height:18px;margin:4px auto}
+#makeTen .inchStrip i {width:20px;height:18px;border-radius:3px;background:#fecc52;border:1px solid #824511;box-shadow:none}
+#makeTen .bossBuild ~ button:disabled {opacity:.55}
+
+#makeTen .shapeGame {flex:0 0 100%;min-width:0;font-size:17px}
+#makeTen .shapeTray {display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0}
+#makeTen.puzzle .shapeTray button {flex:0 0 46px;padding:4px;font-size:28px}
+#makeTen .shapeBlock {flex:0 1 170px;background:#afebda;border:3px solid #176658;box-shadow:0 5px #176658;border-radius:12px;padding:8px;font-weight:bold;color:#133f39}
+#makeTen .shapeTray svg {display:block;width:30px;height:30px;margin:0 auto}
+#makeTen.puzzle .shapeTray .shapeCake {flex:1 1 0;min-width:0;min-height:74px;font-size:clamp(14px,3vw,17px);color:#54270c;overflow-wrap:anywhere;border:3px solid #ab5617;border-radius:40%;background:radial-gradient(#ffe6a8 42%,#efaa40);box-shadow:0 4px #94420e}
+#makeTen.puzzle .shapeTray .shapeCake[aria-pressed=true] {background:#bdf5dc;border-color:#12634c;box-shadow:0 4px #12634c;transform:translateY(-5px)}
+#makeTen .shapeGame ~ button:disabled {opacity:.55}
+@media (prefers-reduced-motion:no-preference){
+  #makeTen .shapeBlock span {display:block;animation:stackPiece .22s ease-out}
+  #makeTen .shapeCake[aria-pressed=true] span {display:block;animation:flipCake .28s ease-out}
+  @keyframes stackPiece {from {transform:translateY(-9px)}}
+  @keyframes flipCake {from {transform:rotateX(120deg)}}
+}
+
+#makeTen.jamRescue:has(.choice) h2::after {content:"Tap or drag to clear the jam"}
+#makeTen.jamRescue .trailBasket {align-items:center;background:linear-gradient(150deg,#fff1c5,#dcad66);border-radius:20px;border:2px dashed #995327}
+#makeTen.jamRescue .trailBasket:empty::before {content:"";position:absolute;width:22px;height:12px;border:solid #166541;border-width:0 0 5px 5px;transform:rotate(-45deg)}
+#makeTen .jamBlob {position:relative;width:26px;background:radial-gradient(circle at 26% 27%,#ffd9ee 7%,#dc356e 12%,#991942 75%);border-radius:65% 40% 68% 50%;box-shadow:3px 4px #801339}
+#makeTen .jamBlob:nth-child(even) {transform:rotate(70deg)}
+#makeTen .lemonBridge {padding:5px;background:repeating-linear-gradient(170deg,#b8effb 0 5px,#8fdaed 6px 9px);border-radius:12px}
+#makeTen .lemonBridge i {background:linear-gradient(#ffdb82,#d89246);border-color:#723f19;height:25px}
+#makeTen .cookieTray {align-items:center;gap:2px;padding:5px;background:#e2d4bd;border-radius:10px;min-height:24px}
+#makeTen .cookieTray b {background:#783e21;color:white;border-radius:5px;font-size:15px;padding:2px}
+#makeTen .cookieTray i {box-sizing:border-box;width:15px;height:15px;flex-shrink:1;border-radius:50%;background:radial-gradient(circle at 30% 30%,#643014 10%,transparent 13%),radial-gradient(circle at 67% 60%,#643014 11%,#e6a653 13%)}
+#makeTen.puzzle .cookieTray + .buildKeys button {flex-basis:50px}
+
+/* A wrong answer or a hint groups the tiles without changing the layout. */
+#makeTen.puzzle .tileGrid.countRows span {background:#fff0b2}
+#makeTen.puzzle .tileGrid.countRows .countRow {background:#a3e3d9;border-block-width:2px}
+#makeTen.puzzle .tileGrid.countSpaces span::before {content:"";display:block;width:7px;height:7px;margin:5px auto;border-radius:50%;background:#135346}
+#makeTen.puzzle .tileGrid.countSpaces b:first-of-type {outline:2px solid #80385d;border-radius:50%;min-width:21px;text-align:center}
+@media (prefers-reduced-motion:no-preference) {
+  #makeTen.puzzle .tileGrid:is(.countSpaces,.countRows) span {animation:countTrailUnit .58s ease-in-out calc(var(--count-order)*.52s)}
+  @keyframes countTrailUnit {50% {background:#ffbb62;box-shadow:inset 0 0 0 2px #813a06}}
+}

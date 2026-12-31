@@ -6,7 +6,9 @@ Story uses the existing reading and math ladders for Chomp Champ and Snack Slugg
 
 New players begin at the existing subject estimate. When automatic placement is on, the first arcade visit can use recent Math Picnic or Word Picnic practice to choose a related starting skill within half a grade on the internal scale. Map previews do not commit a new starting level. The first Story lesson can also use related arcade work. Four distinct successes with at least 80% accuracy in the last six independent examples suggest a challenge. Two misses in the last three suggest support. Narrated comprehension and hinted retries do not establish independent reading.
 
-For the first 15 rated answers, repeating a familiar correct example does not keep increasing the estimate. The first automatic upward move needs three different independent successes. Scheduled reviews are preserved. Merely skipping a skill by age no longer schedules a review during the opening window.
+For a new elementary player, age or a family-selected grade sets the starting point in each subject. During ordinary play, the first 15 distinct, unassisted examples per subject refine that estimate. Each upward step needs three fresh examples since the last move, at least three successes and 80% accuracy across up to five recent examples. The difficulty estimate must also support the move. One miss alone cannot force a step down when switching games. Two consecutive misses still give immediate help. After 30 rated turns, normal pacing resumes even if a game supplied too few distinct examples. Scheduled reviews and earned mastery have separate rules.
+
+Story routes basic shape and color stops through elementary math placement. Recent comparison problems can carry over across games. Four independent successes and a slip still qualify, while two struggles in three turns clear that protection. Early learning paths and explicit family settings remain available.
 
 New automatic Basketball Spelling players start with short vowels through age six or when age is unknown, blends at seven and consonant teams at eight and above. Three different first tries in the first round can move the starting stage one step. Three correct move it up, two or more misses move it down where available. The normal stage rules continue after that. Shot outcomes are separate. Existing saves retain their stage.
 
@@ -45,3 +47,17 @@ New strands use the selected subject level or an age estimate. Related struggles
 The [Illinois curriculum review](illinois-k5.md) covers the original scope. New cards carry standards references. [Illustrative Mathematics Grade 1](https://im.kendallhunt.com/k5/teachers/grade-1/course-guide/scope-and-sequence.html) and [Grade 2](https://im.kendallhunt.com/k5/teachers/grade-2/course-guide/scope-and-sequence.html) inform the sequence. [Khan Academy Kids](https://khankids.zendesk.com/hc/en-us/articles/360048828572-Learn-more-about-the-Learning-Path) and [i-Ready](https://www.curriculumassociates.com/programs/i-ready-learning/personalized-instruction) describe adapting instruction by topic. Picnic Pals uses its own heuristics and does not access school records.
 
 Run tests/domains.cjs with the local test server. It walks all Story stop configurations for three fictional profiles, checks the registered skill bands, exercises delayed practice, and plays a measurement stop through reload. It does not play every possible board, validate every distractor pedagogically or establish effectiveness with students.
+
+## Meadow side trails and rescue
+
+On the full Meadow map, Berry Clues opens after stop two and Basket Detective after stop four when the corresponding elementary subject is available. Each is a four-card optional visit using the existing vocabulary or reasoning deck. A completed visit marks only the corresponding boolean in meadowPaths. Individual answers follow the ordinary puzzle practice rules. No Story stops, stars or mastery are awarded for the visit.
+
+Bramble uses two examples per enabled lesson, or three for a secure subject. One fresh puzzle may follow if the latest recent first attempt in a completed side trail was missed or helped. This is an opportunity for practice. It does not gate future worlds on an independent answer. The final board remains Chomp Champ.
+
+Comparison teaching distinguishes a given number, a possible operation mix-up and a nearby answer. The interactive model is optional. Retries remain assisted, and a matching cue carries to a guided example only after two matching errors. Missing totals use 36 quantity pairs. The other two question types use 22 each to keep the spoken totals available offline.
+
+## Word Hunt and Puzzle Hunt
+
+On the full route, Worlds 2–7 offer four-card vocabulary and math visits after stops two and four respectively, subject to the family settings and elementary placement. Visits are optional and the map stores a separate completion flag per world. The next boss can revisit one recently missed or assisted topic from a completed route. Correcting a retry does not clear it.
+
+Word Hunt uses two contexts per target word. Its sentence is a reading prompt. The recorded word plays after a correct answer when speech is enabled. The game spaces the last five targets, prioritizes unresolved misses from earlier days, and can draw a related word from a recent missed spelling. A vocabulary answer cannot clear Basketball Spelling's review queue. The parent progress view shows up to four queued words.

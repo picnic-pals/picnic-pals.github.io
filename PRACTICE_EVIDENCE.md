@@ -49,3 +49,34 @@ A linked first attempt adds an optional topic and item fingerprint to the existi
 Addition in either order shares a key. Subtraction keeps the order, and missing parts have their own keys. Matching an equation in Chomp Champ cannot clear an unsolved calculation. Recognizing a word, supplying a missing letter and spelling a whole word are tracked separately. Bubble Pop contributes one result on a completed spelling or its first miss. A clue replay flags assistance. Gameplay points, shot outcomes and response times from other formats do not contribute to the ranking.
 
 Two distinct consecutive independent misses in a compatible topic can open the corresponding Math Picnic lesson with a model. Story keeps the planned topic and follows a model with a different independent example. Three different independent successes in the latest four eligible tries, with the last correct, can open a new Free Play topic unaided with Help me available. These are provisional teaching choices. They do not confer mastery. Test changes with tests/cross-game.cjs and the full browser suite.
+
+### Arithmetic follow-ups
+
+Within an eligible slot, a miss or a model in another game can bring forward an unseen example. After an independent success, another game can check a related example on a later day. A scheduled exact review still has priority. These preferences never change the assigned level. The first attempt records a strategy tag alongside the existing local item fingerprint. Reversing a sum or product reuses that fingerprint.
+
+Addition, subtraction and missing addends distinguish number range and crossing a ten. Composing a teen number from ten and ones stays separate. Multiplication uses a shared times table, with multiplication by one treated separately. The Grade 3 fact-family deck contributes product questions only. It keeps its own order and assessment rules. Built-in Picnic Pass cards from Grades 1–3 contribute arithmetic practice without a second curriculum score or a reaction-time measurement.
+
+The family summary needs two different independent examples of a compatible strategy before reporting use in another game or on a later day. Earlier saves without strategy tags still support exact-item rotation. Guided answers, retries and previously modeled facts cannot establish the new evidence.
+
+### Later checks after a missed comparison or reading question
+
+Story uses the existing 14-day window of first attempts. A miss schedules a check on the next visit at least one calendar day later. Independent checks move the next interval to two days, then four. A late visit shifts the next interval forward. A new miss restarts the interval. No extra level, tap, or game switch is required.
+
+Within that window, same-day recovery cannot open two-step comparison problems or move a reader out of the first passage bank for the first time. An independent later check clears that particular hold. All ordinary readiness checks still apply. A comparison needs new numbers and a different scene when both records contain fingerprints. Old records use the item key. A reading check needs another passage at the same level with the same question type and a different answer. A retry, narrated reading answer, or same-day replay of a supported example cannot serve as that check.
+
+The oldest eligible review comes first. At equal due dates a task from another game is preferred when the destination is known. A due attempt uses the scheduled slot even when it needs help. Ordinary questions can still provide independent evidence. Family notes describe the most recent unresolved miss or later check for the displayed task. They do not confer mastery. Review state is derived from each profile's existing bounded history and expires with it.
+
+### Later checks in games and Story
+
+The same 1, 3 and 7 day schedule now offers fresh arithmetic facts in the shared planner, spelling patterns in Hoops, Grade 3 fraction pairs in Food Fight and grade-specific vocabulary and sentence contexts on Story trails. Each uses recent first attempts for the current player. A delayed check changes selection within eligible material. It grants no mastery, rewards or grade changes. A pending vocabulary check holds the next increase for that deck. Guided models, current spelling stage and game-specific retries retain priority.
+
+Arithmetic keeps the operation, number range and regrouping strategy together. Commuted operands share a fingerprint. Hoops requires a diagnosed spelling pattern within the same stage. Stages without pattern data keep their existing word review. Fraction comparisons use a sorted pair fingerprint independent of side, rule and illustration. Older rows without these fields do not establish a new check. A practice summary can therefore show a later independent solve for one skill while another still needs a check.
+
+### Story puzzle audit and routing
+
+The Grade 1–3 side trails contain 516 cards across 12 decks. Each grade has 36 measurement and 40 vocabulary cards. Geometry has 48, 36 and 36 by grade. Reasoning has 48, 72 and 48. The 144 Word Hunt sentences are separate. Counts describe authored tasks, not unique strategies or independent mastery.
+
+* The original geometry order put 30, 28 and 26 shape questions before the first equal-share card. All three vocabulary decks put 29 word-meaning cards before opposites. Both strands now appear within the first three cards of a normal rotation. Immediate coaching, delayed review and applied openings can change that order. Saved indices and recorded prompts remain stable. One duplicated five-inch model now measures nine inches.
+* At automatic placement, strong recent math work can lead into a Grade 1 or 2 side-count problem on the first geometry visit. This changes the example within the assigned grade. A guide or family grade setting keeps the usual opening.
+* First attempts record a short strategy code for authored puzzles. A day-later check matches strategy and grade. For example, identifying shape properties cannot clear a missed equal-share check. Old rows can be matched in Story using both the saved index and the card fingerprint. Side trails with a due check move up and the boss can use a fresh example in an existing puzzle round. These checks do not award mastery or unlock content.
+* Parent practice separates the strategies and gives selected home activities. Grade 1 equal shares now has 18 cards, including 12 diagrams. Grade 2 now has 16 smaller-group, eight larger-group and eight difference questions mixed with 40 two-step problems. Test whether children choose a suggested trail and solve a new example independently on another day before treating the routing as effective.

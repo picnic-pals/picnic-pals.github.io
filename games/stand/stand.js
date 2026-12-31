@@ -199,7 +199,17 @@
     G.c = G.plan.list[G.i]; dots(); jarChip();
     var o = S.makeOrder(P, 'orders', { flavor: G.c.flavor }); if (G.c.silly) o = S.sillyOrder(P, o);
     G.o = o; G.cm = 0; G.added = []; G.fp = {}; G.tray = {}; Object.keys(o.pre || {}).forEach(function (k) { G.tray[k] = o.pre[k]; }); G.miss = 0; G.peeks = 0; G.flipped = false; G.phase = 'order'; G.busy = false;
-    friend('front', 'arrive'); clear();
+    var arrival = A.Blobs.moment(G.c.friend, 'greet', 'front');
+    friend(arrival, 'arrive'); clear();
+    if (arrival !== 'front') {
+      var arrivingCustomer = G.c;
+      setTimeout(function () {
+        var im = $('#friend img');
+        if (G.c === arrivingCustomer && G.phase === 'order' && im && im.src.indexOf('/' + arrival + '_') >= 0) {
+          im.src = img(G.c.friend, 'front');
+        }
+      }, 1800);
+    }
     if (G.rush.on) startRushClock();
     renderOrder(); patStart();
     var pre = o.why === 'easy' ? ['ls_easy'] : o.why === 'warmup' && !G.warmSaid ? (G.warmSaid = true, ['ls_warmup']) : [];
@@ -613,7 +623,7 @@
     G.rush.asked = true; clear(); bubble(''); $('#friend').innerHTML = '';
     say(['ls_rush_ask']);
     return UI.confirm({ title: 'Rush hour!', sub: 'Three friends are in a hurry. Want to try a speedy round? No stress: there is a bonus if you beat the clock.', yes: "Let's rush!", no: 'No thanks', cls: 'rushask',
-      art: '<div class="rushart">' + ico('\u23F1') + ico('🍋', 48) + '</div>' }).then(function (yes) {
+      art: '<div class="rushart">' + (P.age != null && P.age >= 6 && !(A.toddler && A.toddler(P)) && A.Blobs.moment(P.blob, 'timed', 'front') === 'nervous' ? '<img class="rush-pal" src="' + img(P.blob, 'nervous') + '" alt="" draggable="false" style="width:88px;height:88px;object-fit:contain;vertical-align:middle">' : '') + ico('\u23F1') + ico('🍋', 48) + '</div>' }).then(function (yes) {
       if (yes) { G.rush.on = true; G.rush.left = 3; G.rush.ok = 0; G.res.rushTried = true; document.body.classList.add('rush'); say(['ls_rush_go']); }
       nextCustomer();
     });
@@ -679,9 +689,9 @@
         art: '<div class="nfart" style="--juice:' + nf.juice + '">' + pitcherSvg(.85, nf.juice) + '</div>', btn: 'Yay!', voice: [{ id: 'sr1_newfl_' + nf.id, text: 'A new flavor! ' + cap(nf.name) + ' is on the menu!' }], sfx: 'win', confetti: true, minMs: 900 });
     }).then(function () { return A.Rewards.celebrate(P, rewards); })
       .then(function () { return A.PlayTime ? A.PlayTime.checkpoint().then(function (ok) { if (!ok) return new Promise(function () {}); }) : null; })
-      .then(function () { if (window.__noNav) return; if (STORY) { var next = out && out.runAdded ? Math.min(SI + 1, ST.mainCount() - 1) : SI; if (A.Story2 && SI===A.Story2.LEVELS[1][4]) next=A.Story2.current(P,1); location.href = MAPURL + '&from=' + SI + '&to=' + next; } else goHome(); });
+      .then(function () { if (window.__noNav) return; if (A.returnFromSecret) return A.returnFromSecret(); if (STORY) { var next = out && out.runAdded ? Math.min(SI + 1, ST.mainCount() - 1) : SI; if (A.Story2 && SI===A.Story2.LEVELS[1][4]) next=A.Story2.current(P,1); location.href = MAPURL + '&from=' + SI + '&to=' + next; } else goHome(); });
   }
-  function goHome() { V.stop(); A.Store.save(); location.href = STORY ? MAPURL + '&to=' + SI : A.ROOT + 'index.html?from=game#games'; }
+  function goHome() { if (A.returnFromSecret) return A.returnFromSecret(); V.stop(); A.Store.save(); location.href = STORY ? MAPURL + '&to=' + SI : A.ROOT + 'index.html?from=game#games'; }
   // Home is a single tap.
   var hb = $('#homeBtn');
   if (A.UI && A.UI.bindHome) A.UI.bindHome(hb, goHome);

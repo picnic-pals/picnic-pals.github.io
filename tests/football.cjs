@@ -11,6 +11,7 @@ const assert=require('node:assert/strict');
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(process.env.TEST_URL||'http://127.0.0.1:8000/');
     await page.fill('#nkName','Trial');
+    await page.tap('#nkAge button[aria-label="Age 6"]');
     await page.tap('#nkGo');
     await page.evaluate(()=>{
       const p=Arcade.Store.active();
@@ -38,6 +39,22 @@ const assert=require('node:assert/strict');
       });
     });
     assert.deepEqual(starts,[['cvc','make10',1,true,true],['digraph','a_dbl',1,true,true],['longvowel','a_mix',1,true,true]]);
+    const evidence=await page.evaluate(()=>{
+      const A=Arcade,F=A.Football,E=A.PracticeEvidence;
+      const p=A.Store.blank('Trial','mochi');
+      p.age=7;A.Store.startByAge(p);
+      for(const item of ['quiet','fragile'])E.record(p,'puzzle','trail:vocab',item,false,{level:2});
+      const ask=()=>F.nextQuestion(p,{track:'g2',qSeq:2});
+      const first=ask();
+      A.PassPractice.record(p,first,true,false,first.answer);
+      F.recordAnswer(p,true,first);
+      const fresh=ask();
+      A.PassPractice.record(p,fresh,false,false,(fresh.answer+1)%fresh.choices.length);
+      A.PassPractice.record(p,fresh,true,true,fresh.answer);
+      return [first.assisted,first.id!==fresh.id,!!fresh.assisted,
+        ...E.history(p).slice(-3).map(x=>[x.help,x.retry])];
+    });
+    assert.deepEqual(evidence,[true,true,false,[true,false],[false,false],[true,true]]);
     await page.tap('#fbSpeak');
     await page.waitForFunction(()=>Arcade.Voice.last?.text===Arcade.Voice.text(__football.G.q.say));
     await page.evaluate(()=>{

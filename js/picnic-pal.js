@@ -95,9 +95,10 @@
     this.wrap = bar.querySelector('.ppBasketWrap');
     this.snacks = bar.querySelector('.ppSnacks');
     var self = this;
-    this.buddy.addEventListener('click', function () { self.repeat(); self.react('happy', 'I\'m here!', 1400); });
+    this.buddy.addEventListener('click', function () { self.repeat(); self.react(A.Blobs.moment((profile() || {}).blob || 'strawberry', 'greet', 'happy'), 'I\'m here!', 1400); });
     this.place();
-    this.face('happy');
+    this.face(A.Blobs.moment((profile() || {}).blob || 'strawberry', 'greet', 'happy'));
+    if (this.expr === 'waving') this.react('waving', '', 1800);
     this.paintBasket();
   }
   Strip.prototype.place = function () {
@@ -156,7 +157,7 @@
     if (this.packed) return;
     if (this.filled < GOAL) this.filled++;
     this.paintBasket(true);
-    this.react('cheering', 'You did it!', 1800);
+    this.react(this.filled === 3 ? A.Blobs.moment((profile() || {}).blob || 'strawberry', 'bonus', 'cheering') : 'cheering', 'You did it!', 1800);
     if (this.filled >= GOAL) this.showPacked();
   };
   Strip.prototype.miss = function () {
@@ -177,7 +178,7 @@
     end.setAttribute('aria-label', 'Picnic packed!');
     var spread = '';
     for (var i = 0; i < GOAL; i++) spread += '<img src="' + snackUrl() + '" alt="">';
-    end.innerHTML = '<div class="ppPackedCard"><div class="ppPackedFriend" aria-hidden="true">' + friendSvg('cheering') + '</div>' +
+    end.innerHTML = '<div class="ppPackedCard"><div class="ppPackedFriend" aria-hidden="true">' + friendSvg(A.Blobs.moment((profile() || {}).blob || 'strawberry', 'win', 'cheering')) + '</div>' +
       '<h3>Picnic packed!</h3><div class="ppSpread" aria-hidden="true">' + spread + '</div><div class="ppPackedBadge"></div>' +
       '<button type="button" class="ppKeep primary">Keep playing</button></div>';
     var lesson = this.currentLesson();

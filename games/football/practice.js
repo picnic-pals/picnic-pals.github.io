@@ -35,6 +35,15 @@
         say=['bbq_how_many_dots'];
         hint='Count each row of five, then the extras.';
       }else if(q.pic||picture||!/^((What’s |What's )?\d+ [−+×-] (\d+|\?) ?(= \d+)?\??)$/.test(prompt))return;
+      const fact=E.fact(prompt);
+      if(fact?.topic==='Make Ten'){
+        const [small,big]=fact.key.split('+').map(Number);
+        hint='Move '+(10-big)+' from '+small+' to '+big+'. Add what’s left to 10.';
+      }else if(fact?.topic==='Subtract'){
+        const [whole,part]=fact.key.split('-').map(Number);
+        if(whole>10 && part>whole-10)
+          hint='Take away '+(whole-10)+' to reach 10. Then take away '+(part-(whole-10))+'.';
+      }
       if(!hint)hint=prompt.includes('=')?'Count up from the first number to the total.':
         /[−-]/.test(prompt)?'Start with the first number. Count back.':
         prompt.includes('×')?'Add equal groups.':'Start with the larger number. Count on.';
@@ -82,22 +91,60 @@
     return card;
   }
   A.Football.setQuestionProvider(provide);
-  A.PassPractice={
+  const adaptive={
     shown(q,automatic){
-      if(q.skill&&!automatic&&!q.assisted)q.clock=E.clock();
+      if(automatic && q.kind==='reading' && A.Store.settings.voice)q.listened=true;
+      if(q.skill&&!automatic&&!q.assisted)q.clock=E.clock(A.PassTime ? A.PassTime.now : undefined);
     },
     listen(q){
       if(!q.skill||!A.Store.settings.voice||!A.Talk.allows('tap'))return;
       q.clock=null;
-      if(q.kind==='reading')q.assisted=true;
+      if(q.kind==='reading')q.listened=q.assisted=true;
     },
-    record(p,q,ok,retry){
+    record(p,q,ok,retry,index){
       if(!q.skill||p.guest)return;
-      const help=q.assisted||retry;
+      const evidence=A.Evidence.classify({assisted:q.assisted,guided:q.guided,listened:q.listened,retry});
+      const help=evidence.help;
       const ms=help?null:q.clock?.()??null;
-      E.record(p,'football',q.skill,q.item,ok,{help,retry,link:q.link,level:q.level,clock:()=>ms});
-      if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,level:q.level,ms,hint:help,guided:q.guided,
+      const choice=q.choices[index]?.label;
+      const cue=!ok && E.arithmeticCue(q.link,choice);
+      if(cue)q.hint=cue.text;
+      E.record(p,'football',q.skill,q.item,ok,{...evidence,choice,link:q.link,level:q.level,clock:()=>ms});
+      if(!retry)C.recordAnswer(p,q.skill,ok,{key:q.item,level:q.level,ms,...evidence,guided:q.guided,
         review:q.review,choices:q.choices.length});
+    }
+  };
+  // Built-in sentence cards have no ladder step. Keep their attempts out
+  // of curriculum scoring, while still reporting assistance to families.
+  function noteSentenceVoice(q,kind){
+    if(A.Store.settings.voice && !A.Store.settings.muteAll && A.vol.voice()>0 && A.Talk.allows(kind))
+      q.narrated=true;
+  }
+  A.PassPractice={
+    shown(q,automatic){
+      if(!q.sentenceTrack)return adaptive.shown(q,automatic);
+      if(automatic)noteSentenceVoice(q,'prompt');
+    },
+    listen(q){
+      if(!q.sentenceTrack)return adaptive.listen(q);
+      noteSentenceVoice(q,'tap');
+    },
+    record(p,q,ok,retry,index){
+      if(q.mathTrack && q.link){
+        if(p.guest || !L.on(p) || p.levels?.math==='off')return;
+        const choice=q.choices[index]?.label;
+        const cue=!ok && E.arithmeticCue(q.link,choice);
+        if(cue)q.hint=cue.text;
+        E.record(p,'football','pass:'+q.link.topic,q.link.key,ok,{
+          link:q.link,level:q.mathTrack,choice,retry,help:!!(retry||q.assisted)
+        });
+        return;
+      }
+      if(!q.sentenceTrack)return adaptive.record(p,q,ok,retry,index);
+      if(!p.guest && q.sentenceLevel && L.on(p) && p.levels?.reading!=='off'){
+        E.record(p,'football','pass:sentence',q.id,ok,{level:q.sentenceLevel,
+          retry,help:!!(retry||q.assisted||q.narrated),listened:!!q.narrated});
+      }
     }
   };
 })(window.Arcade);

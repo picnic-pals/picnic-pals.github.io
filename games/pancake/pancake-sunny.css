@@ -1,0 +1,260 @@
+/* Sunny Menu Board: owner-approved Pancake Stack Race layers. */
+.pc-stand:not(.tall) {
+  background-image: url("../../art/pancake/pancake_A_background_sunny_stand.png");
+  background-size: 100% 100%;
+  background-position: center center;
+}
+.pc-menu-board {
+  position: fixed; left: 28.8px; top: 112px; width: 200px; height: 152px;
+  z-index: 4; pointer-events: none;
+  background: url("../../art/pancake/pancake_A_menu_board_wood.png") center / 100% 100% no-repeat;
+}
+#pancake .pc-card, #pancake .pc-card.boss {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card {
+  overflow: visible; position: relative; pointer-events: none;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost { overflow: visible; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > :not(.pc-work), html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-work > * { pointer-events: auto; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-ask { position:absolute; left:-0.6px; top:51.4px; width:106.4px; height:30.4px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-num { position:absolute; left:13.8px; top:88.2px; width:88.8px; height:58.4px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-bins { position:absolute; left:-34.2px; top:406.6px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-plate-col { position:absolute; left:343.4px; top:230.6px; width:210px; height:164px; margin:0; z-index:8; box-sizing:border-box; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-syrup { position:absolute; left:337px; top:435.4px; width:210px; height:56px; margin:0; z-index:8; box-sizing:border-box; }
+
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-ask {
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px; line-height:1.05; white-space:nowrap;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-num { display:flex; align-items:center; justify-content:center; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-bins {
+  display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end;
+  justify-content:flex-start; gap:10px; width:auto;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-bin { flex:none; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-plate-col.pouring { z-index:12; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-nudge {
+  position:absolute; left:177px; top:505px;
+  width:540px; text-align:center; z-index:9;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-nudge:not(:empty), html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-nudge:not(:empty) {
+  background:rgba(255,248,232,.95); border-radius:12px; padding:0 10px;
+  box-sizing:border-box;
+}
+
+/* Longer orders use a wider stretch of the same wooden board on the left wall. */
+html.stage-on[data-stage="landscape"] #pcStand.pc-menu-wide .pc-menu-board { left:12px; width:338px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:not(.pc-simple) > .pc-ask {
+ left:-23px; top:43px; width:282px; height:32px;
+ white-space:normal; font-size:21px; max-width:none;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-shift, html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-pic, html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .cv-set {
+ position:absolute; z-index:8; margin:0; box-sizing:border-box;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-shift {
+ left:-23px; top:82px; width:282px; height:78px;
+ flex-wrap:nowrap; gap:12px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-shift .pc-num { font-size:42px; padding:2px 10px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-shift .pc-op { font-size:28px; white-space:nowrap; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-pic {
+ left:-23px; top:77px; width:282px; height:84px;
+ padding:4px 8px; flex-wrap:nowrap; gap:6px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .pc-pic .pc-cake-art { width:36px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .cv-set {
+ --cv-d:15px; left:97px; top:83px;
+ transform:none; margin:0; width:165px; max-width:165px; gap:5px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-ask {
+ left:-23px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-num {
+ left:-21px; top:86px; width:105px; height:70px;
+}
+
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card {
+  overflow:visible;
+  border-color:transparent;
+  background:url("../../art/pancake/pancake_A_menu_board_wood.png") center / 100% 100% no-repeat;
+  padding:25px 24px 23px;
+  min-height:180px;
+  justify-content:center;
+}
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-bins { }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .cv-set { zoom:.4; margin:0 auto; }
+
+/* Preserve the larger minimum touch targets used on short landscape phones. */
+@media (max-width:1100px) and (orientation:landscape) {
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-bins { left:-51px; top:auto; bottom:-298px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins { gap:8px; }
+}
+
+html.stage-on[data-stage="portrait"] .pc-menu-board { display:none; }
+
+/* Position absolute pieces against the whole card, not against its former grid areas. */
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > *, html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > * {
+ grid-row: auto; grid-column: auto;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-menu-board { display:none; }
+html.stage-on body.pc-won .pc-menu-board { display:none; }
+
+/* Portrait: leave the hanging title clear and keep the buddy visible. */
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card {
+ margin-top:18px;
+ padding:20px 22px 20px;
+ min-height:142px;
+}
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card .pc-num { font-size:36px; padding:0 12px; }
+
+/* Fit longer prompts and counting frames inside the wider wooden board. */
+html.stage-on[data-stage="landscape"] #pcStand.pc-menu-wide .pc-menu-board { left:12px; top:110px; width:370px; height:156px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:not(.pc-simple) > .pc-ask {
+ left:-23px; top:47px; width:314px; height:36px;
+ justify-content:center; text-align:center; font-size:20px; line-height:1.1;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-shift, html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-pic { left:-23px; width:314px; justify-content:center; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-pic .pc-cake-art { max-width:18%; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .cv-set {
+ display:flex; flex-wrap:nowrap; align-items:center; justify-content:center;
+ --cv-d:15px; left:97px; top:86px; width:192px; max-width:192px; height:76px; gap:5px;
+}
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card .cv-set .cv-flab { font-size:14px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card.is-tenframe-wide > .cv-set { --cv-d:12px; gap:6px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card.is-tenframe-wide .cv-set .cv-flab { font-size:13px; }
+
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card:not(.pc-simple) .pc-ask { text-align:center; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .cv-set { display:flex; flex-wrap:nowrap; gap:5px; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe-wide > .cv-set { zoom:.6; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe .cv-set .cv-flab { line-height:1.2; }
+
+@media (max-height:500px) and (orientation:landscape) {
+ html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins { gap:6px; }
+ html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins .pc-bin {
+   min-width:var(--pc-hit); min-height:var(--pc-hit);
+   font-size:16px; padding:3px 3px; box-sizing:border-box;
+ }
+ html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:has(.pc-bin:nth-child(3)) > .pc-work > .pc-bins .pc-bin .pc-thumb { zoom:1; }
+
+}
+
+/* Keep short phone feedback clear of the bins and the Check button. */
+@media (max-height:500px) and (orientation:landscape) {
+ html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-nudge {
+   left:370px; top:162px; width:300px; height:auto;
+ }
+}
+
+/* Portrait counting orders put the number beside its counting frames. */
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe {
+ display:grid; grid-template-columns:auto auto; justify-content:center;
+ grid-template-areas:"ask ask" "number frames" "nudge nudge";
+ align-items:center; justify-items:center; gap:3px 8px;
+ padding-top:17px; padding-bottom:17px;
+}
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-ask { grid-area:ask; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-num { grid-area:number; font-size:30px; padding:2px 8px; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .cv-set { grid-area:frames; margin:0; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-nudge { grid-area:nudge; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-nudge:empty { display:none; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe-wide > .cv-set { zoom:.52; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe:not(.is-tenframe-wide) > .cv-set { zoom:.55; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card > .pc-work { position:absolute; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card .cv-set .cv-framewrap { gap:3px; }
+
+/* Give the portrait buddy its own corner beside the Check button. */
+html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddy {
+ left:auto !important; right:0 !important; top:auto !important; bottom:8px !important;
+ width:90px !important; height:90px !important; z-index:15;
+}
+html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddyShadow { display:none; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-work > .pc-syrup {
+ grid-column:1 / -1; justify-self:start; margin-left:8px;
+ width:292px; box-sizing:border-box; justify-content:center; white-space:nowrap;
+}
+
+html.stage-on[data-stage="portrait"] body:not(.pc-won) #pancake:has(#pcCard) #pcBuddy { right:0 !important; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card.is-tenframe > .pc-num { align-self:start; }
+html.stage-on[data-stage="portrait"] #pancake #pcCardHost .pc-card > .pc-nudge:not(:empty) { min-height:20px; line-height:20px; font-size:16px; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card:not(.pc-simple) > .pc-ask { top:43px; height:32px; }
+
+/* Fill the letterbox around the scaled stage with the scene's painted edges.
+   The stage itself stays uniformly scaled; only the strips outside it are stretched.
+   Each strip is its own box, so a stretched edge cannot cover the opposite strip.
+   The strips sit 2px over the stage edge so the join does not show a hairline. */
+html.stage-on .stage-frame::before,
+html.stage-on .stage-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border: 0;
+  border-image: none;
+  background-repeat: no-repeat;
+  background-image: url("../../art/pancake/stand_bg_portrait.webp");
+}
+/* Top and bottom letterbox: stretch the top and bottom painted edges. */
+html.stage-on .stage-frame::before {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: auto;
+  width: auto;
+  height: calc(var(--stage-oy, 0px) + 2px);
+  background-position: center top;
+  background-size: calc(var(--stage-w) * 1px * var(--stage-scale)) calc((var(--stage-oy, 0px) + 2px) * 1440);
+}
+html.stage-on .stage-frame::after,
+html.stage-on[data-stage="portrait"] .stage-frame::after {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: auto;
+  height: calc(var(--stage-oy, 0px) + 2px);
+  background-position: center bottom;
+  background-size: calc(var(--stage-w) * 1px * var(--stage-scale)) calc((var(--stage-oy, 0px) + 2px) * 1440);
+  background-image: url("../../art/pancake/stand_bg_portrait.webp");
+}
+html.stage-on[data-stage="landscape"] .stage-frame::before,
+html.stage-on[data-stage="landscape"] .stage-frame::after {
+  background-image: url("../../art/pancake/pancake_A_background_sunny_stand.png");
+  background-size: calc(var(--stage-w) * 1px * var(--stage-scale)) calc((var(--stage-oy, 0px) + 2px) * 800);
+}
+
+/* Side letterbox: stretch the left edge, and the right edge on landscape.
+   Portrait's right painted edge includes the shelf, so that bar reuses the plain left edge. */
+@media (orientation: portrait) and (min-aspect-ratio: 400/720),
+       (orientation: landscape) and (min-aspect-ratio: 1024/640) {
+  html.stage-on .stage-frame::before,
+  html.stage-on[data-stage="landscape"] .stage-frame::before {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: calc(var(--stage-ox, 0px) + 2px);
+    height: auto;
+    background-position: left top;
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 800) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+  html.stage-on .stage-frame::after,
+  html.stage-on[data-stage="portrait"] .stage-frame::after {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: auto;
+    width: calc(var(--stage-ox, 0px) + 2px);
+    height: auto;
+    background-position: left top;
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 800) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+  html.stage-on[data-stage="landscape"] .stage-frame::before {
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 1280) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+  html.stage-on[data-stage="landscape"] .stage-frame::after {
+    background-position: right top;
+    background-size: calc((var(--stage-ox, 0px) + 2px) * 1280) calc(var(--stage-h) * 1px * var(--stage-scale));
+  }
+}
+html.stage-on .stage-scale { z-index: 1; }

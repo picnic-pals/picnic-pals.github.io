@@ -58,9 +58,14 @@
       var m = L ? rnd(1, 9) : rnd(1, 4), max = L ? 10 : 6, a = rnd(1, Math.max(1, max - m)), c = a + m;
       return numQ({ text: a + ' + ' + em('?') + ' = ' + c, say: [a, 'w_plus', 'bbq_what_makes', c], fact: [a, 'w_plus', m, 'w_makes', c] }, near(m, n, 0, 10), m);
     },
-    add20: function (L, n) { var T = L ? rnd(13, 18) : rnd(11, 14), a = rnd(Math.max(1, T - 10), Math.min(10, T - 1)), b = T - a; return numQ({ text: 'What’s ' + a + ' + ' + b + '?', say: ['bbq_whats', a, 'w_plus', b], fact: [a, 'w_plus', b, 'w_is', T] }, near(T, n, 8, 20), T); },
+    add20: function (L, n) {
+      // Alternate making ten with adding ones to a teen number.
+      var T = L ? rnd(13, 20) : rnd(11, 14);
+      var a = L && Math.random()<.4 ? rnd(11,T-1) : rnd(T-10,10), b=T-a;
+      if(a>10 && Math.random()<.5){ a=b; b=T-a; }
+      return numQ({ text: 'What’s ' + a + ' + ' + b + '?', say: ['bbq_whats', a, 'w_plus', b], fact: [a, 'w_plus', b, 'w_is', T] }, near(T, n, 8, 20), T); },
     sub20: function (L, n) {
-      var T = L ? rnd(3, 9) : rnd(10, 14), a = T >= 10 ? rnd(T + 1, Math.min(20, T + 6)) : rnd(Math.max(11, T + 1), Math.min(18, T + 9)), b = a - T;
+      var T = L ? rnd(3, 9) : rnd(10, 14), a = T >= 10 ? rnd(T + 1, Math.min(20, T + 6)) : rnd(Math.max(11, T + 1), Math.min(19, T + 10)), b = a - T;
       return numQ({ text: 'What’s ' + a + ' − ' + b + '?', say: ['bbq_whats', a, 'w_minus', b], fact: [a, 'w_minus', b, 'w_is', T] }, near(T, n, 0, 20), T);
     },
     evenodd: function (L, n) {
@@ -79,10 +84,13 @@
   var VAR = {
     trueEq: function (a, b, T, n, lo, hi) {
       var right = a + ' + ' + b + ' = ' + T, set = [right], g = 0;
-      while (set.length < n && g++ < 60) { var w = T + pick([-2, -1, 1, 2]); if (w < lo || w > hi) continue; var aa = rnd(Math.max(0, w - 10), Math.min(10, w)), l = aa + ' + ' + (w - aa) + ' = ' + T; if (set.indexOf(l) < 0) set.push(l); }
+      while (set.length < n && g++ < 60) { var w = T + pick([-2, -1, 1, 2]); if (w < lo || w > hi) continue; // Match teen addends on wrong options so size alone cannot reveal the answer.
+        var aa = a>10 ? rnd(11,Math.max(11,w-1)) : b>10 ? rnd(1,Math.max(1,w-11)) : rnd(Math.max(0,w-10),Math.min(10,w));
+        if(aa>w || (b>10 && w-aa<=10))continue;
+        var l = aa + ' + ' + (w - aa) + ' = ' + T; if (set.indexOf(l) < 0) set.push(l); }
       return set.length === n ? choicesFrom({ text: 'Which one is ' + em('true') + '?', say: tx('true', 'Which one is true?'), fact: [a, 'w_plus', b, 'w_is', T], variant: 'trueEq' }, set, right) : null;
     },
-    bond: function (a, b, T, n, lo, hi) { var h = rnd(0, 1), m = h ? b : a; return numQ({ text: 'What number is hiding?', pic: bondPic(a, b, T, h), say: tx('bond', 'What number is hiding?'), fact: [a, 'w_plus', b, 'w_is', T], variant: 'bond' }, near(m, n, 0, 10), m); },
+    bond: function (a, b, T, n, lo, hi) { var h = rnd(0, 1), m = h ? b : a; return numQ({ text: 'What number is hiding?', pic: bondPic(a, b, T, h), say: tx('bond', 'What number is hiding?'), fact: [a, 'w_plus', b, 'w_is', T], variant: 'bond' }, near(m, n, 0, m>10?20:10), m); },
     bondFixed: function (a, b, T, h, n) { var m = h ? b : a; return numQ({ text: 'What number is hiding?', pic: bondPic(a, b, T, h), say: tx('bond', 'What number is hiding?'), fact: ['w_thats', m], variant: 'bond' }, near(m, n, 0, 20), m); },
     line: function (a, b, T, n, lo, hi) { var L0 = T > 10 ? 10 : 0, L1 = L0 + 10; if (T > L1) return null; return numQ({ text: 'What number is the star on?', pic: linePic(L0, L1, T), say: tx('line', 'What number is the star on?'), fact: ['w_thats', T], variant: 'line' }, near(T, n, L0, L1, [-1, 1, -2, 2]), T); },
     strategy: function (a, b, T, n) {
@@ -223,11 +231,11 @@
   Object.keys(ASK).forEach(function (id) { if (C.byId[id] && !C.byId[id].ask) C.byId[id].ask = ASK[id]; });
 
   // any skill with only a Munch generator: rule = question, one good cell + distinct bad cells
-  function fromGen(s, L, n) {
-    var r = s.gen(L), good = r.good(), cells = [good], seen = {}, g = 0; seen[good.label] = 1;
+  function fromGen(s, L, n, rule) {
+    var r = rule || s.gen(L), good = r.good(), cells = [good], seen = {}, g = 0; seen[good.label] = 1;
     while (cells.length < n && g++ < 200) { var b = r.bad(); if (!seen[b.label]) { seen[b.label] = 1; cells.push(b); } }
     var arr = A.shuffle(cells.slice());
-    return { text: r.text, say: r.say, hint:r.wp ? r.hint : undefined, comparison:r.wp?.comparison, fact: good.fact || [], answer: arr.indexOf(good),
+    return { text: r.text, say: r.say, hint:r.wp ? r.hint : undefined, comparison:r.wp?.comparison, comparisonStory:r.wp?.story, fact: good.fact || [], answer: arr.indexOf(good),
       choices: arr.map(function (c) { return { label: c.label, html: c.html || null, say: c.fact ? null : [c.label], long: !!c.long }; }) };
   }
   // how "big" a question is: its largest number (text, choices). Used for {hard: true}: bigger numbers within the same level.
@@ -257,7 +265,11 @@
   /* opt: {choices: 3|4, hard: true (pick the biggest-number question of a few — the top of the level), tier: 1-3 (an easy tier)} */
   function make(skill, level, opt) {
     var s = typeof skill === 'string' ? C.byId[skill] : skill, n = (opt && opt.choices) || 4;
-    function one() { return s.ask ? s.ask(level, n) : fromGen(s, level, n); }
+    function one() {
+      if(s.id==='wordprob' && opt?.comparison && !opt.hard && !opt.tier)
+        return fromGen(s,level,n,C.wordProblem(level,null,opt.comparison));
+      return s.ask ? s.ask(level, n) : fromGen(s, level, n);
+    }
     var q = one();
     if (opt && opt.hard) { var best = q, bs = size(q); for (var i = 0; i < 7; i++) { var c = one(), cs = size(c); if (cs > bs) { best = c; bs = cs; } } q = best; q.hard = true; }
     else if (opt && opt.tier) q = easyTier(q, one, opt.tier);

@@ -5,12 +5,12 @@
    One ladder per age band (T 2-3, P 4-5, E 6+). Each step is a bubble KIND; two kinds are "learning" at a time, so rounds can
    take turns and the same kind never comes twice in a row (when there is anything else to play). A kind the kid has not
    reached is never shown or named anywhere.
-   Step rules (as steps-math.js / stand-core.js, per pop):
-     mastery 20+ pops at 85%+ on 2+ days (E kinds: 24+); nearly-there 40+ at 80%+ on 3+ days; a pop after a miss on the same
-     target counts half; fast-skip after 10 fast first-try pops in a row (never at 2-3); warm-up placement in the first round
+   Step rules per completed target:
+     mastery 20+ targets at 85%+ on 2+ days (E kinds: 24+); nearly-there 40+ at 80%+ on 3+ days; a corrected
+     target earns no independent credit; fast responses can raise a sublevel; warm-up placement in the first round
      (strided kinds above the age start, 2 targets each, stops at the first miss); picture/glow hints only after a miss (bubble.js);
-     stuck: 3 misses in 5 → one easier target (at most 2 a day); plateau (40+ pops, last 20 under 75%) → step down one kind,
-     8 good pops there and back up; spaced review of mastered kinds (1, 3, 7, 14, 30 days).
+     stuck: 3 misses in 5 → one easier target (at most 2 a day); plateau (40+ targets, last 20 under 75%) → step down one kind,
+     8 good targets there and back up; spaced review of mastered kinds (1, 3, 7, 14, 30 days).
    Ages 2-3: no wrong answers (every bubble pops; a non-target pop just says what it was). No timers under 6: the optional
    bubble storm (a speed bonus, like rush hour) is ages 6+ only. */
 (function (A) {
@@ -21,6 +21,10 @@
   function rnd(a, b) { return a + Math.floor(RNG() * (b - a + 1)); }
   function pick(a) { return a[Math.floor(RNG() * a.length)]; }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(RNG() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function spokenWord(w) {
+    const id=['pw_','c_','spell_','word_'].map(prefix=>prefix+w).find(id=>A.Voice?.ttsFor?.(id));
+    return id ? {id,text:w} : tx(w);
+  }
   function tx(t) { return { text: String(t) }; }   // a device-voice word (sight words, letters, numbers as words)
 
   /* ---------- bubble contents ---------- */
@@ -105,7 +109,7 @@
       if (A.SightWords && A.SightWords.quiet && A.SightWords.quiet()) { var cz = clozeT(pool); if (cz) return cz; }   // no voice: a fill-in sentence instead of "the word you hear"
       return { say: ['bp_find_word', tx(w)], listen: true, ask: 'Pop the word you hear!', show: {}, need: 1, good: [cWord(w)], bad: others(pool.filter(function (x) { return x[0] === w[0] || x.length === w.length; }).concat(shuffle(pool).slice(0, 6)), [w], 3).map(cWord) }; } },
     { id: 'e_numword', name: 'Number words', band: 'E', sub: 2, gen: function (cx) { var top = cx.sub ? 20 : 10, v = cx.sub === 2 ? rnd(11, 20) : rnd(1, top), b = others(Array.from({ length: top }, function (_, i) { return i + 1; }), [v], 3); return { say: ['bp_pop_the', tx(NUMW[v])], show: { text: NUMW[v] }, need: 1, good: [cNum(v)], bad: b.map(cNum) }; } },
-    { id: 'e_add', name: 'Pop the answer', band: 'E', sub: 2, gen: function (cx) { var a, b; if (cx.sub === 2) { if (RNG() < .5) { a = rnd(11, 18); b = -rnd(2, 9); } else { a = rnd(4, 9); b = rnd(11 - a, 9); } } else if (cx.sub) { a = rnd(4, 9); b = rnd(11 - a, 9); } else { a = rnd(1, 6); b = rnd(1, 10 - a); } var s = a + b, bad = others([s - 2, s - 1, s + 1, s + 2, s + 10].filter(function (x) { return x > 0; }), [s], 3); return { say: b < 0 ? ['bp_answer', a, 'bp_minus', -b] : ['bp_answer', a, 'bp_plus', b], show: { text: b < 0 ? a + ' − ' + -b : a + ' + ' + b }, need: 1, good: [cNum(s)], bad: bad.map(cNum) }; } },
+    { id: 'e_add', name: 'Pop the answer', band: 'E', sub: 2, gen: function (cx) { var a, b; if (cx.sub === 2) { if (RNG() < .5) { a = rnd(11, 20); b = -rnd(2, 10); } else if(RNG()<.4) { a=rnd(11,18); b=rnd(1,20-a); } else { a = rnd(4, 10); b = rnd(11 - a, 10); } } else if (cx.sub) { a = rnd(4, 9); b = rnd(11 - a, 9); } else { a = rnd(1, 6); b = rnd(1, 10 - a); } var s = a + b, bad = others([s - 2, s - 1, s + 1, s + 2, s + 10].filter(function (x) { return x > 0; }), [s], 3); return { say: b < 0 ? ['bp_answer', a, 'bp_minus', -b] : ['bp_answer', a, 'bp_plus', b], show: { text: b < 0 ? a + ' − ' + -b : a + ' + ' + b }, need: 1, good: [cNum(s)], bad: bad.map(cNum) }; } },
     { id: 'e_evenodd', name: 'Even and odd', band: 'E', sub: 2, gen: function (cx) { var even = RNG() < .5, g = [], b = [], lo = cx.sub === 2 ? 21 : 1, hi = cx.sub ? (cx.sub === 2 ? 60 : 30) : 20; for (var i = lo; i <= hi; i++) ((i % 2 === 0) === even ? g : b).push(i); return { say: ['bp_pop_the', even ? 'bp_even' : 'bp_odd'], show: { text: even ? 'even' : 'odd' }, need: 3, good: shuffle(g).slice(0, 6).map(cNum), bad: shuffle(b).slice(0, 5).map(cNum) }; } },
     { id: 'e_rhyme', name: 'Rhymes', band: 'E', sub: 2, gen: function (cx) {
       var mute = quietNow();
@@ -117,12 +121,12 @@
       function cRh(word) { var c = cWord(word); if (mute && PIC[word]) { c.e = PIC[word]; c.cls = 'word pic'; } return c; }
       return { say: ['bp_rhyme', tx(w)], show: (mute && PIC[w]) ? { e: PIC[w], text: w } : { text: w }, need: cx.sub ? 3 : 2, good: g.map(cRh), bad: shuffle(b).slice(0, cx.sub === 2 ? 7 : 5).map(cRh) };
     } },
-    { id: 'e_missing', name: 'The missing letter', band: 'E', sub: 2, gen: function (cx) { var w = cx.sub === 2 ? pick(['frog', 'fish', 'duck', 'milk', 'star', 'jump', 'bird', 'tree', 'ship']) : pick(quietNow() ? CVC : CVC.concat(CVC_EXTRA)), k = cx.sub ? rnd(0, w.length - 1) : 1, l = w[k], gap = w.slice(0, k) + '_' + w.slice(k + 1), pool = ('aeiou'.indexOf(l) >= 0 ? ['a', 'e', 'i', 'o', 'u'] : 'bcdfghjklmnprstw'.split('')).filter(function (x) { return !realWord(gap.replace('_', x)); });   // quality1: a wrong letter never makes another real word (s_n: not "sin")
-      return { say: ['bp_missing', tx(w)], ask: 'Which letter is missing? Pop it!', show: { text: gap, e: PIC[w] }, need: 1, good: [cLet(l)], bad: others(pool, [l], 3).map(function (x) { return cLet(x); }), lower: true }; } },
+    { id: 'e_missing', name: 'The missing letter', band: 'E', sub: 2, gen: function (cx) { var w = cx.focusWord || (cx.sub === 2 ? pick(['frog', 'fish', 'duck', 'milk', 'star', 'jump', 'bird', 'tree', 'ship']) : pick(quietNow() ? CVC : CVC.concat(CVC_EXTRA))), k = cx.focusIndex ?? (cx.sub ? rnd(0, w.length - 1) : 1), l = w[k], gap = w.slice(0, k) + '_' + w.slice(k + 1), pool = ('aeiou'.indexOf(l) >= 0 ? ['a', 'e', 'i', 'o', 'u'] : 'bcdfghjklmnprstw'.split('')).filter(function (x) { return !realWord(gap.replace('_', x)); });   // quality1: a wrong letter never makes another real word (s_n: not "sin")
+      return { say: ['bp_missing', spokenWord(w)], ask: 'Which letter is missing? Pop it!', show: { text: gap, e: PIC[w] }, need: 1, good: [cLet(l)], bad: others(pool, [l], 3).map(function (x) { return cLet(x); }), lower: true }; } },
     { id: 'e_make10', name: 'Ways to make 10', band: 'E', sub: 2, gen: function (cx) { var M = cx.sub === 2 ? pick([12, 14, 15]) : cx.sub ? pick([5, 8, 10]) : 10, g = [], b = []; for (var a = 1; a < M; a++) { if (a > 9 || M - a > 9) continue; g.push(cSum(a, M - a)); var d = rnd(1, 9); if (a + d !== M) b.push(cSum(a, d)); } return { say: M === 10 ? ['bp_make10'] : ['bp_make', M], show: { text: '= ' + M }, need: 3, good: shuffle(g).slice(0, 6), bad: shuffle(b).slice(0, 5) }; } },
     { id: 'e_skip', name: 'Skip-counting', band: 'E', sub: 2, gen: function (cx) { var by = cx.sub === 2 ? pick([3, 4]) : cx.sub ? pick([5, 10]) : 2, seq = []; for (var i = 1; i <= 5; i++) seq.push(cNum(by * i)); return { say: ['bp_skip', by], show: { text: by + ', ' + by * 2 + ', …' }, need: 5, seq: seq, good: [], bad: [cNum(by * 2 + 1), cNum(by * 3 - 1)] }; } },
-    { id: 'e_spell', name: 'Spell the word', band: 'E', sub: 2, gen: function (cx) { var pool = SPELL.filter(function (w) { return (cx.sub ? w.length >= 4 : w.length === 3) && new Set(w).size === w.length; }), w = pick(pool), seq = w.split('').map(function (l) { return cLet(l); });
-      return { say: ['bp_spell', tx(w)], ask: 'Spell the word for the picture!', show: { e: PIC[w] || '🔤' }, need: w.length, seq: seq, good: [], bad: others('abdeghlmnoprstu'.split('').filter(function (x) { return w.indexOf(x) < 0; }), [], 3).map(cLet), word: w, lower: true }; } }
+    { id: 'e_spell', name: 'Spell the word', band: 'E', sub: 2, gen: function (cx) { var pool = SPELL.filter(function (w) { return (cx.sub ? w.length >= 4 : w.length === 3) && new Set(w).size === w.length; }), w = cx.focusWord || pick(pool), seq = w.split('').map(function (l) { return cLet(l); });
+      return { say: ['bp_spell', spokenWord(w)], ask: 'Spell the word for the picture!', show: { e: PIC[w] || '🔤' }, need: w.length, seq: seq, good: [], bad: others('abdeghlmnoprstu'.split('').filter(function (x) { return w.indexOf(x) < 0; }), [], 3).map(cLet), word: w, lower: true }; } }
 ,
     /* quality1: four more 1st-3rd grade kinds so a 7-8-year-old always has in-band bubbles (never below her floor) */
     { id: 'e_tens', name: 'Tens and ones', band: 'E', sub: 2, gen: function (cx) {
@@ -262,6 +266,23 @@
         t=plan.best(choices,x=>practiceItem(id,x))[0];
       }
     }
+    // Offer at most one fresh example of a recurring letter difficulty.
+    // Preserve the existing picture pool, sublevel, warm-ups and due reviews.
+    if(why==='learn' && !R.soundCheck && (id==='e_spell'||id==='e_missing')){
+      const spell=id==='e_spell', E=A.PracticeEvidence;
+      const focus=E?.soundFocus?.(p,spell?'Spell':'Letter');
+      if(focus && (spell ? !cx.sub : cx.sub===1 || (!cx.sub && focus.index===1))){
+        const plan=E.planner(p,'bubble','reading');
+        const pool=spell ? SPELL.filter(w=>new Set(w).size===w.length) :
+          quietNow() ? CVC : CVC.concat(CVC_EXTRA);
+        if(!plan || plan.rank(practiceItem(id,t))<=0){
+          const candidates=pool.filter(w=>focus.matches(w)).map(w=>
+            s.gen({...cx,focusWord:w,focusIndex:focus.index})).filter(x=>
+              x.bad.length && !rec.includes(tk(x)) && (!plan || plan.rank(practiceItem(id,x))>=0));
+          if(candidates.length){t=pick(candidates);R.soundCheck=true;}
+        }
+      }
+    }
     rec.push(tk(t)); if (rec.length > 3) rec.shift();
     if (t.bad && t.bad.length) { var seen = {}, gk = {}; (t.good || []).forEach(function (g) { gk[g.key] = 1; }); t.bad = t.bad.filter(function (c) { if (seen[c.key] || gk[c.key]) return false; seen[c.key] = 1; return true; }); }
     t.step = id; t.sub = cx.sub; t.why = why; t.got = 0; t.miss = 0; t.at = 0; return t;
@@ -269,40 +290,83 @@
   // which bubbles match: any (toddler free pops), a sequence (next one), or a good content key
   function matches(t, c) { if (t.any) return true; if (t.seq) return t.seq[t.got] && t.seq[t.got].key === c.key; return t.good.some(function (g) { return g.key === c.key; }); }
   /* ---------- answers → rules ---------- */
-  var RULE = { min: 20, acc: .85, days: 2 }, RULE_E = { min: 24, acc: .85, days: 2 }, STEADY = { min: 40, acc: .80, days: 3 }, KEEPGOING = { min: 90, acc: .60, days: 7 };   // keep-going: a kid who keeps trying moves on (with review later)
+  var RULE = { min: 20, acc: .85, days: 2 }, RULE_E = { min: 24, acc: .85, days: 2 }, STEADY = { min: 40, acc: .80, days: 3 }, RECOVERY = { min: 90, days: 7 };
   function acc(s) { return s.n ? s.ok / s.n : 0; }
-  function ready(id, s) { var R = STEPS[id].band === 'E' ? RULE_E : RULE, dn = Object.keys(s.days).length, a = acc(s); return (s.n >= R.min && a >= R.acc && dn >= R.days) || (s.n >= STEADY.min && a >= STEADY.acc && dn >= STEADY.days) || (s.n >= KEEPGOING.min && a >= KEEPGOING.acc && dn >= KEEPGOING.days); }
+  function ready(id, s) {
+    const rule=STEPS[id].band==='E' ? RULE_E : RULE;
+    const days=Object.keys(s.days).length;
+    const accuracy=acc(s);
+    // Rest and rotate difficult kinds separately. Persistence alone cannot
+    // earn mastery. Allow strong recent work to recover from early misses.
+    const recent=(s.win||[]).slice(-20);
+    const correct=recent.filter(x=>x===1).length;
+    if(recent.length===20 && correct<16)return false;
+    return (s.n>=rule.min && accuracy>=rule.acc && days>=rule.days) ||
+      (s.n>=STEADY.min && accuracy>=STEADY.acc && days>=STEADY.days) ||
+      (s.n>=RECOVERY.min && days>=RECOVERY.days && recent.length===20 && correct>=17);
+  }
   function subUp(s) { s.ldays = {}; s.N = (s.N || 0) + s.n; s.sub = (s.sub || 0) + 1; s.n = 0; s.ok = 0; s.days = {}; s.fast = 0; s.win = []; }   // a new level inside a kind: counts start again
   function master(p, id, how) { var s = sst(p, id); s.status = 'mastered'; s.placed = false; s.by = how; s.at = now(); s.gap = 0; s.due = now() + GAPS[0] * DAY; delete s.back; fill(p, track(p), LAD[bandOf(p)]); }
-  /* one pop on a target: r = { ok (it matched), ms }. Returns events. A right pop after a miss on the same target counts half. */
+  /* one pop on a target: r = { ok (it matched), ms }. Returns events. A corrected target stays practice. */
   function record(p, t, r, R) {
     var T = track(p), s = sst(p, t.step), ev = {}, first = r.ok && !t.miss, d = today();
     // A partial spelling is not a correct word. Count a miss only once.
     if(t.why!=='warmup' && !t.miss && (!r.ok || t.got+1===t.need) && A.Ladder?.on(p)){
       const link=practiceItem(t.step,t);
-      if(link && p.levels?.[t.step==='e_add'?'math':'reading']!=='off')A.PracticeEvidence.record(p,'bubble',t.step,link.key,!!r.ok,
-        {level:t.sub,help:!!t.practiceHelp,link});
+      if(link && p.levels?.[t.step==='e_add'?'math':'reading']!=='off'){
+        const contrast=t.step==='e_missing'?t.show.text.indexOf('_'):t.got;
+        const word=link.key;
+        const choice=!r.ok && /^[a-z]$/.test(r.letter) && contrast>=0 && contrast<word.length ?
+          word.slice(0,contrast)+r.letter+word.slice(contrast+1):null;
+        A.PracticeEvidence.record(p,'bubble',t.step,word,!!r.ok,
+          {level:t.sub,help:!!t.practiceHelp,link,contrast,choice});
+      }
     }
-    if (!r.ok) { t.miss++; s.h5.push(0); if (s.h5.length > 5) s.h5.shift(); s.fast = 0;
+    // One prompt is one learning opportunity. Keep every pop for gameplay,
+    // but partial words, replayed clues and corrections cannot advance a skill.
+    if (!r.ok) {
+      t.miss++;
+      if(t.miss>1 || (t.practiceHelp && t.why!=='warmup')){ s.fast=0; return ev; }
+      s.h5.push(0); if (s.h5.length > 5) s.h5.shift(); s.fast = 0;
       if (t.why !== 'warmup' && s.h5.filter(function (x) { return !x; }).length >= 3 && s.h5.length >= 5) { if (T.drop.day !== d) T.drop = { day: d, n: 0 }; if (T.drop.n < 2 && STEPS[t.step].ix > 0) { T.drop.n++; T.dropNext = true; ev.easier = true; s.h5 = []; } }
       if (bandOf(p) === 'T' || t.why === 'warmup') { if (t.why === 'warmup' && T.probe) { endProbe(p, T); ev.warmupDone = true; } }
-      return ev; }
-    t.got++; data(p).pops++;
-    var credit = first ? 1 : .5; s.n++; s.ok += credit; s.days[d] = 1; s.win.push(first ? 1 : 0); if (s.win.length > 20) s.win.shift(); s.h5.push(first ? 1 : 0); if (s.h5.length > 5) s.h5.shift();
+      if(t.why==='warmup' || bandOf(p)==='T')return ev;
+    }else{
+      t.got++; data(p).pops++;
+      if(t.got<t.need || t.miss)return ev;
+      if(t.practiceHelp){
+        s.fast=0;
+        if(t.why==='warmup' && T.probe){endProbe(p,T);ev.warmupDone=true;}
+        return ev;
+      }
+    }
+    // Count the first miss immediately, even if the player then leaves.
+    // Only independent successes establish a new practice day.
+    var credit = first ? 1 : 0; s.n++; s.ok += credit; if(first)s.days[d] = 1; s.win.push(first ? 1 : 0); if (s.win.length > 20) s.win.shift(); if(first){ s.h5.push(1); if (s.h5.length > 5) s.h5.shift(); }
     if (s.back) { s.back.n++; s.back.ok += credit; }
     if (t.why === 'warmup' && T.probe) { var pr = T.probe; pr.n++; if (t.got >= t.need) { if (pr.n >= 2) { pr.right = pr.plan[pr.k]; pr.k++; pr.n = 0; if (pr.k >= pr.plan.length) { endProbe(p, T); ev.warmupDone = true; } } } return ev; }
     if (t.why === 'review') { var q = s; q.revOk = (q.revOk || 0) + (first ? 1 : 0); q.revN = (q.revN || 0) + 1; if (q.revN >= 6) { if (q.revOk / q.revN >= .8) q.gap = Math.min((q.gap || 0) + 1, GAPS.length - 1); else q.gap = 0; q.due = now() + GAPS[q.gap] * DAY; q.revOk = q.revN = 0; ev.reviewed = true; } return ev; }
     if (t.why === 'easy' || T.learn.indexOf(t.step) < 0) return ev;
+    // A miss may call for support, but the correction itself never
+    // triggers advancement. Require independent success on another target.
+    if(!first)return ev;
+    if(s.n>=10 && ['e_add','e_spell','e_missing'].includes(t.step) &&
+       A.Ladder?.on(p) && A.PracticeEvidence && !p.guest &&
+       p.levels?.[t.step==='e_add'?'math':'reading']!=='off'){
+      const answers=A.PracticeEvidence.history(p).filter(x=>x.game==='bubble' &&
+        x.skill===t.step && x.level===t.sub && !x.retry).slice(-20);
+      if(new Set(answers.filter(x=>x.ok&&!x.help).map(x=>x.item)).size<4)return ev;
+    }
     var st = STEPS[t.step];
-    if (st.sub && (s.sub || 0) < st.sub && ((s.n >= 12 && acc(s) >= .8) || (s.n >= 50 && acc(s) >= .7 && Object.keys(s.days).length >= 4))) {   // next level: 12 pops at 80%, or a keep-going kid after 50 pops on 4 days (batch1: at 70%+, was 60%: a kid at 60% was sent up to harder words)
+    if (st.sub && (s.sub || 0) < st.sub && ((s.n >= 12 && acc(s) >= .8) || (s.n >= 50 && acc(s) >= .7 && Object.keys(s.days).length >= 4))) {   // next level: 12 targets at 80%, or a keep-going kid after 50 pops on 4 days (batch1: at 70%+, was 60%: a kid at 60% was sent up to harder words)
       subUp(s); ev.subUp = true; return ev; }
-    var fm = fastMs(p); if (first && fm && r.ms != null && r.ms <= fm) s.fast++; else s.fast = 0;
+    var fm = fastMs(p); if (first && t.need===1 && fm && r.ms != null && r.ms <= fm) s.fast++; else s.fast = 0;
     var top = !st.sub || (s.sub || 0) >= st.sub;
-    if (s.fast >= 10 && top && Object.keys(s.days).length >= 2) { s.fast = 0; master(p, t.step, 'speedy'); ev.speedy = ev.mastered = t.step; return ev; }
+    // Fast work can unlock a harder set, but mastery uses the same accuracy and day rules for everyone.
     if (s.fast >= 10 && !top) { subUp(s); ev.subUp = true; return ev; }
     if (s.back) { if (s.back.n >= 8 && s.back.ok / s.back.n >= .8) { master(p, t.step, 'earned'); ev.mastered = t.step; } return ev; }
     if (s.status !== 'mastered' && top && ready(t.step, s)) { master(p, t.step, 'earned'); ev.mastered = t.step; return ev; }
-    // plateau: 40+ pops, last 20 under 75% → step down one kind (re-earn 8 good pops there)
+    // plateau: 40+ pops, last 20 under 75% → step down one kind (re-earn 8 good targets there)
     if (s.n >= 40 && s.win.length >= 20 && s.win.reduce(function (a, b) { return a + b; }, 0) / 20 < .75 && st.ix > 0) {
       var pv = LAD[bandOf(p)][st.ix - 1].id, q2 = sst(p, pv); if (q2.status === 'mastered' && inBand(p, pv)) { q2.status = 'open'; q2.placed = false; q2.back = { n: 0, ok: 0 }; T.learn = [pv].concat(T.learn.filter(function (x) { return x !== pv; })).slice(0, K + 1); s.win = []; ev.stepDown = pv; }
     }

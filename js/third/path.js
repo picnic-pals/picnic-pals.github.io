@@ -21,7 +21,20 @@
     const s=record(p,u.id), today=day();
     const due=s.due!=null && today>=s.due;
     s[outcome]++;
-    s.next=(index+1)%u.count;
+    s.next=u.nextIndex?u.nextIndex(index):(index+1)%u.count;
+    // Leave at least one eligible question even in a three-passage unit.
+    const span=Math.min(3,u.count-1);
+    const replay=(s.lastItems||[]).includes(index);
+    s.lastItems=[...(s.lastItems||[]),index].slice(-span);
+    if(u.followUp){
+      if(Number.isInteger(s.resume)){
+        s.next=s.resume;
+        delete s.resume;
+      }else if(outcome!=='right'){
+        const follow=u.followUp(index,s.lastItems);
+        if(follow!=null){s.resume=s.next;s.next=follow;}
+      }
+    }
     s.support=outcome!=='right';
     if(s.support){
       if(s.due!=null) s.due=today+1;
@@ -31,7 +44,7 @@
         const item=u.generate(index);
         if (!s.seen.some(n=>{const earlier=u.generate(n);return earlier.text===item.text && earlier.model===item.model;})) s.seen.push(index);
       }
-      if(due){
+      if(due && !replay){
         s.checks=(s.checks||0)+1;
         s.streak=(s.streak||0)+1;
         s.due=today+[2,7,14,30][Math.min(s.streak-1,3)];
@@ -165,26 +178,34 @@
       reset(u.name);
       show(q);
       const clock=u.subject==='Math' ? A.PracticeEvidence?.clock() : null;
-      let help=false,done=false;
+      let help=false,done=false,listened=false;
       const grid=el('div','','trailGrid');
       const feedback=el('p','','explain');feedback.setAttribute('aria-live','polite');
-      const hint=btn('Help me',()=>{signal('help-used');help=true;feedback.textContent=u.teach;});
+      const hint=btn('Help me',()=>{signal('help-used');help=true;feedback.textContent=u.coach?u.coach(i):u.teach;});
       if(u.subject==='Reading')btn('Read aloud with help',()=>{
-        signal('help-used');help=true;feedback.textContent='Listening practice · this answer will count as helped.';
+        signal('help-used');listened=help=true;feedback.textContent='Listening practice · this answer will count as helped.';
         A.Voice.say([{text:(q.model||'')+' '+q.text}]);
       }).dataset.readHelp='true';
       A.shuffle(q.choices.slice()).forEach(v=>btn(v,function(){
         if(done)return;
         done=true;A.Voice.stop();
         const ok=v===q.answer;
-        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,{help,clock});
+        // Only the product prompt. Missing factors and quotients have their own goals.
+        const link=u.id==='facts' ? A.PracticeEvidence?.fact(q.text) : null;
+        A.PracticeEvidence?.record(p,'grade3','third:'+u.id,q.text+'|'+(q.model||''),ok,
+          {help,listened,clock,link,choice:v});
         score(p,u,i,ok?(help?'help':'right'):'miss');
         grid.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===q.answer)b.classList.add('main');});
         hint.hidden=true;
         body.querySelectorAll(':scope > button').forEach(b=>b.hidden=true);
         feedback.textContent=(ok?'You got it. ':'Let’s work it out. ')+q.answer+' · '+q.why;
         const s=record(p,u.id);
-        if(!ok)el('p',u.teach);
+        const cue=!ok && link && A.PracticeEvidence.arithmeticCue(link,v);
+        if(cue){
+          feedback.textContent=cue.text+' '+q.why;
+        }else if(!ok && u.coach){
+          feedback.textContent=u.coach(i,Number(v))+' '+q.why;
+        }else if(!ok)el('p',u.teach);
         btn('Next problem',()=>question(u,s.next),body,'main').focus();
         btn('Choose a lesson',map);
         signal(ok?'correct':'miss');

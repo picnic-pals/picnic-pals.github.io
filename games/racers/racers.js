@@ -1410,6 +1410,7 @@
   }
 
   function home() {
+    if (A.returnFromSecret) return A.returnFromSecret();
     A.Voice.stop();
     persist();
     location.href = A.ROOT + 'index.html?from=game#games';

@@ -184,13 +184,18 @@
     later(function () {
       document.body.classList.remove('fx-cheer');
       var res = K.complete(G);
+      if (G.secretRound) G.secretRound.record();
       persist();
       renderMeter(true);
       var steps = [];
       if (res.stageUp) steps.push(function (next) { stageCard(res, next); });
       if (res.projectDone) steps.push(function (next) { doneCard(next); });
       if (res.newTool) steps.push(function (next) { newToolCard(res.newTool, next); });
-      steps.push(function () { busy = false; startJob(); });
+      steps.push(function () {
+        if (G.secretRound && G.secretRound.finish()) return;
+        busy = false;
+        startJob();
+      });
       runSteps(steps);
     }, ms + 900);
   }

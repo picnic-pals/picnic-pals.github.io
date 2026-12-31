@@ -10,6 +10,7 @@ const {chromium}=require('playwright');
   await p.goto(url);
   await p.click('#bootPlay');
   await p.fill('#nkName','Trial');
+  await p.click('#nkAge button[aria-label="Age 6"]');
   await p.click('#nkGo');
   await p.waitForSelector('#modeFree');
   const results=await p.evaluate(()=>{

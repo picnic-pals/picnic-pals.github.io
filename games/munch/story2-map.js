@@ -12,6 +12,7 @@
   var zoomTimer = 0, zooming = false;
   var ZOOM_MS = 350, SWITCH_PAN_MS = 520, SWITCH_ZOOM_MS = 400, REVEAL_MS = 900;
   var lastOrient = null;
+  var starlightRet = null, focusPortal = false;   // Starlight Picnic (hidden World 8)
   // world map slots (percent of the stage), a winding trail; only reached ones are drawn
   var WXY = [[12, 72], [30, 50], [50, 70], [66, 44], [84, 62], [72, 22], [46, 22]];
   var LXY = [[12, 70], [28, 46], [44, 68], [60, 42], [76, 64], [90, 36]];
@@ -181,8 +182,17 @@
   function render() {
     if (A.MeadowCinematic) A.MeadowCinematic.teardownMap();
     var note = root.querySelector('.s2-pan-note'); if (note) note.remove();
+    root.querySelector('#meadowPaths')?.remove();
     heroChip(); var stg = root.querySelector('#s2Stage'); stg.innerHTML = ''; stg.classList.remove('s2-art-stage'); root.dataset.view = view;
-    if (view === 'world') return renderWorld(stg);
+    if (view === 'starlight' && A.Starlight && A.Starlight.unlocked(P)) return A.Starlight.renderMap(stg, { P: P, root: root, ret: starlightRet });
+    view = view === 'starlight' ? 'world' : view; root.dataset.view = view;
+    if (view === 'world') {
+      renderWorld(stg);
+      // Starlight Picnic: 7-charm tracker and portal (hidden World 8, per player, cosmetic)
+      if (A.Starlight) A.Starlight.mountSelect(stg, stg.querySelector('.s2-overview-board'), { P: P, root: root, focusPortal: focusPortal, goStarlight: function () { starlightRet = null; view = 'starlight'; render(); } });
+      focusPortal = false;
+      return;
+    }
     renderPlace(stg);
   }
   function fitOverview(stg, board, orient) {
@@ -334,6 +344,7 @@
   }
   // Keep the 1600:1000 art and its marker centres together. Small screens pan rather than crop/stretch the map.
   function renderArtPlace(stg, pl, L, cur) {
+    mountPaths(pl);
     const mission=pl.id==='meadow' && !S2.simple(P) && [
       '', 'The wind scattered the letters! Spell two words per shot.',
       'Read the clues to follow the trail.', 'Help pack the picnic.',
@@ -369,6 +380,7 @@
       requestAnimationFrame(function () { frameTrail(stg); });
     }
     if (pl.id === 'meadow' && A.MeadowCinematic) A.MeadowCinematic.enhanceMeadowMap(stg, board, { pl: pl, L: L, cur: cur, P: P, choose: choose, sound: sound });
+    if (A.SecretLevels) A.SecretLevels.mount(board, { pl: pl, P: P, root: root });   // optional secret spot (cosmetic)
     sel = Math.max(0, L.indexOf(cur)); focusSel();
   }
   function items() { return A.$$(view === 'world' ? '.s2-place' : '.s2-lv', root); }
@@ -389,6 +401,45 @@
     var c = board.querySelector('[data-i="' + cur + '"]'); if (c) { c.classList.remove('nudge'); void c.offsetWidth; c.classList.add('nudge'); }
     var old = root.querySelector('.s2-lock-note'); if (old) old.remove();
     var n = A.el('<div class="s2-lock-note" role="status">Play the bouncing level first!</div>'); root.appendChild(n); setTimeout(function () { n.remove(); }, 2200);
+  }
+  function mountPaths(pl){
+    const paths=A.TrailPractice.paths(P,pl.ix);
+    if(!paths.length)return;
+    const entry=A.el('<button type="button" id="meadowPaths">Side trails</button>');
+    root.querySelector('#s2Book').before(entry);
+    entry.onclick=()=>{
+      if(busy)return;
+      busy=true;
+      V.stop();
+      const card=A.el('<dialog class="berryPaths" aria-labelledby="pathsTitle"><h2 id="pathsTitle">'+A.esc(pl.name)+' side trails</h2></dialog>');
+      root.append(card);
+      let chosen;
+      for(const path of paths){
+        const btn=A.el('<button type="button"><img alt="" src="'+img(['vocab','context'].includes(path.puzzle.topic)?'strawberry':'blueberry','happy')+'"><span><b>'+path.name+'</b>'+(path.due?'Try a new clue. ':'')+path.task+'</span><strong>'+(path.done?'Replay':'Play')+'</strong></button>');
+        btn.onclick=()=>{chosen=path;card.close();};
+        card.append(btn);
+      }
+      const exit=A.el('<button type="button">Back to map</button>');
+      exit.onclick=()=>card.close();
+      card.append(exit);
+      function leave(){
+        busy=false;
+        entry.focus({preventScroll:true});
+      }
+      card.onclose=()=>{
+        card.remove();
+        if(!chosen)return leave();
+        A.storyMath({puzzle:chosen.puzzle,count:4,answer(){},close(done){
+          if(done){
+            (P.meadowPaths ||= {})[chosen.id]=true;
+            A.Store.save();
+            sound('win');
+          }
+          leave();
+        }});
+      };
+      card.showModal();
+    };
   }
   function trailActivity(i) {
     if (S2.simple(P)) return '';
@@ -446,6 +497,7 @@
     if (busy) return; sound('pop'); V.stop();
     // quality1 (C4): Back from a place goes to the world map, toddlers too once they have reached a 2nd place (so an earlier
     // place can always be replayed); a toddler with one place goes straight home
+    if (view === 'starlight') { view = 'world'; focusPortal = true; render(); return; }
     if (view === 'place' && (!TOD() || S2.reachedList(P).length > 1)) { view = 'world'; render(); return; }
     close(); var f = resolveFn; resolveFn = null; if (f) f('back');
   }
@@ -469,6 +521,11 @@
   }
   function onKey(e) {
     if (e.target?.closest?.('dialog[open]')) return;
+    if (e.target?.id==='meadowPaths' && (e.key==='Enter'||e.key===' ')){
+      e.preventDefault(); e.stopPropagation();
+      if(!e.repeat)e.target.click();
+      return;
+    }
     if (!isOpen() || busy || A.StoryWelcome?.active() || (A.StoryBook && A.StoryBook.isOpen && A.StoryBook.isOpen()) || document.querySelector('.overlay.on')) return;
     var k = e.key, it = items(), used = true;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'd' || k === 'D') { sel = Math.min(it.length - 1, sel + 1); focusSel(); }
@@ -486,6 +543,14 @@
     o = o || {}; P = p; S2.migrate(p); if (!root) build(); busy = false; root.classList.toggle('s2-tod', TOD());
     var sd = ST.data(p); sd.seen = sd.seen || {}; sd.seen.prologue = sd.seen.prologue || Date.now();   // the picture book is the prologue in v2
     root.classList.add('on'); var to = o.to != null ? +o.to : null, k = to != null ? S2.placeOfStop(to) : -1;
+    if (A.Starlight) {
+      var slr = A.Starlight.takeReturn(p);
+      if (slr.back) {
+        starlightRet = slr;
+        if (A.Starlight.unlocked(p)) { view = 'starlight'; render(); return new Promise(function (res) { resolveFn = res; }); }
+        view = 'world'; render(); return new Promise(function (res) { resolveFn = res; });
+      }
+    }
     const welcome=A.StoryWelcome?.takeEntry() && !TOD() && o.from==null && to==null;
     let arrival=Promise.resolve();
     if (k >= 0 && S2.reached(p, k)) {
@@ -581,13 +646,14 @@
     });
   }
   function sceneArt(pl, which, freed, player) {
+    // Meadow win screens use the locked defeat scene (8:5), like Worlds 2-7. The hero stands on the
+    // grass just left of the rescued friend's freedSlot, which keeps its Worlds 2-7 placement.
     if(pl.id==='meadow' && which==='defeat' && player){
-      const friends=new Set([S2.hero(player)]);
-      if(freed)friends.add(pl.art.friend);
-      return '<div class="s2-scene meadowClear"><img alt="Bramble at the overlook" src="'+
-        A.StoryArt.faceoffURL('meadow','landscape')+'"><div class="friendsHome">'+
-        [...friends].map(id=>'<img alt="'+A.esc(S2.heroName(id))+'" src="'+img(id,'happy')+'">').join('')+
-        '</div></div>';
+      const slot=(id,q)=>'<img class="s2-freed" alt="'+A.esc(S2.heroName(id))+'" src="'+img(id,'happy')+'" style="left:'+(q.x/16)+'%;top:'+((q.ground_y-q.h)/10)+'%;width:'+(q.w/16)+'%;height:'+(q.h/10)+'%">';
+      let html='<div class="s2-scene"><img alt="The way is open" src="'+S2.artURL(pl,'defeat')+'">'+
+        slot(S2.hero(player),{x:250,w:240,h:300,ground_y:870});
+      if(freed && pl.art.friend!==S2.hero(player))html+=slot(pl.art.friend,pl.art.freedSlot);
+      return html+'</div>';
     }
     var html = '<div class="s2-scene"><img alt="' + (which === 'locked_scene' ? 'A friend waits as a faceless silhouette' : 'The way is open') + '" src="' + S2.artURL(pl, which) + '">';
     if (freed) { var q = pl.art.freedSlot; html += '<img class="s2-freed" alt="' + A.esc(S2.heroName(pl.art.friend)) + '" src="' + img(pl.art.friend, 'happy') + '" style="left:' + (q.x / 16) + '%;top:' + ((q.ground_y - q.h) / 10) + '%;width:' + (q.w / 16) + '%;height:' + (q.h / 10) + '%">'; }
@@ -606,11 +672,11 @@
     }
     return '<div class="s2-faceoff" data-orient="' + o + '" data-place="' + pl.id + '" data-hero="' + A.esc(heroId) + '">' +
       '<img class="s2-faceoff-bg" alt="" src="' + src + '">' +
-      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, 'oops') + '" style="' + heroStyle + '"></div>';
+      '<img class="s2-faceoff-hero" alt="" src="' + img(heroId, A.Blobs.moment(heroId, 'challenge', 'oops')) + '" style="' + heroStyle + '"></div>';
   }
   function revealArt(pl, heroId, rematch) {
     // rematch and win keep the existing portrait / defeat flow
-    if (rematch) return '<img class="s2-portrait" alt="' + A.esc(pl.boss) + ' is ready for a rematch" src="' + S2.artURL(pl, 'portrait_rematch') + '"><div class="s2-vs"><img class="s2-reveal-hero" alt="" src="' + img(heroId, 'happy') + '"><img class="s2-reveal-boss" alt="' + A.esc(pl.boss) + '" src="' + S2.artURL(pl, 'portrait_rematch') + '"></div>';
+    if (rematch) return '<img class="s2-portrait" alt="' + A.esc(pl.boss) + ' is ready for a rematch" src="' + S2.artURL(pl, 'portrait_rematch') + '"><div class="s2-vs"><img class="s2-reveal-hero" alt="" src="' + img(heroId, A.Blobs.moment(heroId, 'challenge', 'happy')) + '"><img class="s2-reveal-boss" alt="' + A.esc(pl.boss) + '" src="' + S2.artURL(pl, 'portrait_rematch') + '"></div>';
     var sil = S2.artURL(pl, 'portrait');
     return '<div class="s2-reveal-frame">' +
       '<div class="s2-sil-wrap"><img class="s2-reveal-sil" alt="A silhouette is waiting" src="' + sil + '"></div>' +

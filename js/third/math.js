@@ -29,9 +29,46 @@
     return q(a+' × '+b+' = (5 × '+b+') + (? × '+b+')',a-5,'Split '+a+' into 5 and '+(a-5)+'. Both parts have groups of '+b+'.');
   });
   unit('steps','Two-step stories','3.OA.8','Write the first step, then use its result. Check that giving things away makes your answer smaller.',i=>{
-    const a=3+i%6,b=4+Math.floor(i/6),c=2+i%4;
-    return q('We picked '+a+' bags of '+b+' pears, then gave away '+c+' pears. How many remain?',a*b-c,a+' × '+b+' = '+a*b+'. Subtract '+c+' to get '+(a*b-c)+'.','',[a*b,a*b+c]);
-  });
+    // Preserve the original 24 indices for saved examples.
+    const j=i%24,a=3+j%6,b=4+Math.floor(j/6),c=2+j%4;
+    if(i<24)return q('We picked '+a+' bags of '+b+' pears, then gave away '+c+' pears. How many remain?',a*b-c,a+' × '+b+' = '+a*b+'. Subtract '+c+' to get '+(a*b-c)+'.','',[a*b,a*b+c]);
+    if(i<48){
+      const total=a*b+c;
+      return q('Pip sets aside '+c+' of '+total+' muffins. The rest go equally onto '+a+' plates. How many on each plate?',b,
+        total+' − '+c+' = '+a*b+' muffins to share. '+a*b+' ÷ '+a+' = '+b+' per plate.','',[a*b,b+c]);
+    }
+    const extra=2+j%3,total=a*(b+extra);
+    return q('Each of '+a+' baskets holds '+b+' apples and '+extra+' peaches. How many pieces of fruit in all?',total,
+      b+' + '+extra+' = '+(b+extra)+' in one basket. '+a+' × '+(b+extra)+' = '+total+' in all.','',[a*b+extra,b+extra,a*b]);
+  },72);
+  // Rotate through the three strategies before changing the quantities.
+  const steps=units.find(u=>u.id==='steps');
+  steps.nextIndex=i=>(i<48?i+24:(i+1)%24);
+  // Keep the same pair of operations for one example with new amounts.
+  steps.followUp=(i,recent)=>{
+    const start=i-i%24;
+    for(let offset=7;offset<24;offset++){
+      const j=start+(i+offset)%24;
+      if(!recent.includes(j) && steps.generate(j).answer!==steps.generate(i).answer)return j;
+    }
+  };
+  steps.coach=(i,choice)=>{
+    const j=i%24,a=3+j%6,b=4+Math.floor(j/6),c=2+j%4;
+    if(i<24){
+      if(choice===a*b)return 'You found all the pears. How many did we give away?';
+      if(choice===a*b+c)return 'Giving pears away makes the total smaller. Subtract the gift.';
+      return 'Find the pears in all the bags first. Then take away '+c+'.';
+    }
+    if(i<48){
+      if(choice===a*b)return 'That counts all the muffins left. Share them equally among '+a+' plates.';
+      return 'Set aside '+c+' muffins first. Divide the rest by '+a+'.';
+    }
+    const extra=2+j%3;
+    if(choice===b+extra)return 'That counts one basket. How many baskets are there?';
+    if(choice===a*b)return 'That counts just the apples. Each basket also has peaches.';
+    if(choice===a*b+extra)return 'Each basket gets '+extra+' peaches. Count peaches in all '+a+' baskets.';
+    return 'Add the fruit in one basket. Multiply by the number of baskets.';
+  };
   unit('patterns','Patterns in products','3.OA.9','Moving one row down a multiplication table adds one more group.',i=>{
     const n=i%8+2,k=1+Math.floor(i/8);
     return q('Each row adds '+n+'. What comes next?',(k+3)*n,'One more group adds '+n+' to '+(k+2)*n+'.', [k,k+1,k+2].map(j=>j*n).join('   →   ')+'   →   ?');

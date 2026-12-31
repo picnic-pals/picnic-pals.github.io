@@ -10,6 +10,7 @@ const assert=require('node:assert/strict');
   await p.goto(process.env.TEST_URL);
   await p.fill('#nkName','Trial');
   await p.tap('text=Bloop');
+  await p.tap('#nkAge button[aria-label="Age 6"]');
   await p.tap('#nkGo');
   const player=await p.evaluate(()=>Arcade.Store.active().id);
   await p.evaluate(()=>{

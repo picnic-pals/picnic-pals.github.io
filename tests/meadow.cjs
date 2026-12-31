@@ -10,10 +10,19 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(10000);
   const tap=s=>page.locator(s).first().tap();
   await page.goto(process.env.TEST_URL);
-  await tap('#bootPlay');
-  await page.fill('#nkName','Trial');
+  await page.locator('#bootPlay').evaluate(b=>{if(window.__brandBoot.isVisible())b.click();});
+  // Keep the full historical route covered for saved players who skipped
+  // age before it was required. New-player routes are exercised in starts.
   await tap('text=Bloop');
-  await tap('#nkGo');
+  await page.evaluate(()=>{
+    const A=Arcade;
+    const p=A.Store.add('Trial',document.querySelector('#nkBlob .sel').dataset.v);
+    p.flags.madeByKid=true;
+    A.Store.startByAge(p);
+    A.Store.setActive(p.id);
+    A.Store.save();
+    window.__hub.goHome();
+  });
   assert.notEqual(await page.evaluate(()=>Arcade.Store.settings.placement),false);
   await tap('#modeStory');
   await page.waitForURL('**/games/munch/**');
@@ -243,6 +252,8 @@ const assert=require('node:assert/strict');
   // The rescue requires a reading and math review before the final board.
   await passage();
   await passage();
+  await page.waitForSelector(".jamBlob");
+  assert.equal(await page.locator(".jamBlob").count(),2);
   await math(0,2);
   await page.waitForFunction(()=>window.__munch.G.active);
   assert.deepEqual(await page.evaluate(()=>{

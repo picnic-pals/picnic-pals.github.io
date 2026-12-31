@@ -16,6 +16,7 @@
   var G = { R: null, t: null, bubbles: [], uid: 0, res: { pops: 0, first: 0, golden: false, stormTried: false, stormWon: false }, busy: false, over: false, phase: '', t0: 0, last: 0,
     goldenAt: -1, goldenShown: false, storm: { on: false, n: 0, left: 0 }, tst: Date.now(), raf: 0, spawnT: 0 };
   function img(id, pose) { return A.ROOT + 'assets/picnic/friends/' + id + '/' + (pose || 'front') + '_512.webp'; }
+  function moment(id, name, fallback) { return A.Blobs ? A.Blobs.moment(id, name, fallback) : fallback; }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function say(parts, kind) { return V.say(parts, { kind: kind || (G.t && G.t.listen ? 'listen' : 'prompt'), bubble: false }); }
   /* ---------- art ---------- */
@@ -164,7 +165,7 @@
   function goods() { var top = TOPY(); return G.bubbles.filter(function (b) { return !b.golden && !b.gone && b.y > top && B.matches(G.t, b.c); }).length; }   // 11/5: right ones about to drift behind the card don't count
   function nextContent() {
     var t = G.t; if (!t) return null;
-    if (t.good.some(function (c) { return c.cls === 'word'; })) {
+    if (t.good.some(function (c) { return (c.cls || '').split(' ').includes('word'); })) {
       // One of each word, including bubbles still fading out after a target change.
       // Reserve entering bubbles too; if the word bank is all up, wait rather than repeat.
       var wordsUp = Array.prototype.map.call(field.querySelectorAll('.bub.k-word'), function (el) { return el.textContent.trim().toLowerCase(); });
@@ -199,7 +200,7 @@
   function burst(b, cls) { b.el.classList.add(cls || 'popped'); remove(b); }
   function pop(b) {
     if (b.gone || G.phase !== 'play' || G.busy && !G.storm.on) return;
-    if (b.golden) { burst(b); A.Audio.sfx('star'); G.res.golden = true; say(['bp_golden'], 'chatter'); friendPose('cheering', 'hop'); return; }
+    if (b.golden) { burst(b); A.Audio.sfx('star'); G.res.golden = true; say(['bp_golden'], 'chatter'); friendPose(moment(HOST, 'bonus', 'cheering'), 'hop'); return; }
     var t = G.t, ok = B.matches(t, b.c), ms = Date.now() - G.t0;
     if (!G.storm.on && !PACE_OFF) { paceGate(); if (!ok) PZ.wrong++; else if (!t.miss && PZ.gateAt && !PZ.answered) PZ.samples.push(Date.now() - PZ.gateAt); if (ok) PZ.answered = true; }
     if (G.storm.on) { if (ok) { burst(b); A.Audio.sfx('pop'); G.storm.n++; $('#stormBar b').textContent = '🌪️ ' + G.storm.n; } else { b.bounce = (b.x > fw() / 2 ? 1 : -1); b.el.classList.add('boing'); } return; }
@@ -208,7 +209,7 @@
     }
     if (!ok) {
       b.bounce = (b.x > fw() / 2 ? 1 : -1) * 1.2; b.vy *= .6; b.el.classList.remove('boing'); void b.el.offsetWidth; b.el.classList.add('boing');
-      A.Audio.sfx('boing'); friendPose('happy', 'giggle'); var ev = B.record(P, t, { ok: false, ms: ms }, G.R); field.classList.add('hint');
+      A.Audio.sfx('boing'); friendPose('happy', 'giggle'); var ev = B.record(P, t, { ok: false, ms: ms, letter: b.c.cls === 'letter' ? b.c.v : null }, G.R); field.classList.add('hint');
       // batch1 (plan: shortcut fix, from age 5): a wrong pop lets one right bubble float away, so popping everything is slower than looking
       if (B.escapeOk && B.escapeOk(P)) { var esc = G.bubbles.filter(function (q) { return !q.gone && !q.golden && q !== b && B.matches(t, q.c); }).sort(function (x, y) { return x.y - y.y; })[0]; if (esc) { esc.vy = Math.max(esc.vy * 4, 260); esc.el.classList.add('escape'); G.res.escaped = (G.res.escaped || 0) + 1; } }
       say(['bp_giggle'], 'chatter').then(function () { if (G.t === t) say(t.say); });
@@ -236,7 +237,7 @@
   }
   function start() {
     G.R = B.makeRound(P, { goal: STORY ? 8 : 10, story: STORY, friends: FRIENDS }); if (G.R.golden) G.goldenAt = 2 + Math.floor(Math.random() * (G.R.goal - 4));
-    friendPose('front', 'arrive'); dots(); G.phase = 'play';
+    A.Blobs.preload(HOST, 512); friendPose(moment(HOST, 'greet', 'front'), 'arrive'); dots(); G.phase = 'play';
     G.t = B.makeTarget(P, G.R); showTarget(); G.t0 = Date.now();
     var pre = G.R.why === 'warmup' ? ['bp_warmup'] : B.data(P).rounds === 0 ? ['bp_hello'] : [];
     // a few bubbles are already floating when the round starts (so the sky is never empty)
@@ -244,17 +245,20 @@
     var sq0 = paceClueStart(); paceWatchClue(say(pre.concat(G.t.say)), sq0); G.raf = requestAnimationFrame(tick);
   }
   function roundDone() {
-    G.phase = 'done'; G.busy = true; paceRoundDone(); A.Audio.sfx('yay'); friendPose('cheering', 'hop');
+    G.phase = 'done'; G.busy = true; paceRoundDone(); A.Audio.sfx('yay'); friendPose(moment(HOST, 'win', 'cheering'), 'hop');
     G.bubbles.forEach(function (b) { burst(b, 'fade'); });
     if (G.R.storm && B.stormOk(P) && !STORY) return wait(700).then(offerStorm);
     return wait(800).then(endRound);
   }
   function offerStorm() {
     say(['bp_storm_ask']);
-    return UI.confirm({ title: 'Bubble storm!', sub: 'Want to pop as many as you can, super fast? No stress: it is just a bonus.', yes: "Let's pop! 🌪️", no: 'No thanks', cls: 'rushask', art: '<div class="rushart">🌪️🫧</div>' }).then(function (yes) {
+    var oldEnough = P.age != null && P.age >= 6 && !(A.toddler && A.toddler(P));
+    if (oldEnough) friendPose(moment(HOST, 'timed', 'front'));
+    return UI.confirm({ title: 'Bubble storm!', sub: 'Want to pop as many as you can, super fast? No stress: it is just a bonus.', yes: "Let's pop! 🌪️", no: 'No thanks', cls: 'rushask', art: '<div class="rushart">' + (oldEnough && moment(HOST, 'timed', 'front') === 'nervous' ? '<img class="storm-pal" src="' + img(HOST, 'nervous') + '" alt="" draggable="false" style="display:block;margin:0 auto;width:120px;height:120px;object-fit:contain">' : '🌪️🫧') + '</div>' }).then(function (yes) {
       if (!yes) return endRound();
       G.res.stormTried = true; G.storm = { on: true, n: 0, left: 15000 }; G.t = B.makeTarget(P, G.R); G.t.need = 99; showTarget(); say(['bp_storm_go'].concat(G.t.say));
       var bar = $('#stormBar'); bar.classList.add('on'); var i = bar.querySelector('i'); i.style.transition = 'none'; i.style.width = '100%'; void i.offsetWidth; i.style.transition = 'width 15s linear'; i.style.width = '0%';
+      friendPose('happy', 'hop');
       G.phase = 'play'; G.busy = false;
       return wait(15000).then(function () { G.storm.on = false; G.phase = 'done'; bar.classList.remove('on'); G.bubbles.forEach(function (b) { burst(b, 'fade'); }); G.res.stormWon = G.storm.n >= 8; return say([G.res.stormWon ? 'bp_storm_win' : 'bp_storm_done']); }).then(endRound);
     });
@@ -273,7 +277,7 @@
     G.result = { stars: stars, res: G.res, out: out };
     return wait(400).then(function () {
       return UI.card({ tag: STORY ? (ST.STOPS[SI].area.emoji + ' Stop ' + ST.STOPS[SI].n + ' · ' + ST.STOPS[SI].area.name) : '🫧 Bubble Pop', title: stars > 0 ? 'Pop-tastic!' : 'Nice popping!', cls: 'celebrate bubbledone', html: html,
-        art: '<div class="dance"><img class="hero" src="' + img(P.blob, 'cheering') + '" alt="" draggable="false"></div>', btn: STORY ? 'Map ▶' : '🏠 Back home', voice: stars > 0 ? ['bp_round_done', 'fb_you_got', stars, stars === 1 ? 'fb_star' : 'fb_stars'] : ['bp_round_done'], sfx: 'win', confetti: stars > 0, minMs: 1000 });
+        art: '<div class="dance"><img class="hero" src="' + img(P.blob, moment(P.blob, 'win', 'cheering')) + '" alt="" draggable="false"></div>', btn: STORY ? 'Map ▶' : '🏠 Back home', voice: stars > 0 ? ['bp_round_done', 'fb_you_got', stars, stars === 1 ? 'fb_star' : 'fb_stars'] : ['bp_round_done'], sfx: 'win', confetti: stars > 0, minMs: 1000 });
     }).then(function () { return A.Rewards.celebrate(P, rewards); })
       .then(function () { return A.PlayTime ? A.PlayTime.checkpoint().then(function (ok) { if (!ok) return new Promise(function () {}); }) : null; })
       .then(function () { if (window.__noNav) return; if (STORY) { var next = out && out.runAdded ? Math.min(SI + 1, ST.mainCount() - 1) : SI; location.href = MAPURL + '&from=' + SI + '&to=' + next; } else goHome(); });

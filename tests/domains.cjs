@@ -13,6 +13,7 @@ const assert=require('node:assert/strict');
   await page.locator('#bootPlay').evaluate(b=>b.click());
   await page.fill('#nkName','Trial');
   await tap('text=Bloop');
+  await tap('#nkAge button[aria-label="Age 6"]');
   await tap('#nkGo');
   assert.notEqual(await page.evaluate(()=>Arcade.Store.settings.placement),false);
   await tap('#modeStory');
@@ -23,6 +24,47 @@ const assert=require('node:assert/strict');
   const problems=await page.evaluate(()=>{
     const A=Arcade,D=A.Domains,E=A.PracticeEvidence,T=A.Story2,S=A.Story;
     const issues=[];
+    for(const grade of [1,2,3]){
+      for(const topic of ['geometry','vocab','measure','reason']){
+        const deck=A.TrailCards[topic+grade],C=A.TrailCoach;
+        const kinds=new Set(deck.map(C.strategy));
+        for(const kind of kinds){
+          const child=A.Store.blank('Audit','mochi');child.age=5+grade;A.Store.startByAge(child);
+          const key='trail:'+topic, group=key+':'+grade;
+          const miss=deck.find(q=>C.strategy(q)===kind);
+          const other=deck.find(q=>C.strategy(q)!==kind);
+          const answer=(q,ok,options={})=>E.record(child,'puzzle',key,q.id,ok,{level:grade,sequence:q.index,...options});
+          answer(miss,false);
+          const row=E.history(child).at(-1);
+          row.day=A.today(new Date(Date.now()-86400000));
+          if(other)answer(other,true);
+          const state=()=>E.skillChecks(child,group);
+          if(!state().due || state().waiting.size!==1)issues.push([group,kind,'wrong skill cleared review']);
+          const next=C.nextCard(deck,E.history(child),state().due);
+          if(C.strategy(next)!==kind || next.answer===miss.answer || next===miss)issues.push([group,kind,'targeting']);
+          answer(next,true,{help:true});
+          answer(next,true);
+          if(!state().waiting.size)issues.push([group,kind,'replay']);
+          const fresh=deck.find(q=>C.strategy(q)===kind && q!==next && q!==miss);
+          answer(fresh,true);
+          if(state().waiting.size || !state().confirmed.size)issues.push([group,kind,'independent']);
+        }
+      }
+    }
+    const applied=A.TrailCoach.nextCard(A.TrailCards.geometry2,[],null,true);
+    if(applied.answer!==2 || !applied.text.includes('fewer sides'))issues.push('applied geometry');
+    const mixed=A.Store.blank('Audit','mochi');mixed.age=6;A.Store.startByAge(mixed);
+    T.migrate(mixed);
+    for(const i of T.LEVELS[0])S.data(mixed).stops[S.path(mixed)+':'+i]={passed:true,stars:1};
+    mixed.meadowPaths={reason:true,vocab:true};
+    const r=A.TrailCards.reason1[0];
+    E.record(mixed,'puzzle','trail:reason',r.id,false,{level:1,sequence:0});
+    E.history(mixed).at(-1).day=A.today(new Date(Date.now()-86400000));
+    const alt=A.TrailCards.reason1.find(q=>A.TrailCoach.strategy(q)==='difference');
+    E.record(mixed,'puzzle','trail:reason',alt.id,true,{level:1,sequence:alt.index});
+    if(A.TrailPractice.paths(mixed)[0]?.id!=='reason' ||
+       A.TrailPractice.rescue(mixed).at(-1).puzzle?.topic!=='reason')issues.push('side trail and boss priority');
+
     // Same 40/48, one miss in each possible position. Neither the last
     // nor penultimate miss should keep an otherwise ready child stuck.
     for(const game of ['munch','baseball']){
@@ -87,20 +129,45 @@ const assert=require('node:assert/strict');
       if(s.cur!==initial+(kind==='clean'?1:0))issues.push([game,kind,initial,s.cur]);
     }
     for(const id of Object.keys(A.Curriculum.byId))if(!D.domain(id)||D.grade(id)==null)issues.push(id);
-    const cards=Object.values(A.TrailCards).flat();
-    if(cards.length!==84)issues.push(cards.length);
-    for(const q of cards){
-      if(!A.Voice.ttsFor(q.id)||new Set([q.answer,...q.wrong]).size!==3||!q.standard)issues.push(q.id);
+    for(const grade of [1,2]){
+      const deck=A.TrailCards['reason'+grade],seen=new Set();
+      let index=0;
+      const count=grade===1?48:72;
+      for(let i=0;i<count;i++){
+        const q=deck[index];
+        seen.add(q.text);
+        if(i && q.lessonVoice){
+          const [delta,n]=q.text.match(/\d+/g).map(Number);
+          const expected=grade===1 && index>=32?delta-n:grade===1?n+(q.text.includes(' fewer ')?-delta:delta):
+            A.PicnicProblems.twoStepCard(index-8).answer;
+          if(expected!==q.answer)issues.push(q.id);
+        }
+        index=q.nextIndex;
+      }
+      if(seen.size!==count || index!==0)issues.push('reason rotation '+grade);
     }
-    for(const age of [6,7,8]){
+    const cards=Object.values(A.TrailCards).flat();
+    if(cards.length!==516)issues.push(cards.length);
+    for(const q of cards){
+      const parts=q.lessonVoice?A.Voice.lessonParts(q.text):[q];
+      if(!parts.every(part=>part.id&&A.Voice.ttsFor(part.id))||new Set([q.answer,...q.wrong]).size!==3||!q.standard)issues.push(q.id);
+    }
+    for(const age of [6,7,8])for(const slip of [false,true]){
       const p=A.Store.blank('Trial','mochi');p.age=age;A.Store.startByAge(p);T.migrate(p);
-      for(let i=0;i<5;i++)E.record(p,'math','math:compare:large',i,true);
+      if(slip){
+        for(let i=0;i<3;i++)E.record(p,'math','math:compare:large',i,true);
+        E.record(p,'baseball','wordprob','new',true,{comparison:'small'});
+        E.record(p,'math','math:compare:large','slip',false);
+      }else for(let i=0;i<5;i++)E.record(p,'math','math:compare:large',i,true);
       if(D.floor(p)!==3)issues.push('floor '+age);
       for(const world of T.LEVELS)for(const i of world){
         const cfg=S.gameOf(p,i)==='slugger'?S.sluggerConfig(p,i):S.config(p,i);
         if(['colors','shapes','count10','pk_count10'].includes(cfg.skill))issues.push([age,i,cfg.skill]);
         S.record(p,i,{finished:true,correct:6,wrong:0,stars:1});
       }
+      if(!slip)E.record(p,'math','math:compare:large','slip',false);
+      E.record(p,'math','math:compare:large','another slip',false);
+      if(D.floor(p)!==0)issues.push('support '+age);
       if(D.plan(p,2)?.level!==age-5)issues.push('start '+age);
       p.levels={math:'off',reading:'1'};
       if(D.plan(p,2)||D.plan(p,3)?.level!==1)issues.push('override');
@@ -179,6 +246,6 @@ const assert=require('node:assert/strict');
   await tap('.domainSummary summary');
   assert.match(await page.innerText('.domainSummary'),/Measurement/);
   assert.deepEqual(errors,[]);
-  console.log('Story domains, seven worlds, 84 voiced cards, review, rotation and save passed');
+  console.log('Story domains, seven worlds, 516 voiced cards, review, rotation and save passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1;});

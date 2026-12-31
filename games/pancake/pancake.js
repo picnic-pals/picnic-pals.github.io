@@ -92,7 +92,7 @@
     if (!el) return;
     var land = isLand();
     el.classList.toggle('tall', !land);
-    el.style.backgroundImage = 'url("' + Art.src(land ? 'stand_bg_landscape' : 'stand_bg_portrait') + '")';
+    el.style.backgroundImage = 'url("' + Art.src(land ? 'stand_bg_sunny' : 'stand_bg_portrait') + '")';
     layoutStand();
   }
   function layoutStand() {
@@ -149,6 +149,7 @@
     var boss = G.order && G.order.boss;
     $('#pcStand').innerHTML =
       (boss ? '<div class="pc-banner" aria-hidden="true">' + (Art.src('boss_banner') ? '<img class="pc-banner-art" src="' + Art.src('boss_banner') + '" alt="">' : '') + '</div>' : '') +
+      '<div class="pc-menu-board" aria-hidden="true"></div>' +
       '<div class="pc-buddy-shadow" id="pcBuddyShadow" aria-hidden="true"></div>' +
       '<img class="pc-buddy" id="pcBuddy" src="' + friendImg(who, pose) + '" alt="">' +
       '<div class="pc-stand-inner">' +
@@ -304,7 +305,10 @@
       if (b.label === 'pancake') return 'Add a pancake';
       return 'Add a ' + b.label + ' pancake';
     }
-    var html = '<div class="pc-card' + (o.boss ? ' boss' : '') + ((o.kind === 'count' && (o.n >= 11 || (G.plate && G.plate.length >= 11))) ? ' is-tenframe is-tenframe-wide' : (o.kind === 'count' ? ' is-tenframe' : '')) + '" id="pcCard">';
+    var simple = o.kind !== 'count' && o.kind !== 'shift10' && o.kind !== 'picture';
+    var stand = $('#pcStand');
+    if (stand) stand.classList.toggle('pc-menu-wide', !simple);
+    var html = '<div class="pc-card' + (simple ? ' pc-simple' : '') + (o.boss ? ' boss' : '') + ((o.kind === 'count' && (o.n >= 11 || (G.plate && G.plate.length >= 11))) ? ' is-tenframe is-tenframe-wide' : (o.kind === 'count' ? ' is-tenframe' : '')) + '" id="pcCard">';
     html += '<p class="pc-ask" id="pcAsk">' + A.esc(ask) + '</p>';
     html += orderVisual();
     html += '<div class="pc-work">';
@@ -746,6 +750,7 @@
   }
 
   function home() {
+    if (A.returnFromSecret) return A.returnFromSecret();
     A.Voice.stop(); stopRace(); persist();
     if (!window.__noNav) location.href = A.ROOT + 'index.html?from=game#games';
   }

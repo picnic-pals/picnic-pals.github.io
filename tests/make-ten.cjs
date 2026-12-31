@@ -11,6 +11,7 @@ const assert=require('node:assert/strict');
    await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8042/');
    await p.click('#bootPlay');
    await p.fill('#nkName','Test');
+   await p.click('#nkAge button[aria-label="Age 6"]');
    await p.click('#nkGo');
    await p.click('#modeFree');
    await p.evaluate(()=>document.fonts.ready);
@@ -75,6 +76,7 @@ const assert=require('node:assert/strict');
    await tap('Show me');
    await tap('11');
    await tap('Try on my own');
+   assert.equal(await p.locator('#makeTen .sum').textContent(),'8 + 4 = ?');
    await tap('12');
    await tap('Play again');
    await tap('Show me');
@@ -117,6 +119,38 @@ const assert=require('node:assert/strict');
      const p=Arcade.Store.active();
      for(let i=0;i<12;i++)Arcade.PracticeEvidence.record(p,'math','math:Subtraction',i,true);
    });
+   // Reopening an already played lesson after three new cross-game wins.
+   await p.evaluate(()=>{
+     const E=Arcade.PracticeEvidence, kid=Arcade.Store.active();
+     for(const n of [2,3,6]){
+       const item=n+'+'+n;
+       E.record(kid,n===3?'football':'baseball','add20',item,true,{link:E.fact(item)});
+     }
+   });
+   await tap('Doubles');
+   await p.getByRole('button',{name:'Help me',exact:true}).waitFor();
+   assert.doesNotMatch(await p.innerText('#makeTen .sum'),/^(2|3|6) /);
+   await tap('Help me');
+   await p.getByRole('button',{name:'Match one',exact:true}).waitFor();
+   await tap('Lessons');
+   // The earlier 10+6 miss and a new arcade miss call for a fresh model.
+   await p.evaluate(()=>{
+     const E=Arcade.PracticeEvidence;
+     E.record(Arcade.Store.active(),'baseball','add20','10+8',false,{link:E.fact('10+8'),choice:8});
+   });
+   await tap('Place value');
+   assert.match(await p.innerText('#makeTen p'),/Start at ten/);
+   const ones=async()=>Number((await p.innerText('#makeTen .sum')).match(/(\d+) ones/)[1]);
+   const model=await ones();
+   assert.ok(![6,8].includes(model));
+   for(let i=0;i<model;i++)await tap('Add one');
+   await tap(String(10+model));
+   await tap('Try on my own');
+   const independent=await ones();
+   assert.ok(![6,8,model].includes(independent));
+   await tap(String(10+independent));
+   assert.equal(await p.evaluate(()=>Arcade.PracticeEvidence.mathFocus(Arcade.Store.active(),'Place value')),undefined);
+   await tap('Lessons');
    await tap('Subtraction');
    await p.getByRole('button',{name:'Help me',exact:true}).waitFor();
    await tap('Help me');

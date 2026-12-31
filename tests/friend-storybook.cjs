@@ -8,6 +8,7 @@ const {chromium}=require('playwright');
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(process.env.TEST_URL);
     await page.fill('#nkName','Trial');
+    await page.tap('#nkAge button[aria-label="Age 6"]');
     await page.tap('#nkGo');
     await page.waitForSelector('#modeFree');
     await page.evaluate(()=>{

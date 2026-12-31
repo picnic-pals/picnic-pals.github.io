@@ -412,12 +412,15 @@
     return x.skill==='word:story'+L || (x.skill==='comprehension' &&
       String(x.level).split('/')[0]===String(L) && Number.isInteger(x.sequence));
   }
-  G.readingReview=function(p,L){
+  G.readingChecks=function(p,L,game){
+    return A.PracticeEvidence.reviewState(p,'reading',x=>readingRow(x,L) && G.readingSkill(L,x.sequence),game,L);
+  };
+  G.readingReview=function(p,L,game){
     if(!p || p.guest || !A.Ladder?.on(p) || p.levels?.reading==='off' || !A.PracticeEvidence)return;
     const E=A.PracticeEvidence;
     const last=E.recent(p).findLast(x=>readingRow(x,L));
     if(last && last.day===A.today() && !last.ok && G.readingSkill(L,last.sequence))return last;
-    return E.spacedReview(p,'reading',x=>readingRow(x,L) && G.readingSkill(L,x.sequence));
+    return G.readingChecks(p,L,game).due;
   };
   G.sameReadingTask=function(L,id,previous){
     const skill=G.readingSkill(L,id);
@@ -429,7 +432,7 @@
   }
   G.nextStory=function(p,L){
     const pool=G.storyDeck(L), past=recentStories(p,L);
-    const review=G.readingReview(p,L), last=past.at(-1), prior=past.at(-2);
+    const review=G.readingReview(p,L,'word'), last=past.at(-1), prior=past.at(-2);
     // Resume the normal route after a focused example, even if that check
     // was difficult too. Do not chain a run of the same question type.
     const checking=prior?.ok===false && G.sameReadingTask(L,last.sequence,prior.sequence);
@@ -448,6 +451,23 @@
         }
       }
       return matches.find(id=>id!==lastStory[L]) ?? matches[0] ?? fresh[0];
+    }
+    // A familiar word can ease the transition into an unseen passage.
+    // Keep the selected reading level, review order and comprehension score.
+    if(!checking && p && !p.guest && p.levels?.reading!=='off' && A.Ladder?.on(p)){
+      const E=A.PracticeEvidence;
+      const rows=E.recent(p).slice(-12);
+      const after=rows.findLastIndex(r=>readingRow(r,L));
+      const wins=new Set(rows.slice(after+1).filter(r=>r.ok && !r.help && r.link!=null &&
+        ['word','hoops','bubble'].includes(r.game) && ['Read','Spell','Letter'].includes(r.topic)).map(r=>r.link));
+      if(wins.size){
+        for(const id of fresh.slice(0,10)){
+          const [text,,answer]=G.RC[L][id];
+          const answerWords=String(answer).toLowerCase().match(/[a-z]+/g)||[];
+          const words=text.toLowerCase().match(/[a-z]+/g)||[];
+          if(words.some(w=>w.length>=3 && !answerWords.includes(w) && wins.has(E.wordFingerprint(w))))return id;
+        }
+      }
     }
     return fresh[0];
   };

@@ -150,6 +150,120 @@
     tin:'Think of a shiny, silver metal.', hit:'Swing and make the ball fly!',
     sit:'Think of resting in a chair.', yum:'Say it when you love the food!'
   };
+  // Append complete six-clue sets so saved sequence numbers remain stable.
+  // The clue and hint belong to a specific meaning, e.g. a bat can fly or hit a ball.
+  const extra=[
+    ["dug", "dog", "fog", "dig", "Which pet barks and wags its tail?", "It might fetch a stick."],
+    ["ten", "hen", "hem", "pen", "Which farm bird lays eggs and clucks?", "It lives in a chicken coop."],
+    ["bit", "bat", "mat", "but", "What do you swing to hit a baseball?", "Hold the handle with both hands."],
+    ["lag", "log", "hog", "leg", "What piece of a fallen tree can you sit on?", "Look for the thick trunk on the ground."],
+    ["ham", "jam", "nap", "yam", "What sweet fruit spread goes on toast?", "Crushed berries can fill a jar."],
+    ["wet", "web", "peg", "wed", "What does a spider spin to trap flies?", "Look for sticky threads."],
+    ["big", "bag", "tag", "beg", "What holds a picnic lunch and has handles?", "Carry it to the picnic."],
+    ["fox", "box", "mop", "pox", "What has cardboard sides and folds shut?", "It might hold a present."],
+    ["rot", "rat", "ram", "rut", "Which animal is like a big mouse with a long tail?", "Look for whiskers and tiny paws."],
+    ["tan", "ten", "pen", "tin", "What number comes right after nine?", "Count all your fingers."],
+    ["sip", "six", "mix", "sit", "What number comes right before seven?", "Count five fingers and one more."],
+    ["cut", "cub", "cob", "cup", "What do we call a baby bear?", "It follows its mother in the woods."],
+    ["cot", "cut", "but", "cat", "What do scissors help you do to paper?", "Make two pieces from one."],
+    ["dog", "dig", "dip", "dug", "What can you do with a shovel in the sand?", "Make a hole."],
+    ["log", "fog", "fig", "jog", "What looks like a cloud near the ground?", "It can hide the road on a misty day."],
+    ["hat", "ham", "jam", "had", "Which meat from a pig might go on a sandwich?", "Look for thin pink slices."],
+    ["hid", "hit", "hut", "hip", "What does a drumstick do to a drum?", "Think of making a loud beat."],
+    ["top", "hop", "hot", "cop", "How can a rabbit move with a little jump?", "Think of landing on one foot."],
+    ["pit", "kit", "lot", "fit", "What is a set of supplies for a job called?", "A first aid one holds bandages."],
+    ["pop", "mop", "map", "cop", "What tool cleans a wet kitchen floor?", "It has a handle and a soft head."],
+    ["mad", "mud", "bud", "mid", "What do rain and dirt make together?", "Boots get messy in it."],
+    ["pop", "pup", "cup", "pep", "What is a short name for a baby dog?", "It might grow up to bark."],
+    ["run", "rug", "tug", "rub", "What soft floor covering might go under a table?", "It looks like a small carpet."],
+    ["tag", "tap", "nap", "tax", "What is a light touch with one finger?", "Try gently touching the screen once."],
+    ["cub", "tub", "tug", "rub", "Where can you sit in warm water for a bath?", "Fill it with bubbles."],
+    ["man", "mad", "mud", "mat", "How might you feel when someone breaks your toy on purpose?", "Think about an angry face."],
+    ["net", "vet", "fit", "let", "Who helps a sick pet feel better?", "This doctor treats animals."],
+    ["net", "wet", "wit", "set", "How does a towel feel after it soaks up water?", "It needs to dry."],
+    ["tip", "tin", "fin", "tie", "What metal is used to coat some food cans?", "Think of a shiny metal container."],
+    ["bed", "bid", "big", "bad", "What do you call a price you offer at an auction?", "The highest offer might win."],
+    ["kit", "bit", "big", "hit", "I used my teeth on an apple yesterday. What did I do?", "Think of the past tense of bite."],
+    ["cap", "cop", "top", "cup", "What is a short name for a police officer?", "This person might wear a badge."],
+    ["tap", "tan", "can", "tax", "What color is light brown like sand?", "Think of a pale brown coat."],
+    ["tin", "tip", "lip", "tic", "What is the pointed end of a pencil called?", "It touches the paper first."],
+    ["red", "rid", "rim", "rod", "Which word fits? We got ___ of the trash. What goes in the blank?", "We took it away."],
+    ["cob", "rob", "rib", "mob", "What word means to steal from someone?", "A thief might do this."],
+    ["peg", "beg", "bug", "leg", "What do you do when you ask over and over, saying please?", "A puppy might do this for a treat."],
+    ["leg", "lag", "lab", "log", "Slow runners may ___ behind. What goes in the blank?", "They fall back from the group."],
+    ["hot", "not", "nod", "pot", "Which word makes this sentence true? Ice is ___ hot. What goes in the blank?", "Choose the word that means no."],
+    ["not", "got", "job", "pot", "Which word fits? Yesterday I ___ a gift. What goes in the blank?", "Someone gave it to me."],
+    ["win", "wit", "kit", "wig", "What helps you think of clever jokes quickly?", "Think of a quick, clever mind."],
+    ["hum", "yum", "yam", "gum", "What might you say after a delicious bite?", "Imagine tasting your favorite snack."],
+    ["lip", "lid", "bid", "lit", "What covers the top of a jar?", "Twist it to open the jar."],
+    ["lap", "lip", "rip", "lop", "Which part of your mouth can touch the rim of a cup?", "You have an upper and lower one."],
+    ["lab", "lap", "tap", "lad", "Where can a kitten sit on your legs when you sit down?", "Look just above your knees."],
+    ["bad", "lad", "lab", "sad", "What is another word for a young boy?", "Think of a boy in an old story."],
+    ["pan", "pad", "sad", "pal", "What is a stack of paper joined at one edge?", "You can write a note on it."],
+    ["pad", "pal", "nap", "pat", "What is another word for a friend?", "Someone you enjoy playing with."],
+    ["pot", "pat", "hat", "pet", "What is a gentle touch with a flat hand?", "You might give one on the back."],
+    ["set", "pet", "pen", "vet", "What do you call an animal you care for at home?", "A kitten or a puppy can be one."],
+    ["pet", "pit", "pin", "pat", "Which word means a large hole in the ground?", "Think of a deep hole in the sand."],
+    ["but", "bud", "bed", "bug", "What grows on a stem before a flower opens?", "The petals are still folded up."],
+    ["sun", "bun", "bus", "fun", "What soft round bread holds a burger?", "Slice the bread across the middle."],
+    ["bug", "hug", "hut", "rug", "How can you wrap your arms around a friend with permission?", "Think of a warm squeeze."],
+    ["rug", "jug", "jog", "bug", "What large container with a narrow neck holds juice?", "Tilt it to fill a cup."],
+    ["mud", "mug", "dug", "mum", "What do you drink cocoa from that has a handle?", "Look for a sturdy cup."],
+    ["not", "nut", "hut", "net", "What crunchy snack grows inside a hard shell on a tree?", "An almond is one example."],
+    ["hum", "hut", "but", "hug", "What is a small simple house called?", "It might have a roof of straw."],
+    ["pen", "hen", "hem", "den", "Which bird is the mother of a chick?", "She keeps the eggs warm."],
+    ["vet", "jet", "ten", "bet", "Which fast airplane has powerful engines?", "It flies high above the clouds."],
+    ["jug", "jog", "log", "jig", "How can you run at an easy pace?", "Go faster than a walk but slower than a sprint."],
+    ["rob", "job", "jog", "mob", "What is a task you are asked to do?", "Setting the table might be yours."],
+    ["pod", "nod", "not", "rod", "How can you say yes by moving your head?", "Move your head up and down."],
+    ["rid", "rod", "nod", "red", "What long pole can you use for fishing?", "A line hangs from the end."],
+    ["rat", "rot", "pot", "rut", "What happens when old fruit starts to decay?", "It turns soft and smells bad."],
+    ["dog", "dot", "got", "don", "What is a tiny round mark?", "Look above a lowercase i."],
+    ["let", "lot", "cot", "lit", "Which word fits? We parked in the parking ___. What goes in the blank?", "It is a place for cars."],
+    ["top", "pop", "pod", "mop", "What sound can a bursting balloon make?", "Think of one short sharp noise."],
+    ["pop", "pod", "rod", "pot", "What green shell holds a row of peas?", "Split it open to find the peas."],
+    ["mop", "hop", "hot", "cop", "What do you do when you jump on one foot?", "Keep your other foot off the ground."],
+    ["dip", "zip", "kit", "rip", "How do you close a jacket by pulling a slider?", "Pull the slider up."],
+    ["rib", "rip", "lip", "rim", "What happens when you tear paper apart?", "You can do it without scissors."],
+    ["dig", "dip", "rip", "dim", "What can you do with a chip and salsa?", "Put one end into the sauce."],
+    ["ram", "rim", "dim", "rum", "What is the round edge of a basketball hoop called?", "The net hangs from this ring."],
+    ["rim", "rib", "rob", "rip", "Which curved bone helps protect your lungs?", "Feel the bones in your chest."],
+    ["bid", "bib", "rib", "bin", "What does a baby wear to catch spilled food?", "It goes under the chin."],
+    ["bun", "bin", "bib", "ban", "Where might you put paper to recycle it?", "Look for a container marked for recycling."],
+    ["fin", "win", "wit", "pin", "What do you do if you finish first in a race?", "You might get a trophy."],
+    ["fig", "wig", "wag", "pig", "What pretend hair can you put on for a costume?", "It covers your own hair."],
+    ["fit", "fig", "pig", "fix", "What small sweet fruit has lots of tiny seeds inside?", "It can be purple outside and pink inside."],
+    ["fix", "mix", "dig", "six", "What do you do when you stir flour and water together?", "Combine them with a spoon."],
+    ["tax", "wax", "wag", "sax", "What melts around the flame of a candle?", "It hardens again as it cools."],
+    ["tap", "tax", "wax", "tan", "What extra amount might a store collect for the government?", "Look at the last lines on the receipt."],
+    ["bag", "wag", "wig", "rag", "What can a happy dog do with its tail?", "Move it from side to side."],
+    ["tug", "tag", "lag", "tog", "In which game does one player chase and touch the others?", "A touch makes someone else it."],
+    ["ran", "rag", "bag", "rat", "What piece of old cloth can wipe up a spill?", "Think of a cleaning cloth."],
+    ["jam", "ram", "rat", "dam", "What is a grown male sheep called?", "It can have big curled horns."],
+    ["ram", "dam", "dim", "ham", "What does a beaver build to hold back water?", "Branches block the stream."],
+    ["hem", "ham", "jam", "hum", "Which pink sandwich filling comes from a pig?", "It is a kind of meat."],
+    ["gap", "nap", "hop", "cap", "What is a short sleep during the day?", "Rest your eyes after lunch."],
+    ["gas", "gap", "nap", "gag", "What is an empty space between two things?", "Look between two missing fence boards."],
+    ["gap", "gas", "wag", "gag", "What fuel do many cars get at a pump?", "It is short for gasoline."],
+    ["cat", "cab", "cob", "can", "Which car do you hire for a ride?", "Another name for a taxi."],
+    ["dab", "lab", "lad", "cab", "Where might a scientist do experiments?", "Look for beakers and test tubes."],
+    ["dam", "dab", "lab", "dad", "What is a tiny amount of paint on a brush?", "Just a little spot of color."],
+    ["yam", "jam", "cap", "dam", "Which word fits? Cars stopped in a traffic ___. What goes in the blank?", "The road is crowded and nobody can move."],
+    ["wed", "web", "hen", "wet", "Which word can mean pages you visit on the internet?", "Think of the World Wide one."],
+    ["bet", "bat", "bag", "but", "Which animal has wings and sleeps hanging upside down?", "This flying mammal is active at night."],
+    ["fun", "fan", "man", "fin", "Who cheers for a favorite team in the stands?", "This person supports the players."],
+    ["nap", "cap", "can", "map", "What do you twist off a water bottle?", "It keeps the water inside."],
+    ["fog", "log", "lot", "jog", "What do you call a written record of a trip?", "Write down what happens each day."],
+    ["pin", "pen", "pet", "pan", "What fenced place can keep pigs together?", "Look for a small enclosure."]
+  ];
+  const clueHints={};
+  for(const [base,target,contrast,alternative,question,hint] of extra){
+    const id='swap_'+base+'_'+target;
+    questions[id]=question;
+    clueHints[id]=hint;
+    if(decks.at(-1).length===6)decks.push([]);
+    decks.at(-1).push([base,null,target,contrast,alternative]);
+  }
   A.wordTile = function () {
     const tile=A.el('<button class="tile" id="wordTile" data-nav><div class="scene"><strong aria-hidden="true"><b>s</b>at</strong></div><span class="play">Play</span><span class="tn">Word Picnic</span><span class="tsub">Change one letter</span></button>');
     tile._say=[{text:'Word Picnic'}];
@@ -174,6 +288,7 @@
     const parts=d.querySelector('section'), controls=d.querySelector('footer');
     const note=d.querySelector('small'), message=d.querySelector('p');
     let index=start, solved=0, generation=0, source, delay;
+    let followUp=false;
     const clips=new Map();
     (trail ? trail.mount || document.getElementById('s2map') : document.getElementById('games')).appendChild(d);
     d.querySelector('button').onclick=()=>d.close();
@@ -274,6 +389,11 @@
       }
       return line;
     }
+    function contrast(round){
+      const [base,,target,...others]=round;
+      const blank=[0,1,2].find(i=>base[i]!==target[i]);
+      return others.map(other=>A.PracticeEvidence.contrastIndex(target,other,blank)).find(i=>i>=0);
+    }
     function challenge(guided=false) {
       let retry=false, supported=false, clock=null, replay=false;
       const [word,,target,...others]=rounds[index];
@@ -324,9 +444,10 @@
       }
       for (const answer of A.shuffle([target,...others])) {
         button(parts,answer,()=>{
-          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{retry,clock,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
+          A.PracticeEvidence?.record(A.Store.active(),'word','word:'+place,target,answer===target,{choice:answer,contrast:contrast(rounds[index]),retry,clock,sequence:cursor,help:retry||supported,level:voiced?'spoken clue':'visual'});
           if(!retry) cursor=(cursor+1)%bank.length;
           A.Store.save();
+          const firstTry=!retry;
           retry=true;
 
           if(trail)trail.answer(answer===target);
@@ -347,10 +468,13 @@
               const expected=document.createElement('u');
               expected.textContent=tile.textContent;
               tile.replaceChildren(expected);
-              note.textContent=keep+' “'+answer+'” has “'+answer[mismatch]+'” where we need “'+word[mismatch]+'”.';
+              const focus=A.PracticeEvidence.soundFocus(A.Store.active(),'Read');
+              const tip=focus && focus.index===mismatch && focus.letter===word[mismatch] ?
+                ['Keep the first letter.','Keep the middle vowel.','Keep the last letter.'][mismatch] : keep;
+              note.textContent=tip+' “'+answer+'” has “'+answer[mismatch]+'” where we need “'+word[mismatch]+'”.';
               if(voiced)A.Voice.say([{id:'teach_letters',text:'Look at the underlined letters. These letters need to match.'}],{kind:'tap',bubble:false});
             }else{
-              note.textContent=answer+' fits the letters. '+hints[target];
+              note.textContent=answer+' fits the letters. '+(clueHints[id]||hints[target]);
               if(voiced)A.Voice.say([{id:'teach_meaning',text:'The letters fit. Which word also fits the clue?'}],{kind:'tap',bubble:false});
             }
             return;
@@ -369,6 +493,23 @@
                 const p=A.Store.active();
                 const fresh=trail.pace && A.StoryPace.finish(p,'word',trail.pace,solved) && A.TrailPractice.plan(p);
                 if(fresh?.read){trail.plan=fresh;return passage();}
+                // One fresh transfer check, then resume mixed practice.
+                // Swap unused clues so no extra turns or repeats are added.
+                const check=!followUp && (!firstTry || supported);
+                followUp=false;
+                if(check){
+                  const next=order.findIndex((n,k)=>{
+                    if(k<solved)return false;
+                    const [base,,goal]=rounds[n];
+                    return goal!==target && base!==word && base[i]!==goal[i] &&
+                      !seen.has(E.wordFingerprint(goal)) &&
+                      !order.slice(0,solved).some(prev=>rounds[prev][2]===goal);
+                  });
+                  if(next>=0){
+                    [order[solved],order[next]]=[order[next],order[solved]];
+                    followUp=true;
+                  }
+                }
                 index=order[solved];
                 const recent=A.PracticeEvidence.trailHistory(p).filter(x=>x.game==='word').slice(-2);
                 challenge(recent.length===2 && recent.every(x=>!x.ok));
@@ -416,16 +557,44 @@
       const level=trail.plan.level, key='word:story'+level;
       const id=bank.nextStory(p,level);
       const row=bank.RC[level][id], [story,question,answer]=row;
-      let help=false,retry=false;
+      let help=false,retry=false,narrated=false,scaffold=false;
       reset(story);
       parts.className='passage';
       const q=document.createElement('strong');
       q.textContent=question;
       parts.appendChild(q);
+      const sentences=story.match(/[^.]+\.?/g).map(line=>line.trim());
+      const at=bank.clueSentence[level][id]-1;
+      const skill=bank.readingSkill(level,id);
+      const cue={
+        place:'Where did it happen? Look for a place.',
+        character:'Who did it? Look for a name or a character.',
+        quantity:'What are you counting? Find how many.',
+        action:'Look for words that tell what someone did.',
+        time:'Look for words that tell when it happened.',
+        order:'Which event came first? What came next?',
+        object:'Look for the thing the question asks about.',
+        attribute:'Find a word that describes it.',
+        outcome:'What changed at the end?',
+        statedCause:'Find the reason. Look for “because” or “so”.',
+        compare:'Check both details before you choose.',
+        prediction:'What might happen next? Look for a hint in the last action.',
+        feeling:'What did the character do or say that shows a feeling?',
+        trait:'Which action shows what this character is like?',
+        lesson:'What did the character learn from what happened?',
+        inferPlace:'Look for objects or sounds that tell you where they are.',
+        inferCharacter:'Which detail points to one character?',
+        inferObject:'What could someone use to do that?',
+        cause:'Look for the reason something changed.',
+        solution:'What did someone do to fix the problem?',
+        inferComparison:'Compare both details. What is different?',
+        evidence:'Which detail supports your idea?'
+      }[skill];
       function hint(){
         help=true;
-        const sentences=story.match(/[^.]+\.?/g).map(line=>line.trim());
-        const at=bank.clueSentence[level][id]-1;
+        scaffold=true;
+        message.classList.remove('findClue');
+        if(seek)seek.hidden=true;
         if(sentences[at] && !message.querySelector('mark')){
           const mark=document.createElement('mark');
           mark.textContent=sentences[at];
@@ -437,12 +606,12 @@
         }
         const cues={who:'Look for a name.',where:'Look for a place.',when:'Look for a time or the order of events.',
           why:'What happened just before? Look for a reason.',how:'Find the part that explains what happened.'};
-        note.textContent=row[5]||(row[4]==='inf' && 'Use the highlighted clue. What does it tell you?')||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
+        note.textContent=row[5]||cue||(row[4]==='inf' && 'Use the highlighted clue. What does it tell you?')||cues[question.split(' ')[0].toLowerCase()]||'Read the story again. Find a detail that fits the question.';
       }
       for(const value of A.shuffle([answer,...A.shuffle(bank.rcWrong(row)).slice(0,2)])){
         button(parts,value,()=>{
           const ok=value===answer;
-          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,clock,sequence:id,level});
+          A.PracticeEvidence.record(A.Store.active(),'word',key,id,ok,{help,retry,clock,sequence:id,level,listened:narrated&&!scaffold});
           A.Store.save();
           signal(ok?'correct':'miss');
           trail.answer(ok);
@@ -450,12 +619,14 @@
           stop();
           parts.querySelectorAll('button').forEach(b=>b.disabled=true);
           controls.replaceChildren();
+          if(message.classList.contains('findClue'))hint();
           note.textContent='You got it! '+answer;
           solved++;
           A.afterStoryAnswer(d,null,()=>solved===trail.count?d.close():passage(),controls);
         });
       }
       function readStory(){
+        narrated=true;
         help=true;
         signal('help-used');
         A.Voice.say(['rc_'+level+'_'+id],{kind:'tap',bubble:false});
@@ -463,6 +634,27 @@
       if(A.Store.settings.voice&&A.Store.settings.ttsClips){
         button(controls,'Read aloud',readStory);
         if(A.ReadAloud.on(A.Store.active()))readStory();
+      }
+      let seek;
+      if(cue && sentences[at] && sentences.length>1){
+        seek=button(controls,'Find a clue',()=>{
+          help=scaffold=true;
+          signal('help-used');
+          seek.hidden=true;
+          note.textContent='Tap a sentence. '+cue;
+          message.classList.add('findClue');
+          message.replaceChildren();
+          sentences.forEach((text,i)=>{
+            if(i)message.append(' ');
+            button(message,text,()=>{
+              if(i===at){
+                hint();
+                parts.querySelector('button').focus({preventScroll:true});
+              }else note.textContent='Look for another clue. '+cue;
+            });
+          });
+          message.querySelector('button').focus({preventScroll:true});
+        });
       }
       button(controls,'Help me',()=>{signal('help-used');hint();});
       note.textContent='Story '+(solved+1)+' of '+trail.count;
@@ -477,7 +669,8 @@
     const weak=history.slice(-4).filter(x=>!x.ok||x.help).map(x=>x.skill);
     // Look beyond the current deck for an under-practiced sound.
     // Keep the first visit predictable and Free Play in full rotations.
-    if(history.length)rounds=bank;
+    const E=A.PracticeEvidence, focus=E.soundFocus(A.Store.active(),'Read');
+    if(history.length || focus)rounds=bank;
     const order=rounds.map((_,i)=>(i+cursor)%rounds.length);
     const recent=history.slice(-6);
     const practiced=new Set(recent.filter(x=>x.ok&&!x.help).map(x=>x.skill));
@@ -487,11 +680,18 @@
       if(!recent.length)return 0;
       return Number(weak.includes(skill))+Number(!practiced.has(skill));
     };
-    const E=A.PracticeEvidence, plan=E?.planner(A.Store.active(),'word','reading');
+    const plan=E.planner(A.Store.active(),'word','reading');
     const score=i=>plan ? plan.rank(E.word(rounds[i][2])) : 0;
     const seen=new Set(recent.map(x=>x.item));
     const repeated=i=>Number(seen.has(E.wordFingerprint(rounds[i][2])));
     order.sort((a,b)=>repeated(a)-repeated(b)||priority(b)-priority(a)||score(b)-score(a));
+    // One new clue must actually contrast the missed letter. Keep due
+    // reviews ahead of it and leave the Free Play rotation untouched.
+    if(focus && score(order[0])<=0){
+      const at=order.findIndex(i=>!repeated(i) && score(i)>=0 &&
+        focus.matches(rounds[i][2]) && contrast(rounds[i])===focus.index);
+      if(at>0)order.unshift(order.splice(at,1)[0]);
+    }
     // Follow one focused example with a mix of sound positions.
     if(history.length){
       const used=new Set();

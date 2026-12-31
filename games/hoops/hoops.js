@@ -16,11 +16,39 @@
     return;
   }
   var FAST = qs.fast === '1';
-  var ART = A.ROOT + 'art/hoops/', ICONS = A.ROOT, BAN = ART + 'banana/';
+  var starlight = !qs.secret && qs.starlight === 'hoops';
+  var ART = A.ROOT + 'art/hoops/', ICONS = A.ROOT, BAN = ART + 'banana/', SL_CAKE = A.ROOT + 'art/worlds/starlight/prop_cake.png';
   var app = document.getElementById('sb'), NS = 'http://www.w3.org/2000/svg';
+  if (starlight) {
+    document.body.classList.add('sb-starlight');
+    app.classList.add('sb-starlight');
+  }
   if (A.Orient && A.Orient.want) A.Orient.want('any');
   var G = { R: null, W: null, view: '', shotS: 'aim', step: 'v', sp: null, lock: {}, letters: [], box: [], used: [], sel: 0, busy: false, gold: false,
-    raf: 0, t0: 0, tLock: 0, start: [0, 0], tst: Date.now(), geo: null, endInfo: null, flying: false, moodTimer: 0 };
+    raf: 0, t0: 0, tLock: 0, start: [0, 0], tst: Date.now(), geo: null, endInfo: null, flying: false, moodTimer: 0,
+    shotStreak: 0, bestStreak: 0, arenaScore: 0, moneyball: false, finalShot: false, slIntroShown: false, slIntroEl: null };
+  function isStarlightDone() {
+    try { return !!(starlight && window.__starlightRound && window.__starlightRound.done && window.__starlightRound.done()); } catch (e) { return false; }
+  }
+  function starlightLeft() {
+    if (!starlight || !window.__starlightRound) return null;
+    try {
+      var g = window.__starlightRound.goal || 3;
+      var p = window.__starlightRound.progress ? window.__starlightRound.progress() : 0;
+      return Math.max(0, g - p);
+    } catch (e) { return null; }
+  }
+  if (starlight && typeof MutationObserver !== 'undefined') {
+    var slObs = new MutationObserver(function () {
+      var card = document.querySelector('.sl-game-end .sl-game-card');
+      if (!card || card.querySelector('.sb-sl-cake-wrap')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'sb-sl-cake-wrap';
+      wrap.innerHTML = '<div class="sb-sl-cake-glow"></div><img class="sb-sl-cake-img" src="' + SL_CAKE + '" alt="Giant Cake" draggable="false">';
+      card.insertBefore(wrap, card.firstChild);
+    });
+    slObs.observe(document.body, { childList: true, subtree: true });
+  }
   var FORCE = { shot: null, roll: null };
   function wait(ms) { return new Promise(function (r) { setTimeout(r, FAST ? Math.min(ms, 60) : ms); }); }
   function say(parts, kind) { try { return V.say(parts, { kind: kind || 'prompt', bubble: false }); } catch (e) { return Promise.resolve(); } }
@@ -69,6 +97,8 @@
   var CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var XX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>';
   var ARW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h11M12 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var FLAME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 2.5C13.8 6.4 17.8 8.3 17.8 13.4a5.8 5.8 0 0 1-11.6 0c0-2.5 1.1-4.8 2.8-6.4.1 1.7.9 2.9 2.1 3.3-.6-2.8.1-5.6 1.4-7.8Z" fill="#ff7b1c" stroke="#7c2800" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 10.6c1.2 1.6 2.5 2.8 2.5 4.9a2.5 2.5 0 0 1-5 0c0-1.4.8-2.8 2.5-4.9Z" fill="#fff2a6"/></svg>';
+  var STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.7 5.7 6.3.8-4.6 4.4 1.2 6.2L12 16.5l-5.6 3 1.2-6.2L3 8.9l6.3-.8Z" fill="#ffe066" stroke="#7c4c00" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   function spark(x, y, r, c) { return E('fx', 'sb-spark', x - r, y - r, 2 * r, 2 * r, '<svg viewBox="-10 -10 20 20" width="100%" height="100%" aria-hidden="true"><path d="M0-10Q0 0 10 0Q0 0 0 10Q0 0-10 0Q0 0 0-10Z" fill="' + (c || '#fff') + '" stroke="#3b2d55" stroke-width=".8"/></svg>'); }
 
   function stageIn() {
@@ -95,14 +125,14 @@
         sv.className.baseVal = sv.className.baseVal.replace(/\bx-[a-z]+\b/g, '').trim() + ' x-' + playerExpr;
       }
       if (anim) {
-        pl.classList.remove('hop', 'cheer', 'nod', 'wobble');
+        pl.classList.remove('hop', 'cheer', 'nod', 'wobble', 'dribble', 'jump', 'rally');
         void pl.offsetWidth;
         pl.classList.add(anim);
       }
     }
     var fi = app.querySelector('[data-k=friend]');
     if (fi && peelPose) {
-      fi.src = BAN + peelPose + '_512.webp';
+      fi.src = (G.view === 'spell' ? A.ROOT + 'assets/picnic/friends/banana/' : BAN) + peelPose + '_512.webp';
       fi.setAttribute('data-pose', peelPose);
       if (anim) {
         fi.classList.remove('hop', 'cheer', 'nod', 'wobble');
@@ -120,14 +150,67 @@
 
   /* ---------- shared: background + top bar ---------- */
   var IW = 768, IH = 1024;
+  function addCourtAtmosphere() {
+    if (!starlight) {
+      E('fx', 'sb-day-sun', 0, 0, W, H);
+      return;
+    }
+    E('fx', 'sb-night-sky', 0, 0, W, H);
+    var ns = document.createElementNS(NS, 'svg');
+    ns.setAttribute('class', 'sb-night-lights');
+    ns.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    ns.setAttribute('aria-hidden', 'true');
+    var sy = Math.round(H * (isLand ? 0.16 : 0.12));
+    var dip = Math.round(H * (isLand ? 0.05 : 0.038));
+    var bulbs = '';
+    var bCount = isLand ? 11 : 8;
+    for (var bi = 1; bi < bCount; bi++) {
+      var bt = bi / bCount;
+      var bx = Math.round(W * bt);
+      var by = Math.round(sy + 4 * dip * bt * (1 - bt));
+      var col = bi % 3 === 0 ? '#ffe88a' : bi % 3 === 1 ? '#ffd06b' : '#fff6cf';
+      bulbs += '<circle class="sb-bulb-glow" style="animation-delay:' + ((bi % 5) * 0.35).toFixed(2) + 's" cx="' + bx + '" cy="' + by + '" r="10" fill="' + col + '" opacity="0.28"/>' +
+        '<circle cx="' + bx + '" cy="' + by + '" r="4.2" fill="' + col + '" stroke="#7d5616" stroke-width="1"/>';
+    }
+    var stars = '';
+    var starPts = [[0.09,0.08,3.2],[0.21,0.05,2.4],[0.34,0.11,2.8],[0.67,0.09,3.0],[0.79,0.05,2.6],[0.91,0.10,3.2],[0.14,0.20,2.2],[0.86,0.19,2.4]];
+    starPts.forEach(function (pt, si) {
+      var sx = Math.round(W * pt[0]), sy2 = Math.round(H * pt[1]), sr = pt[2];
+      stars += '<circle class="sb-star-twinkle" style="animation-delay:' + ((si % 4) * 0.5).toFixed(2) + 's" cx="' + sx + '" cy="' + sy2 + '" r="' + sr + '" fill="#fff6cc"/>';
+    });
+    var spot = '<polygon points="' + Math.round(W * 0.16) + ',0 ' + Math.round(W * 0.58) + ',' + Math.round(H * 0.72) + ' ' + Math.round(W * 0.04) + ',' + Math.round(H * 0.72) + '" fill="url(#sbSpotL)" opacity="0.24"/>' +
+      '<polygon points="' + Math.round(W * 0.84) + ',0 ' + Math.round(W * 0.96) + ',' + Math.round(H * 0.72) + ' ' + Math.round(W * 0.42) + ',' + Math.round(H * 0.72) + '" fill="url(#sbSpotR)" opacity="0.24"/>';
+    ns.innerHTML = '<defs>' +
+      '<linearGradient id="sbSpotL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe799"/><stop offset="100%" stop-color="#ffe799" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="sbSpotR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d8c8ff"/><stop offset="100%" stop-color="#d8c8ff" stop-opacity="0"/></linearGradient>' +
+      '</defs>' + spot + stars +
+      '<path d="M0 ' + sy + ' Q' + Math.round(W / 2) + ' ' + (sy + dip * 2) + ' ' + W + ' ' + sy + '" fill="none" stroke="#46377a" stroke-width="2.4" opacity="0.78"/>' +
+      bulbs;
+    app.appendChild(ns);
+  }
+  function renderStreakPill(B) {
+    if (G.shotStreak < 2 || !B) return;
+    var fire = G.shotStreak >= 3;
+    var label = (fire ? 'ON FIRE ' : 'HOT HAND ') + G.shotStreak + 'x';
+    var fs = isLand ? clamp(Math.round(H * 0.036), 12, 16) : clamp(Math.round(v(13, 16)), 12, 16);
+    var el = E('streak', 'sb-streak-pill' + (fire ? ' fire' : ''), 0, 0, null, null, FLAME_SVG + '<span>' + label + '</span>');
+    el.style.fontSize = fs + 'px';
+    el.style.left = Math.round(clamp(W - B.mx - el.offsetWidth, B.mx, W - el.offsetWidth - 8)) + 'px';
+    el.style.top = Math.round(B.shy + B.sh + 6) + 'px';
+    return el;
+  }
   function base(o) {
     app.innerHTML = '';
+    app.classList.remove('sb-day-court');
+    document.body.classList.remove('sb-day-court-page');
     var s = Math.max(W / IW, H / IH), bw = IW * s, bh = IH * s, ox = (W - bw) / 2, oy = (H - bh) / 2;
     I('bg', ART + 'court_port.webp', 'sb-bg', ox, oy, bw, bh);
+    addCourtAtmosphere();
     if (o.gold) E('fx', 'sb-tint', 0, 0, W, H);
     if (o.soft) E('fx', 'sb-soft', 0, 0, W, H);
     var hb = isLand ? clamp(Math.round(H * 0.115), 42, 72) : Math.max(52, v(58, 82));
-    var top = isLand ? clamp(Math.round(H * 0.018), 6, 16) : v(8, 18);
+    var slOffset = starlight ? ((isLand && ph) ? 32 : 40) : 0;
+    var top = (isLand ? clamp(Math.round(H * 0.018), 6, 16) : v(8, 18)) + slOffset;
     var mx = isLand ? clamp(Math.round(W * 0.016), 10, 24) : v(10, 24);
     var home = E('home', 'sb-rbtn sb-home', mx, top, hb, hb, '<img src="' + A.ROOT + 'art/ui/home-128.webp" alt="" draggable="false">', null, 'button');
     UI.bindHome(home, goHome); if (meadow) home.setAttribute('aria-label', 'Back to Berry Meadow');
@@ -169,7 +252,7 @@
         contentTop = inlinePips ? top + hb + (isLand ? 8 : 18) : py0 + ph2 + v(8);
       }
     } else contentTop = top + hb + (isLand ? 8 : v(10, 20));
-    return { contentTop: contentTop, top: top, hb: hb, mx: mx, shx: shx, slot: slot, gap: gap, backY: oy + bh * (635 / 1024) };
+    return { contentTop: contentTop, top: top, hb: hb, mx: mx, shx: shx, shy: shy, sh: sh, slot: slot, gap: gap, backY: oy + bh * (635 / 1024) };
   }
   function fillShotPill(sp, o, slot, gap) {
     sp.innerHTML = '';
@@ -235,9 +318,9 @@
       img.alt = '';
       img.src = ICONS + o.pic;
       card.appendChild(img);
-    } else if (o.w === 'six' || o.w === 'ten') {
+    } else if (o.w === 'six' || o.w === 'ten' || (o.stage === 13 && (o.w === 'two' || o.w === 'eight' || o.w === 'one'))) {
       var number = document.createElement('strong');
-      number.textContent = o.w === 'six' ? '6' : '10';
+      number.textContent = { six: '6', ten: '10', two: '2', eight: '8', one: '1' }[o.w];
       card.appendChild(number);
     }
     var clue = document.createElement('span');
@@ -246,19 +329,459 @@
     var size = clamp(Math.round(width * (o.pic ? .077 : .095)), 15, 27);
     card.style.fontSize = size + 'px';
     while (size > 13 && card.scrollHeight > card.clientHeight) card.style.fontSize = (--size) + 'px';
+    // New stages: keep the clue and picture comfortably inside the card, including after fonts load.
+    if (o.stage >= 10) {
+      card.classList.add('sb-pic-roomy');
+      var fitRoomy = function () {
+        size = clamp(Math.round(width * (o.pic ? .077 : .095)), 15, 27);
+        card.style.fontSize = size + 'px';
+        var range = document.createRange(); range.selectNodeContents(clue);
+        while (size > 13) {
+          var cr = card.getBoundingClientRect(), tr = range.getBoundingClientRect(), inset = H <= 500 ? 2 : 8;
+          if (card.scrollHeight <= card.clientHeight && tr.left >= cr.left + inset && tr.right <= cr.right - inset &&
+              tr.top >= cr.top + inset && tr.bottom <= cr.bottom - inset) break;
+          card.style.fontSize = (--size) + 'px';
+        }
+      };
+      fitRoomy();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+        if (card.isConnected) { if (card.fitDayClue) card.fitDayClue(); else fitRoomy(); }
+      });
+    }
+    else card.classList.add('sb-pic-earlier');
     UI.onTap(card, sayWord);
+  }
+
+  /* Daytime Court Boards: presentation only. Existing target sizes are retained. */
+  function layoutDayCourt(B) {
+    app.classList.add('sb-day-court');
+    if (!starlight) {
+      document.body.classList.add('sb-day-court-page');
+      var bg = app.querySelector('.sb-bg');
+      if (bg) bg.src = ART + 'hoops_A_background_day_court.png';
+    }
+    var card = app.querySelector('.sb-card');
+    var board = E('', 'sb-letter-board', 0, 0, 0, 0);
+    board.setAttribute('aria-hidden', 'true');
+    app.insertBefore(board, card);
+
+    var clue = app.querySelector('.sb-pic-wrap');
+    var speaker = app.querySelector('.sb-speak');
+    var player = app.querySelector('.sb-player');
+    var friend = app.querySelector('.sb-friend');
+    var tray = Array.prototype.slice.call(app.querySelectorAll('.sb-tile'));
+    var socks = Array.prototype.slice.call(app.querySelectorAll('.sb-sock'));
+    var slots = G.boxEls, n = slots.length, nT = tray.length;
+    var bs = G.bs, ts = G.ts;
+    var hoop = I('spelling-hoop', ART + 'hoop.webp', 'sb-spelling-hoop', 0, 0, 0, 0);
+    var ref = W === 1280 && H === 800;
+    var smallLand = isLand && (H < 520 || W < 1000);
+
+    function put(el, x, y, w, h) {
+      if (!el) return;
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      if (w != null) el.style.width = w + 'px';
+      if (h != null) el.style.height = (h == null ? w : h) + 'px';
+    }
+    function rowX(cx, count, col, size, gap) {
+      return cx - (count * size + (count - 1) * gap) / 2 + col * (size + gap);
+    }
+    function scene(cx, bottom, height, width) {
+      // Place the hoop between the two friends, allowing them to stand in front of its lower sides.
+      var hh = height, hw = hh * 481 / 851;
+      if (hw > width * .62) { hw = width * .62; hh = hw * 851 / 481; }
+      put(hoop, cx - hw / 2, bottom - hh, hw, hh);
+    }
+
+    var C, L, S, PL, FR, HP;
+    var boxPos = [], tilePos = [];
+    var cols = 4, courtStrip = 0;
+
+    if (isLand && !smallLand) {
+      // Desktop and large landscape tablets. Keep the approved 96 px desktop targets.
+      var desk = W >= 1280 && H >= 800;
+      if (desk) { bs = Math.max(bs, 96); ts = Math.max(ts, 96); }
+      var ux = W / 1280, uy = H / 800;
+      var compact = !ref && W < 1280;
+      var left = ref ? 28 : Math.round(28 * ux);
+      var right = ref ? 24 : Math.round(24 * Math.min(1, ux));
+      var clueW = ref ? 430 : Math.round(430 * ux);
+      var letterW = ref ? 500 : Math.max(Math.round(500 * ux), 4 * ts + 3 * 8 + 72);
+      var letterX = W - right - letterW;
+      var letterCx = ref ? 1004 : letterX + letterW / 2;
+      var standard = n <= 4 && nT <= 8;
+
+      if (standard) {
+        var byTop = ref ? 150 : Math.max(B.contentTop + 12, 150 * uy);
+        C = [left, byTop, clueW, ref ? 420 : Math.min(440, 420 * uy)];
+        L = [letterX, byTop, letterW, ref ? 430 : Math.min(440, 430 * uy)];
+        var bgap = ref ? 14 : 10;
+        var tgap = ref ? 16 : 8;
+        var slotY = ref ? 191 : byTop + 38;
+        var tileGapV = ref ? 16 : 16;
+        var tileY = ref ? 321 : slotY + bs + 34;
+        for (var i = 0; i < n; i++) boxPos.push([rowX(letterCx, n, i, bs, bgap), slotY]);
+        for (var t = 0; t < nT; t++) {
+          var rr = Math.floor(t / 4), cnt = Math.min(4, nT - rr * 4);
+          tilePos.push([rowX(letterCx, cnt, t % 4, ts, tgap), tileY + rr * (ts + tileGapV)]);
+        }
+        var neededBottom = tileY + 2 * ts + tileGapV + 35;
+        if (L[1] + L[3] < neededBottom) L[3] = neededBottom - L[1];
+      } else {
+        // Longer words: one reading-order row of slots above both boards.
+        bs = Math.max(bs, Math.min(96, Math.floor((W - 48 - (n - 1) * 8) / n)));
+        var topY = Math.max(B.contentTop, ref ? 96 : B.contentTop) + 0;
+        var longGap = Math.max(4, Math.min(14, Math.floor((W - 48 - n * bs) / Math.max(1, n - 1))));
+        if (n * bs + (n - 1) * longGap > W - 24) {
+          // Extremely wide words are wrapped only on unusually narrow screens.
+          longGap = 4;
+        }
+        var slotRows = 1, slotCols = n;
+        if (n * bs + (n - 1) * longGap > W - 24) { slotRows = 2; slotCols = Math.ceil(n / 2); }
+        for (var li = 0; li < n; li++) {
+          var lr = Math.floor(li / slotCols), lc = li % slotCols;
+          var lcount = Math.min(slotCols, n - lr * slotCols);
+          boxPos.push([rowX(W / 2, lcount, lc, bs, longGap), topY + lr * (bs + 8)]);
+        }
+        var boardsY = topY + slotRows * bs + (slotRows - 1) * 8 + 14;
+        var rows = Math.ceil(nT / cols);
+        var freeBottom = H - (ref ? 215 : Math.round(215 * uy));
+        var boardH = Math.max(C ? 0 : 0, freeBottom - boardsY);
+        var verticalPad = 38;
+        var gapV = rows > 1 ? clamp((boardH - verticalPad * 2 - rows * ts) / (rows - 1), 6, 18) : 0;
+        boardH = Math.max(boardH, verticalPad * 2 + rows * ts + (rows - 1) * gapV);
+        // Wider boards are possible on large screens; keep the two boards evenly placed on either side.
+        C = [left, boardsY, clueW, boardH - 10];
+        L = [letterX, boardsY, letterW, boardH];
+        var tileBlock = rows * ts + (rows - 1) * gapV;
+        var firstTile = boardsY + (boardH - tileBlock) / 2;
+        var tgLong = Math.max(6, Math.min(10, Math.floor((letterW - 84 - cols * ts) / (cols - 1))));
+        for (var lt = 0; lt < nT; lt++) {
+          var tr = Math.floor(lt / cols), tc = Math.min(cols, nT - tr * cols);
+          tilePos.push([rowX(letterCx, tc, lt % cols, ts, tgLong), firstTile + tr * (ts + gapV)]);
+        }
+      }
+
+      if (ref) {
+        S = [204, 582, 74, 74];
+        PL = [430, 545, 245, 245];
+        FR = [705, 555, 230, 230];
+        HP = [528, 214, 226, 400];
+        if (!standard) S[1] = C[1] + C[3] + 12;
+      } else {
+        var sp = Math.max(74, speaker.offsetWidth);
+        // The approved desktop speaker is 74 px; preserve larger tablet speakers.
+        var midL = C[0] + C[2], midR = L[0], mid = (midL + midR) / 2;
+        var centerW = midR - midL;
+        S = [C[0] + (C[2] - sp) / 2, C[1] + C[3] + 12, sp, sp];
+        var fsize = Math.min(245 * uy, (centerW + 190) / 2);
+        var ps = Math.round(fsize), fs2 = Math.round(fsize * 230 / 245);
+        PL = [mid - ps - 15 * ux, H - 10 - ps, ps, ps];
+        FR = [mid + 30 * ux, H - 15 - fs2, fs2, fs2];
+        var hoopH = Math.min(400 * uy, (centerW - 28) * 851 / 481);
+        var hoopW = hoopH * 481 / 851;
+        HP = [mid - hoopW / 2, H - 186 * uy - hoopH, hoopW, hoopH];
+      }
+    } else if (isLand) {
+      // Short landscape phones: use the full height below the header.
+      var m = 6, startY = B.contentTop + 4;
+      Array.prototype.forEach.call(app.querySelectorAll('.sb-pill, .sb-home'), function (el) {
+        startY = Math.max(startY, el.offsetTop + el.offsetHeight + 6);
+      });
+      var bottom = H - 5;
+      var shortWord = n <= 4 && nT <= 8;
+      var pgap = 5;
+      cols = shortWord ? (nT > 6 ? 4 : 3) : 4;
+      // Keep four columns when that matches a wider short-word tray.
+      if (shortWord && nT > 6) cols = 4;
+      var tileRows = Math.ceil(nT / cols);
+      var tileGap = 6;
+      var slotGap = 5;
+
+      if (shortWord) {
+        var neededW = cols * ts + (cols - 1) * tileGap;
+        var neededSlots = n * bs + (n - 1) * slotGap;
+        var rw = Math.max(neededW, neededSlots) + 52;
+        // A three-column tray leaves more room for the court in the center.
+        rw = Math.max(rw, W * .40);
+        var rx = W - m - rw;
+        L = [rx, startY, rw, bottom - startY];
+        var block = bs + 14 + tileRows * ts + (tileRows - 1) * tileGap;
+        var yy = startY + (L[3] - block) / 2;
+        for (var a = 0; a < n; a++) boxPos.push([rowX(rx + rw / 2, n, a, bs, slotGap), yy]);
+        for (var b = 0; b < nT; b++) {
+          var br = Math.floor(b / cols), bc = Math.min(cols, nT - br * cols);
+          tilePos.push([rowX(rx + rw / 2, bc, b % cols, ts, tileGap), yy + bs + 14 + br * (ts + tileGap)]);
+        }
+        C = [m, startY, Math.min(290, Math.max(220, (rx - 160))), 0];
+      } else {
+        // Long words: put all word slots in one row above the boards.
+        var maxSlot = Math.floor((W - 2 * m - 24 - (n - 1) * 6) / n);
+        var availableTileH = bottom - startY;
+        // Preserve previous slot sizes; enlarge long-word slots when vertical space allows.
+        var trialRows = Math.ceil(nT / 4);
+        var budget = availableTileH - (trialRows * ts + (trialRows - 1) * tileGap + 30) - 8;
+        var enlarged = Math.min(maxSlot, 76, Math.floor(budget));
+        bs = Math.max(bs, enlarged);
+        var sy0 = startY;
+        for (var c = 0; c < n; c++) boxPos.push([rowX(W / 2, n, c, bs, 6), sy0]);
+        var below = sy0 + bs + 7;
+        var rw2 = Math.max(cols * ts + (cols - 1) * tileGap + 52, W * .43);
+        // Use a wider five-column tray if three rows cannot fit.
+        if (below + trialRows * ts + (trialRows - 1) * tileGap + 24 > bottom && nT > 8) {
+          var fiveW = 6 * ts + 5 * 4 + 28;
+          if (fiveW < W * .62) {
+            cols = 6; tileGap = 4; rw2 = fiveW;
+          } else if (5 * ts + 16 + 28 < W * .62) {
+            cols = 5; tileGap = 4; rw2 = 5 * ts + 16 + 28;
+          }
+        }
+        trialRows = Math.ceil(nT / cols);
+        L = [W - m - rw2, below, rw2, bottom - below];
+        var block2 = trialRows * ts + (trialRows - 1) * tileGap;
+        var ty0 = below + (L[3] - block2) / 2;
+        for (var d = 0; d < nT; d++) {
+          var dr = Math.floor(d / cols), dc = Math.min(cols, nT - dr * cols);
+          tilePos.push([rowX(L[0] + rw2 / 2, dc, d % cols, ts, tileGap), ty0 + dr * (ts + tileGap)]);
+        }
+        C = [m, below, Math.min(290, Math.max(210, L[0] - 150)), 0];
+      }
+
+      var spkS = speaker.offsetWidth;
+      var areaTop = C[1], areaH = bottom - areaTop;
+      // The clue and speaker occupy the left; the court scene sits between the boards.
+      C[3] = areaH - spkS - 10;
+      // Keep the clue readable without making an excessively tall board.
+      C[3] = Math.min(C[3], Math.max(150, C[2] * .95));
+      S = [C[0] + (C[2] - spkS) / 2, C[1] + C[3] + 8, spkS, spkS];
+
+      var cxL = C[0] + C[2] + 4, cxR = L[0] - 4;
+      var cent = (cxL + cxR) / 2, centW = cxR - cxL;
+      var hH = Math.min(areaH * .62, (centW - 4) * 851 / 481);
+      var hW = hH * 481 / 851;
+      HP = [cent - hW / 2, areaTop + 4, hW, hH];
+      var friendS = Math.min(112, Math.max(70, centW * .62));
+      // Friends stand beside the base; their outer edges may extend beneath the boards.
+      var lowerTop = Math.max(S[1] + S[3], L[1] + L[3]);
+      PL = [cent - friendS - 2, bottom - friendS, friendS, friendS];
+      var frS = Math.round(friendS * .94);
+      FR = [cent + 2, bottom - frS, frS, frS];
+
+      // If the center is narrow, stack the friends? Resolve by using the space beside the speaker.
+      if (PL[0] < S[0] + S[2] + 3 || FR[0] + FR[2] > L[0]) {
+        // Keep both friends within the central column when possible.
+        var each = Math.floor((L[0] - (C[0] + C[2]) - 8) / 2);
+        if (each >= 64) {
+          PL = [cxL, bottom - each, each, each];
+          FR = [cxR - each, bottom - each, each, each];
+        }
+      }
+    } else {
+      // Portrait phones and tablets: clue and court above a full-width letter board.
+      var margin = ph ? 5 : 14;
+      var pBottom = H - (ph ? 5 : 10);
+      var pTop = B.contentTop;
+      var lbW = W - 2 * margin;
+      var innerW = lbW - (ph ? 44 : 96);
+      cols = 4;
+      var pTileGap = ph ? 6 : 8;
+      if (cols * ts + (cols - 1) * pTileGap > innerW) {
+        pTileGap = Math.max(3, (innerW - cols * ts) / (cols - 1));
+      }
+      var pRows = Math.ceil(nT / cols);
+      var pSlotRows = n <= 5 ? 1 : 2;
+      var pSlotCols = Math.ceil(n / pSlotRows);
+      var pSlotGap = ph ? 5 : 10;
+
+      if (n > 4) {
+        var oneRow = Math.floor((innerW - (n - 1) * pSlotGap) / n);
+        var twoRows = Math.floor((innerW - (Math.ceil(n / 2) - 1) * pSlotGap) / Math.ceil(n / 2));
+        if (!ph && (oneRow >= 64 || n >= 9)) {
+          pSlotRows = 1; pSlotCols = n;
+          if (oneRow < 64) pSlotGap = 4;
+          bs = Math.max(bs, Math.min(96, Math.floor((innerW - (n - 1) * pSlotGap) / n)));
+        } else {
+          // Wrapping gives long words larger slots than a single narrow row.
+          pSlotRows = 2; pSlotCols = Math.ceil(n / 2);
+          var verticalRoom = pBottom - pTop;
+          var fixed = pRows * ts + (pRows - 1) * pTileGap + (ph ? 300 : 520);
+          var byHeight = Math.floor((verticalRoom - fixed) / 2);
+          bs = Math.max(bs, Math.min(twoRows, ph ? 56 : 100, Math.max(bs, byHeight)));
+        }
+      }
+      if (n === 5 && ph) {
+        // Five slots in one row remain smaller on a phone.
+        var five = Math.floor((innerW - 4 * pSlotGap) / 5);
+        if (five < 56) {
+          pSlotRows = 2; pSlotCols = 3;
+          bs = Math.max(bs, 56);
+        }
+      }
+      pSlotCols = Math.ceil(n / pSlotRows);
+
+      var pPadY = ph ? 27 : 44;
+      var separation = ph ? 10 : 18;
+      var vTileGap = pTileGap;
+      var lbH = pPadY * 2 + pSlotRows * bs + (pSlotRows - 1) * pSlotGap + separation +
+        pRows * ts + (pRows - 1) * vTileGap;
+      // Reserve room for the clue, speaker and court.
+      var minUpper = ph ? 270 : 410;
+      if (pBottom - lbH - pTop < minUpper) {
+        // Tighten gaps before touching any target size.
+        pPadY = ph ? 23 : 38;
+        vTileGap = ph ? 5 : 10;
+        separation = ph ? 7 : 12;
+        lbH = pPadY * 2 + pSlotRows * bs + (pSlotRows - 1) * pSlotGap + separation +
+          pRows * ts + (pRows - 1) * vTileGap;
+      }
+      L = [margin, pBottom - lbH, lbW, lbH];
+      for (var pi = 0; pi < n; pi++) {
+        var pr = Math.floor(pi / pSlotCols);
+        var pc = Math.min(pSlotCols, n - pr * pSlotCols);
+        boxPos.push([rowX(W / 2, pc, pi % pSlotCols, bs, pSlotGap), L[1] + pPadY + pr * (bs + pSlotGap)]);
+      }
+      var pTileY = L[1] + pPadY + pSlotRows * bs + (pSlotRows - 1) * pSlotGap + separation;
+      for (var pt = 0; pt < nT; pt++) {
+        var ptr = Math.floor(pt / cols), ptc = Math.min(cols, nT - ptr * cols);
+        tilePos.push([rowX(W / 2, ptc, pt % cols, ts, pTileGap), pTileY + ptr * (ts + vTileGap)]);
+      }
+
+      var upperBottom = L[1] - (ph ? 8 : 14);
+      var upperH = upperBottom - pTop;
+      var pSp = speaker.offsetWidth;
+
+      if (!ph) {
+        // Tablet: clue board on the left, speaker directly beneath; court on the right.
+        var cwP = Math.round(W * .50);
+        var chP = Math.min(upperH - pSp - 12, cwP * .95);
+        C = [margin, pTop, cwP, chP];
+        S = [C[0] + (cwP - pSp) / 2, C[1] + chP + 10, pSp, pSp];
+        var sceneL = margin + cwP + 8, sceneR = W - margin;
+        var sceneW = sceneR - sceneL, sceneC = (sceneL + sceneR) / 2;
+        var phH = Math.min(upperH * .78, sceneW * .66 * 851 / 481);
+        var phW = phH * 481 / 851;
+        HP = [sceneC - phW / 2, upperBottom - phH - upperH * .14, phW, phH];
+        var friendP = Math.min(sceneW * .50, upperH * .48, 220);
+        PL = [sceneL, upperBottom - friendP, friendP, friendP];
+        FR = [sceneR - friendP, upperBottom - friendP, friendP, friendP];
+      } else {
+        // Phone: a wide clue board keeps the clue readable. The speaker sits directly below it;
+        // the hoop and friends share the scene area to either side and below.
+        var reserve = Math.max(pSp + 8, 112);
+        var phoneClueH = Math.min(230, upperH - reserve);
+        // Leave a separate court strip beneath the speaker on phones.
+        courtStrip = clamp(upperH * .32, 78, 132);
+        if (upperH >= 390) phoneClueH = Math.min(210, upperH - pSp - 8 - courtStrip - 8);
+        else courtStrip = 0;
+
+        if (courtStrip > 0) {
+          var cluePW = Math.min(W - 2 * margin, 320);
+          C = [(W - cluePW) / 2, pTop, cluePW, phoneClueH];
+          S = [(W - pSp) / 2, pTop + phoneClueH + 6, pSp, pSp];
+          var courtTop = S[1] + pSp + 3;
+          // Combine leftover space into the court.
+          var courtH = upperBottom - courtTop;
+          var hoopPhoneH = Math.min(Math.max(60, courtH - 12), 140);
+          // The hoop is centered in the court strip.
+          var hpW2 = hoopPhoneH * 481 / 851;
+          HP = [W / 2 - hpW2 / 2, upperBottom - hoopPhoneH, hpW2, hoopPhoneH];
+          var fp2 = Math.min(courtH + 8, 126);
+          PL = [W / 2 - hpW2 / 2 - fp2 + 8, upperBottom - fp2, fp2, fp2];
+          FR = [W / 2 + hpW2 / 2 - 8, upperBottom - fp2, fp2, fp2];
+        } else {
+          // Compact portrait: full-width clue, with the speaker and court below it.
+          var cwC = W - 2 * margin;
+          var roomC = Math.min(150, Math.max(100, upperH * .43));
+          var chC = upperH - roomC - 8;
+          C = [margin, pTop, cwC, chC];
+          var rowTop = pTop + chC + 8;
+          var rowH = upperBottom - rowTop;
+          S = [margin + 8, rowTop, pSp, pSp];
+          var leftC = S[0] + pSp + 8, rightC = W - margin;
+          var midC = (leftC + rightC) / 2, widthC = rightC - leftC;
+          var hh3 = Math.min(rowH, 160);
+          var hw3 = hh3 * 481 / 851;
+          HP = [midC - hw3 / 2, upperBottom - hh3, hw3, hh3];
+          var f3 = Math.min(rowH, (widthC - hw3) / 2 + 12, 130);
+          PL = [midC - hw3 / 2 - f3 + 10, upperBottom - f3, f3, f3];
+          FR = [midC + hw3 / 2 - 10, upperBottom - f3, f3, f3];
+        }
+      }
+    }
+
+    app.classList.toggle('sb-day-portrait', !isLand);
+    app.classList.toggle('sb-day-long', isLand && (n > 4 || nT > 8));
+    app.classList.toggle('sb-day-compact', !isLand && ph && !courtStrip);
+    put(clue, C[0], C[1], C[2], C[3]);
+    if (clue) clue.classList.toggle('sb-day-reference', isLand && !smallLand);
+    put(board, L[0], L[1], L[2], L[3]);
+    put(speaker, S[0], S[1], S[2], S[3]);
+    put(player, PL[0], PL[1], PL[2], PL[3]);
+    put(friend, FR[0], FR[1], FR[2], FR[3]);
+    put(hoop, HP[0], HP[1], HP[2], HP[3]);
+    friend.src = A.ROOT + 'assets/picnic/friends/banana/front_512.webp';
+
+    G.bs = bs; G.ts = ts;
+    slots.forEach(function (el, idx) {
+      put(el, boxPos[idx][0], boxPos[idx][1], bs, bs);
+      el.style.fontSize = Math.round(bs * .66) + 'px';
+    });
+    tray.forEach(function (el, idx) {
+      put(el, tilePos[idx][0], tilePos[idx][1], ts, ts);
+      put(socks[idx], tilePos[idx][0], tilePos[idx][1], ts, ts);
+      el.style.fontSize = Math.round(ts * .62) * (el.classList.contains('sb-finish') ? .42 : 1) + 'px';
+      if (el.classList.contains('sb-finish')) el.style.fontSize = Math.max(12, Math.round(Math.round(ts * .62) * .42)) + 'px';
+    });
+
+    // Re-fit the clue for its new board dimensions.
+    var clueText = clue && clue.querySelector('span:not(.sb-ending-chip)');
+    if (clue && clueText) {
+      var hasPic = !!clue.querySelector('img, strong');
+      var font = clamp(Math.round(Math.min(C[2], 430) * (hasPic ? .065 : .075)), 14, 27);
+      clue.style.fontSize = font + 'px';
+      clueText.style.fontSize = '';
+      // Keep a short clue on one line when a small font adjustment is enough.
+      var mainWidth = isLand ? Math.min(C[2] - 70, C[2] * .88) : C[2] * .82;
+      if (isLand && C[2] >= 380 && clueText.textContent.length <= 30) {
+        var measure = document.createRange();
+        measure.selectNodeContents(clueText);
+        var initialFont = font;
+        clueText.style.whiteSpace = 'nowrap';
+        while (font > 18 && measure.getBoundingClientRect().width > mainWidth) clue.style.fontSize = (--font) + 'px';
+        clueText.style.whiteSpace = '';
+        if (font <= 18) { font = initialFont; clue.style.fontSize = font + 'px'; }
+      }
+      var inset = ph ? 10 : 22;
+      function clueFits() {
+        var range = document.createRange(); range.selectNodeContents(clueText);
+        var cr = clue.getBoundingClientRect(), tr2 = range.getBoundingClientRect();
+        return clue.scrollHeight <= clue.clientHeight + 1 &&
+          tr2.left >= cr.left + inset * .5 && tr2.right <= cr.right - inset * .5 &&
+          tr2.top >= cr.top + inset * .5 && tr2.bottom <= cr.bottom - inset * .65;
+      }
+      while (font > 12 && !clueFits()) clue.style.fontSize = (--font) + 'px';
+      clue.fitDayClue = function () {
+        // Refit within the new board after the rounded web font finishes loading.
+        font = parseFloat(clue.dataset.dayFont || clue.style.fontSize);
+        clue.style.fontSize = font + 'px';
+        while (font > 12 && !clueFits()) clue.style.fontSize = (--font) + 'px';
+      };
+      clue.dataset.dayFont = String(font);
+    }
   }
 
   function renderSpell() {
     G.view = 'spell';
-    var W0 = G.W, word = W0.w, n = word.length;
+    var W0 = G.W, word = W0.w, n = G.box.length;
     var B = base({ soft: true, gold: !!W0.bonus, challenge: !!W0.bonus }), cy = B.contentTop;
     G.barMeta = B;
     var cm = isLand ? clamp(Math.round(W * 0.014), 8, 22) : v(8, 26);
     var cx0 = cm, cw = W - 2 * cm, ch = H - cy - cm;
     E('card', 'sb-card', cx0, cy, cw, ch);
 
-    var nT = G.letters.length, cols = 4, tRows = Math.max(2, Math.ceil(nT / cols));
+    G.doneTile = null;
+    const tray = W0.shortLength ? G.letters.concat('Done') : G.letters;
+    var nT = tray.length, cols = 4, tRows = Math.max(2, Math.ceil(nT / cols));
     G.boxEls = []; G.tileEls = [];
 
     if (isLand) {
@@ -309,14 +832,15 @@
         G.boxEls.push(b);
       }
       var ty = rightTop + bs + clamp(Math.round(ch * 0.06), 14, 34);
-      G.letters.forEach(function (l, ti) {
+      tray.forEach(function (l, ti) {
         var rowN = Math.min(cols, nT - Math.floor(ti / cols) * cols);
         var rx0 = rightCx - (rowN * ts + (rowN - 1) * tg) / 2;
         var x = rx0 + (ti % cols) * (ts + tg), y = ty + Math.floor(ti / cols) * (ts + tg);
         E('', 'sb-sock', x, y, ts, ts);
         var t = E('tile', 'sb-tile', x, y, ts, ts, l, null, 'button');
         t.style.fontSize = Math.round(ts * 0.62) + 'px'; t.setAttribute('data-ti', ti); t.setAttribute('aria-label', 'Letter ' + l);
-        bindTile(t, ti); G.tileEls.push(t);
+        if (l === 'Done') bindFinish(t);
+        else { bindTile(t, ti); G.tileEls.push(t); }
       });
     } else {
       // Portrait layout (phones & iPad portrait): picture + chosen player (left) + speaker & Peel (right), 1-row boxes, tile tray
@@ -365,9 +889,14 @@
         fi2.setAttribute('data-pose', 'front');
       } else {
         addPlayer(cx0 + v(0, 22), py + picS2 / 2 - plSize / 2 + 8, plSize, 'idle');
-        var fi3 = I('friend', BAN + 'front_512.webp', 'sb-friend', cx0 + cw - peSize - v(0, 20), py + picS2 / 2 - peSize / 2 + 10, peSize, peSize);
+        // Tablet portrait: stack Peel above the speaker in the right-hand space.
+        var rightStart = cxm + picS2 / 2 + 5, rightEnd = cx0 + cw - v(0, 16);
+        var rightCenter = (rightStart + rightEnd) / 2;
+        var speakerY3 = py + picS2 - spk2 + 4;
+        var friendSize3 = Math.max(40, Math.min(peSize, Math.floor(rightEnd - rightStart), Math.floor(speakerY3 - (py - 6) - 12)));
+        var fi3 = I('friend', BAN + 'front_512.webp', 'sb-friend', rightCenter - friendSize3 / 2, py - 6, friendSize3, friendSize3);
         fi3.setAttribute('data-pose', 'front');
-        var sk3 = E('speaker', 'sb-speak', cxm + picS2 / 2 + v(0, 14), py + picS2 - spk2 + 4, spk2, spk2, SPK, null, 'button');
+        var sk3 = E('speaker', 'sb-speak', rightCenter - spk2 / 2, speakerY3, spk2, spk2, SPK, null, 'button');
         sk3.setAttribute('aria-label', 'Hear the word again'); UI.onTap(sk3, sayWord);
       }
 
@@ -382,21 +911,50 @@
       var ty2 = by + bs2 + gp;
       var maxTy = cy + ch - v(8, 14) - trayH2;
       if (ty2 > maxTy) ty2 = Math.max(by + bs2 + 6, maxTy);
-      G.letters.forEach(function (l, ti) {
+      tray.forEach(function (l, ti) {
         var rowN = Math.min(cols, nT - Math.floor(ti / cols) * cols);
         var rx0 = cxm - (rowN * ts2 + (rowN - 1) * tg2) / 2;
         var x = rx0 + (ti % cols) * (ts2 + tg2), y = ty2 + Math.floor(ti / cols) * (ts2 + tg2);
         E('', 'sb-sock', x, y, ts2, ts2);
         var t = E('tile', 'sb-tile', x, y, ts2, ts2, l, null, 'button');
         t.style.fontSize = Math.round(ts2 * 0.62) + 'px'; t.setAttribute('data-ti', ti); t.setAttribute('aria-label', 'Letter ' + l);
-        bindTile(t, ti); G.tileEls.push(t);
+        if (l === 'Done') bindFinish(t);
+        else { bindTile(t, ti); G.tileEls.push(t); }
       });
     }
+    layoutDayCourt(B);
+    var restoredEnding = W0.hint && !W0.bonus && W0.o ? K.endingHint(W0.o) : null;
+    if (restoredEnding) showEndingChip(restoredEnding.chip);
+    renderStreakPill(B);
     updateSpell();
+  }
+
+  // A long and short sound-alike share the same tray. Either can be submitted
+  // without first checking if the letters typed so far form the requested word.
+  function canFinishShort() {
+    const n = G.W.shortLength;
+    return n && !G.busy && firstEmpty() === n && G.box.slice(n).every(x => x == null);
+  }
+  function finishShort() {
+    if (!canEdit() || !canFinishShort()) return;
+    G.busy = true;
+    G.W.elapsed = G.W.clock?.();
+    updateSpell();
+    wait(360).then(checkWord);
+  }
+  function bindFinish(t) {
+    G.doneTile = t;
+    t.removeAttribute('data-ti');
+    t.setAttribute('data-k', 'finish');
+    t.setAttribute('aria-label', 'Check my word');
+    t.style.fontSize = Math.max(12, Math.round(parseFloat(t.style.fontSize)*0.42))+'px';
+    t.classList.add('sb-finish');
+    UI.onTap(t, finishShort);
   }
 
   function updateSpell() {
     if (G.view !== 'spell' || !G.boxEls) return;
+    if (G.doneTile) G.doneTile.disabled = !canFinishShort();
     var hintL = null, W0 = G.W;
     if (W0.hint && !G.busy) { var si = G.sel >= 0 && G.box[G.sel] == null ? G.sel : G.box.indexOf(null); if (si >= 0) hintL = W0.w[si]; }
     var hinted = false;
@@ -490,7 +1048,7 @@
     G.W.clock=null;
     var sk = app.querySelector('.sb-speak');
     if (sk) { sk.classList.remove('talk'); void sk.offsetWidth; sk.classList.add('talk'); }
-    var parts = [K.wordPart(G.W.w)];
+    var parts = [K.wordPart(G.W.w)].concat(K.cluePart(G.W.o));
     if (G.W.hint && G.view === 'spell') { var si = G.sel >= 0 && G.box[G.sel] == null ? G.sel : firstEmpty(); if (si >= 0) parts.push(K.letterPart(G.W.w[si])); }
     G.log.push({ ev: 'say', w: G.W.w, n: parts.length });
     return say(parts, 'listen');
@@ -503,6 +1061,7 @@
     var topY = bx ? Math.max(G.barMeta.contentTop + 8, bx.offsetTop - h - 10) : H * 0.42;
     bn.style.left = Math.round((W - bn.offsetWidth) / 2) + 'px';
     bn.style.top = Math.round(topY) + 'px';
+    if (app.classList.contains('sb-day-court')) placeDayBanner(bn);
     return bn;
   }
   function shotBridgeBanner(text, gold) {
@@ -514,11 +1073,51 @@
     var bx = G.boxEls && G.boxEls[0];
     var y = bx ? Math.max(G.barMeta.contentTop + 10, bx.offsetTop - bn.offsetHeight - 12) : H * 0.42;
     bn.style.top = Math.round(y) + 'px';
+    if (app.classList.contains('sb-day-court')) placeDayBanner(bn);
     return bn;
+  }
+  /* Feedback sits in the open area above the two boards, or over the upper court scene. */
+  function placeDayBanner(bn) {
+    var clue = app.querySelector('.sb-pic-wrap');
+    if (!clue) return;
+    // Temporary feedback stays inside the clue board, clear of letters, tiles and the speaker.
+    var insetX = Math.max(18, clue.offsetWidth * .09);
+    var insetY = Math.max(18, clue.offsetHeight * .13);
+    bn.style.width = Math.round(clue.offsetWidth - 2 * insetX) + 'px';
+    bn.style.boxSizing = 'border-box';
+    bn.style.padding = '3px 10px';
+    bn.style.whiteSpace = 'normal';
+    bn.style.borderRadius = '18px';
+    bn.style.height = 'auto';
+    bn.style.minHeight = '0';
+    var size = parseFloat(bn.style.fontSize) || 20;
+    size = Math.min(size, isLand && H < 520 ? 18 : 28);
+    bn.style.fontSize = size + 'px';
+    bn.style.lineHeight = '1.15';
+    var available = clue.offsetHeight - 2 * insetY;
+    while (size > 13 && bn.offsetHeight > available) bn.style.fontSize = (--size) + 'px';
+    var minH = Math.min(available, H < 520 ? 38 : 52);
+    bn.style.minHeight = minH + 'px';
+    // For a wrong answer the clue remains visible above the feedback when there is room.
+    var y = clue.offsetTop + clue.offsetHeight - insetY - bn.offsetHeight;
+    // Small clue boards cannot hold both the clue and feedback. Show only the feedback until it is removed.
+    var overlaps = false;
+    var clueRect = clue.getBoundingClientRect();
+    var scale = clue.offsetHeight ? clueRect.height / clue.offsetHeight : 1;
+    var feedbackTop = clueRect.top + (y - clue.offsetTop) * scale;
+    clue.querySelectorAll(':scope > img, :scope > span').forEach(function (el) {
+      if (getComputedStyle(el).display === 'none') return;
+      var a = el.getBoundingClientRect();
+      if (a.width && a.height && a.bottom > feedbackTop - 4 * scale) overlaps = true;
+    });
+    bn.classList.toggle('sb-day-feedback-only', overlaps);
+    if (overlaps) y = clue.offsetTop + (clue.offsetHeight - bn.offsetHeight) / 2;
+    bn.style.left = Math.round(clue.offsetLeft + insetX) + 'px';
+    bn.style.top = Math.round(y) + 'px';
   }
   function burstBoxes() {
     if (!G.boxEls || !G.boxEls.length) return;
-    var first = G.boxEls[0], last = G.boxEls[G.boxEls.length - 1];
+    var first = G.boxEls[0], last = G.boxEls[G.W.w.length - 1];
     var cx = (first.offsetLeft + last.offsetLeft + last.offsetWidth) / 2;
     var cy = first.offsetTop + first.offsetHeight / 2;
     var rw = (last.offsetLeft + last.offsetWidth - first.offsetLeft) * 0.55;
@@ -529,8 +1128,11 @@
   function checkWord() {
     var W0 = G.W, R = G.R, got = G.box.map(function (ti) { return G.letters[ti]; }).join(''), ok = got === W0.w;
     A.PracticeEvidence?.record(P, 'hoops', 'spelling', W0.w, ok, {
-      level: W0.stage || W0.o.stage, retry: W0.hint, help: W0.hint, clock:()=>W0.elapsed??null
+      choice: got, level: W0.stage || W0.o.stage, retry: W0.hint, help: W0.hint, clock:()=>W0.elapsed??null
     });
+    if (W0.shortLength) {
+      G.boxEls.forEach((b,i) => { if (i >= W0.w.length && (ok || i >= got.length)) b.hidden = true; });
+    }
     G.log.push({ ev: 'check', w: W0.w, got: got, ok: ok });
     if (ok) {
       G.boxEls.forEach(function (b, i) { b.classList.remove('next'); setTimeout(function () { b.classList.add('good'); }, FAST ? 0 : i * 65); });
@@ -563,19 +1165,28 @@
     setMood('wink', 'oops', 'wobble');
     var later = !W0.hint && !W0.bonus && R.idx < R.goal - 1, res2 = K.wordDone(P, R, W0, false); A.Store.save();
     refreshTopPills({});
+    const stage=W0.stage || W0.o.stage;
+    const focus=stage===1 && !W0.hint && A.PracticeEvidence?.soundFocus(P,'Spell');
+    const pattern=!W0.hint && K.chunkFocus(P,stage);
+    let cue=K.chunkCue(W0.w,got,stage,pattern) || K.spellingCue(W0.w,got,stage);
+    if(focus && A.PracticeEvidence.contrastIndex(W0.w,got,-1)===focus.index &&
+        W0.w[focus.index]===focus.letter){
+      const letter=focus.letter.toUpperCase();
+      const anchor={a:'cat',e:'bed',i:'pig',o:'hot',u:'sun'}[focus.letter];
+      if(focus.index===1 && anchor!==W0.w)cue=letter+' as in '+anchor;
+      if(focus.index!==1)cue=(focus.index===0?'Start with ':'End with ')+letter;
+    }
     if (later) {
-      // Model only the changed tiles after the attempt has been recorded.
-      const diff=Array.from(got, (letter,i)=>letter===W0.w[i] ? -1 : i).filter(i=>i>=0);
-      const [a,b]=diff;
-      const swapped=diff.length===2 && got[a]===W0.w[b] && got[b]===W0.w[a];
-      const cue=swapped ? 'Switch these two' : diff.length===1 ?
-        'Try '+W0.w[a].toUpperCase()+' here' : 'Look at these letters';
+      const diff=Array.from(W0.w, (letter,i)=>letter===got[i] ? -1 : i).filter(i=>i>=0);
       const note=cardBanner(cue);
+      note.classList.add('sb-note-coach');
       note.setAttribute('role','status');
       return wait(600).then(function(){
         if(G.W!==W0 || G.view!=='spell')return;
+        G.boxEls.forEach((b,i)=>{ if(i>=W0.w.length)b.hidden=true; });
         diff.forEach(function(i){
           const box=G.boxEls[i];
+          if (!box) return;
           box.classList.remove('bad');
           box.classList.add('show');
           box.textContent=W0.w[i];
@@ -586,8 +1197,8 @@
       });
     }
     return wait(650).then(function () {
-      G.boxEls.forEach(function (b, i) { b.classList.remove('bad'); b.classList.add('show'); b.textContent = W0.w[i]; });
-      cardBanner('Good try!'); return say(['bonus_wrong', K.wordPart(W0.w)], 'prompt');
+      G.boxEls.forEach(function (b, i) { b.hidden=i>=W0.w.length; b.classList.remove('bad'); b.classList.add('show'); b.textContent = W0.w[i] || ''; });
+      var cn2 = cardBanner(cue); cn2.classList.add('sb-note-coach'); cn2.setAttribute('role','status'); return say(['bonus_wrong', K.wordPart(W0.w)], 'prompt');
     }).then(function () { return wait(1550); }).then(function () { return W0.bonus ? endRound() : nextWord(); });
   }
 
@@ -612,7 +1223,7 @@
   // S: aim | make | near | miss. o: { pending, popIdx, banner, sub, gold }
   function renderShot(S, o) {
     o = o || {}; G.view = 'shot'; G.shotS = S;
-    var gold = G.gold, sp = G.sp;
+    var gold = G.gold, money = !!(gold || G.moneyball), hot = G.shotStreak >= 2, sp = G.sp;
     var B = base({ gold: gold, noPips: gold, pending: o.pending, popIdx: o.popIdx }), contentTop = B.contentTop, backY = B.backY;
     // Anchor the painted baseline under the hoop instead of cropping it off on wide screens.
     if (isLand) {
@@ -620,7 +1231,7 @@
       court.style.top = Math.round(H * .65 - court.offsetHeight * .623) + 'px';
     }
     G.barMeta = B;
-    var hoopImg = gold ? 'hoop_gold.webp' : 'hoop.webp', HR = gold ? 857 / 482 : 851 / 481;
+    var hoopImg = (gold || money) ? 'hoop_gold.webp' : 'hoop.webp', HR = (gold || money) ? 857 / 482 : 851 / 481;
     var isAim = S === 'aim';
     var L = G.lock, zv = L.v != null ? K.zoneOf(L.v, sp) : null, za = L.a != null ? K.zoneOf(L.a, sp) : null;
     var vActive = isAim && L.v == null, aActive = isAim && L.v != null && L.a == null;
@@ -637,7 +1248,7 @@
       bd = clamp(Math.round(barW * .56), 21, 34);
       hcx = W / 2;
       hBase = Math.round(H * .665);
-      hy = contentTop + (gold ? bnH + 4 : 0);
+      hy = contentTop + (gold ? bnH + 4 : (G.moneyball || G.finalShot ? 34 : 0));
       hh = hBase - hy; hw = hh / HR; hx = hcx - hw / 2;
       D = clamp(Math.round(H * .247), 74, 192);
       ballX = hcx - D / 2; ballY = H - D - Math.round(H * .045);
@@ -658,7 +1269,7 @@
       barW = Math.max(48, v(52, 64)); mk = barW * 1.34; sd = v(34, 44); bd = v(28, 38);
       var gapBar = v(8, 14); hcx = W / 2;
       bnH = v(46, 72);
-      var hTop = contentTop + (gold ? bnH + v(6, 10) : 0);
+      var hTop = contentTop + (gold ? bnH + v(6, 10) : (G.moneyball || G.finalShot ? v(30, 38) : 0));
       hBase = backY + v(8, 10);
       var wl = 2 * (W - hcx - gapBar - barW - (mk - barW) / 2 - bd * 0.45 - v(6, 8));
       hh = Math.min(hBase - hTop, ph ? 9999 : 570 * W / 768, wl * HR);
@@ -684,9 +1295,13 @@
     // Chosen player + Peel with reactions
     var pExpr = { aim: L.v != null && zv === 'green' ? 'happy' : 'idle', make: 'cheer', near: 'wow', miss: 'wink' }[S] || 'idle';
     var pose = { aim: L.v != null && zv === 'green' ? 'happy' : 'front', make: 'cheering', near: 'oops', miss: 'oops' }[S] || 'front';
-    var animCls = S === 'make' ? 'cheer' : S === 'miss' ? 'wobble' : '';
+    var animCls = S === 'make' ? 'cheer' : S === 'miss' ? 'rally' : (S === 'aim' ? 'dribble' : '');
     E('fx', 'sb-shadow', plX + plS * 0.18, plY + plS * 0.86, plS * 0.64, plS * 0.10);
     addPlayer(plX, plY, plS, pExpr, animCls);
+    if (S === 'aim') {
+      var mbS = Math.round(plS * 0.28);
+      I('miniball', ART + (money ? 'ball_gold_plain.webp' : 'ball.webp'), 'sb-mini-ball', plX + plS * 0.78, plY + plS * 0.64, mbS, mbS);
+    }
     if (isLand) {
       E('fx', 'sb-shadow', fxx + fs * 0.2, fyy + fs * 0.86, fs * 0.6, fs * 0.1);
       var fi = I('friend', BAN + pose + '_512.webp', 'sb-friend' + (animCls ? ' ' + animCls : ''), fxx, fyy, fs, fs);
@@ -701,7 +1316,7 @@
     addSweetSpot(vb, true, barW);
     addSweetSpot(ab, false, barW);
 
-    var ballSrc = ART + (gold ? 'ball_gold_plain.webp' : 'ball.webp');
+    var ballSrc = ART + ((gold || money) ? 'ball_gold_plain.webp' : 'ball.webp');
     G.geo = { vx: vx, vy: vy, vh: vh, ax: ax, ay: ay, aw: aw, barW: barW, mk: mk, bd: bd, hcx: hcx, hx: hx, hy: hy, hw: hw, hh: hh, rimY: rimY, rimW: rimW, D: D, ballX: ballX, ballY: ballY, sb: rimW * 0.62 };
     function marker(k2, good, moving) {
       var r = E(k2 + 'ring', 'sb-ring', 0, 0, mk, mk);
@@ -740,7 +1355,7 @@
       var ring = E('tapring', 'sb-tapring', ballX - rp2, ballY - rp2, D + 2 * rp2, D + 2 * rp2);
       ring.style.boxShadow = gold ? '0 0 0 6px rgba(255,255,255,.9),0 0 30px 10px rgba(255,214,80,.8)' : '0 0 0 6px rgba(255,255,255,.85),0 0 24px 6px rgba(255,170,90,.65)';
       E('fx', 'sb-shadow', ballX + D * 0.1, ballY + D * 0.9, D * 0.8, D * 0.14);
-      var tb = E('tapball', 'sb-tapball', ballX, ballY, D, D, '<img src="' + ballSrc + '" alt="" draggable="false">', null, 'button');
+      var tb = E('tapball', 'sb-tapball' + (hot ? ' sb-ball-hot' : ''), ballX, ballY, D, D, '<img src="' + ballSrc + '" alt="" draggable="false">', null, 'button');
       tb.setAttribute('aria-label', L.v == null ? 'Tap to stop Power bar 1' : 'Tap to stop Aim bar 2');
       var stepTxt = L.v == null ? '1 · Power — Tap!' : '2 · Aim — Tap!';
       var tl = E('label', 'sb-banner step', 0, 0, null, lh, stepTxt);
@@ -752,12 +1367,20 @@
         bn3.style.fontSize = (isLand ? clamp(Math.round(bnH * 0.54), 18, 30) : v(30, 44)) + 'px';
         bn3.style.left = Math.round((isLand ? hcx : W / 2) - bn3.offsetWidth / 2) + 'px';
         bn3.style.top = contentTop + 'px';
+      } else if (G.moneyball || G.finalShot) {
+        var bTxt = G.finalShot ? (starlight ? 'GAME POINT!' : 'FINAL SHOT!') : 'MONEYBALL +3';
+        var bCls = G.finalShot && !G.moneyball ? 'final' : 'moneyball';
+        var sb2 = E('shotbadge', 'sb-shot-badge ' + bCls, 0, 0, null, null, STAR_SVG + '<span>' + bTxt + '</span>');
+        sb2.style.fontSize = (isLand ? clamp(Math.round(H * 0.038), 12, 18) : clamp(Math.round(v(14, 18)), 13, 19)) + 'px';
+        sb2.style.left = Math.round(hcx - sb2.offsetWidth / 2) + 'px';
+        sb2.style.top = (contentTop + 2) + 'px';
       }
+      renderStreakPill(B);
       return;
     }
 
     // result moments
-    var sb = rimW * 0.62, gb = gold;
+    var sb = rimW * 0.62, gb = gold || money;
     if (S === 'make') {
       I('ball', gb ? ART + 'ball_gold_plain.webp' : ART + 'ball.webp', 'sb-ball', hcx - sb / 2, rimY + hh * 0.04, sb, sb);
       I('fx', ART + (gb ? 'hoop_gold_front.webp' : 'hoop_front.webp'), 'sb-hoopf', hx, hy, hw, hh);
@@ -814,6 +1437,7 @@
       bn4.style.left = Math.round((isLand ? hcx : W / 2) - bn4.offsetWidth / 2) + 'px';
       bn4.style.top = contentTop + 'px';
     }
+    renderStreakPill(B);
   }
 
   function tick() {
@@ -828,7 +1452,11 @@
       var ghost = { ring: { style: {} }, img: im }; place(ghost, pos); });
   }
   function startShot(gold) {
-    G.gold = !!gold; G.sp = K.shotParams(P, G.gold, G.R); G.lock = {}; G.step = 'v'; G.flying = false;
+    G.gold = !!gold;
+    var sLeft = starlightLeft();
+    G.finalShot = !G.gold && (sLeft === 1 || (G.R && G.R.shots.length === shotCount(G.R) - 1));
+    G.moneyball = G.gold || (G.R && G.R.shots.length === 2) || G.finalShot;
+    G.sp = K.shotParams(P, G.gold, G.R); G.lock = {}; G.step = 'v'; G.flying = false;
     G.start = [Math.random() * 0.5, Math.random() * 0.5]; G.t0 = performance.now(); G.tLock = G.t0;
     G.log.push({ ev: 'shot', gold: G.gold, T: G.sp.T, g: G.sp.g, ramp: G.sp.ramp, level: G.sp.level });
     renderShot('aim', { pending: true });
@@ -890,32 +1518,48 @@
       G.flying = false;
       var idx = R.shots.length;
       if (out === 'make') {
+        G.shotStreak++;
+        if (G.shotStreak > G.bestStreak) G.bestStreak = G.shotStreak;
+        var pts1 = (gold || G.moneyball ? 3 : 2) + (G.shotStreak >= 2 ? 1 : 0);
+        G.arenaScore += pts1;
         finishShot(made);
-        renderShot('make', { popIdx: gold ? null : idx });
-        rippleNet(gold); burstCelebrate(gold);
+        var mkBanner = gold ? 'Golden swish!' : (G.moneyball ? 'Moneyball swish!' : (G.shotStreak >= 3 ? 'On fire swish!' : 'Swish!'));
+        renderShot('make', { popIdx: gold ? null : idx, banner: mkBanner });
+        rippleNet(gold || G.moneyball); wobbleHoop('swish'); burstCelebrate(gold || G.moneyball || G.shotStreak >= 2);
+        scorePop(pts1, G.shotStreak);
+        if (isStarlightDone()) showStarlightFinale();
         sfx('win');
         say([gold ? { text: 'Golden swish!' } : pickOne(['fb_wow', 'fb_hooray', 'fb_great_job'])], 'chatter');
         return wait(1650);
       }
       if (out === 'near') {
         renderShot('near', { pending: true, banner: whyText(G.missWhy) });
-        flashRim(); bounceResultBall(G.missWhy);
+        flashRim(); wobbleHoop('clank'); bounceResultBall(G.missWhy);
         sfx('boing'); say(['fb_so_close'], 'chatter');
         return wait(950).then(function () {
-          finishShot(made);
           if (made) {
+            G.shotStreak++;
+            if (G.shotStreak > G.bestStreak) G.bestStreak = G.shotStreak;
+            var pts2 = (gold || G.moneyball ? 3 : 2) + (G.shotStreak >= 2 ? 1 : 0);
+            G.arenaScore += pts2;
+            finishShot(made);
             renderShot('make', { popIdx: gold ? null : idx, banner: gold ? 'Golden swish!' : 'In it goes!' });
-            rippleNet(gold); burstCelebrate(gold);
+            rippleNet(gold || G.moneyball); wobbleHoop('swish'); burstCelebrate(gold || G.moneyball || G.shotStreak >= 2);
+            scorePop(pts2, G.shotStreak);
+            if (isStarlightDone()) showStarlightFinale();
             sfx('win'); return wait(1450);
           }
+          G.shotStreak = 0;
+          finishShot(false);
           renderShot('near', { popIdx: gold ? null : idx, banner: whyText(G.missWhy), sub: 'Your words still count!' });
-          bounceResultBall(G.missWhy);
+          wobbleHoop('clank'); bounceResultBall(G.missWhy);
           return wait(1350);
         });
       }
+      G.shotStreak = 0;
       finishShot(false);
       renderShot('miss', { popIdx: gold ? null : idx, banner: whyText(G.missWhy), sub: 'Your words still count!' });
-      flashRim(); bounceResultBall(G.missWhy);
+      flashRim(); wobbleHoop('clank'); bounceResultBall(G.missWhy);
       sfx('oops'); say(['fb_oops'], 'chatter'); return wait(1650);
     }).then(function () { G.busy = false; if (gold) return endRound(); return nextWord(); });
   }
@@ -957,7 +1601,13 @@
   }
   function flight(out) {
     var g = G.geo, b = app.querySelector('[data-k=tapball]');
-    app.querySelectorAll('.sb-tapring,[data-k=label]').forEach(function (e) { e.remove(); });
+    app.querySelectorAll('.sb-tapring,[data-k=label],[data-k=miniball]').forEach(function (e) { e.remove(); });
+    var pl = app.querySelector('[data-k=player]');
+    if (pl && !reducedMotion()) {
+      pl.classList.remove('dribble', 'hop', 'cheer', 'nod', 'wobble', 'rally', 'jump');
+      void pl.offsetWidth;
+      pl.classList.add('jump');
+    }
     if (!g || !b || FAST || reducedMotion()) return wait(FAST ? 30 : 40);
     var why = G.missWhy || 'short', tgt = flightTarget(out, why), sb = g.sb;
     // The animation scales about the center. Keep that center on the rim trajectory.
@@ -969,7 +1619,8 @@
     var img = b.querySelector('img') || b;
     b.style.transformOrigin = '50% 50%';
     b.style.zIndex = 12;
-    var dur = 760, t0 = performance.now(), spin = out === 'make' ? 420 : 520;
+    var dur = 760, t0 = performance.now(), lastTrail = 0, spin = out === 'make' ? 420 : 520;
+    var trailCol = G.shotStreak >= 2 ? '#ff962e' : (G.gold || G.moneyball || starlight ? '#ffd859' : '#ffb86b');
     return new Promise(function (resolve) {
       function step(now) {
         var t = Math.min(1, (now - t0) / dur);
@@ -983,6 +1634,13 @@
         b.style.top = y + 'px';
         b.style.transform = 'scale(' + (sc * depth).toFixed(3) + ')';
         img.style.transform = 'rotate(' + (spin * t).toFixed(1) + 'deg)';
+        if (now - lastTrail > 44 && t > 0.06 && t < 0.94) {
+          lastTrail = now;
+          var ds = Math.max(8, Math.round(g.D * sc * 0.24));
+          var dot = E('fx', 'sb-trail-dot', x + (g.D - ds) / 2, y + (g.D - ds) / 2, ds, ds);
+          dot.style.background = 'radial-gradient(circle, #fff8d6, ' + trailCol + ' 65%, transparent)';
+          setTimeout(function () { if (dot.parentNode) dot.remove(); }, 460);
+        }
         if (t < 1) requestAnimationFrame(step);
         else resolve();
       }
@@ -1022,6 +1680,56 @@
     var g = G.geo; if (!g) return;
     var f = E('fx', 'sb-rimflash', g.hcx - g.rimW * 0.55, g.rimY - g.rimW * 0.18, g.rimW * 1.1, g.rimW * 0.42);
     setTimeout(function () { if (f.parentNode) f.remove(); }, 700);
+  }
+  function wobbleHoop(kind) {
+    if (reducedMotion()) return;
+    var hp = app.querySelector('[data-k=hoop]');
+    if (!hp) return;
+    hp.classList.remove('sb-hoop-swish', 'sb-hoop-clank');
+    void hp.offsetWidth;
+    hp.classList.add(kind === 'clank' ? 'sb-hoop-clank' : 'sb-hoop-swish');
+  }
+  function scorePop(pts, streak) {
+    var g = G.geo; if (!g) return;
+    var txt = '+' + pts + (streak >= 3 ? ' ON FIRE!' : streak >= 2 ? ' HOT HAND!' : '');
+    var el = E('scorepop', 'sb-score-pop' + (streak >= 2 ? ' fire' : ''), 0, 0, null, null, txt);
+    el.style.fontSize = (isLand ? clamp(Math.round(H * 0.044), 14, 22) : clamp(Math.round(v(16, 22)), 14, 22)) + 'px';
+    el.style.left = Math.round(clamp(g.hcx - el.offsetWidth / 2, 10, W - el.offsetWidth - 10)) + 'px';
+    el.style.top = Math.round(Math.max(G.barMeta.contentTop + 6, g.rimY - 32)) + 'px';
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 1120);
+  }
+  function showStarlightFinale() {
+    if (app.querySelector('[data-k=sl-finale]')) return;
+    var fin = E('sl-finale', 'sb-sl-finale', 0, 0, W, H,
+      '<img class="sb-sl-finale-cake" src="' + SL_CAKE + '" alt="Giant Cake" draggable="false">' +
+      '<div class="sb-sl-finale-tag">Giant Cake Unlocked!</div>');
+    return fin;
+  }
+  function dismissStarlightIntro() {
+    if (!G.slIntroEl) return;
+    var el = G.slIntroEl; G.slIntroEl = null;
+    if (el.parentNode) el.remove();
+  }
+  function showStarlightIntro() {
+    if (!starlight || G.slIntroShown || FAST || reducedMotion()) return;
+    G.slIntroShown = true;
+    var goal = (window.__starlightRound && window.__starlightRound.goal) || 3;
+    var palHtml = A.Blobs && A.Blobs.forProfile ? A.Blobs.forProfile(P, { expr: 'cheer' }) : '';
+    var ov = E('sl-intro', 'sb-sl-intro', 0, 0, W, H,
+      '<div class="sb-sl-intro-card" role="dialog" aria-label="Starlight Shootout">' +
+        '<div class="sb-sl-intro-row">' +
+          '<div class="sb-sl-intro-pal">' + palHtml + '</div>' +
+          '<img class="sb-sl-intro-ball" src="' + ART + 'ball_gold_plain.webp" alt="" draggable="false">' +
+        '</div>' +
+        '<h2 class="sb-sl-intro-title">Starlight Shootout!</h2>' +
+        '<p class="sb-sl-intro-sub">Sink ' + goal + ' shots under the stars for the Giant Cake!</p>' +
+        '<button type="button" class="sb-sl-go" data-k="sl-go">Let&#39;s Shoot!</button>' +
+      '</div>');
+    G.slIntroEl = ov;
+    ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); dismissStarlightIntro(); });
+    var btn = ov.querySelector('[data-k=sl-go]');
+    if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); dismissStarlightIntro(); });
+    setTimeout(dismissStarlightIntro, 1850);
   }
 
   /* ================= END: the sticker screen ================= */
@@ -1134,7 +1842,12 @@
     G.W = K.nextWord(P, R); return beginSpell();
   }
   function beginSpell() {
-    var W0 = G.W; G.letters = K.tiles(W0.w, null, W0.stage || (W0.o && W0.o.stage) || 1); G.box = W0.w.split('').map(function () { return null; }); G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
+    var W0 = G.W;
+    const pair = !W0.hint && W0.o?.pair;
+    W0.shortLength = pair && pair.length !== W0.w.length ? Math.min(pair.length, W0.w.length) : 0;
+    G.letters = K.tiles(W0.w, null, W0.stage || W0.o?.stage || 1, P);
+    G.box = Array(Math.max(W0.w.length, pair?.length || 0)).fill(null);
+    G.used = G.letters.map(function () { return false; }); G.sel = 0; G.busy = false;
     G.log.push({ ev: 'word', w: W0.w, hint: !!W0.hint, bonus: !!W0.bonus, stage: W0.stage, idx: G.R.idx });
     renderSpell();
     stageIn();
@@ -1144,10 +1857,36 @@
     // Exclude the read-aloud, feedback animation and the entire shot. If
     // typing began during speech or the word was replayed, skip timing.
     const E=A.PracticeEvidence, epoch=E?.interruptCount;
-    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
+    // spelling-levels: a hinted retry of an ending word shows "hop + ing" and says the rule. First tries never show the base word.
+    var ending = W0.hint && !W0.bonus && W0.o ? K.endingHint(W0.o) : null;
+    if (ending) showEndingChip(ending.chip);
+    const playback=say(pre.concat([K.wordPart(W0.w)]).concat(K.cluePart(W0.o)).concat(ending ? [ending.say] : []).concat(W0.hint ? [K.letterPart(W0.w[0])] : []), 'listen');
     if(meadow && E && !W0.hint && !W0.bonus)Promise.resolve(playback).then(()=>{
       if(G.W===W0 && !W0.started && !W0.replayed && epoch===E.interruptCount)W0.clock=E.clock();
     });
+  }
+  function showEndingChip(text) {
+    var old = app.querySelector('.sb-ending-chip'); if (old) old.remove();
+    var chip = document.createElement('div');
+    chip.className = 'sb-ending-chip'; chip.textContent = text;
+    chip.setAttribute('role', 'status');
+    // Sit inside the bottom edge of the word card, so the chip never covers the speaker, boxes or tiles.
+    var card = app.querySelector('.sb-pic-wrap');
+    if (card) {
+      card.appendChild(chip); card.classList.add('sb-has-ending');
+      chip.style.left = '50%'; chip.style.top = ''; chip.style.bottom = 'auto'; chip.style.transform = 'translateX(-50%)';
+      if (app.classList.contains('sb-day-court')) {
+        chip.style.left = '0'; chip.style.right = '0'; chip.style.width = 'max-content';
+        chip.style.margin = '0 auto'; chip.style.transform = 'none';
+        if (isLand && H > 520) {
+          var chipTop = Math.ceil(card.offsetHeight * .13);
+          chip.style.top = chipTop + 'px';
+          var chipPad = chipTop + chip.offsetHeight + 4;
+          if (chipPad > parseFloat(getComputedStyle(card).paddingTop)) card.style.paddingTop = chipPad + 'px';
+        }
+      }
+    }
+    else app.appendChild(chip);
   }
   function endRound() {
     var R = G.R; if (R.done) return; G.view = 'end';
@@ -1172,13 +1911,15 @@
   }
   function start() {
     G.R = K.newRound(P,meadow); G.R.prevHad = !!(P.stickers && P.stickers.hoops_1); G.tst = Date.now(); G.log = G.log || []; G.endInfo = null;
+    G.shotStreak = 0; G.bestStreak = 0; G.arenaScore = 0; G.moneyball = false; G.finalShot = false;
     G.log.push({ ev: 'round' }); nextWord();
+    showStarlightIntro();
   }
   function playAgain() {
     var go = function () { start(); };
     if (A.PlayTime && A.PlayTime.checkpoint) A.PlayTime.checkpoint().then(function (ok) { if (ok !== false) go(); }); else go();
   }
-  function leave(url) { V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
+  function leave(url) { if (A.returnFromSecret) return A.returnFromSecret(); V.stop(); A.Store.save(); if (window.__noNav) { G.left = url; return; } location.href = url; }
   function goHome() { if (meadow) return leave('../munch/index.html?mode=story&from=' + stop + '&to=' + A.Story2.current(P, 0)); leave(A.ROOT + 'index.html?from=game#games'); }
   function render() {
     frame();
@@ -1198,6 +1939,9 @@
   app.addEventListener('pointercancel', shotRelease);
   document.addEventListener('keydown', function (e) {
     if (UI.cardOpen || (A.Parent && A.Parent.isOpen && A.Parent.isOpen())) return;
+    if (G.slIntroEl && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault(); dismissStarlightIntro(); return;
+    }
     if (e.key === 'Escape') return goHome();
     if (G.view === 'shot' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (e.repeat) return; return shotTap(e); }
     if (G.view === 'end' && (e.key === ' ' || e.key === 'Enter')) {
@@ -1211,12 +1955,12 @@
       else if (e.key === 'Backspace') { e.preventDefault(); for (var i = G.box.length - 1; i >= 0; i--) if (G.box[i] != null) { tapBox(i); break; } }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); G.sel = (G.sel - 1 + G.box.length) % G.box.length; updateSpell(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); G.sel = (G.sel + 1) % G.box.length; updateSpell(); }
-      else if (e.key === 'Enter') { e.preventDefault(); sayWord(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (canFinishShort()) finishShort(); else sayWord(); }
     }
   });
   var rT = 0; window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(render, 120); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(render, 120); });
-  window.__hoops = { G: G, K: K, FORCE: FORCE, P: function () { return P; }, render: render, startShot: startShot, endRound: endRound,
+  window.__hoops = { G: G, K: K, FORCE: FORCE, P: function () { return P; }, render: render, startShot: startShot, endRound: endRound, dismissStarlightIntro: dismissStarlightIntro,
     measure: function () { var o = []; app.querySelectorAll('[data-k]').forEach(function (e) { var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return; var r = e.getBoundingClientRect();
       o.push({ k: e.getAttribute('data-k'), tag: e.tagName, t: (e.textContent || '').trim().slice(0, 14), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), cls: e.className && e.className.baseVal != null ? e.className.baseVal : e.className }); }); return o; } };
   G.log = [];

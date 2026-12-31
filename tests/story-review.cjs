@@ -13,6 +13,7 @@ const assert=require('node:assert/strict');
   await tap('#bootPlay');
   await page.fill('#nkName','Trial');
   await tap('text=Bloop');
+  await tap('#nkAge button[aria-label="Age 6"]');
   await tap('#nkGo');
   assert.notEqual(await page.evaluate(()=>Arcade.Store.settings.placement),false);
   await tap('#modeStory');
