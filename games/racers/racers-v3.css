@@ -1,4 +1,4 @@
-/* Temporary local bird's-eye oval preview */
+/* Default Orchard Picnic bird's-eye oval */
 html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track,
 html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track,
 html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track {
@@ -175,7 +175,7 @@ html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #rac
  --v3-button: #fff3b8;
  --v3-shadow: #d8c69c;
  --v3-radius: 18px;
- --v3-panel: url("../../art/racers/v3/racers_A_question_panel.png");
+ --v3-panel: url("../../art/racers/v5/racers_A_question_panel.png");
 }
 
 html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) {
@@ -184,7 +184,7 @@ html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #rac
  --v3-button: #ffe6a5;
  --v3-shadow: #d9c29a;
  --v3-radius: 28px;
- --v3-panel: url("../../art/racers/v3/racers_B_question_panel.png");
+  
 }
 
 html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) {
@@ -193,7 +193,7 @@ html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #rac
  --v3-button: #e0eaff;
  --v3-shadow: #b5c1e3;
  --v3-radius: 14px;
- --v3-panel: url("../../art/racers/v3/racers_C_question_panel.png");
+  
 }
 
 html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-stage.sr-oval,
@@ -599,3 +599,9 @@ html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-fore {
 }
 html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-k-me { top: 30%; }
 html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-k-opp { top: 28%; }
+
+/* Tall phones: show the whole rotate illustration instead of cropping both devices. */
+@media (max-aspect-ratio: 7/10) {
+  #srV5Rotate { background: #fef0cf; }
+  #srV5Rotate img { width: 100%; height: auto; aspect-ratio: 864 / 1152; object-fit: contain; }
+}

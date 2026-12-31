@@ -1104,10 +1104,9 @@
       '<img src="' + fxUrl('speed_streaks') + '" srcset="' + fxUrl('speed_streaks') + ' 1x, ' + fxUrl2x('speed_streaks') + ' 2x" alt="">' +
     '</div>';
   }
-  /* Temporary local oval preview: ?v3=A, ?v3=B or ?v3=C. */
-  var V4 = (params.get('v4') || '').toUpperCase() === 'A';
-  var OV = V4 ? 'A' : (params.get('v3') || '').toUpperCase();
-  if (['A', 'B', 'C'].indexOf(OV) < 0) OV = '';
+  /* The approved Orchard Picnic oval is the default. Old preview query flags are ignored. */
+  var V4 = true;
+  var OV = 'A';
   var ovPrevious = {}, ovRace = null;
   function ovOn() { return !!OV && G && G.track === 'picnic' && G.mode !== 'two' && isLand(); }
   function ovUrl(name) { return (A.ROOT || '') + 'art/racers/' + (V4 ? 'v5' : 'v3') + '/' + name + '.png'; }
@@ -1493,7 +1492,7 @@
   }
 
   function pickChoice(i) {
-    if (busy || !G || G.phase !== 'question') return;
+    if (busy || !G || G.phase !== 'question' || !isLand()) return;
     busy = true;
     var ms = Date.now() - (askedAt || Date.now());
     var missed = K.current(G);
@@ -1630,7 +1629,23 @@
   headerIcons();
   if (A.HowTo) A.HowTo.button('racers', '#srHome');
 
-  window.addEventListener('resize', function () { if (screen === 'intro') layoutIntro(); fitTrack(); fitQuestionCard(); });
+  window.addEventListener('resize', function () {
+    if (screen === 'intro') layoutIntro();
+    /* A race opened upright must switch to the oval as soon as the window turns sideways. */
+    if (screen === 'race' && G && G.mode !== 'two' && G.track === 'picnic') {
+      var showingOval = !!document.querySelector('#srContent .sr-oval');
+      if (showingOval !== !!ovOn()) {
+        var active = document.activeElement;
+        var focusI = active && active.classList.contains('sr-choice') ? active.getAttribute('data-i') : null;
+        renderRace();
+        if (focusI !== null) {
+          var focused = document.querySelector('#srContent .sr-choice[data-i="' + focusI + '"]');
+          if (focused) focused.focus({ preventScroll: true });
+        }
+      }
+    }
+    fitTrack(); fitQuestionCard();
+  });
 
   window.__racers = {
     family: family, stats: stats,

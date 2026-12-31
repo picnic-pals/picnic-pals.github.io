@@ -18,14 +18,10 @@ html body.munch2 #game#game #board > .cell.nudge:not(.own):not(.tried):not(.eate
   border-color: #fff8cf !important;
   box-shadow: 0 0 0 3px #f0b936, 0 0 12px 3px #ffe58acc !important;
 }
+/* The independent scale property keeps the approved size during chomp and dance animations. */
 html body.munch2 #game#game #board .actor.p1:not(.shared) .holder {
-  transform: scale(1.22);
-  transform-origin: 50% 70%;
-  scale: 1;
-}
-html body.munch2:not(.two) #game#game #board .actor.p1:is(.m2-chomp,.m2-dance,.m2-miss):not(.shared) .holder,
-html body.munch2.two #game#game #board .actor.p1:is(.m2-chomp,.m2-dance,.m2-miss):not(.shared) .holder {
   scale: 1.22;
+  transform-origin: 50% 70%;
 }
 
 html body.menu:has(#menu.screen.on),
@@ -45,4 +41,9 @@ html body.menu #menu#menu .keys {
   background: rgba(255,250,240,.82) !important;
   border-radius: 16px !important;
   padding: 4px 12px !important;
+}
+
+/* Keep full-size numbers readable where wider equations cross the colored rim. */
+html body.munch2 #game#game #board > .cell:not(.own):not(.tried):not(.eaten) .st-eq {
+  text-shadow: 0 0 2px #fffaf0, 0 0 3px #fffaf0, 0 1px 0 #fffaf0 !important;
 }
