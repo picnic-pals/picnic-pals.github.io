@@ -688,7 +688,7 @@
     var el = thingEl(SEL); if (el) el.classList.add('sel');
     document.body.classList.toggle('picking', !!SEL);   // while a thing is picked, friends let taps through to the spot under them
     placeSelBar();
-    if (SEL && !quiet) { A.Audio.sfx('pop'); if (el) B.anim(el, 'placed', 450); }
+    if (SEL && !quiet) { A.Audio.sfx('pop'); if (el) { B.anim(el, 'placed', 450); B.anim(el, 'p3-wiggle', 900); } }
   }
   function deselect() { if (SEL) select(null, true); }
   function placeSelBar() {
