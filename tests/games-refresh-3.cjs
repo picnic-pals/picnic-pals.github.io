@@ -458,6 +458,46 @@ function startServer(){
    },{w:844,h:390,touch:true}));
   }
 
+  // KG-95: one-player portrait on iPad and desktop shows the whole question picture (dice, ten-frames, double ten-frames).
+  async function picClip(p){return p.evaluate(()=>{
+   const pics=document.querySelector('.sr-race .sr-qcard .sr-pics');if(!pics)return null;
+   const pr=pics.getBoundingClientRect();let top=1e9,bot=-1e9,left=1e9,right=-1e9,n=0;
+   pics.querySelectorAll('*').forEach(e=>{const r=e.getBoundingClientRect();if(r.width<1||r.height<1)return;n++;top=Math.min(top,r.top);bot=Math.max(bot,r.bottom);left=Math.min(left,r.left);right=Math.max(right,r.right);});
+   const cs=getComputedStyle(pics);
+   const card=pics.closest('.sr-qcard').getBoundingClientRect();
+   const ch=[...document.querySelectorAll('.sr-race .sr-qcard .sr-choice')].map(e=>e.getBoundingClientRect());
+   const sp=document.querySelector('#srCardSpeak');const sr=sp&&sp.getBoundingClientRect();
+   const frames=[...pics.querySelectorAll('.cv-set')].map(s=>(s.querySelector('.cv-dice')?'dice':'frame')+(s.dataset.frames||'')).join('+');
+   return {n,frames,text:(Arcade.Racers.current(__racers.G)||{}).text||'',
+    top:+(pr.top-top).toFixed(1),bot:+(bot-pr.bottom).toFixed(1),left:+(pr.left-left).toFixed(1),right:+(right-pr.right).toFixed(1),
+    scrollClip:pics.scrollHeight>pics.clientHeight+1&&cs.overflowY!=='visible',
+    answersFit:ch.length>0&&ch.every(r=>r.top>=card.top-1&&r.bottom<=card.bottom+1&&r.bottom<=innerHeight+1&&r.height>=44),
+    speakerFit:!!sr&&sr.width>0&&sr.top>=0&&sr.bottom<=innerHeight&&sr.right<=innerWidth};
+  });}
+  for(const [name,w,h,touch] of [['iPad',820,1180,true],['iPad mini',768,1024,true],['iPad Pro',1024,1366,true],['desktop',800,1280,false]])
+  jobs.push(()=>run('Snack Racers portrait 1P pictures fully shown on '+name,async p=>{
+   await startRacers(p);
+   const kinds=new Set();let checked=0;
+   for(let k=0;k<12;k++){
+    const ok=await p.waitForFunction(()=>__racers.G&&__racers.G.phase==='question'&&document.querySelector('.sr-choice'),null,{timeout:15000}).then(()=>true).catch(()=>false);
+    if(!ok)break;
+    await p.waitForTimeout(250);
+    const m=await picClip(p);
+    if(m&&m.n){
+     checked++;kinds.add(m.frames);
+     assert(m.top<=1&&m.bot<=1&&m.left<=1&&m.right<=1,name+' '+m.text+' ('+m.frames+'): picture clipped by its box '+JSON.stringify([m.top,m.bot,m.left,m.right]));
+     assert(!m.scrollClip,name+' '+m.text+': picture box scrolls/crops its content');
+     assert(m.answersFit,name+' '+m.text+': answers fit inside the card and screen');
+     assert(m.speakerFit,name+' '+m.text+': speaker fits on screen');
+    }
+    await p.evaluate(()=>__racers.pickChoice(Arcade.Racers.current(__racers.G).answer));
+    await p.waitForTimeout(3300);
+   }
+   assert(checked>=6,name+' checked several questions: '+checked);
+   assert([...kinds].some(x=>x.includes('dice')),name+' saw a dice picture: '+[...kinds].join(' '));
+   console.log('  '+name+' portrait pictures checked '+checked+' questions: '+[...kinds].join(' '));
+  },{w,h,touch}));
+
   jobs.push(()=>run('Snack Racers two-player fallback',async p=>{
    await p.goto(base+'games/racers/index.html?mode=two');
    await p.locator('[data-p2="guest-medium"]').click();
