@@ -101,3 +101,7 @@
   .toast.p3-levelup::before, .toast.p3-levelup::after { animation: none !important; }
   .overlay .card .art .dance::before, .overlay .card .art .dance::after { opacity: .9; transform: none; }
 }
+
+/* Celebrations: confetti that falls while a card is open sits inside the overlay, behind the card, so it never covers the title, the score line or the button. */
+.overlay > .rain { z-index: 0; }
+.overlay.on > .card, .overlay.on > .panel { position: relative; z-index: 1; }
