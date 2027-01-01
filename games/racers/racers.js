@@ -12,6 +12,32 @@
   var G = null, screen = 'menu', busy = false, askedAt = 0;
   var P2 = null, twoBusy = [false, false], askedAtTwo = [0, 0];
   var garageTab = 'body';
+  /* KG-95: while the turn-sideways screen covers an upright phone, the race is frozen.
+     Gameplay timers (cutaway end, next question, podium) keep their remaining time and finish only after the phone turns back. */
+  var rotHeld = false, rotTimers = [];
+  function later(fn, ms) {
+    var rec = { fn: fn, left: Math.max(0, ms || 0), start: 0, id: 0, done: false, armed: false };
+    rec.arm = function () {
+      if (rec.done || rec.armed) return;
+      rec.armed = true; rec.start = Date.now();
+      var tick2 = function () {
+        rec.done = true; rec.armed = false;
+        var k = rotTimers.indexOf(rec); if (k >= 0) rotTimers.splice(k, 1);
+        fn();
+      };
+      var tick = tick2;
+      /* keep the callback's name so tests that watch named timers still see it */
+      if (fn && fn.name === 'v4EndCut') tick = function v4EndCut() { tick2(); };
+      rec.id = setTimeout(tick, rec.left);
+    };
+    rec.cancel = function () { rec.done = true; if (rec.armed) clearTimeout(rec.id); rec.armed = false; var k = rotTimers.indexOf(rec); if (k >= 0) rotTimers.splice(k, 1); };
+    rec.pause = function () { if (rec.done || !rec.armed) return; clearTimeout(rec.id); rec.armed = false; rec.left = Math.max(0, rec.left - (Date.now() - rec.start)); };
+    rec.resume = function () { rec.arm(); };
+    rotTimers.push(rec);
+    if (!rotHeld) rec.arm();
+    return rec;
+  }
+  function rotBlocked() { return rotHeld || !!(A.Orient && A.Orient.blocked && A.Orient.blocked()); }
   A.on('orient:unblock', function (d) { var ms = d && d.ms || 0; if (!ms) return; if (askedAt) askedAt += ms; askedAtTwo = askedAtTwo.map(function (t) { return t ? t + ms : t; }); });   // orient1202: time on the turn-me screen is not answer time
   var params = new URLSearchParams(location.search || '');
 
@@ -727,6 +753,7 @@
     fitQuestionCard();
   }
   function pickTwoChoice(who, i) {
+    if (rotBlocked()) return;
     who = who === 1 || who === '1' ? 1 : 0;
     if (!G || G.mode !== 'two' || twoBusy[who]) return;
     var side = G.sides[who];
@@ -746,10 +773,10 @@
     if (res.correct) A.Audio.sfx('pop');
     paintTwoSide(who);
     if (res.done) {
-      setTimeout(function () { twoBusy = [false, false]; renderTwoPodium(); }, 550);
+      later(function () { twoBusy = [false, false]; renderTwoPodium(); }, 550);
       return;
     }
-    setTimeout(function () {
+    later(function () {
       if (!G || G.mode !== 'two' || G.phase === 'podium') { twoBusy[who] = false; return; }
       K.nextQuestion(G, who);
       askedAtTwo[who] = Date.now();
@@ -903,9 +930,12 @@
     if (stage === 'portrait') return false;
     return window.innerWidth > window.innerHeight;
   }
-  /* v5: Snack Racers is landscape-only. Upright windows get an art-only rotate screen. */
+  /* KG-95: on phones Snack Racers plays sideways only; an upright phone gets the art-only rotate screen.
+     iPad and desktop play both ways. The shared orient helper decides (phone = shorter screen side under 600 px, touch, not freed by a grown-up). */
+  function racersPhone() { var s = window.screen || {}; return Math.min(s.width || 9999, s.height || 9999) < 600; }
+  if (A.Orient && A.Orient.want) A.Orient.want(racersPhone() ? 'sideways' : 'any');
   function v5SyncRotate() {
-    var up = !isLand();
+    var up = !isLand() && racersPhone() && !!(A.Orient && A.Orient.blocked && A.Orient.blocked());
     var el = document.getElementById('srV5Rotate');
     document.documentElement.setAttribute('data-racers-rotate', up ? '1' : '');
     if (!up) { if (el) el.remove(); return; }
@@ -921,8 +951,29 @@
     el.appendChild(img);
     document.documentElement.appendChild(el);
   }
-  window.addEventListener('resize', v5SyncRotate);
-  window.addEventListener('orientationchange', v5SyncRotate);
+  function rotJudgeNow() { try { if (A.Orient && A.Orient.refresh) A.Orient.refresh(); } catch (e) {} v5SyncRotate(); }
+  window.addEventListener('resize', rotJudgeNow);
+  window.addEventListener('orientationchange', rotJudgeNow);
+  A.on('orient:block', function () {
+    rotHeld = true;
+    rotTimers.slice().forEach(function (t) { t.pause(); });
+    v5SyncRotate();
+  });
+  A.on('orient:unblock', function () {
+    rotHeld = false;
+    rotTimers.slice().forEach(function (t) { t.resume(); });
+    v5SyncRotate();
+  });
+  /* Touch, click and keys that reach the game while the turn screen is up are ignored (keys are also stopped by orient.js). */
+  ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'keydown', 'keyup'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!rotBlocked()) return;
+      var t = e.target;
+      if (t && t.closest && t.closest('#orientTurn')) return;
+      e.stopImmediatePropagation();
+      if (e.cancelable) e.preventDefault();
+    }, true);
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', v5SyncRotate);
   else v5SyncRotate();
 
@@ -1003,7 +1054,7 @@
     var finished = false;
     function end() { if (finished) return; finished = true; go(); }
     host.addEventListener('transitionend', end);
-    setTimeout(end, 600);
+    later(end, 600);
   }
   function renderIntro(onGo) {
     screen = 'intro';
@@ -1230,9 +1281,9 @@
     /* ovPrevious still holds the positions drawn before this answer. */
     if (ovPrevious.me != null) v4Hold.me = ovPrevious.me;
     if (ovPrevious.opp != null) v4Hold.opp = ovPrevious.opp;
-    clearTimeout(v4CutTimer);
+    if (v4CutTimer) v4CutTimer.cancel();
     var ms = v4Cut.reduced ? 1200 : V4_CUT_MS;
-    v4CutTimer = setTimeout(v4EndCut, ms);
+    v4CutTimer = later(v4EndCut, ms);
     return ms;
   }
   function v4EndCut() {
@@ -1258,10 +1309,13 @@
       if (reduced || from == null || from === to || to < from) return;
       var start = null;
       ovSet(el, lane, from);
+      var heldFrom = null, heldMs = 0;
       function frame(now) {
         if (!el.isConnected) return;
+        if (rotBlocked()) { if (heldFrom == null) heldFrom = now; requestAnimationFrame(frame); return; }
+        if (heldFrom != null) { heldMs += now - heldFrom; heldFrom = null; }
         if (start == null) start = now;
-        var t = Math.min(1, (now - start) / 650);
+        var t = Math.min(1, (now - start - heldMs) / 650);
         var e = 1 - Math.pow(1 - t, 3);
         ovSet(el, lane, from + (to - from) * e);
         if (t < 1) requestAnimationFrame(frame);
@@ -1492,7 +1546,7 @@
   }
 
   function pickChoice(i) {
-    if (busy || !G || G.phase !== 'question' || !isLand()) return;
+    if (busy || !G || G.phase !== 'question' || rotBlocked()) return;   // KG-95: iPad and desktop portrait play too; only the phone turn screen blocks
     busy = true;
     var ms = Date.now() - (askedAt || Date.now());
     var missed = K.current(G);
@@ -1511,7 +1565,7 @@
     if (res.done) {
       var cutDone = v4StartCut(res.correct);
       if (cutDone) renderRace();
-      setTimeout(function () { busy = false; v4Cut = null; v4Hold = null; renderPodium(); }, Math.max(550, cutDone + 250));
+      later(function () { busy = false; v4Cut = null; v4Hold = null; renderPodium(); }, Math.max(550, cutDone + 250));
       return;
     }
     var wait = 700;
@@ -1538,7 +1592,7 @@
     var cutMs = v4StartCut(res.correct);
     if (cutMs) wait = Math.max(wait, cutMs + 900);
     renderRace();
-    setTimeout(function () {
+    later(function () {
       G.missHint = ''; G.missHintHtml = ''; G.missQ = null;
       if (atFinish(G) || G.phase === 'podium') { busy = false; renderPodium(); return; }
       K.nextQuestion(G);
@@ -1632,7 +1686,9 @@
   window.addEventListener('resize', function () {
     if (screen === 'intro') layoutIntro();
     /* A race opened upright must switch to the oval as soon as the window turns sideways. */
-    if (screen === 'race' && G && G.mode !== 'two' && G.track === 'picnic') {
+    /* KG-95: an upright phone is covered by the turn screen; keep the sideways race (and a running cutaway) as it was underneath. */
+    var phoneUpright = racersPhone() && !isLand();
+    if (!phoneUpright && screen === 'race' && G && G.mode !== 'two' && G.track === 'picnic') {
       var showingOval = !!document.querySelector('#srContent .sr-oval');
       if (showingOval !== !!ovOn()) {
         var active = document.activeElement;

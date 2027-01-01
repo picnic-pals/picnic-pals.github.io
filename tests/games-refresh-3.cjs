@@ -282,7 +282,9 @@ function startServer(){
    }
   },{reduced}));
 
-  for(const [name,w,h] of [['phone',390,844],['iPad',820,1180]])jobs.push(()=>run('Snack Racers rotation '+name,async p=>{
+  // KG-95: Snack Racers is sideways-only on phones; iPad and desktop play upright too.
+  jobs.push(()=>run('Snack Racers rotation phone',async p=>{
+   const [w,h]=[390,844];
    await startRacers(p);
    await p.locator('#srV5Rotate').waitFor({state:'visible'});
    await p.waitForFunction(()=>{const i=document.querySelector('#srV5Rotate img');return i&&i.complete&&i.naturalWidth>0;});
@@ -292,6 +294,7 @@ function startServer(){
    assert.deepEqual([overlay.x,overlay.y,overlay.w,overlay.h],[0,0,w,h]);
    assert.equal(overlay.text,'');assert(overlay.src.includes('racers_A_rotate.png'));
    assert(!(await p.locator('#orientTurn').count())||!(await p.locator('#orientTurn').isVisible()));
+   assert.equal(await p.evaluate(()=>Arcade.Orient.blocked()),true,'phone upright is blocked');
    await p.evaluate(()=>__racers.pickChoice(Arcade.Racers.current(__racers.G).answer));
    assert.equal(await p.evaluate(()=>__racers.G.answers.length),0,'upright screen does not record answers');
 
@@ -304,7 +307,156 @@ function startServer(){
    await p.setViewportSize({width:h,height:w});
    await p.waitForSelector('.sr-oval');
    assert.equal(await p.locator('#srV5Rotate').count(),0);
-  },{w,h,touch:true}));
+  },{w:390,h:844,touch:true}));
+
+  for(const [name,w,h,touch] of [['iPad',820,1180,true],['iPad mini',768,1024,true],['iPad Pro',1024,1366,true],['desktop',800,1280,false]])
+  jobs.push(()=>run('Snack Racers upright plays on '+name,async p=>{
+   await startRacers(p);
+   await p.waitForTimeout(400);
+   assert.equal(await p.locator('#srV5Rotate').count(),0,name+' portrait has no rotate screen');
+   assert(!(await p.locator('#orientTurn').count())||!(await p.locator('#orientTurn').isVisible()),name+' portrait has no shared turn screen');
+   assert.equal(await p.evaluate(()=>Arcade.Orient.blocked()),false);
+   await p.locator('.sr-choice').first().waitFor({state:'visible'});
+   const idx=await p.evaluate(()=>Arcade.Racers.current(__racers.G).answer);
+   const c=p.locator('.sr-choice').nth(idx);
+   if(touch)await c.tap();else await c.click();
+   await p.waitForFunction(()=>__racers.G.answers.length===1,null,{timeout:3000});
+   assert.equal(await p.evaluate(()=>__racers.G.answers[0].correct),true,name+' portrait answer counts');
+   await p.setViewportSize({width:h,height:w});
+   await p.waitForTimeout(400);
+   assert.equal(await p.locator('#srV5Rotate').count(),0);
+   assert.equal(await p.evaluate(()=>Arcade.Orient.blocked()),false);
+  },{w,h,touch}));
+
+  // KG-95: turning an upright phone fully pauses the race (1P and 2P, touch and keyboard).
+  async function turnUpright(p,w,h){await p.setViewportSize({width:w,height:h});await p.locator('#srV5Rotate').waitFor({state:'visible'});await p.waitForFunction(()=>Arcade.Orient.blocked());}
+  async function turnSideways(p,w,h){await p.setViewportSize({width:h,height:w});await p.waitForFunction(()=>!Arcade.Orient.blocked());await p.waitForFunction(()=>!document.querySelector('#srV5Rotate'));}
+  async function twoAnswers(p){return p.evaluate(()=>__racers.G.sides.map(s=>s.answers.length));}
+
+  for(const mode of ['1P','2P']){
+   jobs.push(()=>run('Snack Racers pause mid-question '+mode,async p=>{
+    const [w,h]=[390,844];
+    if(mode==='1P'){await p.goto(base+'games/racers/index.html');}
+    else{
+     await p.goto(base+'games/racers/index.html?mode=two');
+     await p.locator('[data-p2="guest-medium"]').click();
+     await p.waitForTimeout(200);
+     if(!(await p.evaluate(()=>__racers.G&&__racers.G.mode==='two'))){const picnic=p.locator('[data-track="picnic"]');if(await picnic.count())await picnic.first().click();}
+     await p.waitForFunction(()=>__racers.G&&__racers.G.mode==='two');
+    }
+    await p.setViewportSize({width:h,height:w});
+    await p.waitForFunction(()=>!Arcade.Orient.blocked());
+    const sel=who=>mode==='1P'?'.sr-choice':'.sr-choice[data-who="'+who+'"]';
+    await p.locator(sel(0)).first().waitFor({state:'visible'});
+    await p.waitForTimeout(600);
+    const snap=()=>p.evaluate(()=>{const G=__racers.G;return JSON.stringify(G.mode==='two'?G.sides.map(s=>[s.i,s.phase,s.answers.length,s.dist]):[G.i,G.phase,G.answers.length,G.playerDist,G.oppDist]);});
+    const before=await snap();
+    await turnUpright(p,w,h);
+    await p.waitForTimeout(3500);
+    assert.equal(await snap(),before,'nothing advances while the phone is upright');
+    assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('orient-hold')),true,'animations held');
+    // touch and keyboard on the answers underneath are ignored
+    const players=mode==='1P'?[0]:[0,1];
+    for(const who of players){
+     const idx=await p.evaluate(who=>Arcade.Racers.current(__racers.G,who).answer,who);
+     const c=p.locator(sel(who)).nth(idx);
+     await c.dispatchEvent('pointerdown',{pointerType:'touch'});
+     await c.dispatchEvent('click');
+     await c.evaluate(e=>e.focus());
+     await p.keyboard.press('Enter');
+     await p.keyboard.press('Space');
+     await p.evaluate(({s,i})=>{const el=document.querySelectorAll(s)[i];el&&el.click();},{s:sel(who),i:idx});
+    }
+    if(mode==='1P')await p.evaluate(()=>{const q=Arcade.Racers.current(__racers.G);__racers.pickChoice(q.answer);});
+    else for(const who of [0,1])await p.evaluate(who=>__racers.pickTwoChoice(who,Arcade.Racers.current(__racers.G,who).answer),who);
+    await p.waitForTimeout(300);
+    assert.equal(await snap(),before,'touch and keyboard answers are ignored while upright');
+    await turnSideways(p,w,h);
+    await p.waitForTimeout(300);
+    assert.equal(await snap(),before,'resume keeps the same question');
+    // answer after resume: counts once, and the time spent upright is not answer time
+    for(const who of players){
+     const idx=await p.evaluate(who=>Arcade.Racers.current(__racers.G,who).answer,who);
+     const c=p.locator(sel(who)).nth(idx);
+     // answer once, then touch the same spot again right away (in the page, no waiting): must not count twice
+     await p.evaluate(({s,i,touch})=>{const el=document.querySelectorAll(s)[i];if(touch)el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));else el.click();},{s:sel(who),i:idx,touch:mode==='2P'});
+     await p.evaluate(({s,i})=>{const el=document.querySelectorAll(s)[i];if(el){el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));el.click();}},{s:sel(who),i:idx});
+    }
+    await p.waitForTimeout(250);
+    if(mode==='1P'){
+     const a=await p.evaluate(()=>__racers.G.answers.map(x=>({correct:x.correct,ms:x.ms})));
+     assert.equal(a.length,1,'one answer recorded');assert.equal(a[0].correct,true);
+     assert(a[0].ms<3500,'rotated time not counted as answer time: '+a[0].ms);
+    }else{
+     const a=await p.evaluate(()=>__racers.G.sides.map(s=>s.answers.map(x=>({correct:x.correct,ms:x.ms}))));
+     for(const s of a){assert.equal(s.length,1,'one answer per player');assert.equal(s[0].correct,true);assert(s[0].ms<3500,'rotated time not counted: '+s[0].ms);}
+    }
+   },{w:844,h:390,touch:true}));
+
+   if(mode==='1P')jobs.push(()=>run('Snack Racers pause mid-cutaway 1P',async p=>{
+    const [w,h]=[390,844];
+    await p.goto(base+'games/racers/index.html');
+    await p.setViewportSize({width:h,height:w});
+    await p.waitForFunction(()=>!Arcade.Orient.blocked());
+    await p.waitForFunction(()=>__racers.G.phase==='question'&&document.querySelector('.sr-choice'));
+    const i0=await p.evaluate(()=>__racers.G.i);
+    let idx=await p.evaluate(()=>Arcade.Racers.current(__racers.G).answer);
+    await p.locator('.sr-choice').nth(idx).tap();
+    await p.waitForSelector('.sr-v4-cut');
+    await p.waitForTimeout(500);
+    await turnUpright(p,w,h);
+    const prog=()=>p.evaluate(()=>[...document.querySelectorAll('.sr-ov-kart')].map(e=>e.getAttribute('data-progress')+'@'+getComputedStyle(e).left).join('|'));
+    const anim=()=>p.evaluate(()=>{const c=document.querySelector('.sr-v4-cut');if(!c)return 'missing';const a=c.getAnimations({subtree:true}).filter(x=>x.animationName!=='sr-v4-cut-in');return a.length?a.map(x=>x.playState+':'+Math.round(x.currentTime)).join(','):'none';});
+    const cutAnimBefore=await anim();
+    assert(cutAnimBefore!=='missing'&&cutAnimBefore.split(',').every(x=>x.startsWith('paused')),'cutaway animation paused: '+cutAnimBefore);
+    const cutBefore=await prog();
+    await p.waitForTimeout(4000);
+    assert.equal(await p.locator('.sr-v4-cut').count(),1,'cutaway still showing after 4 s upright');
+    assert.equal(await p.evaluate(()=>__racers.G.i),i0+1);
+    assert.equal(await p.evaluate(()=>__racers.G.answers.length),1);
+    assert.equal(await prog(),cutBefore,'karts do not move while upright');
+    idx=await p.evaluate(()=>{const q=Arcade.Racers.current(__racers.G);return q?q.answer:0;});
+    await p.evaluate(i=>__racers.pickChoice(i),idx);
+    assert.equal(await p.evaluate(()=>__racers.G.answers.length),1,'no answer during cutaway while upright');
+    await turnSideways(p,w,h);
+    const cutAnimAfter=await anim();
+    const t0=cutAnimBefore.split(',').map(x=>+x.split(':')[1]),t1=cutAnimAfter.split(',').map(x=>+x.split(':')[1]);
+    assert(t1.every((t,i)=>Math.abs(t-t0[i])<400),'cutaway resumes where it stopped: '+cutAnimBefore+' -> '+cutAnimAfter);
+    await p.waitForSelector('.sr-v4-cut',{state:'detached',timeout:4000});
+    await p.waitForFunction(i=>__racers.G.phase==='question'&&__racers.G.i===i,i0+1,{timeout:6000});
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(()=>__racers.G.answers.length),1,'no double credit after resume');
+    idx=await p.evaluate(()=>Arcade.Racers.current(__racers.G).answer);
+    await p.locator('.sr-choice').nth(idx).tap();
+    await p.waitForFunction(()=>__racers.G.answers.length===2);
+   },{w:844,h:390,touch:true}));
+
+   if(mode==='2P')jobs.push(()=>run('Snack Racers pause mid-drive 2P',async p=>{
+    const [w,h]=[390,844];
+    await p.goto(base+'games/racers/index.html?mode=two');
+    await p.locator('[data-p2="guest-medium"]').click();
+    await p.waitForTimeout(200);
+    if(!(await p.evaluate(()=>__racers.G&&__racers.G.mode==='two'))){const picnic=p.locator('[data-track="picnic"]');if(await picnic.count())await picnic.first().click();}
+    await p.waitForFunction(()=>__racers.G&&__racers.G.mode==='two');
+    await p.setViewportSize({width:h,height:w});
+    await p.waitForFunction(()=>!Arcade.Orient.blocked());
+    await p.locator('.sr-choice[data-who="0"]').first().waitFor({state:'visible'});
+    let idx=await p.evaluate(()=>Arcade.Racers.current(__racers.G,0).answer);
+    await p.locator('.sr-choice[data-who="0"]').nth(idx).tap();
+    await p.waitForFunction(()=>__racers.G.sides[0].answers.length===1);
+    await turnUpright(p,w,h);
+    await p.waitForTimeout(3000);
+    const ph=await p.evaluate(()=>__racers.G.sides.map(s=>[s.phase,s.i,s.answers.length]));
+    assert.deepEqual(await twoAnswers(p),[1,0]);
+    assert.equal(ph[0][0],'drive','player 1 stays in the drive phase while upright: '+JSON.stringify(ph));
+    await turnSideways(p,w,h);
+    await p.waitForFunction(()=>__racers.G.sides[0].phase==='question',null,{timeout:3000});
+    assert.deepEqual(await twoAnswers(p),[1,0]);
+    idx=await p.evaluate(()=>Arcade.Racers.current(__racers.G,0).answer);
+    await p.locator('.sr-choice[data-who="0"]').nth(idx).tap();
+    await p.waitForFunction(()=>__racers.G.sides[0].answers.length===2);
+   },{w:844,h:390,touch:true}));
+  }
 
   jobs.push(()=>run('Snack Racers two-player fallback',async p=>{
    await p.goto(base+'games/racers/index.html?mode=two');
