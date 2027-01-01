@@ -1,0 +1,640 @@
+/* Default Orchard Picnic bird's-eye oval */
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track {
+  flex: 0 0 354px !important;
+  height: 354px !important;
+  min-height: 0 !important;
+  border-color: var(--v3-border) !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-race,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-race,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-race {
+  position: relative;
+  gap: 4px !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-status,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-status,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-status {
+  position: absolute;
+  right: 18px;
+  bottom: auto;
+  top: 10px;
+  z-index: 15;
+  pointer-events: none;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard {
+  display: grid !important;
+  grid-template-columns: 350px 48px minmax(0, 1fr) !important;
+  grid-template-rows: 20px minmax(0, 1fr) 76px !important;
+  gap: 2px 8px !important;
+  padding: 12px 18px 15px !important;
+  margin-top: 0 !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  align-content: center !important;
+  position: relative;
+  background: var(--v3-panel) center / 100% 100% no-repeat !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 3px 0 var(--v3-border) !important;
+  color: var(--v3-text) !important;
+  overflow: hidden !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qwho,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qwho,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qwho {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  align-self: center !important;
+  color: var(--v3-text) !important;
+  font-size: 14px !important;
+  line-height: 1.15 !important;
+  background: transparent !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ask,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ask,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ask {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  align-self: center !important;
+  color: var(--v3-text) !important;
+  font-size: 32px;
+  line-height: 1.05 !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard #srCardSpeak,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard #srCardSpeak,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard #srCardSpeak {
+  grid-column: 2 !important;
+  grid-row: 1 / 3 !important;
+  align-self: center !important;
+  justify-self: center !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  width: 46px !important;
+  height: 46px !important;
+  padding: 0 !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics {
+  grid-column: 3 !important;
+  grid-row: 1 / 4 !important;
+  align-self: center !important;
+  justify-self: center !important;
+  width: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  gap: 4px !important;
+  flex-wrap: nowrap !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics.sr-fact .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics.sr-fact .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics.sr-fact .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics.sr-fact .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics.sr-fact .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics.sr-fact .cv-frame {
+  --cv-d: 30px;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-dice,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-dice,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics .cv-dice {
+  background: #fff !important;
+  border: 3px solid var(--v3-border) !important;
+  border-radius: 12px !important;
+  padding: 7px !important;
+  gap: calc(var(--cv-d) * 0.25) !important;
+  box-shadow: 0 3px 0 var(--v3-shadow) !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-choices,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-choices,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-choices {
+  grid-column: 1 / 3 !important;
+  grid-row: 3 !important;
+  margin: 3px 0 0 !important;
+  gap: 12px !important;
+  justify-content: center !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-choice,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-choice,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-choice {
+  flex: 1 1 0 !important;
+  width: 120px !important;
+  height: 74px !important;
+  min-width: 100px !important;
+  min-height: 74px !important;
+  font-size: 40px !important;
+  line-height: 1 !important;
+  padding: 2px 4px !important;
+  box-sizing: border-box !important;
+  background: var(--v3-button) !important;
+  border: 3px solid var(--v3-border) !important;
+  border-radius: var(--v3-radius) !important;
+  color: var(--v3-text) !important;
+  box-shadow: 0 4px 0 var(--v3-border) !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard .sr-hint,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard .sr-hint,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard .sr-hint {
+  grid-column: 1 / 3 !important;
+  grid-row: 3 !important;
+  margin: 4px 0 !important;
+  font-size: 20px !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) {
+ --v3-border: #77532b;
+ --v3-text: #3d2c16;
+ --v3-button: #fff3b8;
+ --v3-shadow: #d8c69c;
+ --v3-radius: 18px;
+ --v3-panel: url("../../art/racers/v5/racers_A_question_panel.png");
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) {
+ --v3-border: #206f7e;
+ --v3-text: #173e48;
+ --v3-button: #ffe6a5;
+ --v3-shadow: #d9c29a;
+ --v3-radius: 28px;
+  
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) {
+ --v3-border: #3f427d;
+ --v3-text: #292b58;
+ --v3-button: #e0eaff;
+ --v3-shadow: #b5c1e3;
+ --v3-radius: 14px;
+  
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-stage.sr-oval,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-stage.sr-oval,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-stage.sr-oval {
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-layer,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-layer,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-kart,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-kart,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-kart {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 2px rgba(25, 25, 30, .4));
+  will-change: left, top;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-player,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-player,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-player {
+  width: 110px;
+  height: 110px;
+  z-index: 6;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-opponent,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-opponent,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-opponent {
+  width: 96px;
+  height: 96px;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-body,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-body,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-body {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--ov-angle));
+  transform-origin: 50% 50%;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-body img,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-body img,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-body img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-driver-anchor,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-driver-anchor,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-driver-anchor {
+  position: absolute;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  transform: rotate(var(--ov-angle));
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-driver,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-driver,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-driver {
+  position: absolute;
+  left: 50%;
+  top: 55.859%;
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--ov-angle)));
+  filter: drop-shadow(0 1px 1px rgba(30, 20, 10, .5));
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-opponent .sr-ov-driver,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-opponent .sr-ov-driver,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-opponent .sr-ov-driver {
+  top: 55.859%;
+  width: 44px;
+  height: 44px;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle {
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle .pp-icon,
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle .pp-emoji,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle .pp-icon,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle .pp-emoji,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle .pp-icon,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-track .sr-ov-obstacle .pp-emoji {
+  width: 38px;
+  height: 38px;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-boost,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-boost,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-boost {
+  left: 50%;
+  top: auto;
+  bottom: 38%;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-frame {
+  --cv-d: 25px !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-set,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-set {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-framewrap,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-framewrap,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-framewrap {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 5px !important;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-flab,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-flab,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-flab {
+  order: -1;
+  font-size: 15px !important;
+  min-width: 36px;
+  text-align: right;
+}
+
+html.stage-on[data-stage="landscape"][data-racers-v3="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="B"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-frame,
+html.stage-on[data-stage="landscape"][data-racers-v3="C"] body:not(.sr-two) #racers:has(.sr-oval) .sr-pics:has(.cv-set[data-frames="2"]) .cv-frame {
+  padding: 4px !important;
+  border-width: 2px !important;
+  box-shadow: 0 2px 0 var(--v3-shadow) !important;
+}
+
+/* ===== v4: Orchard Picnic quality pass, top-down drivers, side-view cutaway ===== */
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-kart {
+  filter: none;
+}
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-body {
+  filter: drop-shadow(5px 7px 4px rgba(20, 28, 16, .42));
+}
+/* Top-down driver rotates with the kart, so the top of the head faces the direction of travel. */
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-driver.sr-v4-top {
+  left: 50%;
+  top: 47.5%;
+  width: auto;
+  height: 47%;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(1px 2px 1.5px rgba(30, 20, 10, .45));
+}
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] body:not(.sr-two) #racers:has(.sr-oval) .sr-ov-opponent .sr-ov-driver.sr-v4-top {
+  top: 47%;
+  height: 45%;
+  width: auto;
+}
+
+/* Cutaway: full track-area takeover, same rounded frame as the oval. */
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: sr-v4-cut-in .18s ease-out both;
+  container-type: size;
+}
+@keyframes sr-v4-cut-in { from { opacity: 0; } to { opacity: 1; } }
+.sr-v4-cut img { display: block; pointer-events: none; user-select: none; }
+.sr-v4-cut .sr-v4-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: sr-v4-back-pan 2.1s linear both;
+}
+@keyframes sr-v4-back-pan { from { transform: translateX(0) scale(1.04); } to { transform: translateX(-3%) scale(1.04); } }
+.sr-v4-road {
+  position: absolute;
+  left: 0;
+  top: 45.7%;
+  height: 38.8%;
+  display: flex;
+  width: 300%;
+  animation: sr-v4-road-scroll 1.1s linear infinite;
+}
+.sr-v4-road img { height: 100%; width: auto; flex: 0 0 auto; }
+@keyframes sr-v4-road-scroll { from { transform: translateX(0); } to { transform: translateX(-25%); } }
+.sr-v4-fore {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 21.5%;
+  display: flex;
+  animation: sr-v4-fore-scroll .8s linear infinite;
+  z-index: 6;
+}
+.sr-v4-fore img { height: 100%; width: auto; flex: 0 0 auto; }
+@keyframes sr-v4-fore-scroll { from { transform: translateX(0); } to { transform: translateX(-25%); } }
+
+.sr-v4-cut .sr-v4-kart {
+  position: absolute;
+  z-index: 4;
+  will-change: transform, left;
+}
+.sr-v4-cut .sr-v4-kart .sr-kart {
+  --sz: 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.sr-v4-cut .sr-v4-k-me { width: 27%; aspect-ratio: 1; }
+.sr-v4-cut .sr-v4-k-opp { width: 24%; aspect-ratio: 1; }
+
+/* Correct answer: player zooms past the computer, with speed lines and dust. */
+.sr-v4-cut-player .sr-v4-k-me {
+  top: 49%;
+  animation: sr-v4-me-zoom 2.1s cubic-bezier(.25,.2,.35,1) both;
+}
+.sr-v4-cut-player .sr-v4-k-opp {
+  top: 39%;
+  animation: sr-v4-opp-drop 2.1s linear both;
+}
+@keyframes sr-v4-me-zoom {
+  0% { left: -28%; transform: scale(.96); }
+  30% { left: 22%; transform: scale(1); }
+  62% { left: 66%; transform: scale(1.04); }
+  100% { left: 112%; transform: scale(1.06); }
+}
+@keyframes sr-v4-opp-drop {
+  0% { left: 40%; }
+  100% { left: 14%; }
+}
+
+/* Wrong answer: computer pulls ahead, player slips back. */
+.sr-v4-cut-computer .sr-v4-k-opp {
+  top: 39%;
+  animation: sr-v4-opp-pull 2.1s cubic-bezier(.3,.1,.4,1) both;
+}
+.sr-v4-cut-computer .sr-v4-k-me {
+  top: 49%;
+  animation: sr-v4-me-fall 2.1s ease-out both;
+}
+@keyframes sr-v4-opp-pull {
+  0% { left: 34%; }
+  100% { left: 112%; }
+}
+@keyframes sr-v4-me-fall {
+  0% { left: 40%; }
+  100% { left: -4%; }
+}
+
+/* speed lines */
+.sr-v4-speed { position: absolute; inset: 0; z-index: 3; }
+.sr-v4-speed i {
+  position: absolute;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.9));
+  animation: sr-v4-streak .42s linear infinite;
+}
+.sr-v4-speed i:nth-child(1) { top: 50%; width: 18%; animation-delay: 0s; }
+.sr-v4-speed i:nth-child(2) { top: 58%; width: 12%; animation-delay: .12s; }
+.sr-v4-speed i:nth-child(3) { top: 66%; width: 22%; animation-delay: .2s; }
+.sr-v4-speed i:nth-child(4) { top: 73%; width: 14%; animation-delay: .3s; }
+.sr-v4-speed i:nth-child(5) { top: 46%; width: 10%; animation-delay: .08s; }
+.sr-v4-speed i:nth-child(6) { top: 62%; width: 16%; animation-delay: .26s; }
+@keyframes sr-v4-streak {
+  from { left: 105%; opacity: 0; }
+  20% { opacity: .95; }
+  to { left: -25%; opacity: 0; }
+}
+.sr-v4-cut-computer .sr-v4-speed i { opacity: .55; }
+
+/* dust puffs behind the wheels */
+.sr-v4-dust {
+  position: absolute;
+  left: -6%;
+  bottom: 14%;
+  width: 34%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 60%, rgba(226, 206, 160, .85), rgba(226, 206, 160, .35) 55%, rgba(226, 206, 160, 0) 72%);
+  filter: blur(1px);
+  animation: sr-v4-dust .5s ease-out infinite;
+  z-index: -1;
+}
+.sr-v4-dust::after {
+  content: "";
+  position: absolute;
+  left: -45%;
+  top: 20%;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(236, 220, 180, .7), rgba(236, 220, 180, 0) 70%);
+}
+@keyframes sr-v4-dust {
+  0% { transform: scale(.7) translateX(0); opacity: .9; }
+  100% { transform: scale(1.35) translateX(-30%); opacity: 0; }
+}
+.sr-v4-cut.reduced .sr-v4-road,
+.sr-v4-cut.reduced .sr-v4-fore,
+.sr-v4-cut.reduced .sr-v4-back,
+.sr-v4-cut.reduced .sr-v4-speed i,
+.sr-v4-cut.reduced .sr-v4-dust { animation: none; }
+.sr-v4-cut.reduced .sr-v4-speed { display: none; }
+
+/* v4 cutaway layers scroll as repeating backgrounds so the strip always covers the track. */
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-road {
+  left: 0; right: 0; width: auto;
+  top: 44%;
+  height: 40%;
+  display: block;
+  background: url('../../art/racers/v5/cutaway/racers_A_cut_road.png') repeat-x left center / auto 100%;
+  animation: sr-v4-road-bg 1.6s linear infinite;
+}
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-road img { display: none; }
+@keyframes sr-v4-road-bg { from { background-position-x: 0; } to { background-position-x: -276px; } }
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-fore {
+  left: 0; right: 0; width: auto;
+  bottom: 0;
+  height: 20%;
+  display: block;
+  background: url('../../art/racers/v5/cutaway/racers_A_cut_foreground.png') repeat-x left bottom / auto 100%;
+  animation: sr-v4-fore-bg .9s linear infinite;
+}
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-fore img { display: none; }
+@keyframes sr-v4-fore-bg { from { background-position-x: 0; } to { background-position-x: -355px; } }
+/* Reduced motion: hold a still frame that shows who is ahead, with no scrolling or streaks. */
+@media (prefers-reduced-motion: reduce) {
+  html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-k-me,
+  html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-k-opp { animation: none; }
+  html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut-player .sr-v4-k-me { left: 60%; }
+  html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut-player .sr-v4-k-opp { left: 16%; }
+  html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut-computer .sr-v4-k-opp { left: 64%; }
+  html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut-computer .sr-v4-k-me { left: 12%; }
+  html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-back { transform: none; }
+}
+
+/* v5: landscape-only rotate screen, art only. */
+#srV5Rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f6edd4;
+}
+#srV5Rotate img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+html[data-racers-rotate="1"] #orientTurn { display: none !important; }
+
+/* v5: shorter foreground fence so the side-view karts and drivers stay fully visible. */
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-fore {
+  height: 10.5%;
+}
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-k-me { top: 30%; }
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut .sr-v4-k-opp { top: 28%; }
+
+/* Tall phones: show the whole rotate illustration instead of cropping both devices. */
+@media (max-aspect-ratio: 7/10) {
+  #srV5Rotate { background: #fef0cf; }
+  #srV5Rotate img { width: 100%; height: auto; aspect-ratio: 864 / 1152; object-fit: contain; }
+}
+
+/* Reduced motion: no speed lines or dust in the still cutaway. */
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] #racers .sr-track:has(.sr-v4-cut.reduced) .sr-whoosh,
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] #racers .sr-track:has(.sr-v4-cut.reduced) .sr-ov-boost,
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut.reduced .sr-v4-dust {
+  display: none !important;
+}
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut.reduced .sr-v4-road,
+html.stage-on[data-stage="landscape"][data-racers-v4="A"] .sr-v4-cut.reduced .sr-v4-fore {
+  animation: none;
+}
+
+/* fit-audit: the question's read-aloud button is about 46 px on screen. It was 46 stage px, which the
+   stage shrinks to 26-28 px on sideways phones and grows to 65 px on desktop. */
+html.stage-on[data-stage="landscape"][data-racers-v3] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard #srCardSpeak {
+  width: calc(46px / var(--stage-scale, 1)) !important;
+  height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: calc(46px / var(--stage-scale, 1)) !important;
+  min-height: calc(46px / var(--stage-scale, 1)) !important;
+}
+html.stage-on[data-stage="landscape"][data-racers-v3] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard #srCardSpeak .pp-icon,
+html.stage-on[data-stage="landscape"][data-racers-v3] body:not(.sr-two) #racers:has(.sr-oval) .sr-qcard #srCardSpeak svg {
+  width: 62% !important; height: 62% !important;
+}
+
+/* fit-audit kg94g: top-bar read-aloud button about 46 px on screen (was 113x90 on desktop, 52x40 on sideways phones). */
+html.stage-on #racers .sr-header #srSpeak {
+  width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: calc(46px / var(--stage-scale, 1)) !important; min-height: calc(46px / var(--stage-scale, 1)) !important;
+  max-width: calc(46px / var(--stage-scale, 1)); max-height: calc(46px / var(--stage-scale, 1));
+  padding: 0 !important; align-self: center;
+}
+html.stage-on #racers .sr-header #srSpeak .pp-icon, html.stage-on #racers .sr-header #srSpeak .pp-emoji, html.stage-on #racers .sr-header #srSpeak svg { width: 58%; height: 58%; }

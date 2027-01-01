@@ -1,0 +1,66 @@
+/* Chomp Champ — owner-locked Picnic Plates. Story keeps its own scenes. */
+html body.munch2 #game#game #board > .cell:nth-child(odd):not(.here):not(.own):not(.tried):not(.eaten) {
+  background: url("art/plates/munch_A_plate_blue.png") center / 100% 100% no-repeat !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body.munch2 #game#game #board > .cell:nth-child(even):not(.here):not(.own):not(.tried):not(.eaten) {
+  background: url("art/plates/munch_A_plate_pink.png") center / 100% 100% no-repeat !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body.munch2 #game#game #board > .cell.here:not(.own):not(.tried):not(.eaten) {
+  background: url("art/plates/munch_A_plate_yellow_selected.png") center / 100% 100% no-repeat !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body.munch2 #game#game #board > .cell.nudge:not(.own):not(.tried):not(.eaten) {
+  border-color: #fff8cf !important;
+  box-shadow: 0 0 0 3px #f0b936, 0 0 12px 3px #ffe58acc !important;
+}
+html body.munch2 #game#game #board .actor.p1:not(.shared) .holder {
+  transform: scale(1.22);
+  transform-origin: 50% 70%;
+}
+html body.munch2 #game#game #board .actor.p1.m2-chomp:not(.shared) .holder { animation: plates-chomp .55s cubic-bezier(.3,.7,.4,1) both; }
+html body.munch2 #game#game #board .actor.p1.m2-dance:not(.shared) .holder { animation: plates-dance .43s ease-in-out 2 both; }
+html body.munch2 #game#game #board .actor.p1.m2-miss:not(.shared) .holder { animation: plates-soft .6s ease-in-out both; }
+@keyframes plates-chomp { 0% { transform: scale(1.22) scale(1,1); } 22% { transform: scale(1.22) scale(1.22,.76); } 45% { transform: scale(1.22) translateY(-8%) scale(.86,1.16); } 68% { transform: scale(1.22) scale(1.1,.91); } 100% { transform: scale(1.22) scale(1,1); } }
+@keyframes plates-dance { 0%,100% { transform: scale(1.22) translate(0,0) rotate(0); } 25% { transform: scale(1.22) translate(-8%,-12%) rotate(-12deg); } 50% { transform: scale(1.22) translate(0,0) scale(1.08,.92); } 75% { transform: scale(1.22) translate(8%,-12%) rotate(12deg); } }
+@keyframes plates-soft { 0%,100% { transform: scale(1.22) rotate(0); } 30% { transform: scale(1.22) rotate(-6deg); } 65% { transform: scale(1.22) rotate(5deg); } }
+
+html body.menu:has(#menu.screen.on),
+html body.menu:has(#menu.screen.on) .stage-frame {
+  background: url("art/plates/munch_A_menu_sunny_picnic.jpg") center / cover no-repeat !important;
+}
+html body.menu #menu#menu {
+  background: transparent !important;
+}
+html body.menu #menu#menu #menuHi {
+  background: rgba(255,250,240,.9) !important;
+  border-radius: 999px !important;
+  padding: 2px 14px !important;
+  color: #4a3560 !important;
+}
+html body.menu #menu#menu .keys {
+  background: rgba(255,250,240,.82) !important;
+  border-radius: 16px !important;
+  padding: 4px 12px !important;
+}
+
+/* Keep full-size numbers readable where wider equations cross the colored rim. */
+html body.munch2 #game#game #board > .cell:not(.own):not(.tried):not(.eaten) .st-eq {
+  text-shadow: 0 0 2px #fffaf0, 0 0 3px #fffaf0, 0 1px 0 #fffaf0 !important;
+}
+
+/* Shape the hint glow like the plate underneath it. */
+html body.munch2 #game#game #board > .cell.nudge:not(.own):not(.tried):not(.eaten) {
+  border-radius: 50% !important;
+}
+/* Keep the explanation inside the previously tried tile. */
+html body.munch2 #game#game #board > .cell.tried .why {
+  left: 3% !important;
+  right: 3% !important;
+  bottom: 4% !important;
+  border-radius: 0 0 16px 16px !important;
+}
