@@ -70,3 +70,11 @@ body[data-view="vDraw"] .friend-bubble { display: none !important; }
 .garr img { width: 40px; height: 40px; vertical-align: middle; }
 .gempty img { width: 64px; height: 64px; display: block; margin: 0 auto 8px; }
 .cnew img { width: 28px; height: 28px; object-fit: contain; }
+
+/* fit-audit: on the picture picker the friend bubble sat over the bottom cards on phones.
+   Give it its own row under the top bar, and start the cards below that row. */
+body[data-view="vPick"] .friend-bubble { top: 70px; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); align-items: center; }
+body[data-view="vPick"] .friend-bubble .fb-friend { width: 44px; height: 44px; }
+body[data-view="vPick"] .friend-bubble .fb-say { margin-bottom: 0; font-size: 17px; padding: 8px 14px; white-space: nowrap; }
+body[data-view="vPick"] .friend-bubble .fb-say::before { bottom: auto; top: 50%; margin-top: -8px; }
+body[data-view="vPick"] #vPick { padding-top: 62px; }

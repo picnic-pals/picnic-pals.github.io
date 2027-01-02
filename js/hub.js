@@ -191,11 +191,17 @@
     A.$$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
     if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
     var first = (id === 'mode' && A.$('#modeStory')) || (id === 'games' && A.$('#meBtn')) || A.$('#' + id + ' [data-nav], #' + id + ' .kid, #' + id + ' .tile');   // v2p1a: Story first; the game picker keeps its old first focus (not the new Back)
-    setTimeout(function () {
+    function focusScreen() {
       if (!$('#'+id).classList.contains('on') || A.Parent.isOpen() || A.UI.cardOpen) return;
       if (id === 'games' && returnTile()) return;
       if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
-    }, 30);
+    }
+    // Stage.mount reparents the tiles at DOMContentLoaded, dropping earlier focus.
+    if (id === 'games' && document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        requestAnimationFrame(focusScreen);
+      }, { once: true });
+    } else setTimeout(focusScreen, 30);
   }
 
   /* ---------- who's playing: pick a pal, peek, play (player picker B) ---------- */

@@ -562,3 +562,13 @@
   startOrder();
   // instant-start-1209: the lesson cards no longer pop up by themselves; they stay behind the "Show me" button
 })(window.Arcade);
+
+/* KG-94: on phones Bake Shop Clock plays upright only (sideways, the order text and clock numbers were about 9-10 screen px).
+   Tablets (short screen side >= 600 px) and desktop keep both orientations. */
+(function () {
+  var A = window.Arcade;
+  if (A && A.Orient && A.Orient.want) {
+    var phone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    A.Orient.want(phone ? 'upright' : 'any');
+  }
+})();

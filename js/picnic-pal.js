@@ -106,7 +106,7 @@
     var header = d.querySelector(':scope > header');
     // On the Math Picnic lesson menu the strip sits inside the header row, so every lesson button stays in view.
     var onMenu = this.activity === 'math' && d.querySelector('footer.topics');
-    var shortLand = this.activity !== 'grade3' && window.innerHeight <= 620 && (window.innerWidth > window.innerHeight || window.innerHeight <= 500);
+    var shortLand = (this.activity !== 'grade3' || window.innerWidth >= 540) && window.innerHeight <= 620 && (window.innerWidth > window.innerHeight || window.innerHeight <= 500);
     this.bar.classList.toggle('ppInHeader', !!onMenu);
     this.bar.classList.toggle('ppShort', !onMenu && !!shortLand);
     onMenu = onMenu || shortLand;

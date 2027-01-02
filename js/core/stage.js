@@ -14,8 +14,22 @@
   }
   function design(vp) {
     /* A sideways-only game (Garden) sets <html data-stage-lock="landscape">; every other page is unchanged. */
-    if (document.documentElement.getAttribute('data-stage-lock') === 'landscape') return LANDSCAPE;
-    if (vp.w <= vp.h) return PORTRAIT;
+    if (document.documentElement.getAttribute('data-stage-lock') === 'landscape') {
+      /* fit-audit: Grow-a-Pal Garden on an upright tablet gets a tall stage the shape of the screen (same 1024 width),
+         so the garden fills the iPad instead of sitting in a thin band between sky-blue bands. Phones keep the landscape stage. */
+      if (document.documentElement.getAttribute('data-page-title') === 'garden' && vp.w < vp.h && Math.min(vp.w, vp.h) >= 600)
+        return { w: LANDSCAPE.w, h: Math.round(LANDSCAPE.w * vp.h / vp.w) };
+      return LANDSCAPE;
+    }
+    if (vp.w <= vp.h) {
+      /* fit-audit: Snack Slugger on an upright tablet (wider than the 400x720 design) grows the portrait stage sideways
+         to the screen's shape, so the game fills the iPad width instead of sitting in a narrow column between side bands. */
+      if (/^(baseball|fixit)$/.test(document.documentElement.getAttribute('data-page-title') || '') && vp.w / vp.h > PORTRAIT.w / PORTRAIT.h + 0.01) {
+        var tpw = Math.min(600, Math.max(540, Math.round(PORTRAIT.h * vp.w / vp.h))); /* at least 540 so the 2-player partner cards fit in one row */
+        if (tpw > PORTRAIT.w) return { w: tpw, h: PORTRAIT.h, portrait: true };
+      }
+      return PORTRAIT;
+    }
     /* data-stage-wide (baseball): on a phone wider than 16:10 the design stage grows sideways (same 640 height, up to WIDE_MAX wide)
        instead of letterboxing, so scenery can bleed to the screen edges. Pages without the attribute are unchanged. */
     if (document.documentElement.hasAttribute('data-stage-wide') && vp.w / vp.h > LANDSCAPE.w / LANDSCAPE.h)
@@ -38,7 +52,7 @@
     stage.style.top = oy + 'px';
     var root = document.documentElement;
     root.classList.add('stage-on');
-    root.dataset.stage = (d === PORTRAIT) ? 'portrait' : 'landscape';
+    root.dataset.stage = (d === PORTRAIT || d.portrait) ? 'portrait' : 'landscape';
     root.style.setProperty('--stage-w', d.w);
     root.style.setProperty('--stage-h', d.h);
     root.style.setProperty('--stage-scale', String(scale));
@@ -46,7 +60,7 @@
     root.style.setProperty('--stage-oy', oy + 'px');
     // Keep tappable chrome at ~60px on the real screen after the stage scales down (phone landscape).
     // landscape1205: a short landscape phone (Pixel 915x412, 844x390) gets slim chrome, about 40 screen px, so the play field is the hero.
-    var short = (d !== PORTRAIT) && vp.h <= 500;
+    var short = (d !== PORTRAIT && !d.portrait) && vp.h <= 500;
     var want = short ? 40 : 60;
     var tap = (scale > 0 && scale < 1) ? Math.ceil(want / scale) : want;
     if (tap > 100) tap = 100;
@@ -123,7 +137,7 @@
     fit: fit,
     size: function () {
       var vp = viewport(), d = design(vp), scale = Math.min(vp.w / d.w, vp.h / d.h);
-      return { w: d.w, h: d.h, scale: scale, vw: vp.w, vh: vp.h, orient: d === PORTRAIT ? 'portrait' : 'landscape' };
+      return { w: d.w, h: d.h, scale: scale, vw: vp.w, vh: vp.h, orient: (d === PORTRAIT || d.portrait) ? 'portrait' : 'landscape' };
     },
     root: function () { return stage; },
     frame: function () { return frame; }

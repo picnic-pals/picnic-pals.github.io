@@ -206,14 +206,14 @@
     var q = G.q, L = leftRig(G.R.fuel, 'happy', 1), B = rightBox(L, .06);
     el('div', 'mp-panel', { left: px(B.x), top: px(B.y), width: px(B.w), height: px(B.h) });
     var pad = ph ? 10 : 18 * u, Lx = B.x + pad, aw = B.w - pad * 2, gap = Math.max(14, 20 * u);
-    var qh = stacked ? Math.min(B.h * .32, W * .21) : ph ? Math.max(84, H * .22) : H * .24, qy = B.y + pad, th = B.y + B.h - pad - (qy + qh + gap);
+    var qh = stacked ? Math.min(B.h * .32, W * .21, 160) : ph ? Math.max(88, H * .245) : Math.min(H * .24, 180), qy = B.y + pad, th = B.y + B.h - pad - (qy + qh + gap);
     var card = el('div', 'mp-qcard' + (G.hint ? ' gold' : ''), { left: px(Lx), top: px(qy), width: px(aw), height: px(qh), padding: '0 ' + px(qh * .12) }); card.setAttribute('data-k', 'qcard');
-    var sp = Math.max(64, qh * .7), lead;
-    if (G.hint) { var fs = qh * 1.25; lead = el('div', '', { width: px(fs * .85), flex: 'none' }, null, card); img(FR + 'blueberry/thinking_512.webp', 'mp-friend', { left: px(Lx - fs * .08), top: px(qy + qh - fs * .95), width: px(fs) }).setAttribute('data-k', 'bloop'); }
+    var sp = 48, lead;
+    if (G.hint) { var fs = Math.min(92, qh * .85); lead = el('div', '', { width: px(fs * .85), flex: 'none' }, null, card); img(FR + 'blueberry/thinking_512.webp', 'mp-friend', { left: px(Lx - fs * .08), top: px(qy + qh - fs * .95), width: px(fs) }).setAttribute('data-k', 'bloop'); }
     else { lead = el('button', 'mp-spk', { width: px(sp), height: px(sp) }, SPK(Math.round(sp * .55)), card); lead.setAttribute('data-k', 'speak'); lead.setAttribute('aria-label', 'Hear it again'); tapOnly(lead, function () { sfx('tap'); say([{ text: q.say }], 'tap'); }); }
     var qt = el('div', 'q', null, G.hint ? q.hint : q.q, card); qt.setAttribute('data-k', 'qtext');
-    var qbox = { w: aw - (G.hint ? qh * 1.06 : sp) - qh * .3, h: qh - 12 };
-    qt.style.maxHeight = px(qbox.h); fit(qt, Math.min(qh * .34, ph ? aw / 14 : aw / 10.5), 16, qbox);
+    var qbox = { w: aw - (G.hint ? fs * .85 : sp) - qh * .3, h: qh - 12 };
+    qt.style.maxHeight = px(qbox.h); fit(qt, Math.min(qh * .34, ph ? aw / 14 : aw / 10.5, 36), 16, qbox);
     if (G.hint) tapOnly(card, function () { say([{ text: q.hint }], 'tap'); });
     // tiles: PreK/K picture + word; 1st grade and up word-only. Word-only choices sit in one centered row on phones and in a centered grid on iPad and desktop
     // (the word-only answers used to stack as wide rows on iPad and desktop, which looked long next to the short words).

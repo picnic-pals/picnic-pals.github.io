@@ -78,3 +78,20 @@ html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-lemon.ffx-solved:not(.ffx
 html.stage-on[data-stage="landscape"] .ff-card.ffx.ffx-strawberry.ffx-solved:not(.ffx-back) .ffx-expr { bottom:15%; }
 
 html.stage-on[data-stage="landscape"] #foodfight .ff-footer p:not(.ff-hint-box) { padding-top:0; padding-bottom:0; }
+
+/* fit-audit: on landscape the tall cards' corners poked past the oval placemats; draw the mats bigger so the cards sit on them. */
+html.stage-on[data-stage="landscape"] .ff-table:not(.ff-table-starlight) .ff-mat::before { width: 124%; height: 128%; }
+/* fit-audit: read-aloud button about 46 px on screen. */
+html.stage-on #foodfight .ff-header #ffSpeak { width: calc(46px / var(--stage-scale, 1)); height: calc(46px / var(--stage-scale, 1)); min-width: 0; min-height: 0; }
+html.stage-on #foodfight .ff-header #ffSpeak svg { width: 60%; height: 60%; }
+
+/* fit-audit kg94g: on landscape the enlarged placemat art painted over Sunny's name tag; keep the player rows above it. */
+html.stage-on[data-stage="landscape"] .ff-friend-row { z-index: 3; }
+/* fit-audit kg94g: the cards' corner fruit badges reached up into the player avatars; start the cards a little lower. */
+html.stage-on[data-stage="landscape"] .ff-table:not(.ff-table-starlight) .ff-mat { padding-top: 30px; box-sizing: border-box; }
+
+/* Preserve the comparison instruction when the playfield scales down. */
+html[data-short] .ff-table .ff-banner { font-size: max(20px, calc(15px / var(--stage-scale, 1))); }
+html[data-short] .ff-table .ff-progress,
+html[data-short] .ff-table .ff-name { font-size: max(15px, calc(13px / var(--stage-scale, 1))); }
+html[data-short] .ff-table .ff-mini-btn { font-size: max(16px, calc(13px / var(--stage-scale, 1))); }

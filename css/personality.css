@@ -64,3 +64,44 @@
   .blob.food.blob-pretzel, .blob.food.blob-pancake, .blob.food.blob-watermelon, .blob.food.blob-cookie,
   .pal-tap svg.blob.food { animation: none !important; }
 }
+
+
+/* ===== Character polish phase 3: Picnic Spot wiggle and celebrations ===== */
+/* Picnic Spot: a picked thing gives a small happy wiggle (under 1 s). */
+#things .thing.p3-wiggle svg { transform-origin: 50% 100%; animation: p3-wiggle .8s ease-in-out; }
+#things .thing.flip.p3-wiggle svg { animation-name: p3-wiggle-flip; }
+@keyframes p3-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-6deg) translateY(-3%); } 45% { transform: rotate(5deg); } 70% { transform: rotate(-3deg); } }
+@keyframes p3-wiggle-flip { 0%, 100% { transform: scaleX(-1) rotate(0); } 20% { transform: scaleX(-1) rotate(-6deg) translateY(-3%); } 45% { transform: scaleX(-1) rotate(5deg); } 70% { transform: scaleX(-1) rotate(-3deg); } }
+
+/* Celebrations: sparkles beside the dancing friend on end-of-round cards, and a sparkle burst on level-ups. */
+.overlay .card .art .dance { position: relative; }
+.overlay .card .art .dance::before, .overlay .card .art .dance::after {
+  content: ""; position: absolute; pointer-events: none; z-index: 2;
+  background: #ffd23c;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 1px 0 #e0a80066);
+  animation: p3-sparkle 1.2s ease-in-out infinite;
+}
+.overlay .card .art .dance::before { left: -12%; top: 40%; width: 22%; height: 22%; }
+.overlay .card .art .dance::after { right: -12%; top: 56%; width: 17%; height: 17%; background: #ff9fbe; animation-delay: -.6s; }
+@keyframes p3-sparkle { 0%, 100% { transform: scale(.55) rotate(0); opacity: .55; } 50% { transform: scale(1.15) rotate(20deg); opacity: 1; } }
+.overlay.p3-levelup .card .tag { background: #fff1b8; box-shadow: 0 0 0 3px #ffd23c88; }
+.toast.p3-levelup { background: #fff8dc; box-shadow: 0 5px 0 #f0d27a, 0 10px 30px #4a3b6b30; }
+.toast.p3-levelup::before, .toast.p3-levelup::after {
+  content: ""; position: absolute; width: 18px; height: 18px; background: #ffd23c; pointer-events: none;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  animation: p3-sparkle 1s ease-in-out 2;
+}
+.toast.p3-levelup::before { left: -8px; top: -10px; }
+.toast.p3-levelup::after { right: -8px; bottom: -8px; width: 13px; height: 13px; background: #ff9fbe; }
+
+@media (prefers-reduced-motion: reduce) {
+  #things .thing.p3-wiggle svg, #things .thing.flip.p3-wiggle svg,
+  .overlay .card .art .dance::before, .overlay .card .art .dance::after,
+  .toast.p3-levelup::before, .toast.p3-levelup::after { animation: none !important; }
+  .overlay .card .art .dance::before, .overlay .card .art .dance::after { opacity: .9; transform: none; }
+}
+
+/* Celebrations: confetti that falls while a card is open sits inside the overlay, behind the card, so it never covers the title, the score line or the button. */
+.overlay > .rain { z-index: 0; }
+.overlay.on > .card, .overlay.on > .panel { position: relative; z-index: 1; }

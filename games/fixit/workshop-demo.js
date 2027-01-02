@@ -104,8 +104,8 @@
     var b = document.createElement('button');
     b.type = 'button';
     b.id = 'wsEntry';
-    b.textContent = 'Workshop 2.0';
-    b.setAttribute('aria-label', 'Open Fix-It Workshop 2.0');
+    b.textContent = 'More jobs';
+    b.setAttribute('aria-label', 'More jobs in the workshop');
     b.onclick = function () {
       sfx('tap');
       Hooks.recordMechanical('open_workshop', { mode: 'hub' });
@@ -244,7 +244,7 @@
     demo.innerHTML =
       '<div class="ws-top">' +
         '<button type="button" class="ws-back" id="wsClose">Shop</button>' +
-        '<div class="ws-top-title">Treehouse Workshop 2.0</div>' +
+        '<div class="ws-top-title">Workshop</div>' +
         '<button type="button" class="ws-streak-badge' + (glowOn ? ' glow-on' : '') + '" id="wsGlowToggle" aria-pressed="' + glowOn + '">' +
           'Streak ' + prog.streak + (glowOn ? ' | Glow' : '') +
         '</button>' +
@@ -253,7 +253,7 @@
         '<div class="ws-hub-banner">' +
           '<img class="ws-hub-pal" src="' + palImg('happy') + '" alt="Workshop pal">' +
           '<div class="ws-hub-copy">' +
-            '<h2>Pick a Repair Job!</h2>' +
+            '<h2>What will you fix?</h2>' +
             '<p>' + esc(tierObj.label) + ': ' + esc(tierObj.focus) + '</p>' +
           '</div>' +
           '<button type="button" class="ws-decor-gear-btn" id="wsDecorGear" aria-label="Spin workshop gear">' +
@@ -400,7 +400,7 @@
 
     demo.innerHTML =
       '<div class="ws-top">' +
-        '<button type="button" class="ws-back" id="wsBack">Hub</button>' +
+        '<button type="button" class="ws-back" id="wsBack">Jobs</button>' +
         '<div class="ws-top-title">' + esc(modeMeta.name) + '</div>' +
         '<div class="ws-streak-badge">' + esc(subLabel) + '</div>' +
       '</div>' +

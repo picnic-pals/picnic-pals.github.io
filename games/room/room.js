@@ -688,7 +688,7 @@
     var el = thingEl(SEL); if (el) el.classList.add('sel');
     document.body.classList.toggle('picking', !!SEL);   // while a thing is picked, friends let taps through to the spot under them
     placeSelBar();
-    if (SEL && !quiet) { A.Audio.sfx('pop'); if (el) B.anim(el, 'placed', 450); }
+    if (SEL && !quiet) { A.Audio.sfx('pop'); if (el) { B.anim(el, 'placed', 450); B.anim(el, 'p3-wiggle', 900); } }
   }
   function deselect() { if (SEL) select(null, true); }
   function placeSelBar() {
@@ -895,3 +895,12 @@
     cellXY: cellXY, slotXY: slotXY, hit: hit, avail: avail, at: at, atSlot: atSlot, act: act, flip: flip, putAway: putAway, undo: undo, moveCur: moveCur, buy: function (id) { return buy(CAT.byId[id]); },
     tap: function (i) { return tapFriend(FR[i], null); }, showNews: showNews, newInShop: newInShop, shown: shown, popIn: popIn, select: select, friendOk: friendOk, placeFriend: function (f) { placeFriend(f); }, sel: function () { return SEL; }, demo: demo, setGoal: setGoal, snapFor: snapFor, jar: renderJar, pickTarget: pickTarget, tod: TOD, season: SEASON, openBio: openBio, openShop: openShop, openShelf: openShelf, startDecor: startDecor, endDecor: endDecor, panel: function () { return panel && panel.id; } };
 })(window.Arcade);
+
+/* fit-audit: on phones the Picnic Spot plays sideways (upright it is a thin strip). Upright tablets get their own layout. */
+(function () {
+  var A = window.Arcade;
+  if (A && A.Orient && A.Orient.want) {
+    var phone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    A.Orient.want(phone ? 'sideways' : 'any');
+  }
+})();

@@ -81,3 +81,13 @@
   if (/gallery=1/.test(q)) gallery();
   else pages();
 })(window.Arcade);
+
+/* fit-audit: on phones Coloring plays upright (sideways the picture is small and the palette runs off the edge).
+   Tablets (short screen side >= 600 px) and desktop keep both orientations. */
+(function () {
+  var A = window.Arcade;
+  if (A && A.Orient && A.Orient.want) {
+    var phone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    A.Orient.want(phone ? 'upright' : 'any');
+  }
+})();

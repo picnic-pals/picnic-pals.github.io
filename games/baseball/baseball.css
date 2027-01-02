@@ -1512,3 +1512,72 @@ html[data-stage="landscape"] #sign #qPic.word-clue { --clue-size: calc(var(--bar
   object-fit: contain;
   vertical-align: middle;
 }
+
+/* fit-audit: picture answers stay inside their card */
+#cards .bcard.picchoice { grid-template-columns: minmax(0, 1fr) !important; }
+#cards .bcard.picchoice > .cv { min-width: 0 !important; max-width: 100% !important; width: 100% !important; box-sizing: border-box; display: flex !important; flex-direction: row; align-items: center; justify-content: center; gap: 8px; overflow: visible; }
+#cards .bcard.picchoice > .cv.bb-stack { flex-direction: column; gap: 2px; }
+#cards .bcard.picchoice .cv-set { flex: 0 1 auto; min-width: 0; }
+#cards .bcard .bb-ansnum { flex: 0 0 auto; font-weight: 800; font-size: clamp(22px, 4.6vh, 40px); line-height: 1; color: #3b2d55; }
+/* Portrait: picture answers get full-width rows, so the pictures have room to be read. */
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards:has(.bcard.picchoice) { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+html.stage-on[data-stage-wide][data-stage="portrait"] #cards:has(.bcard.picchoice) .bcard { min-height: 92px !important; height: 92px !important; }
+#cards .bcard.picchoice .cv-set { flex: 0 0 auto !important; width: max-content; max-width: none !important; }
+#cards .bcard .cv .st-same { white-space: nowrap; }
+
+/* fit-audit: base-ten block pictures stay inside a card */
+#sign.bb-pv #qPic .pv-pic { flex-wrap: wrap; }
+#sign.bb-pv #qPic.bb-pv-nowrap, #sign.bb-pv #qPic.bb-pv-nowrap .pv-pic { flex-wrap: nowrap !important; }
+#sign.bb-pv #qPic.bb-pv-nowrap .pv-pic { max-width: none; }
+html.stage-on[data-stage="portrait"] #sign.bb-pv { max-height: none; overflow: visible; }
+html.stage-on[data-stage="portrait"] #sign.bb-pv .qpic.on { max-height: none; overflow: visible; align-items: flex-start; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #sign.bb-pv #qPic.on {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: none; height: auto; max-height: none;
+  background: #fffdf6; border: 3px solid #f1dfb2; border-radius: 18px; padding: 6px 12px;
+  box-shadow: 0 4px 0 #e7d7b0, 0 8px 18px #0000001f; z-index: 7; box-sizing: border-box;
+  display: flex; align-items: flex-end; justify-content: center; gap: 6px;
+}
+
+/* fit-audit: tidy place-value groups */
+#sign.bb-pv #qPic .bb-pvgroups { display: flex !important; flex-wrap: nowrap !important; align-items: flex-end; gap: 14px; padding: 2px; max-width: none; }
+#sign.bb-pv #qPic .bb-pvg { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
+#sign.bb-pv #qPic .bb-pvlab { display: inline-block; font: 800 15px/1.1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #3b2d55; background: #fff1c9; border: 2px solid #f1d58a; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+#sign.bb-pv #qPic .bb-pvitems { display: flex; align-items: flex-end; justify-content: center; }
+#sign.bb-pv #qPic .bb-pvitems-h { display: grid; grid-template-columns: repeat(3, 64px); gap: 5px; align-items: end; }
+#sign.bb-pv #qPic .bb-pvg-h[data-n="1"] .bb-pvitems-h, #sign.bb-pv #qPic .bb-pvg-h[data-n="2"] .bb-pvitems-h, #sign.bb-pv #qPic .bb-pvg-h[data-n="4"] .bb-pvitems-h { grid-template-columns: repeat(2, 64px); }
+#sign.bb-pv #qPic .bb-flat { display: block; width: 64px; height: 64px; min-width: 0; background: none; box-shadow: none; }
+#sign.bb-pv #qPic .bb-pvitems-t { gap: 4px; }
+#sign.bb-pv #qPic .bb-rod { display: block; width: 11px; min-width: 0; height: 64px; background: none; box-shadow: none; }
+#sign.bb-pv #qPic .bb-pvitems-o { display: grid; grid-template-columns: repeat(3, 14px); gap: 4px; align-content: end; min-height: 64px; }
+#sign.bb-pv #qPic .bb-one { display: block; width: 14px; min-width: 0; height: 14px; border-radius: 3px; background: #ffb347; box-shadow: inset 0 0 0 1.5px #c97a12; }
+#sign.bb-pv #qPic .bb-pvg-o[data-n="0"] .bb-pvitems-o, #sign.bb-pv #qPic .bb-pvg-t[data-n="0"] .bb-pvitems-t { min-width: 30px; }
+html.stage-on[data-stage-wide][data-stage="landscape"] #sign.bb-pv #qPic.on { left: auto !important; right: 0 !important; transform: none !important; align-items: flex-end; }
+
+/* fit-audit: portrait question card hugs its content; the read-aloud button is a comfortable 46 px, not oversized. */
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt {
+  min-height: 0 !important; display: block;
+  font-size: clamp(24px, 6.2vw, 40px) !important; line-height: 1.15;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qrow { align-items: center; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .speak {
+  width: max(46px, calc(44px / var(--stage-scale, 1))) !important; height: max(46px, calc(44px / var(--stage-scale, 1))) !important;
+  min-width: 0 !important; min-height: 0 !important;
+}
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .speak svg { width: 54%; height: 54%; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt { padding-right: calc(max(46px, calc(44px / var(--stage-scale, 1))) + 12px); }
+
+/* fit-audit: read-aloud button is about 46 px on screen at every size (still an easy tap), not oversized on tablets and desktops. */
+html.stage-on[data-stage-wide][data-stage] .sign .speak {
+  width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: 0 !important; min-height: 0 !important;
+}
+html.stage-on[data-stage-wide][data-stage] .sign .speak svg { width: 54%; height: 54%; }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qtxt { padding-right: calc(46px / var(--stage-scale, 1) + 10px); }
+html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qrow { min-height: calc(46px / var(--stage-scale, 1)); }
+
+/* fit-audit: punctuation glued to the highlighted word before it */
+#qTxt .bb-nowrap { white-space: nowrap; }
+
+html[data-short] #menu .mtile .ms,
+html[data-short] #menu .chipbtn { font-size: max(16px, calc(13px / var(--stage-scale, 1))); }

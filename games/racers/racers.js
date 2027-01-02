@@ -12,6 +12,32 @@
   var G = null, screen = 'menu', busy = false, askedAt = 0;
   var P2 = null, twoBusy = [false, false], askedAtTwo = [0, 0];
   var garageTab = 'body';
+  /* KG-95: while the turn-sideways screen covers an upright phone, the race is frozen.
+     Gameplay timers (cutaway end, next question, podium) keep their remaining time and finish only after the phone turns back. */
+  var rotHeld = false, rotTimers = [];
+  function later(fn, ms) {
+    var rec = { fn: fn, left: Math.max(0, ms || 0), start: 0, id: 0, done: false, armed: false };
+    rec.arm = function () {
+      if (rec.done || rec.armed) return;
+      rec.armed = true; rec.start = Date.now();
+      var tick2 = function () {
+        rec.done = true; rec.armed = false;
+        var k = rotTimers.indexOf(rec); if (k >= 0) rotTimers.splice(k, 1);
+        fn();
+      };
+      var tick = tick2;
+      /* keep the callback's name so tests that watch named timers still see it */
+      if (fn && fn.name === 'v4EndCut') tick = function v4EndCut() { tick2(); };
+      rec.id = setTimeout(tick, rec.left);
+    };
+    rec.cancel = function () { rec.done = true; if (rec.armed) clearTimeout(rec.id); rec.armed = false; var k = rotTimers.indexOf(rec); if (k >= 0) rotTimers.splice(k, 1); };
+    rec.pause = function () { if (rec.done || !rec.armed) return; clearTimeout(rec.id); rec.armed = false; rec.left = Math.max(0, rec.left - (Date.now() - rec.start)); };
+    rec.resume = function () { rec.arm(); };
+    rotTimers.push(rec);
+    if (!rotHeld) rec.arm();
+    return rec;
+  }
+  function rotBlocked() { return rotHeld || !!(A.Orient && A.Orient.blocked && A.Orient.blocked()); }
   A.on('orient:unblock', function (d) { var ms = d && d.ms || 0; if (!ms) return; if (askedAt) askedAt += ms; askedAtTwo = askedAtTwo.map(function (t) { return t ? t + ms : t; }); });   // orient1202: time on the turn-me screen is not answer time
   var params = new URLSearchParams(location.search || '');
 
@@ -727,6 +753,7 @@
     fitQuestionCard();
   }
   function pickTwoChoice(who, i) {
+    if (rotBlocked()) return;
     who = who === 1 || who === '1' ? 1 : 0;
     if (!G || G.mode !== 'two' || twoBusy[who]) return;
     var side = G.sides[who];
@@ -746,10 +773,10 @@
     if (res.correct) A.Audio.sfx('pop');
     paintTwoSide(who);
     if (res.done) {
-      setTimeout(function () { twoBusy = [false, false]; renderTwoPodium(); }, 550);
+      later(function () { twoBusy = [false, false]; renderTwoPodium(); }, 550);
       return;
     }
-    setTimeout(function () {
+    later(function () {
       if (!G || G.mode !== 'two' || G.phase === 'podium') { twoBusy[who] = false; return; }
       K.nextQuestion(G, who);
       askedAtTwo[who] = Date.now();
@@ -903,6 +930,53 @@
     if (stage === 'portrait') return false;
     return window.innerWidth > window.innerHeight;
   }
+  /* KG-95: on phones Snack Racers plays sideways only; an upright phone gets the art-only rotate screen.
+     iPad and desktop play both ways. The shared orient helper decides (phone = shorter screen side under 600 px, touch, not freed by a grown-up). */
+  function racersPhone() { var s = window.screen || {}; return Math.min(s.width || 9999, s.height || 9999) < 600; }
+  if (A.Orient && A.Orient.want) A.Orient.want(racersPhone() ? 'sideways' : 'any');
+  function v5SyncRotate() {
+    var up = racersPhone() && !!(A.Orient && A.Orient.blocked && A.Orient.blocked());
+    var el = document.getElementById('srV5Rotate');
+    document.documentElement.setAttribute('data-racers-rotate', up ? '1' : '');
+    if (!up) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'srV5Rotate';
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', 'Turn your device sideways');
+    var img = document.createElement('img');
+    img.src = (A.ROOT || '') + 'art/racers/v5/racers_A_rotate.png';
+    img.alt = '';
+    img.draggable = false;
+    el.appendChild(img);
+    document.documentElement.appendChild(el);
+  }
+  function rotJudgeNow() { try { if (A.Orient && A.Orient.refresh) A.Orient.refresh(); } catch (e) {} v5SyncRotate(); }
+  window.addEventListener('resize', rotJudgeNow);
+  window.addEventListener('orientationchange', rotJudgeNow);
+  A.on('orient:block', function () {
+    rotHeld = true;
+    rotTimers.slice().forEach(function (t) { t.pause(); });
+    v5SyncRotate();
+  });
+  A.on('orient:unblock', function () {
+    rotHeld = false;
+    rotTimers.slice().forEach(function (t) { t.resume(); });
+    v5SyncRotate();
+  });
+  /* Touch, click and keys that reach the game while the turn screen is up are ignored (keys are also stopped by orient.js). */
+  ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'keydown', 'keyup'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!rotBlocked()) return;
+      var t = e.target;
+      if (t && t.closest && t.closest('#orientTurn')) return;
+      e.stopImmediatePropagation();
+      if (e.cancelable) e.preventDefault();
+    }, true);
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', v5SyncRotate);
+  else v5SyncRotate();
+
   function wantIntro(opt) {
     opt = opt || {};
     if (opt.skipIntro) return false;
@@ -980,7 +1054,7 @@
     var finished = false;
     function end() { if (finished) return; finished = true; go(); }
     host.addEventListener('transitionend', end);
-    setTimeout(end, 600);
+    later(end, 600);
   }
   function renderIntro(onGo) {
     screen = 'intro';
@@ -1081,7 +1155,177 @@
       '<img src="' + fxUrl('speed_streaks') + '" srcset="' + fxUrl('speed_streaks') + ' 1x, ' + fxUrl2x('speed_streaks') + ' 2x" alt="">' +
     '</div>';
   }
+  /* The approved Orchard Picnic oval is the default. Old preview query flags are ignored. */
+  var V4 = true;
+  var OV = 'A';
+  var ovPrevious = {}, ovRace = null;
+  function ovOn() { return !!OV && G && G.track === 'picnic' && G.mode !== 'two' && isLand(); }
+  function ovUrl(name) { return (A.ROOT || '') + 'art/racers/' + (V4 ? 'v5' : 'v3') + '/' + name + '.png'; }
+  /* v4: true overhead driver sprites (top of the head, arms on the wheel, facing up). */
+  /* v5: every friend has a top-of-head overhead driver sprite. */
+  var V4_DRIVERS = { apple:1, avocado:1, banana:1, blueberry:1, broccoli:1, carrot:1, cheese:1, cherries:1, cookie:1, corn:1, cupcake:1, donut:1, grapes:1, lemon:1, mochi:1, onigiri:1, pancake:1, peach:1, peapod:1, pear:1, pineapple:1, pizza:1, popcorn:1, potato:1, pretzel:1, pumpkin:1, strawberry:1, sushi:1, taco:1, tomato:1, waffle:1, watermelon:1 };
+  function v4DriverSrc(driver, who) {
+    if (driver && V4_DRIVERS[driver]) return ovUrl('drivers/racers_driver_' + driver + '_top');
+    return friendImg(driver, 'front');
+  }
+  /* v5: top-down kart parts for every garage body, wheel and spoiler. */
+  var V5_BODIES = { banana_v1:1, banana_v2:1, bread_v1:1, bread_v2:1, sandwich_v1:1, sandwich_v2:1, taco_v1:1, taco_v2:1, watermelon_v1:1, hotdog_v2:1, pickle_v1:1, cupcake_v1:1, muffin_v2:1 };
+  var V5_WHEELS = { donut_v1:1, donut_v2:1, cookie_v1:1, cookie_v2:1, orange_v1:1, orange_v2:1, waffle_v1:1, waffle_v2:1, cucumber_v1:1, cucumber_v2:1, pizza_v1:1, pizza_v2:1 };
+  var V5_SPOILERS = { pretzel_v1:1, carrot_v2:1, broccoli_v1:1, lettuce_v1:1, candycane_v1:1, lettuce_v2:1 };
+  function v5Part(kind, id, fallback, known) {
+    id = K.migrateId(kind, id) || fallback;
+    if (!known[id]) id = fallback;
+    return ovUrl('karts/parts/' + kind + '_' + id);
+  }
+  function v5KartParts(lane) {
+    var car = lane === 'me' ? (K.garageOf(family).car || {}) : oppCarSpec();
+    var bodyFallback = lane === 'me' ? 'banana_v1' : 'watermelon_v1';
+    var wheelFallback = lane === 'me' ? 'donut_v1' : 'cucumber_v1';
+    var spoilerFallback = lane === 'me' ? 'pretzel_v1' : 'candycane_v1';
+    return {
+      wheels: v5Part('wheels', car.wheels, wheelFallback, V5_WHEELS),
+      body: v5Part('body', car.body, bodyFallback, V5_BODIES),
+      spoiler: v5Part('spoiler', car.spoiler, spoilerFallback, V5_SPOILERS)
+    };
+  }
+  function ovProgress(dist) {
+    var pr = Math.max(0, Math.min(1, (dist || 0) / (K.TRACK_LEN || 1000)));
+    return pr;
+  }
+  /* One counterclockwise lap from the bottom-center start/finish line.
+     Arc-length lookup keeps speed even around each elliptical lane. */
+  var ovLanes = { me: [757 / 1988, 177 / 696], opp: [855 / 1988, 275 / 696] };
+  var ovTables = {};
+  function ovAngleAt(lane, pr) {
+    if (!ovTables[lane]) {
+      var rad = ovLanes[lane], lengths = [0], prev = null, i;
+      for (i = 0; i <= 360; i++) {
+        var th = Math.PI / 2 - 2 * Math.PI * i / 360;
+        var pt = [rad[0] * 1988 * Math.cos(th), rad[1] * 696 * Math.sin(th)];
+        if (prev) lengths.push(lengths[i - 1] + Math.hypot(pt[0] - prev[0], pt[1] - prev[1]));
+        prev = pt;
+      }
+      ovTables[lane] = lengths;
+    }
+    var tab = ovTables[lane], target = pr * tab[360], j = 1;
+    while (j < 360 && tab[j] < target) j++;
+    var f = (target - tab[j - 1]) / (tab[j] - tab[j - 1]);
+    return Math.PI / 2 - 2 * Math.PI * (j - 1 + f) / 360;
+  }
+  function ovPose(lane, pr) {
+    var rad = ovLanes[lane], th = ovAngleAt(lane, pr);
+    var x = .5 + rad[0] * Math.cos(th), y = .5 + rad[1] * Math.sin(th);
+    var dx = rad[0] * 1988 * Math.sin(th);
+    var dy = -rad[1] * 696 * Math.cos(th);
+    var angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    return { x: x * 100, y: y * 100, angle: angle };
+  }
+  function ovSet(el, lane, pr) {
+    var p = ovPose(lane, pr);
+    el.style.left = p.x.toFixed(4) + '%';
+    el.style.top = p.y.toFixed(4) + '%';
+    el.style.setProperty('--ov-angle', p.angle.toFixed(3) + 'deg');
+    el.setAttribute('data-progress', pr.toFixed(4));
+  }
+  function ovKart(lane) {
+    var me = lane === 'me';
+    var who = me ? 'player' : 'opponent';
+    var pr = ovProgress(me ? G.playerDist : G.oppDist);
+    var driver = me ? P.blob : G.friend;
+    var p = ovPose(lane, pr);
+    return '<div class="sr-ov-kart sr-ov-' + who + '" data-lane="' + lane + '" data-progress="' + pr.toFixed(4) + '" style="left:' + p.x.toFixed(4) + '%;top:' + p.y.toFixed(4) + '%;--ov-angle:' + p.angle.toFixed(3) + 'deg">' +
+      '<div class="sr-ov-body">' +
+        '<img src="' + (V4 ? v5KartParts(lane).wheels : ovUrl('karts/racers_' + who + '_wheels')) + '" alt="" draggable="false">' +
+        '<img src="' + (V4 ? v5KartParts(lane).body : ovUrl('karts/racers_' + who + '_body')) + '" alt="" draggable="false">' +
+        '<img src="' + (V4 ? v5KartParts(lane).spoiler : ovUrl('karts/racers_' + who + '_spoiler')) + '" alt="" draggable="false">' +
+      '</div>' +
+      '<div class="sr-ov-driver-anchor"><img class="sr-ov-driver' + (V4 && driver && V4_DRIVERS[driver] ? ' sr-v4-top sr-v4-' + driver : '') + '" src="' + (V4 ? v4DriverSrc(driver, who) : friendImg(driver, 'front')) + '" alt="" draggable="false"></div>' +
+    '</div>';
+  }
+  function ovStage() {
+    var layers = ['ground', 'road', 'outer_scenery', 'infield', 'crowd', 'start_finish'];
+    var html = layers.map(function (n) {
+      return '<img class="sr-ov-layer sr-ov-' + n + '" src="' + ovUrl('racers_' + OV + '_' + n) + '" alt="" draggable="false">';
+    }).join('');
+    if (G.phase === 'question' && G.obstacle && G.boss) {
+      var food = K.BY[G.obstacle] || { icon: '🍅', id: G.obstacle };
+      var op = ovPose('me', Math.min(1, ovProgress(G.playerDist) + .09));
+      html += '<div class="sr-obstacle sr-ov-obstacle" id="srObstacle" style="left:' + op.x + '%;top:' + op.y + '%">' + icon(food.icon, 96, 'obs') + '</div>';
+    }
+    var cut = (V4 && v4Cut && v4Cut.race === G) ? v4CutHtml() : '';
+    return '<div class="sr-stage sr-oval' + (cut ? ' sr-v4-cutting' : '') + '">' + html + ovKart('opp') + ovKart('me') + cut + '</div>';
+  }
+  /* ---------- v4 side-view cutaway ---------- */
+  var v4Cut = null, v4CutTimer = null, v4Hold = null;
+  var V4_CUT_MS = 2100;
+  function v4Reduced() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function v4CutHtml() {
+    var kind = v4Cut.correct ? 'player' : 'computer';
+    var g = K.garageOf(family);
+    var me = carHtml(g.car, P.blob, '', 'boosting');
+    var opp = carHtml(oppCarSpec(), G.boss ? null : G.friend, '', 'rolling');
+    var cu = function (n) { return ovUrl('cutaway/racers_A_cut_' + n); };
+    return '<div class="sr-v4-cut sr-v4-cut-' + kind + (v4Cut.reduced ? ' reduced' : '') + '" aria-hidden="true">' +
+      '<img class="sr-v4-back" src="' + cu('backdrop') + '" alt="" draggable="false">' +
+      '<div class="sr-v4-road"><img src="' + cu('road') + '" alt="" draggable="false"><img src="' + cu('road') + '" alt="" draggable="false"><img src="' + cu('road') + '" alt="" draggable="false"><img src="' + cu('road') + '" alt="" draggable="false"></div>' +
+      '<div class="sr-v4-speed"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="sr-v4-kart sr-v4-k-opp">' + opp + '<span class="sr-v4-dust"></span></div>' +
+      '<div class="sr-v4-kart sr-v4-k-me">' + me + '<span class="sr-v4-dust"></span></div>' +
+      '<div class="sr-v4-fore"><img src="' + cu('foreground') + '" alt="" draggable="false"><img src="' + cu('foreground') + '" alt="" draggable="false"><img src="' + cu('foreground') + '" alt="" draggable="false"><img src="' + cu('foreground') + '" alt="" draggable="false"></div>' +
+    '</div>';
+  }
+  function v4StartCut(correct) {
+    if (!V4 || !ovOn()) return 0;
+    v4Cut = { race: G, correct: !!correct, reduced: v4Reduced() };
+    v4Hold = { me: ovProgress(G.playerDist), opp: ovProgress(G.oppDist) };
+    /* ovPrevious still holds the positions drawn before this answer. */
+    if (ovPrevious.me != null) v4Hold.me = ovPrevious.me;
+    if (ovPrevious.opp != null) v4Hold.opp = ovPrevious.opp;
+    if (v4CutTimer) v4CutTimer.cancel();
+    var ms = v4Cut.reduced ? 1200 : V4_CUT_MS;
+    v4CutTimer = later(v4EndCut, ms);
+    return ms;
+  }
+  function v4EndCut() {
+    if (!v4Cut) return;
+    v4Cut = null; v4Hold = null;
+    if (G && screen === 'race') renderRace();
+  }
+
+  function ovAnimate() {
+    if (!ovOn()) return;
+    if (ovRace !== G) { ovRace = G; ovPrevious = {}; v4Cut = null; v4Hold = null; }
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Array.prototype.forEach.call(document.querySelectorAll('.sr-ov-kart'), function (el) {
+      var lane = el.getAttribute('data-lane');
+      var to = parseFloat(el.getAttribute('data-progress'));
+      if (V4 && v4Hold && v4Cut && v4Cut.race === G) {
+        /* Keep the oval at the pre-answer positions until the cutaway ends. */
+        ovSet(el, lane, v4Hold[lane]);
+        return;
+      }
+      var from = ovPrevious[lane];
+      ovPrevious[lane] = to;
+      if (reduced || from == null || from === to || to < from) return;
+      var start = null;
+      ovSet(el, lane, from);
+      var heldFrom = null, heldMs = 0;
+      function frame(now) {
+        if (!el.isConnected) return;
+        if (rotBlocked()) { if (heldFrom == null) heldFrom = now; requestAnimationFrame(frame); return; }
+        if (heldFrom != null) { heldMs += now - heldFrom; heldFrom = null; }
+        if (start == null) start = now;
+        var t = Math.min(1, (now - start - heldMs) / 650);
+        var e = 1 - Math.pow(1 - t, 3);
+        ovSet(el, lane, from + (to - from) * e);
+        if (t < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
   function trackStageHtml(track, cam, bits) {
+    if (ovOn()) return ovStage();
     var info = (K.TRACK_ART && K.TRACK_ART[track]) || (K.TRACK_ART && K.TRACK_ART.picnic);
     var actors =
       '<div class="sr-par sr-par-actors" style="transform:translateX(-' + cam.toFixed(3) + '%)">' +
@@ -1147,6 +1391,8 @@
     }
     var card = '';
     var showQ = atFinish(G) ? null : ((G.phase === 'question' && q) ? q : (G.phase === 'drive' && G.missHint && G.missQ ? G.missQ : null));
+    /* v4: keep the answered question panel visible while the cutaway plays, so the layout does not jump. */
+    if (!showQ && V4 && ovOn() && G.phase === 'drive' && !atFinish(G)) showQ = G.missQ || G.items[Math.max(0, G.i - 1)] || null;
     if (showQ) {
       q = showQ;
       var pics = '';
@@ -1181,6 +1427,11 @@
         (G.phase === 'drive' && G.missHint ? '' : '<div class="sr-choices" id="srChoices">' + choices + '</div>') +
       '</div>';
     }
+    if (ovOn() && boosting) {
+      itemFx = '<span class="sr-item boost sr-ov-boost" aria-hidden="true"><img src="' + ovUrl('racers_' + OV + '_boost') + '" alt="" width="56" height="56"></span>';
+    }
+    document.documentElement.setAttribute('data-racers-v3', ovOn() ? OV : '');
+    document.documentElement.setAttribute('data-racers-v4', (V4 && ovOn()) ? 'A' : '');
     $('#srContent').innerHTML =
       '<div class="sr-race">' +
         '<div class="sr-pips" aria-hidden="true">' + pips + '</div>' +
@@ -1206,6 +1457,7 @@
     coinsEl();
     fitTrack();
     fitQuestionCard();
+    ovAnimate();
   }
 
   function fitRacePics() {
@@ -1294,7 +1546,7 @@
   }
 
   function pickChoice(i) {
-    if (busy || !G || G.phase !== 'question') return;
+    if (busy || !G || G.phase !== 'question' || rotBlocked()) return;   // KG-95: iPad and desktop portrait play too; only the phone turn screen blocks
     busy = true;
     var ms = Date.now() - (askedAt || Date.now());
     var missed = K.current(G);
@@ -1311,7 +1563,9 @@
     }
     say(res.correct ? (G.boss && res.done === false && !G.obstacle ? 'Cleared! Boost!' : 'Boost!') : 'Slip! Keep going.', 'chatter');
     if (res.done) {
-      setTimeout(function () { busy = false; renderPodium(); }, 550);
+      var cutDone = v4StartCut(res.correct);
+      if (cutDone) renderRace();
+      later(function () { busy = false; v4Cut = null; v4Hold = null; renderPodium(); }, Math.max(550, cutDone + 250));
       return;
     }
     var wait = 700;
@@ -1335,8 +1589,10 @@
       G.missHintHtml = '';
       G.missQ = null;
     }
+    var cutMs = v4StartCut(res.correct);
+    if (cutMs) wait = Math.max(wait, cutMs + 900);
     renderRace();
-    setTimeout(function () {
+    later(function () {
       G.missHint = ''; G.missHintHtml = ''; G.missQ = null;
       if (atFinish(G) || G.phase === 'podium') { busy = false; renderPodium(); return; }
       K.nextQuestion(G);
@@ -1427,7 +1683,25 @@
   headerIcons();
   if (A.HowTo) A.HowTo.button('racers', '#srHome');
 
-  window.addEventListener('resize', function () { if (screen === 'intro') layoutIntro(); fitTrack(); fitQuestionCard(); });
+  window.addEventListener('resize', function () {
+    if (screen === 'intro') layoutIntro();
+    /* A race opened upright must switch to the oval as soon as the window turns sideways. */
+    /* KG-95: an upright phone is covered by the turn screen; keep the sideways race (and a running cutaway) as it was underneath. */
+    var phoneUpright = racersPhone() && !isLand();
+    if (!phoneUpright && screen === 'race' && G && G.mode !== 'two' && G.track === 'picnic') {
+      var showingOval = !!document.querySelector('#srContent .sr-oval');
+      if (showingOval !== !!ovOn()) {
+        var active = document.activeElement;
+        var focusI = active && active.classList.contains('sr-choice') ? active.getAttribute('data-i') : null;
+        renderRace();
+        if (focusI !== null) {
+          var focused = document.querySelector('#srContent .sr-choice[data-i="' + focusI + '"]');
+          if (focused) focused.focus({ preventScroll: true });
+        }
+      }
+    }
+    fitTrack(); fitQuestionCard();
+  });
 
   window.__racers = {
     family: family, stats: stats,

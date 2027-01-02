@@ -258,3 +258,18 @@ html.stage-on[data-stage="landscape"] .stage-frame::after {
   }
 }
 html.stage-on .stage-scale { z-index: 1; }
+
+/* fit-audit: "Check with syrup" stays on one line on iPad landscape and desktop. */
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-card > .pc-work > .pc-syrup { width: 250px; left: 317px; white-space: nowrap; }
+html.stage-on[data-stage="landscape"] #pancake #pcCardHost .pc-syrup > span { white-space: nowrap; }
+/* fit-audit: read-aloud button about 46 px on screen (stage pixels shrink or grow with --stage-scale). */
+html.stage-on #pancake .pc-header #pcSpeak { width: calc(46px / var(--stage-scale, 1)); height: calc(46px / var(--stage-scale, 1)); min-width: 0; min-height: 0; font-size: calc(17px / var(--stage-scale, 1)); }
+html.stage-on #pancake .pc-header #pcSpeak { font-size: calc(12px / var(--stage-scale, 1)); padding: 0; letter-spacing: 0; }
+
+/* Allow for platform font metrics without shrinking the picture targets. */
+html.stage-on #pancake #pcCardHost .pc-card .pc-work .pc-bins .pc-bin {
+  border-inline-width: 4px;
+}
+html[data-short] #pcReady .pc-syrup-detail { display: none; }
+html[data-short] #pcReady > span { font-size: calc(15px / var(--stage-scale, 1)); }
+html[data-short] #pcBins .pc-bin > span { font-size: max(16px, calc(12px / var(--stage-scale, 1))); }

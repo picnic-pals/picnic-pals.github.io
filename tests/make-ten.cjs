@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
    const errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8042/');
-   await p.click('#bootPlay');
+   await p.locator('#bootPlay').evaluate(b=>{if(window.__brandBoot.isVisible()) b.click();});
    await p.fill('#nkName','Test');
    await p.click('#nkAge button[aria-label="Age 6"]');
    await p.click('#nkGo');

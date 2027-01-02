@@ -176,3 +176,37 @@ html[data-room-layout="A"] body.decor #room #tray .shopgo:active { transform: tr
 /* "Keep playing to find more!" is a quiet closing line in the scroll; the Stickers footer already has its own count + button */
 html[data-room-layout="A"] #shelf .pcount.more { margin: calc(8 * var(--u)) 0 0; text-align: center; font-size: max(15px, calc(16 * var(--u))); font-weight: 800; color: #6b4423; text-shadow: none; opacity: .85; }
 html[data-room-layout="A"] #shelf .pbody:has(.stgrid) > .pcount.more { display: none; }
+
+/* fit-audit: upright tablet Picnic Spot. The hint bubble sat over the My things and Trophies buttons; park it at the bottom. */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] body:has(#room.screen.on) .friend-bubble { left: 3vw; right: auto; top: auto; bottom: 3vh; max-width: 80vw; }
+  html[data-room-layout="A"] body:has(#room.screen.on) .friend-bubble .fb-friend { width: 8vw; height: 8vw; }
+  html[data-room-layout="A"] body:has(#room.screen.on) .friend-bubble .fb-say { font-size: 2.6vw; }
+}
+
+/* fit-audit: upright tablet Picnic Spot, My things mode. Room across the top, the four tools in a row under it,
+   and the tray as a wide shelf below the tools. */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] body.decor #room #roomWrap { left: 3vw; top: 11vh; width: 94vw; height: 59.6vw; }
+  html[data-room-layout="A"] body.decor #room #homeBtn { left: 2.5vw; top: 2vh; width: 9vw; height: 9vw; }
+  html[data-room-layout="A"] body.decor #room #rAv { left: 13vw; top: 2vh; }
+  html[data-room-layout="A"] body.decor #room .dbtn { top: calc(11vh + 62vw); width: 22vw; height: 9vw; }
+  html[data-room-layout="A"] body.decor #room #flipBtn { left: 3vw; }
+  html[data-room-layout="A"] body.decor #room #awayBtn { left: 26.7vw; }
+  html[data-room-layout="A"] body.decor #room #undoBtn { left: 50.4vw; }
+  html[data-room-layout="A"] body.decor #room #doneBtn { left: 74.1vw; }
+  html[data-room-layout="A"] body.decor #room #tray { left: 3vw; right: 3vw; top: calc(11vh + 73vw); width: auto; height: 24vh; }
+  html[data-room-layout="A"] body.decor:has(#room.screen.on) .friend-bubble { top: auto; bottom: 1.5vh; left: 3vw; }
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] body.decor #room #flipBtn,
+  html[data-room-layout="A"] body.decor #room #awayBtn,
+  html[data-room-layout="A"] body.decor #room #undoBtn,
+  html[data-room-layout="A"] body.decor #room #doneBtn { top: calc(11vh + 62vw); }
+}
+
+/* fit-audit kg94g: My things on an upright iPad. On tall iPads the tray stopped well above the caption and left
+   empty space under it. Let the tray reach down to just above the caption. */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] body.decor #room #tray { height: max(24vh, calc(80vh - 73vw)); }
+}

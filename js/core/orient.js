@@ -37,12 +37,19 @@
     var a = document.activeElement, t = a && a.tagName;
     return !!(a && (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || a.isContentEditable));
   }
-  // how the device is held: the device's own report first (a keyboard can make the window look sideways), the window as the last resort
+  // Safari and installed apps can report the previous orientation on return.
+  // Match the viewport used by the game. Keep the current choice while typing.
   function shape() {
-    try { var t = screen.orientation && screen.orientation.type; if (t) return /^portrait/.test(t) ? 'upright' : 'sideways'; } catch (e) {}
-    try { if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90 ? 'sideways' : 'upright'; } catch (e) {}
-    return (window.innerWidth > window.innerHeight) ? 'sideways' : 'upright';
+    if (typing() && lastShape) return lastShape;
+    lastShape = window.innerWidth > window.innerHeight ? 'sideways' : 'upright';
+    return lastShape;
   }
+  function phone() { return Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600; }
+  // These games have layouts in both directions. Remember the child's choice
+  // in this tab only. Do not change family preferences or player saves.
+  var flexible = /\/games\/(baseball|moon|foodfight|pancake|packer|color|bakeshop)\//.test(location.pathname);
+  var stay = false;
+  try { stay = flexible && sessionStorage.getItem('pp.playThisWay') === '1'; } catch (e) {}
   // a small window (split view, Stage Manager) is treated as "any"
   function fullish() {
     try {
@@ -53,7 +60,7 @@
     } catch (e) { return true; }
   }
   function enforcing() {
-    return wanted !== 'any' && touchy() && !flag('noorient') && !freeSetting() && !padOn() && fullish();
+    return wanted !== 'any' && phone() && !stay && touchy() && !flag('noorient') && !freeSetting() && !padOn() && fullish();
   }
   function wrongWay() { return enforcing() && shape() !== wanted; }
 
@@ -61,7 +68,7 @@
   function tryLock() {
     try {
       var so = screen.orientation;
-      if (!so || !so.lock) return;
+      if (!so || !so.lock || flexible) return;
       var standalone = false;
       try { standalone = !!document.fullscreenElement || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) {}
       if (!standalone) return;
@@ -137,7 +144,7 @@
       img.src = art();
     }
   }
-  var back, priorFocus;
+  var back, keep, priorFocus;
   function build() {
     if (ov || !document.documentElement) return;
     try {
@@ -151,7 +158,20 @@
       back.href = root + (story ? 'games/munch/index.html?mode=story' + (/^\d+$/.test(stop) ? '&to=' + stop : '') : 'index.html?from=game#games');
       back.textContent = story ? '‹ Story map' : '‹ Free Play';
       ov.appendChild(back);
-      ['pointerdown', 'touchstart', 'click', 'contextmenu'].forEach(function (ev) { ov.addEventListener(ev, function (e) { e.stopPropagation(); if (e.target !== back && e.cancelable) e.preventDefault(); }, { passive: false }); });
+      if (flexible) {
+        keep = document.createElement('button');
+        keep.type = 'button';
+        keep.className = 'orient-back orient-keep';
+        keep.textContent = 'Play this way';
+        keep.style.cssText = 'top:auto;background:#fff0af;color:#342351;border:2px solid #392859;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:46px;white-space:nowrap';
+        keep.addEventListener('click', function () {
+          stay = true;
+          try { sessionStorage.setItem('pp.playThisWay', '1'); } catch (e) {}
+          eval_(true);
+        });
+        ov.appendChild(keep);
+      }
+      ['pointerdown', 'touchstart', 'click', 'contextmenu'].forEach(function (ev) { ov.addEventListener(ev, function (e) { e.stopPropagation(); if (e.target !== back && e.target !== keep && e.cancelable) e.preventDefault(); }, { passive: false }); });
       document.documentElement.appendChild(ov);   // on <html>, so the stage never scales or moves it
     } catch (e) { ov = null; }
   }
@@ -179,8 +199,9 @@
   ['keydown', 'keyup'].forEach(function (ev) { window.addEventListener(ev, function (e) { if (!blockedNow) return;
     e.stopImmediatePropagation(); e.preventDefault();
     if (ev !== 'keydown' || !back || e.repeat) return;
-    if (e.key === 'Tab') back.focus();
-    if (e.key === 'Escape' || (e.target === back && (e.key === 'Enter' || e.key === ' '))) back.click(); }, true); });
+    if (e.key === 'Tab') (keep && e.target === back ? keep : back).focus();
+    if (e.key === 'Escape') back.click();
+    if ((e.target === back || e.target === keep) && (e.key === 'Enter' || e.key === ' ')) e.target.click(); }, true); });
 
   function eval_(now) {
     clearTimeout(timer); timer = 0;
@@ -209,6 +230,17 @@
   };
 
   function onChange() { eval_(false); }
+  function restoreView() {
+    if (document.hidden) return;
+    requestAnimationFrame(function () {
+      eval_(true);
+      // A page restored from the back/forward cache may miss resize entirely.
+      window.dispatchEvent(new Event('resize'));
+    });
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) restoreView(); });
+  document.addEventListener('visibilitychange', restoreView);
+  if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', onChange);
   window.addEventListener('resize', onChange);
   window.addEventListener('orientationchange', onChange);
   window.addEventListener('focusout', function () { setTimeout(onChange, 50); });
