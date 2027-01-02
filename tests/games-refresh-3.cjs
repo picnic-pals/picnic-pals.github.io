@@ -285,6 +285,12 @@ function startServer(){
   // KG-95: Snack Racers is sideways-only on phones; iPad and desktop play upright too.
   jobs.push(()=>run('Snack Racers rotation phone',async p=>{
    const [w,h]=[390,844];
+   async function resumeRace(){
+    await p.setViewportSize({width:h,height:w});
+    // The oval stays mounted while paused. Wait for the actual unblock on this turn.
+    await p.waitForFunction(()=>innerWidth>innerHeight && !Arcade.Orient.blocked() && !document.getElementById('srV5Rotate'),null,{timeout:1500});
+    await p.waitForSelector('.sr-oval');
+   }
    await startRacers(p);
    await p.locator('#srV5Rotate').waitFor({state:'visible'});
    await p.waitForFunction(()=>{const i=document.querySelector('#srV5Rotate img');return i&&i.complete&&i.naturalWidth>0;});
@@ -298,15 +304,15 @@ function startServer(){
    await p.evaluate(()=>__racers.pickChoice(Arcade.Racers.current(__racers.G).answer));
    assert.equal(await p.evaluate(()=>__racers.G.answers.length),0,'upright screen does not record answers');
 
-   await p.setViewportSize({width:h,height:w});
-   await p.waitForSelector('.sr-oval');
+   await resumeRace();
    assert.equal(await p.locator('#srV5Rotate').count(),0,'rotate screen hides in landscape');
    await p.locator('.sr-choice').first().waitFor({state:'visible'});
    await p.setViewportSize({width:w,height:h});
    await p.locator('#srV5Rotate').waitFor({state:'visible'});
-   await p.setViewportSize({width:h,height:w});
-   await p.waitForSelector('.sr-oval');
-   assert.equal(await p.locator('#srV5Rotate').count(),0);
+   await resumeRace();
+   assert.equal(await p.evaluate(()=>__racers.G.answers.length),0);
+   await answer(p,true);
+   await p.waitForFunction(()=>__racers.G.answers.length===1,null,{timeout:1500});
   },{w:390,h:844,touch:true}));
 
   for(const [name,w,h,touch] of [['iPad',820,1180,true],['iPad mini',768,1024,true],['iPad Pro',1024,1366,true],['desktop',800,1280,false]])

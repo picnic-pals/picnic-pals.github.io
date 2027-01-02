@@ -935,7 +935,7 @@
   function racersPhone() { var s = window.screen || {}; return Math.min(s.width || 9999, s.height || 9999) < 600; }
   if (A.Orient && A.Orient.want) A.Orient.want(racersPhone() ? 'sideways' : 'any');
   function v5SyncRotate() {
-    var up = !isLand() && racersPhone() && !!(A.Orient && A.Orient.blocked && A.Orient.blocked());
+    var up = racersPhone() && !!(A.Orient && A.Orient.blocked && A.Orient.blocked());
     var el = document.getElementById('srV5Rotate');
     document.documentElement.setAttribute('data-racers-rotate', up ? '1' : '');
     if (!up) { if (el) el.remove(); return; }
