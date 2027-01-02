@@ -329,7 +329,7 @@
     html += '<button type="button" class="pc-syrup' + (ordersStarted > 0 && ordersStarted <= 2 ? ' hint' : '') + '" id="pcReady" aria-label="Check with syrup. Pour when you think the stack is right.">' +
       syrupCheckSvg() +
       '<img class="pc-syrup-art" src="' + artSrc('syrup_bottle_upright', 'syrup_bottle_upright.webp') + '" alt="" width="22" height="32" draggable="false">' +
-      '<span>Check with syrup</span></button>';
+      '<span>Check<span class="pc-syrup-detail"> with syrup</span></span></button>';
     html += '</div>';
     html += '<p class="pc-nudge" id="pcNudge" role="status">' + A.esc(nudge) + '</p>';
     html += '</div>';

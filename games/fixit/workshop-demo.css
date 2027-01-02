@@ -437,7 +437,7 @@ html[data-stage="portrait"] #wsEntry {
 html[data-stage="landscape"] #fixit:has(#wsEntry) .fx-header { right: 210px; }
 html[data-short] .fx-friend { width: 60px; height: 60px; }
 html[data-short] #fxText { font-size: max(23px, calc(15px / var(--stage-scale, 1))); }
-html[data-short] #fxScene .fx-tip { font-size: max(18px, calc(14px / var(--stage-scale, 1))); }
+html[data-short] #fxScene .fx-tip { font-size: max(18px, calc(14px / var(--stage-scale, 1))) !important; }
 html[data-short] #fxMeter { width: calc(98px / var(--stage-scale, 1)); }
 html[data-short] .fx-mtn { font-size: calc(13px / var(--stage-scale, 1)); }
 html[data-short] .ws-mode-name, html[data-short] .ws-back {

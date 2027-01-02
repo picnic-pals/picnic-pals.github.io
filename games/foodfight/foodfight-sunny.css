@@ -89,3 +89,9 @@ html.stage-on #foodfight .ff-header #ffSpeak svg { width: 60%; height: 60%; }
 html.stage-on[data-stage="landscape"] .ff-friend-row { z-index: 3; }
 /* fit-audit kg94g: the cards' corner fruit badges reached up into the player avatars; start the cards a little lower. */
 html.stage-on[data-stage="landscape"] .ff-table:not(.ff-table-starlight) .ff-mat { padding-top: 30px; box-sizing: border-box; }
+
+/* Preserve the comparison instruction when the playfield scales down. */
+html[data-short] .ff-table .ff-banner { font-size: max(20px, calc(15px / var(--stage-scale, 1))); }
+html[data-short] .ff-table .ff-progress,
+html[data-short] .ff-table .ff-name { font-size: max(15px, calc(13px / var(--stage-scale, 1))); }
+html[data-short] .ff-table .ff-mini-btn { font-size: max(16px, calc(13px / var(--stage-scale, 1))); }

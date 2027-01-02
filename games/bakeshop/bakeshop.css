@@ -753,3 +753,6 @@ html.stage-on #bakeshop #bsSpeak {
   min-width: calc(46px / var(--stage-scale, 1)) !important; min-height: calc(46px / var(--stage-scale, 1)) !important;
 }
 html.stage-on #bakeshop #bsSpeak .bs-ico-svg { width: 58%; height: 58%; }
+
+html[data-short][data-stage="landscape"] #bakeshop .bs-tk-small,
+html[data-short][data-stage="landscape"] #bakeshop .bs-tip { font-size: max(17px, calc(13px / var(--stage-scale, 1))); }

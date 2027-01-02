@@ -270,3 +270,6 @@ html.stage-on #pancake .pc-header #pcSpeak { font-size: calc(12px / var(--stage-
 html.stage-on #pancake #pcCardHost .pc-card .pc-work .pc-bins .pc-bin {
   border-inline-width: 4px;
 }
+html[data-short] #pcReady .pc-syrup-detail { display: none; }
+html[data-short] #pcReady > span { font-size: calc(15px / var(--stage-scale, 1)); }
+html[data-short] #pcBins .pc-bin > span { font-size: max(16px, calc(12px / var(--stage-scale, 1))); }

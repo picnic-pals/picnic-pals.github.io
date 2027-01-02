@@ -1507,3 +1507,6 @@ html.stage-on #packer #pkSpeak img.pp-icon, html.stage-on #packer #pkSpeak img.p
 }
 /* fit-audit: one read-aloud button. The header speaker now looks right, so the second speaker in the request card is hidden. */
 html.stage-on #packer #pkCardSpeak { display: none !important; }
+
+html[data-short] #packer.pk-b .pk-card .pk-ask { font-size: max(20px, calc(15px / var(--stage-scale, 1))); }
+html[data-short] #packer.pk-b .pk-card .pk-who { font-size: max(14px, calc(12px / var(--stage-scale, 1))); }

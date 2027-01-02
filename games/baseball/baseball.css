@@ -1578,3 +1578,6 @@ html.stage-on[data-stage-wide][data-stage="portrait"] .sign .qrow { min-height: 
 
 /* fit-audit: punctuation glued to the highlighted word before it */
 #qTxt .bb-nowrap { white-space: nowrap; }
+
+html[data-short] #menu .mtile .ms,
+html[data-short] #menu .chipbtn { font-size: max(16px, calc(13px / var(--stage-scale, 1))); }
