@@ -205,12 +205,41 @@
   function friendSvg(b, expr) { return b === P.blob ? B.forProfile(P, { expr: expr }) : B.svg({ blob: b, expr: expr }); }
   function setExpr(f, expr) { var s = f.el.querySelector('svg.blob'); if (s) s.setAttribute('class', 'blob food x-' + expr + ' blob-' + f.b); f.expr = expr; }
   function freeCells() { var out = []; for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) if (!at(c, r)) out.push({ c: c, r: r }); return out; }
+  /* character-polish B: only a comfortable number of friends are out in the room at once, so each is easy to see.
+     The player's own friend is always out. Then the most recently unlocked friends, then the rest rotated by day (nothing is saved).
+     Every owned friend stays owned and is still on the Friends shelf. */
+  var SHOWN = null;
+  function friendCap() {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w > h) return h <= 500 ? 8 : w >= 1200 ? 12 : 10;   // phone sideways : desktop : iPad sideways
+    return w >= 600 ? 10 : 8;                                  // iPad upright : phone upright (turn-sideways screen)
+  }
+  function roomFriends() {
+    var all = F.of(P), cap = friendCap();
+    if (SHOWN && SHOWN.cap === cap) return SHOWN.list;
+    var list;
+    if (all.length <= cap) list = all.slice();
+    else {
+      var st = (P.unlocks && P.unlocks.blobs) || {}, me = P.blob;
+      var others = all.filter(function (b) { return b !== me; });
+      var recent = others.slice().sort(function (a, b) { return (Number(st[b]) || 0) - (Number(st[a]) || 0) || others.indexOf(a) - others.indexOf(b); });
+      var pick = recent.slice(0, Math.min(3, cap - 1));
+      var rest = others.filter(function (b) { return pick.indexOf(b) < 0; });
+      var day = Math.floor(Date.now() / 86400000), start = rest.length ? day % rest.length : 0;
+      rest = rest.slice(start).concat(rest.slice(0, start));
+      while (pick.length < cap - 1 && rest.length) pick.push(rest.shift());
+      list = all.filter(function (b) { return b === me || pick.indexOf(b) >= 0; });
+      if (list.indexOf(me) < 0) list.unshift(me);
+    }
+    SHOWN = { cap: cap, list: list };
+    return list;
+  }
   function makeFriends() {
     $('#friendsL').innerHTML = ''; FR = [];
     var cells = A.shuffle ? A.shuffle(freeCells()) : freeCells().sort(function () { return Math.random() - .5; });
-    F.of(P).forEach(function (b, i) {
+    roomFriends().forEach(function (b, i) {
       var cell = cells[i % Math.max(1, cells.length)] || { c: i % COLS, r: 2 }, p0 = cellXY(cell.c, cell.r);
-      var el = A.el('<div class="friend" data-nav role="button" tabindex="0" data-b="' + b + '" aria-label="' + B.byId[b].name + '">' + (b === P.blob ? '<span class="myspot" style="' + B.backdrop(P.color) + '"></span>' : '') + '<div class="fb">' + friendSvg(b, 'idle') + '</div><span class="bub"></span><span class="zz">z<b>z</b><i>z</i></span></div>');
+      var el = A.el('<div class="friend' + (b === P.blob ? ' isme' : '') + '" data-nav role="button" tabindex="0" data-b="' + b + '" aria-label="' + B.byId[b].name + '">' + (b === P.blob ? '<span class="myspot" style="' + B.backdrop(P.color) + '"></span>' : '') + (b === P.blob ? '<span class="youtag" aria-hidden="true">You</span>' : '') + '<div class="fb">' + friendSvg(b, 'idle') + '</div><span class="bub"></span><span class="zz">z<b>z</b><i>z</i></span></div>');
       var f = { b: b, el: el, x: p0.x + (Math.random() * 30 - 15), y: p0.y, tx: 0, ty: 0, st: 'idle', until: Date.now() + 600 + Math.random() * 2400, dir: 1, seat: null, expr: 'idle', bio: F.BIO[b] || { speed: 1, napP: .1, likes: [] } };
       el.addEventListener('click', function (e) { e.stopPropagation(); if (D.on || Date.now() < gestureUntil) return; tapFriend(f, e); });
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tapFriend(f, null); } });
@@ -688,7 +717,7 @@
     var el = thingEl(SEL); if (el) el.classList.add('sel');
     document.body.classList.toggle('picking', !!SEL);   // while a thing is picked, friends let taps through to the spot under them
     placeSelBar();
-    if (SEL && !quiet) { A.Audio.sfx('pop'); if (el) B.anim(el, 'placed', 450); }
+    if (SEL && !quiet) { A.Audio.sfx('pop'); if (el) { B.anim(el, 'placed', 450); B.anim(el, 'p3-wiggle', 900); } }
   }
   function deselect() { if (SEL) select(null, true); }
   function placeSelBar() {
@@ -882,7 +911,7 @@
   // a daily visit is recorded, but friendship points now come from play days, not from opening the Picnic Spot
   var ups = F.visit(P); RM.visits = (RM.visits || 0) + 1; var prizes = checkPrizes(), fresh = newInShop(); save(); shopBadge();
   sizeFriends(); makeFriends(); requestAnimationFrame(step);
-  window.addEventListener('resize', function () { sizeFriends(); FR.forEach(placeFriend); });
+  window.addEventListener('resize', function () { sizeFriends(); if (SHOWN && SHOWN.cap !== friendCap()) makeFriends(); else FR.forEach(placeFriend); });
   M.play('cozy');
   renderJar();
   // v3: the room just opens. Nothing pops up for new things; they wait behind the "See what you unlocked" button.

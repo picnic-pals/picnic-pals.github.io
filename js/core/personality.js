@@ -59,4 +59,23 @@
   document.addEventListener('visibilitychange', function () {
     document.documentElement.classList.toggle('pal-hidden', document.hidden);
   });
+
+  /* Phase 3: mark "Level up!" toasts and celebration cards so css/personality.css can add a small sparkle burst.
+     Adds classes only; never changes text, timing, saves or sounds. */
+  function markLevel(el) {
+    if (!el || el.nodeType !== 1) return;
+    if (el.classList.contains('toast') && /level up/i.test(el.textContent || '')) el.classList.add('p3-levelup');
+    var cards = el.matches && el.matches('.overlay') ? [el] : (el.querySelectorAll ? el.querySelectorAll('.overlay') : []);
+    for (var i = 0; i < cards.length; i++) {
+      var tag = cards[i].querySelector('.card .tag');
+      if (tag && /level up|skipped ahead|skill mastered|step done/i.test(tag.textContent || '')) cards[i].classList.add('p3-levelup');
+    }
+  }
+  if (typeof MutationObserver === 'function') {
+    var lmo = new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) { var a = ms[i].addedNodes; for (var j = 0; j < a.length; j++) markLevel(a[j]); }
+    });
+    var lstart = function () { lmo.observe(document.body, { childList: true, subtree: true }); };
+    if (document.body) lstart(); else document.addEventListener('DOMContentLoaded', lstart);
+  }
 })();
