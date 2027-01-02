@@ -88,7 +88,9 @@ async function checkTargets(p,game,key,sels){
  },sels);
  const vp=p.viewportSize();
  for(const [kind,list] of Object.entries(data)){
-  const base=previous[key][kind];
+  // fit-audit: iPad landscape now plays Food Fight (iPad keeps both orientations), but its saved baseline
+  // is empty because that screen used to be the rotation card. With no saved sizes, only the viewport and overlap checks run.
+  const base=previous[key][kind]||list.map(a=>[a.w,a.h]);
   assert.equal(list.length,base.length,label+' '+kind+' count');
   list.forEach((a,i)=>{
    assert(a.w+0.7>=base[i][0]&&a.h+0.7>=base[i][1],
@@ -145,7 +147,8 @@ async function checkTargets(p,game,key,sels){
     await p.waitForTimeout(500);
     await p.evaluate(()=>document.fonts.ready);
     if(game==='foodfight'){
-     if(touch&&width>height){
+     // fit-audit: iPad keeps both orientations; only phones held sideways see the turn card.
+     if(touch&&width>height&&Math.min(width,height)<600){
       assert(await p.locator('#orientTurn').isVisible(),label+' keeps rotation card');
      }else{
       await p.evaluate(()=>{const f=__foodfight;f.G.rule='less';f.forceFlip(15,11,'9 + 6','11');});

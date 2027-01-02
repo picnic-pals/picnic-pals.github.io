@@ -146,3 +146,6 @@ body.sb-page.sb-day-court-page::before,
 
 /* When feedback would cover a small clue, temporarily replace the clue with that feedback. */
 #sb.sb-day-court:has(> .sb-day-feedback-only) .sb-pic-wrap > :not(.sb-day-feedback-only) { visibility:hidden; }
+
+/* fit-audit: read-aloud button about 46 px (was 51-98 px). The layout reads its size, so positions follow. */
+#sb .sb-speak { width: 46px !important; height: 46px !important; }
