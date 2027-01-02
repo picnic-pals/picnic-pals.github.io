@@ -1445,3 +1445,32 @@ html.stage-on[data-stage="landscape"]:not([data-short]):has(#closet.on, #friends
    Leave a strip under the cards and keep the bubble in it. */
 html.stage-on[data-stage="portrait"] body:has(#mode.on) #mode.on { padding-bottom: 104px; }
 html.stage-on[data-stage="portrait"] body:has(#mode.on) .friend-bubble { bottom: 4px; }
+/* ===== Character polish phase 3: character select ===== */
+/* Character select (Dress Up preview and New player friend picker): storybook page frame and a soft gingham edge. */
+#closet .preview {
+  background-color: #fffdf8 !important;
+  background-image:
+    radial-gradient(circle at 50% 42%, #fff6dc 0 34%, transparent 62%),
+    linear-gradient(90deg, #ffd6e455 1px, transparent 1px), linear-gradient(#ffd6e455 1px, transparent 1px) !important;
+  background-size: auto, 22px 22px, 22px 22px !important;
+  box-shadow: 0 8px 0 var(--line), inset 0 0 0 3px #fff, inset 0 0 0 6px #ffc9dc;
+}
+#closet .preview::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 0; height: 16px; pointer-events: none;
+  background:
+    linear-gradient(135deg, #ff9fbe 50%, transparent 50%) 0 0 / 28px 16px repeat-x,
+    linear-gradient(225deg, #ffd166 50%, transparent 50%) 14px 0 / 28px 16px repeat-x,
+    linear-gradient(135deg, #8fd3ff 50%, transparent 50%) 28px 0 / 28px 16px repeat-x;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 2px 0 #0000000f);
+}
+#closet .preview { position: relative; }
+#closet .preview .bn { letter-spacing: .01em; }
+#closet .rack h3::before, #newkid .nkl:not(.small)::before { content: ""; display: inline-block; width: .62em; height: .62em; margin-right: .38em; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #ffb3cc; box-shadow: inset -2px -2px 0 #ff8fb155; vertical-align: .02em; }
+#closet .opt.sel, #newkid #nkBlob .opt.sel { animation: p3-pick .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes p3-pick { 0% { transform: scale(1); } 45% { transform: scale(1.06) rotate(-2deg); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #closet .opt.sel, #newkid #nkBlob .opt.sel,
+  #things .thing.p3-wiggle svg, #things .thing.flip.p3-wiggle svg { animation: none !important; }
+}

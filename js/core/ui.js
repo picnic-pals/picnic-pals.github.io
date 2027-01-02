@@ -80,7 +80,11 @@
       if (i % 4 === 0) { c.innerHTML = STAR; c.style.width = c.style.height = '26px'; c.firstChild.style.fill = A.pick(COLORS); }
       else { c.style.width = '12px'; c.style.height = '16px'; c.style.borderRadius = '3px'; c.style.background = A.pick(COLORS); }
       c.style.left = (Math.random() * 100) + 'vw'; var t = 1.8 + Math.random() * 1.8; c.style.setProperty('--t', t + 's'); c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
-      c.style.animationDelay = (Math.random() * .8) + 's'; fxAdd(c, (t + 1) * 1000);
+      c.style.animationDelay = (Math.random() * .8) + 's';
+      /* Keep celebration confetti behind an open card's words and button: inside the overlay it paints under the card. */
+      var host = document.querySelector('.overlay.on');
+      if (host) { host.appendChild(c); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, (t + 1) * 1000); }
+      else fxAdd(c, (t + 1) * 1000);
     }
   };
   UI.toast = function (msg, ms) {
