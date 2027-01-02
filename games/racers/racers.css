@@ -2911,3 +2911,22 @@ html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-choice { min
 html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-qcard .sr-hint { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics .cv-dot.cv-item .pp-icon,
 html.stage-on[data-stage="landscape"] body:not(.sr-two) #racers .sr-pics .cv-dot.cv-item .pp-emoji { width: 100%; height: 100%; }
+
+/* KG-95: iPad and desktop portrait 1P (phones are covered by the turn screen). The question pictures
+   (dice, ten-frames, double ten-frames) were capped at 72 stage px and cropped top and bottom. Let them show in full. */
+@media (orientation: portrait) and (min-width: 600px) {
+  html.stage-on[data-stage="portrait"] body:not(.sr-two) .sr-race .sr-track {
+    min-height: 0;
+  }
+  html.stage-on[data-stage="portrait"] body:not(.sr-two) .sr-race .sr-qcard {
+    flex: 0 0 auto;
+    max-height: none;
+  }
+  html.stage-on[data-stage="portrait"] body:not(.sr-two) .sr-race .sr-qcard .sr-pics,
+  html.stage-on[data-stage="portrait"] body:not(.sr-two) .sr-race .sr-qcard .sr-fact,
+  html.stage-on[data-stage="portrait"] body:not(.sr-two) .sr-race .sr-qcard .sr-hintpic {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
+  }
+}

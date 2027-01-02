@@ -76,6 +76,8 @@
     labelHome();
     if (atPodium() && !finishedAt) finishedAt = Date.now();
     // let the podium celebration play before the card
+    // KG-95: the turn-sideways screen on an upright phone holds the card back too
+    if (A.Orient && A.Orient.blocked && A.Orient.blocked()) { if (finishedAt) finishedAt += 250; return; }
     if (finishedAt && !ended && Date.now() - finishedAt >= 2600) endCard();
   }, 250);
 
