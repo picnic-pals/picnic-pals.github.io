@@ -452,3 +452,11 @@ html[data-short] .ws-hub-copy p {
   html[data-short] .ws-mode-card { padding-block: 4px; gap: 2px; }
   html[data-short] .ws-mode-icon { width: 48px; height: 48px; }
 }
+
+/* Reserve the full tap area for speech, but keep the picture secondary. */
+#wsDemo .ws-prompt { gap: 5px; padding: 5px 6px; }
+#wsDemo .ws-prompt-pal { width: 30px; height: 30px; }
+#wsDemo .ws-speak svg { width: 80%; height: 80%; }
+#wsDemo .ws-ptext { font-size: max(16px, calc(16px / var(--stage-scale, 1))); }
+html[data-stage="landscape"] #wsDemo .ws-stage-col { flex: 1.14; }
+html[data-short] #wsDemo .ws-prompt-pal { display: none; }

@@ -215,3 +215,60 @@ button.ppGhost[data-pp-hands="piece"]:not(.ppApple) { border-radius: 50%; backgr
 @media (max-height:620px) and (orientation:landscape) {
   :is(#makeTen,#wordPicnic) .ppStrip.ppShort .ppBubble {left:auto;right:100%;width:max-content;max-width:21vw;white-space:normal;font-size:12px;padding:4px}
 }
+
+/* Give questions more room while keeping the reward strip compact. */
+@media (min-height: 501px) {
+  dialog#makeTen, dialog#wordPicnic:not(.swapping) {
+    width: min(95vw, 34rem);
+    padding-inline: clamp(12px, 3vw, 22px);
+  }
+  #makeTen > p, #wordPicnic > p, #third .trailBody .ask {
+    font-size: clamp(19px, 2.8vw, 23px);
+    line-height: 1.25;
+    text-wrap: pretty;
+    margin-block: 8px;
+    font-weight: 700;
+  }
+  #makeTen header h2, #wordPicnic header { font-size: 17px; }
+  dialog .ppStrip:not(.ppShort):not(.ppInHeader) {
+    min-height: 54px;
+    margin-block: 4px;
+    padding-top: 4px;
+  }
+  dialog .ppStrip:not(.ppShort):not(.ppInHeader) .ppBasketWrap {
+    flex-basis: clamp(108px, 28vw, 144px);
+    width: clamp(108px, 28vw, 144px);
+  }
+  dialog .ppStrip:not(.ppShort):not(.ppInHeader) .ppBuddy {
+    width: 54px; height: 54px;
+  }
+  dialog .ppStrip:not(.ppShort):not(.ppInHeader) .ppBubble { left: 52px; }
+}
+@media (max-height: 500px) {
+  #makeTen header h2, #wordPicnic header { font-size: 16px; }
+  #makeTen > p, #wordPicnic > p, #third .trailBody .ask {
+    margin-block: 4px; line-height: 1.18;
+  }
+}
+
+/* Short Grade 3 lessons: keep the progress basket by the title during
+   practice. An example has no score yet, so give its space to the model. */
+@media (max-height: 680px) {
+  dialog#third { width:min(96vw,760px); max-height:96dvh; }
+  #third header { padding:4px 8px; }
+  #third header button { margin:0; min-height:44px; padding:5px 10px; }
+  #third .trailBody { padding:8px 12px 12px; }
+  #third .trailBody h2 { font-size:20px; line-height:1.15; margin-bottom:3px; }
+  #third .trailBody > small { font-size:13px; }
+  #third .trailBody h3 { font-size:17px; margin:6px 0; }
+  #third .trailBody .explain:not(:empty), #third .trailBody .diagram {
+    padding:7px 10px; margin-block:6px; font-size:17px; line-height:1.22;
+  }
+  #third .trailBody .ask { font-size:19px; margin-block:6px; }
+  #third:has(.trailBody > h3 + :is(.diagram,.passage,.ask)) .ppStrip { display:none; }
+  #third .trailBody > button { min-height:44px; padding:6px 10px; margin:3px 2px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #third .trailBody:has(> h3 + :is(.diagram,.ask)) > h2 { display:inline; margin-right:8px; }
+  #third .trailBody:has(> h3 + :is(.diagram,.ask)) > .explain:first-of-type { font-size:16px; }
+}

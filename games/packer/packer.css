@@ -1510,3 +1510,9 @@ html.stage-on #packer #pkCardSpeak { display: none !important; }
 
 html[data-short] #packer.pk-b .pk-card .pk-ask { font-size: max(20px, calc(15px / var(--stage-scale, 1))); }
 html[data-short] #packer.pk-b .pk-card .pk-who { font-size: max(14px, calc(12px / var(--stage-scale, 1))); }
+html.stage-on #packer.pk-b .pk-card {
+  grid-template-columns: 38px minmax(0,1fr) max-content;
+  column-gap: 6px;
+}
+html.stage-on #packer.pk-b .pk-card .pk-avatar { width: 38px; height: 38px; }
+html.stage-on #packer.pk-b #pkCardSpeak :is(.pp-icon,.pp-emoji) { width: 24px; height: 24px; }

@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(process.env.TEST_URL||'http://127.0.0.1:8070/');
-   await page.tap('#bootPlay');
+   await page.locator('#bootPlay').evaluate(b=>{if(window.__brandBoot.isVisible()) b.click();});
    await page.fill('#nkName','Trial');
    await page.tap('#nkAge button[aria-label="Age 6"]');
    await page.tap('#nkGo');
@@ -86,6 +86,16 @@ const assert=require('node:assert/strict');
    });
    assert.deepEqual(test,[817,'arrays',true]);
    await tap(/1 · Equal groups/);
+   if(width===390){
+    await page.evaluate(()=>document.fonts.ready);
+    for(const size of [{width:320,height:568},{width:667,height:375},{width,height}]){
+     await page.setViewportSize(size);
+     await page.waitForFunction(()=>{
+      const d=document.querySelector('#third');
+      return d.scrollHeight<=d.clientHeight+1 && d.scrollWidth<=d.clientWidth+1;
+     },null,{timeout:3500});
+    }
+   }
    await tap('Start practice');
    await tap('Help me');
    await tap('6');
