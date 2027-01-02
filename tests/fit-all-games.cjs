@@ -104,58 +104,65 @@ async function setup(page, age, skill) {
       } else {
         if (turn) problems.push(tag + ': rotate screen shown when the game should play');
         try { await p.locator('#menu .mtile.onep').click({ timeout: 4000 }); } catch (e) { problems.push(tag + ': could not start 1 player'); }
-        await p.waitForTimeout(3600);
-        let seen = 0, tries = 0;
-        for (let i = 0; i < 30 && seen < 2; i++) {
-          const pv = await p.evaluate(() => { const pic = document.getElementById('qPic'); return !!(pic && pic.classList.contains('on') && pic.querySelector('.pv-pic')); });
-          if (pv) {
-            seen++;
-            const found = await p.evaluate(audit, {
-              question: '#sign',
-              choices: '#cards .bcard',
-              controls: '#speakBtn, #homeBtn, #musicBtn',
-            });
-            const extra = await p.evaluate(() => {
-              const out = [];
-              const pic = document.getElementById('qPic'), sign = document.getElementById('sign');
-              const land = document.documentElement.dataset.stage === 'landscape';
-              if (land && pic && sign && getComputedStyle(pic).position === 'absolute') {
-                const a = pic.getBoundingClientRect(), b = sign.getBoundingClientRect();
-                if (a.top < b.bottom - 1) out.push('block picture covers the question bar');
+        await p.waitForFunction(() => window.__bb?.ready());
+        // Only some pitches use blocks. Render two distinct real questions without
+        // playing through a random inning or waiting on batting animations.
+        for (const seed of [13, 97]) {
+          await p.evaluate(seed => {
+            const random = Math.random;
+            try {
+              Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+              for (let n = 0; n < 40; n++) {
+                const q = Arcade.Curriculum.byId.pv_hto.ask(0, 3);
+                if (q.variant === 'blocks3') return __bb.renderQuestion(q);
               }
-              const sp = document.getElementById('speakBtn');
-              if (sp) { const r = sp.getBoundingClientRect(); if (r.width < 42 || r.width > 50) out.push('speaker is ' + Math.round(r.width) + ' px'); }
-              for (const lab of document.querySelectorAll('#qPic .bb-pvlab')) {
-                const r = lab.getBoundingClientRect();
-                if (r.height < 12) out.push('block label only ' + Math.round(r.height) + ' px tall');
-              }
-              const q = document.getElementById('qTxt');
-              if (q) {
-                const walker = document.createTreeWalker(q, NodeFilter.SHOW_TEXT);
-                let n;
-                while ((n = walker.nextNode())) {
-                  const t = n.nodeValue;
-                  for (let k = 0; k < t.length; k++) {
-                    if (!/[,.;:]/.test(t[k])) continue;
-                    const rg = document.createRange(); rg.setStart(n, k); rg.setEnd(n, k + 1);
-                    const cr = rg.getBoundingClientRect();
-                    if (!cr.width) continue;
-                    // a punctuation mark that starts a line: nothing but whitespace before it on the same line
-                    const before = document.createRange(); before.setStart(q, 0); before.setEnd(n, k);
-                    const rects = Array.from(before.getClientRects()).filter(r => r.width > 0);
-                    const sameLine = rects.some(r => Math.abs((r.top + r.bottom) / 2 - (cr.top + cr.bottom) / 2) < cr.height * 0.6 && r.right <= cr.left + 1);
-                    if (!sameLine && rects.length) out.push('line starts with "' + t[k] + '"');
-                  }
+              throw Error('Missing pv_hto blocks3 variant');
+            } finally { Math.random = random; }
+          }, seed);
+          await p.locator('#qPic.on .pv-pic .bb-pvlab').first().waitFor({timeout:3000});
+          await p.evaluate(() => document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+          const found = await p.evaluate(audit, {
+            question: '#sign',
+            choices: '#cards .bcard',
+            controls: '#speakBtn, #homeBtn, #musicBtn',
+          });
+          const extra = await p.evaluate(() => {
+            const out = [];
+            const pic = document.getElementById('qPic'), sign = document.getElementById('sign');
+            const land = document.documentElement.dataset.stage === 'landscape';
+            if (land && pic && sign && getComputedStyle(pic).position === 'absolute') {
+              const a = pic.getBoundingClientRect(), b = sign.getBoundingClientRect();
+              if (a.top < b.bottom - 1) out.push('block picture covers the question bar');
+            }
+            const sp = document.getElementById('speakBtn');
+            if (sp) { const r = sp.getBoundingClientRect(); if (r.width < 42 || r.width > 50) out.push('speaker is ' + Math.round(r.width) + ' px'); }
+            for (const lab of document.querySelectorAll('#qPic .bb-pvlab')) {
+              const r = lab.getBoundingClientRect();
+              if (r.height < 12) out.push('block label only ' + Math.round(r.height) + ' px tall');
+            }
+            const q = document.getElementById('qTxt');
+            if (q) {
+              const walker = document.createTreeWalker(q, NodeFilter.SHOW_TEXT);
+              let n;
+              while ((n = walker.nextNode())) {
+                const t = n.nodeValue;
+                for (let k = 0; k < t.length; k++) {
+                  if (!/[,.;:]/.test(t[k])) continue;
+                  const rg = document.createRange(); rg.setStart(n, k); rg.setEnd(n, k + 1);
+                  const cr = rg.getBoundingClientRect();
+                  if (!cr.width) continue;
+                  // a punctuation mark that starts a line: nothing but whitespace before it on the same line
+                  const before = document.createRange(); before.setStart(q, 0); before.setEnd(n, k);
+                  const rects = Array.from(before.getClientRects()).filter(r => r.width > 0);
+                  const sameLine = rects.some(r => Math.abs((r.top + r.bottom) / 2 - (cr.top + cr.bottom) / 2) < cr.height * 0.6 && r.right <= cr.left + 1);
+                  if (!sameLine && rects.length) out.push('line starts with "' + t[k] + '"');
                 }
               }
-              return out;
-            });
-            for (const f of found.concat(extra)) problems.push(tag + ': ' + f);
-          }
-          await p.evaluate(() => { const q = window.__bb && __bb.G && __bb.G.q; if (!q) return; const el = document.querySelector('#cards .bcard[data-i="' + q.answer + '"]'); if (el) el.click(); });
-          await p.waitForTimeout(3200);
+            }
+            return out;
+          });
+          for (const f of found.concat(extra)) problems.push(tag + ': ' + f);
         }
-        if (!seen) problems.push(tag + ': no hundreds question appeared');
       }
       for (const e of errors) problems.push(tag + ': page error ' + e);
       await ctx.close();
