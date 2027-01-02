@@ -249,3 +249,18 @@ html.stage-on body.s2-on #stand .counter.paying.take .tray .cashbox .pay-tally.b
   text-align: center;
   overflow-wrap: anywhere;
 }
+
+/* KG-94: read-aloud button about 46 screen px (it was up to 98 px on iPad and about 40 px on phone landscape). */
+html.stage-on #stand .sayagain {
+  width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: calc(46px / var(--stage-scale, 1)) !important; min-height: calc(46px / var(--stage-scale, 1)) !important;
+}
+/* KG-94: phone landscape top buttons at least 44 screen px (they were 40). */
+html.stage-on[data-short][data-stage="landscape"] #stand .homebtn,
+html.stage-on[data-short][data-stage="landscape"] #stand #howtoBtn,
+html.stage-on[data-short][data-stage="landscape"] #gear {
+  width: calc(44px / var(--stage-scale, 1)) !important; height: calc(44px / var(--stage-scale, 1)) !important;
+  min-width: calc(44px / var(--stage-scale, 1)) !important; min-height: calc(44px / var(--stage-scale, 1)) !important;
+}
+/* KG-94: phone landscape Tip shop chip at least 44 screen px tall (it was 27-29). */
+html.stage-on[data-short][data-stage="landscape"] #stand .shopchip { min-height: calc(44px / var(--stage-scale, 1)); }

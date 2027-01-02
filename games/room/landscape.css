@@ -116,3 +116,54 @@ html[data-room-layout="A"] #room #rAv { min-width: var(--tap); min-height: var(-
 html[data-room-layout="A"] #room #bits { min-width: var(--tap); min-height: var(--tap); }
 /* the voice caption bubble (global, bottom-left) would sit on top of the left dock pills: park it over the bottom-left of the room instead */
 html[data-room-layout="A"] body:has(#room.screen.on) .friend-bubble { left: calc(var(--ox) + 180 * var(--u)); right: auto; bottom: calc(var(--oy) + 14 * var(--u)); max-width: calc(440 * var(--u)); }
+
+/* fit-audit: Picnic Spot on an upright tablet. The wide room used to sit in a thin middle band with big empty areas
+   above and below. Now the room is drawn across the top at full width, and the buttons sit in two rows under it.
+   Phones stay sideways (room.js asks for sideways only on phones). */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout] #room { left: 0; top: 0; width: 100vw; height: 100vh; overflow: visible; }
+  html[data-room-layout="A"] #room #homeBtn { left: 2.5vw; top: 2vh; width: 9vw; height: 9vw; }
+  html[data-room-layout="A"] #room #rAv { left: 13vw; top: 2vh; width: 9vw; height: 9vw; }
+  html[data-room-layout="A"] #room #rName { left: 24vw; top: calc(2vh + 1.5vw); }
+  html[data-room-layout="A"] #room #bits { left: auto; right: 14vw; top: 2vh; width: 14vw; height: 9vw; }
+  html[data-room-layout="A"] .gear { top: 2vh; right: 2.5vw; width: 9vw; height: 9vw; }
+  html[data-room-layout="A"] #room #roomWrap,
+  html[data-room-layout="A"] body.decor #room #roomWrap { left: 3vw; top: 13vh; width: 94vw; height: 59.6vw; }
+  html[data-room-layout="A"] #room #shopBtn { left: 3vw; top: calc(13vh + 62vw); width: 22vw; height: 9vw; }
+  html[data-room-layout="A"] #room #decoBtn { left: 26.7vw; top: calc(13vh + 62vw); width: 22vw; height: 9vw; }
+  html[data-room-layout="A"] #room #trophyBtn { left: 50.4vw; top: calc(13vh + 62vw); width: 22vw; height: 9vw; }
+  html[data-room-layout="A"] #room #friendBtn { left: 74.1vw; top: calc(13vh + 62vw); width: 22.9vw; height: 9vw; }
+  html[data-room-layout="A"] #room #jarBtn { left: 3vw; top: calc(13vh + 73vw); width: 30vw; height: 9vw; }
+  html[data-room-layout="A"] #room #helpBtn { left: 35vw; top: calc(13vh + 73vw); width: 9vw; height: 9vw; }
+  html[data-room-layout="A"] #room #musicBtn { left: 46vw; top: calc(13vh + 73vw); width: 9vw; height: 9vw; }
+  html[data-room-layout="A"] #room #storybookBtn { left: 57vw; top: calc(13vh + 73vw); width: 40vw; height: 9vw; }
+  html[data-room-layout="A"] #room #unlockBtn { left: 3vw; top: calc(13vh + 84vw); width: 94vw; height: 10vw; }
+  html[data-room-layout] body.decor #room #decoBar { left: 3vw; right: 3vw; bottom: 2vh; height: 16vh; }
+  html[data-room-layout="A"] body.decor #room #musicBtn { left: 46vw; top: 2vh; }
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] .friend-bubble { left: 3vw; bottom: 2vh; top: auto; }
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] body.decor #room #musicBtn { left: auto; right: 2.5vw; top: 2vh; width: 9vw; height: 9vw; }
+}
+
+/* fit-audit: upright iPad. The two button rows sat right under the room and left the bottom third empty.
+   Spread them down toward the caption so the screen is filled, and make the buttons a little taller. */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] #room #shopBtn,
+  html[data-room-layout="A"] #room #decoBtn,
+  html[data-room-layout="A"] #room #trophyBtn,
+  html[data-room-layout="A"] #room #friendBtn { top: 62vh; height: 11vh; }
+  html[data-room-layout="A"] #room #jarBtn,
+  html[data-room-layout="A"] #room #helpBtn,
+  html[data-room-layout="A"] #room #musicBtn,
+  html[data-room-layout="A"] #room #storybookBtn { top: 76.5vh; height: 11vh; }
+  html[data-room-layout="A"] #room #mainBar .rbtn { font-size: max(20px, 2.6vw); }
+  html[data-room-layout="A"] #room #mainBar .rbtn .ri { font-size: 4.4vw; }
+}
+/* keep the round help and music buttons round, centred in the taller lower row */
+@media (orientation: portrait) and (min-width: 600px) {
+  html[data-room-layout="A"] #room #helpBtn,
+  html[data-room-layout="A"] #room #musicBtn { top: calc(76.5vh + 5.5vh - 4.5vw); width: 9vw; height: 9vw; }
+}

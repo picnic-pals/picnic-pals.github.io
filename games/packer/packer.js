@@ -542,3 +542,13 @@
 
   (A.HowTo && A.HowTo.first ? A.HowTo.first('packer') : Promise.resolve()).then(function () { startOrder(); });
 })(window.Arcade);
+
+/* KG-94: on phones Picnic Packer plays upright only (the shared turn screen covers a sideways phone).
+   Tablets (short screen side >= 600 px) and desktop keep both orientations. */
+(function () {
+  var A = window.Arcade;
+  if (A && A.Orient && A.Orient.want) {
+    var phone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    A.Orient.want(phone ? 'upright' : 'any');
+  }
+})();

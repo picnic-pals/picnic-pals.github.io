@@ -357,3 +357,8 @@ html.stage-on[data-wc] #stand .counter.pickmode .bin .emo { font-size: calc(var(
     60% { transform: translate(6px, -6px) rotate(5deg); } 74% { transform: translate(-5px, -4px) rotate(-5deg); }
     86% { transform: translate(4px, -6px) rotate(3deg); } 100% { transform: translate(0, 0); } }
 }
+
+/* KG-94: phone landscape. The ticket's "Here's my order..." line and the Lemonade label were about 9 screen px. */
+html.stage-on[data-short][data-stage="landscape"][data-wc] #stand .bubble .ask { font-size: max(16px, calc(15px / var(--stage-scale, 1))) !important; line-height: 1.15; }
+html.stage-on[data-short][data-stage="landscape"][data-wc] #stand .bubble .rhead { font-size: max(15px, calc(13px / var(--stage-scale, 1))) !important; }
+html.stage-on[data-short][data-stage="landscape"][data-wc] #stand .bubble .rhead .emo img { width: 1.3em; height: 1.3em; }

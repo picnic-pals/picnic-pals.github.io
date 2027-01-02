@@ -263,3 +263,13 @@
   window.addEventListener('resize', function () { placeBadge(); placeNext(); });
   window.__stand2 = { streak: function () { return streak; }, reduced: reduced };
 })();
+
+/* KG-94: on phones Lemonade Stand plays sideways only (the shared turn screen covers an upright phone).
+   Tablets (short screen side >= 600 px) and desktop keep both orientations. */
+(function () {
+  var A = window.Arcade;
+  if (A && A.Orient && A.Orient.want) {
+    var phone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    A.Orient.want(phone ? 'sideways' : 'any');
+  }
+})();

@@ -89,7 +89,7 @@ kbd.hit { transform: translateY(.14em); box-shadow: 0 .04em 0 #cbbfe0, inset 0 0
 .frames2 { display: inline-flex; flex-direction: column; gap: .08em; }
 .frames2 .frame { padding: .08em; gap: .06em; }
 .frames2 .frame i { width: .26em; height: .26em; }
-.hl { display: inline-block; background: var(--lemon); border-radius: 12px; padding: 0 .25em; color: #6b4b00; transform: rotate(-3deg); }
+.hl { display: inline-block; background: var(--lemon); border-radius: 12px; padding: 0 .25em; color: #6b4b00; } /* fit-audit: highlight pills sit straight (owner request 12/31) */
 .box { display: inline-block; width: 1.05em; height: 1.05em; line-height: .9; border: .12em dashed currentColor; border-radius: .25em; font-size: .8em; vertical-align: middle; text-align: center; color: #b06ff0; }
 
 /* ---------- overlays & cards ---------- */

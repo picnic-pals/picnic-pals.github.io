@@ -1486,3 +1486,24 @@ html[data-stage="landscape"]:has(#packer.pk-b) .pk-festoon .slot-bunting-top-2 {
 @media (prefers-reduced-motion: reduce) {
   #packer.pk-b .pk-item.pk-flyin { animation: none !important; }
 }
+
+/* KG-94: read-aloud buttons about 46 screen px (the header speaker was up to 131x105 on iPad, the card speaker up to 98). */
+html.stage-on #packer #pkSpeak,
+html.stage-on #packer #pkCardSpeak,
+html.stage-on #packer.pk-b #pkCardSpeak {
+  width: calc(46px / var(--stage-scale, 1)) !important; height: calc(46px / var(--stage-scale, 1)) !important;
+  min-width: calc(46px / var(--stage-scale, 1)) !important; min-height: calc(46px / var(--stage-scale, 1)) !important;
+  padding: 0 !important; box-sizing: border-box;
+}
+html.stage-on #packer #pkSpeak svg, html.stage-on #packer #pkSpeak img,
+html.stage-on #packer #pkCardSpeak svg, html.stage-on #packer #pkCardSpeak img { width: 58% !important; height: 58% !important; object-fit: contain; }
+
+/* fit-audit: the header speaker icon was drawn at 62 stage px inside the 46 px button, spilling over its edges
+   (phone portrait) and hiding the button tile (iPad). Keep the icon inside the button, centred like the other top buttons. */
+html.stage-on #packer #pkSpeak { display: inline-flex !important; align-items: center !important; justify-content: center !important; align-self: center; overflow: hidden; }
+html.stage-on #packer #pkSpeak img.pp-icon, html.stage-on #packer #pkSpeak img.pp-pic {
+  width: 58% !important; height: 58% !important; min-width: 0 !important; min-height: 0 !important;
+  max-width: 58% !important; max-height: 58% !important; flex: none;
+}
+/* fit-audit: one read-aloud button. The header speaker now looks right, so the second speaker in the request card is hidden. */
+html.stage-on #packer #pkCardSpeak { display: none !important; }
