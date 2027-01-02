@@ -484,9 +484,15 @@ function startServer(){
   jobs.push(()=>run('Snack Racers portrait 1P pictures fully shown on '+name,async p=>{
    await startRacers(p);
    const kinds=new Set();let checked=0;
-   for(let k=0;k<12;k++){
-    const ok=await p.waitForFunction(()=>__racers.G&&__racers.G.phase==='question'&&document.querySelector('.sr-choice'),null,{timeout:25000}).then(()=>true).catch(()=>false);
-    if(!ok)break;
+   // Exercise each picture size on every device, independent of the random race deck.
+   await p.waitForFunction(()=>__racers.G.phase==='question'&&document.querySelector('.sr-choice'));
+   for(const [a,b] of [[3,2],[9,4],[10,8],[14,5],[19,10]]){
+    await p.evaluate(([a,b])=>{
+     const g=__racers.G;
+     g.items[g.i]={kind:'sub',a,b,text:a+' − '+b+' = ?',answer:1,
+      choices:[a-b-1,a-b,a-b+1].map(n=>({label:String(n),value:n}))};
+     __racers.renderRace();
+    },[a,b]);
     await p.waitForTimeout(250);
     const m=await picClip(p);
     if(m&&m.n){
@@ -496,10 +502,9 @@ function startServer(){
      assert(m.answersFit,name+' '+m.text+': answers fit inside the card and screen');
      assert(m.speakerFit,name+' '+m.text+': speaker fits on screen');
     }
-    await p.evaluate(()=>__racers.pickChoice(Arcade.Racers.current(__racers.G).answer));
-    await p.waitForTimeout(3300);
    }
-   assert(checked>=4,name+' checked several questions: '+checked);
+   assert.equal(checked,5,name+' rendered all picture sizes');
+   assert([...kinds].some(x=>x.includes('frame2')),name+' saw a double ten-frame');
    assert([...kinds].some(x=>x.includes('dice')),name+' saw a dice picture: '+[...kinds].join(' '));
    console.log('  '+name+' portrait pictures checked '+checked+' questions: '+[...kinds].join(' '));
   },{w,h,touch}));
