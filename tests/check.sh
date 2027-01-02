@@ -76,3 +76,4 @@ node tests/character-polish.cjs
 node tests/tablet-fit.cjs
 node tests/games-refresh-3.cjs
 node tests/fit-all-games.cjs
+node tests/view-return.cjs

@@ -83,8 +83,13 @@ const { chromium } = require('playwright');
       await p.setViewportSize({ width, height });
       await p.waitForTimeout(450);
       await p.evaluate(() => __bb.renderQuestion(Arcade.Curriculum.byId.cvc.ask(0, 3)));
-      const clue = await p.locator('#qPic.word-clue img').boundingBox();
-      const sign = await p.locator('#sign').boundingBox();
+      // Take both measurements in the same frame after the two layout passes.
+      const [clue,sign] = await p.evaluate(async () => {
+        await document.fonts.ready;
+        await document.querySelector('#qPic.word-clue img').decode();
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return ['#qPic.word-clue img','#sign'].map(sel=>document.querySelector(sel).getBoundingClientRect().toJSON());
+      });
       assert.ok(clue.width >= 44 && clue.height >= 44 && clue.y >= sign.y - 1 && clue.y + clue.height <= sign.y + sign.height + 1, JSON.stringify({width,clue,sign}));
     }
     await p.evaluate(() => __bb.renderQuestion(Arcade.Curriculum.byId.cvc.ask(1, 3)));
