@@ -105,3 +105,20 @@
 /* Celebrations: confetti that falls while a card is open sits inside the overlay, behind the card, so it never covers the title, the score line or the button. */
 .overlay > .rain { z-index: 0; }
 .overlay.on > .card, .overlay.on > .panel { position: relative; z-index: 1; }
+
+/* character-polish C: the player's own friend in Picnic Spot glows softly and wears a small pink "You" tag above its head. */
+#friendsL .friend.isme .fb { filter: drop-shadow(0 0 5px #ff8fbe) drop-shadow(0 0 12px #ffb3d0cc); animation: p3-youglow 2.6s ease-in-out infinite; }
+@keyframes p3-youglow { 0%, 100% { filter: drop-shadow(0 0 4px #ff8fbe) drop-shadow(0 0 10px #ffb3d0aa); } 50% { filter: drop-shadow(0 0 8px #ff6fa8) drop-shadow(0 0 18px #ffc2dacc); } }
+#friendsL .friend .youtag {
+  position: absolute; left: 50%; bottom: calc(100% + 3%); transform: translateX(-50%);
+  background: #ff6fa8; color: #fff; font-weight: 800; line-height: 1; white-space: nowrap; pointer-events: none;
+  font-size: clamp(11px, 1.7vmin, 16px); padding: .28em .62em .32em; border-radius: 999px;
+  box-shadow: 0 2px 0 #d94f86, 0 0 0 2px #fff;
+  z-index: 2;
+}
+#friendsL .friend .youtag::after { content: ""; position: absolute; left: 50%; top: 100%; margin: -1px 0 0 -5px; border: 5px solid transparent; border-top-color: #ff6fa8; }
+#friendsL .friend.isme .bub { bottom: calc(100% + 30%); }
+#friendsL .friend.isme .zz { right: -14%; top: -2%; }
+@media (prefers-reduced-motion: reduce) {
+  #friendsL .friend.isme .fb { animation: none !important; filter: drop-shadow(0 0 6px #ff8fbe) drop-shadow(0 0 14px #ffb3d0cc); }
+}
